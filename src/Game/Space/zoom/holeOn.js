@@ -54,7 +54,7 @@ const LOOK = `precision highp float; varying vec2 at; uniform sampler2D near; un
     gl_FragColor = vec4(max(c, 0.) * much, a * much);
   }`;
 
-// The same hole for a picture of its own that has things before and behind it (weapons/look/heldHole.js): what it is drawn with, but not where.
+// The same hole for a picture of its own that has things before and behind it (made/strikes/heldHole.js): what it is drawn with, but not where.
 const kept = (data, w, h) => { const it = new THREE.DataTexture(Uint16Array.from(data, (n) => THREE.DataUtils.toHalfFloat(n)), w, h, THREE.RedFormat, THREE.HalfFloatType); it.minFilter = it.magFilter = THREE.LinearFilter; it.needsUpdate = true; return it; };
 const LOOKS = (near) => ({ near: { value: near }, along: { value: new THREE.Vector3() }, across: { value: new THREE.Vector3() }, up: { value: new THREE.Vector3() }, much: { value: 1 }, seconds: { value: 0 }, warm: { value: 0.5 }, seed: { value: 0 }, one_: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, two_: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } });
 let table_ = null;

@@ -3,26 +3,10 @@
 import { clamp, hash, mix, soft } from "../noise.js";
 import { hewnInto } from "../kitWild.js";
 import { blend, createNet, OF } from "../net.js";
+import { splinters, stand } from "./glassCut.js";
 import { themedKit } from "./kitThemed.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine));
-/** One cut stone: six or eight sides between two points, its girdle above its middle. `from`: its foot, `way`: where it points, `lot`: which one it is. Each facet is a net of its own, so that its edges stay sharp. */
-const cutStone = (n, from, way, long, thick, seed, lot, hue, cells = 0) => {
-  const l = Math.hypot(...way), w = way.map((v) => v / l), s0 = Math.abs(w[1]) > 0.95 ? [1, 0, 0] : [-w[2], 0, w[0]], m = Math.hypot(...s0), s = s0.map((v) => v / m), t = [w[1] * s[2] - w[2] * s[1], w[2] * s[0] - w[0] * s[2], w[0] * s[1] - w[1] * s[0]], many = 6 + 2 * (seed % 2);
-  const at = (a, h, r) => from.map((v, i) => v + w[i] * h * long + (s[i] * Math.cos(a) + t[i] * Math.sin(a)) * r * thick), corner = (k) => ((k % many) / many) * TURN + 0.30 * (hash(k % many, 1, seed) - 0.5), girdle = (k) => 0.52 + 0.14 * hash(k % many, 2, seed), out = (k) => 0.86 + 0.26 * hash(k % many, 3, seed), tip = at(seed, 1, 0.10);
-  for (let k = 0; k < many; k += 1) { const a = at(corner(k), girdle(k), out(k)), b = at(corner(k + 1), girdle(k + 1), out(k + 1)), c = at(corner(k), 0.02, out(k) * 0.62), d = at(corner(k + 1), 0.02, out(k + 1) * 0.62), tone = 0.25 + 0.75 * hash(k, 4, seed);
-    // (What one sees in a cut stone is its other sides, broken up: so each side is broken into smaller ones, `cells` times over, most of them dark, a few white, and now and then one that splits the light.)
-    let lotNo = 0; const shade = () => { lotNo += 1; const own = hash(lotNo, k, seed + 20), fire = hash(lotNo, k, seed + 30), from_ = tone * (0.03 + 1.25 * own ** 3.4), to_ = from_ * (0.25 + 0.9 * hash(lotNo, k, seed + 50)), hue_ = fire > 0.975 ? [1.0, 0.66, 0.36] : fire > 0.95 ? [0.45, 0.95, 0.88] : hue; return (_, v) => hue_.map((x) => x * mix(from_, to_, v)); };
-    const cut = (e, f, g, deep) => { if (!deep) { const on = shade(); n.sheet((u, v) => e.map((x, i) => mix(mix(x, f[i], u), g[i], v * 0.995)), 1, 1, on, OF.ice, { skin: () => [0.22, 0], flip: true }); return; } const a1 = 0.22 + 0.28 * hash(deep, k, seed + 60), b1 = 0.22 + 0.28 * hash(deep, k, seed + 61), mid = e.map((x, i) => x * (1 - a1 - b1) + f[i] * a1 + g[i] * b1); cut(e, f, mid, deep - 1); cut(f, g, mid, deep - 1); cut(g, e, mid, deep - 1); };
-    cut(a, b, tip, cells); cut(d, a, c, cells); cut(d, b, a, cells); }
-};
-/** Diamond that grew out of the graphite: one great stone, others leaning away from it, out of a burst crust of soot. */
-const brilliant = (seed, many = 9) => (fine) => {
-  const n = createNet(), all = fine > 0.6 ? many : fine > 0.3 ? 6 : 3, hue = [0.62, 0.88, 1.0]; for (let k = 0; k < all; k += 1) { const a = k * 2.39996 + seed, o = k ? 0.14 + 0.34 * hash(k, 1, seed) : 0, lean = k ? 0.25 + 1.0 * o * (1 + hash(k, 2, seed)) : 0.10, tall = k ? 0.24 + 0.46 * hash(k, 3, seed) : 1; cutStone(n, [Math.cos(a) * o, -0.03, Math.sin(a) * o], [Math.cos(a) * lean, 1, Math.sin(a) * lean], tall, tall * (0.17 + 0.09 * hash(k, 4, seed)), seed * 7 + k, hash(k, 5, seed), hue, fine > 0.6 ? (k > 3 ? 1 : 2) : fine > 0.3 ? 1 : 0); }
-  n.as("rock"); if (fine > 0.3) for (let k = 0; k < (fine > 0.6 ? 12 : 6); k += 1) { const a = k * 2.39996 + seed, o = 0.26 + 0.32 * hash(k, 6, seed); hewnInto(n, { seed: seed * 5 + k, sides: 11, wide: 0.07 + 0.10 * hash(k, 7, seed), tall: 0.08 + 0.12 * hash(k, 8, seed), at: [Math.cos(a) * o, -0.02, Math.sin(a) * o], hue: (h) => [0.012 + 0.012 * h, 0.013 + 0.013 * h, 0.016 + 0.016 * h], kind: OF.plain, fine: fine * 0.6, u: 11, v: 7 }); } return n.done();
-};
-/** One loose stone, lying as it fell. */
-const stone = (seed) => (fine) => { const n = createNet(); cutStone(n, [-0.5, 0.25, 0], [1, 0.25, 0.3 * (seed % 3)], 1.1, 0.42, seed, hash(seed, 1, 3), [0.85, 0.95, 1.0], fine > 0.6 ? 1 : 0); return n.done(); };
 /** A flat floe that lies in the water, its edge blue where it broke. 1 to each side. */
 const floe = (seed) => (fine) => {
   const n = createNet(), cuts = Array.from({ length: 7 }, (_, q) => [(q / 7) * TURN + 0.6 * hash(q, 1, seed), 0.62 + 0.34 * hash(q, 2, seed)]), out = (a) => { let r = 1.1; for (const [b, far] of cuts) { const c = Math.cos(a - b); if (c > 0.1) r = Math.min(r, far / c); } return r * (0.97 + 0.05 * soft(a * 7 + 9, 0.5, seed)); }, many = less(28, fine, 10), top = blend([[0, "#cfe2ea"], [1, "#fbfdfe"]]), side = blend([[0, "#1f8ea0"], [1, "#c4eef0"]]);
@@ -40,5 +24,5 @@ const shard = (seed) => (fine) => {
 /** What createMade wants as `shapes`. */
 export const specialKit = () => {
   const big = [140, 480, 6000], small = [30, 90, 320], far = [15000, 0, 0];
-  return { ...themedKit(), brilliant0: [brilliant(3), big, true, 0.3], brilliant1: [brilliant(6, 7), big, true, 0.3], brilliant2: [brilliant(11, 11), big, true, 0.3], stone0: [stone(2), small, true, 0], stone1: [stone(5), small, true, 0], floe0: [floe(2), [40, 130, 500], false, 0], floe1: [floe(7), [40, 130, 500], false, 0], berg0: [berg(2), big, true, 0.7], berg1: [berg(5), big, true, 0.7], shard0: [shard(1), far, false, 0], shard1: [shard(4), far, false, 0], shard2: [shard(8), far, false, 0] };
+  return { ...themedKit(), ...Object.fromEntries([3, 6, 11].map((seed, n) => [`brilliant${n}`, [stand(seed, { many: [9, 7, 11][n], slim: 1.7, loose: 0.4, clear: true }), [34, 130, 2400], true, 0.3]])), stone0: [splinters(2, 2, { clear: true, slim: 2.6 }), [9, 34, 110], false, 0], stone1: [splinters(5, 3, { clear: true, slim: 2.2 }), [9, 34, 110], false, 0], floe0: [floe(2), [40, 130, 500], false, 0], floe1: [floe(7), [40, 130, 500], false, 0], berg0: [berg(2), big, true, 0.7], berg1: [berg(5), big, true, 0.7], shard0: [shard(1), far, false, 0], shard1: [shard(4), far, false, 0], shard2: [shard(8), far, false, 0] };
 };

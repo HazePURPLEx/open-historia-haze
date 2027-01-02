@@ -6,7 +6,7 @@ import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { armour } from "../../made/ships/armour.js";
 import { shadowed } from "../../made/ships/ownShade.js";
 import { bases, ended } from "./plates.js";
-import { crust, lump, plume } from "./rock.js";
+import { crust, lump, plume } from "../../made/strikes/rock.js";
 import { AFT, ENGINES, stoneShape } from "./stoneBody.js";
 
 export const createStone = ({ metres = 0 } = {}) => {

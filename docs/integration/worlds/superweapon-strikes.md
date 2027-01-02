@@ -3,7 +3,7 @@
 Branch `worlds/superweapon-strikes`, from `claude/project-thread-cjojue` at `676da36ae`. Handed over in `docs/integration/space-weapons/looks-handover.md`. What the weapons do, their limits, and the look of a bursting planet stay as they are.
 
 ## Built, and the owner has said yes to the looks
-- **The Comet Rain's strike**: `src/Game/Space/weapons/look/impact.js` (`createImpacts`). Craters with a rim and walls, a molten floor that cools, thrown rock, a curtain of dust, and a wave over the ground. However many craters, they are three draws.
+- **The Comet Rain's strike**: `src/Game/Space/made/strikes/impact.js` (`createImpacts`). Craters with a rim and walls, a molten floor that cools, thrown rock, a curtain of dust, and a wave over the ground. However many craters, they are three draws.
 - **The Falling Legion's landing**: the same, up to 90 small ones, each where and when a pod comes down in the picture (`lands` in `look/legion.js`). `fallen` there and `PATH` in its shader must say the same.
 - **The Black Seed's freed hole**: `look/drawnIn.js`. Rock turns round it and falls in, the star is drawn out on that side and its fire runs over in a stream. `createFalling` has `to` and `pull` for that.
 - **The Listening Dark**: no asteroid floats in its dish or before it when seen from a ship (`bare` and `clear` in `fly/arms.js`, held by a test). On the map the weapons are always drawn over the asteroids, so nothing had to change there.

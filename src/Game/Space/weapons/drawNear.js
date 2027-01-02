@@ -2,9 +2,9 @@
 // A second picture over the stars (zoom/sky.js), with the same card behind it. Its frame is his own: x to the right, y up, z towards him, he himself at 0, so that what is
 // near by looks the same from wherever on the galaxy's slanting ground it stands. Both are made the first time they are wanted.
 import * as THREE from "three";
-import { createBreaking } from "./look/breaking.js";
+import { createBreaking } from "../made/strikes/breaking.js";
 import { createSatellite } from "./look/satellite.js";
-import { createStrike } from "./look/strike.js";
+import { createStrike } from "../made/strikes/strike.js";
 import { createComets } from "./look/comets.js";
 import { createDark } from "./look/dark.js";
 import { createFlare } from "./look/flare.js";

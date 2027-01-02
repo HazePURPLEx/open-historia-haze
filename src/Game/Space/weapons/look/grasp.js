@@ -6,7 +6,7 @@ import { plain } from "../../works/real/kit.js";
 import { metal, shadowed } from "./large.js";
 import { bases, ended } from "./plates.js";
 import { FINGERS, graspShapes, HELD, HINGES, JETS, turnOf } from "./graspBody.js";
-import { crust, lump, plume } from "./rock.js";
+import { crust, lump, plume } from "../../made/strikes/rock.js";
 
 // How far each joint turns as it opens.
 const OPENS = [0.34, 0.2, 0.24, 0.3, 0.42];

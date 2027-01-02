@@ -7,7 +7,7 @@ import { BACK, COMETS, cometsShape, OUT } from "./cometsBody.js";
 import { armour } from "../../made/ships/armour.js";
 import { shadowed } from "../../made/ships/ownShade.js";
 import { bases, ended } from "./plates.js";
-import { crust, lump, plume } from "./rock.js";
+import { crust, lump, plume } from "../../made/strikes/rock.js";
 
 export const createComets = ({ metres = 0 } = {}) => {
   const { all, own } = bases(metres), shadow = shadowed(all, { size: metres ? 2048 : 1024 }), dice = sameDice(58), charge = { value: 1 }, metal = armour(all, { shadow, pale: metres ? 1.15 : 1.7, head: "uniform float charge;", uniforms: { charge } }), parts = [], fires = [], jets = [], shines = [];

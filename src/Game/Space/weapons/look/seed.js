@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { plain } from "../../works/real/kit.js";
 import { armour } from "../../made/ships/armour.js";
 import { shadowed } from "../../made/ships/ownShade.js";
-import { createHeldHole } from "./heldHole.js";
+import { createHeldHole } from "../../made/strikes/heldHole.js";
 import { bases, ended } from "./plates.js";
 import { seedShapes } from "./seedBody.js";
 

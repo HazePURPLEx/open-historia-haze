@@ -56,6 +56,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   ...(lissOpen() ? LISS_UPDATES : []),
+  // Game/Space/made/strikes/
+  {
+    id: "2027-01-superweapon-fire",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your superweapons strike with real fire",
+      items: [
+        "The Long Stone ends in a ball of fire, and leaves a crater with thrown rock and dust round it.",
+        "Ships hit by the Flare Hook, the Mirror Shore or the Rookery burst into flames.",
+        "Fire comes up where the Core Thief opens the ground, and where the pieces of a moon come down.",
+      ],
+    }],
+  },
   // PoliticalMap/places/SpotCard.jsx, OwnPlace.jsx, runtime/placeForSale.js
   {
     id: "2027-01-london-worth-visiting",
