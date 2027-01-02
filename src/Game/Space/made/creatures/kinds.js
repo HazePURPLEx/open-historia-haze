@@ -73,7 +73,14 @@ export const WORLDS = Object.freeze({
 /** One kind of `world`. The same number always gives the same. */
 // A name of its own for each: every number of a world falls on other sounds, until all of them (720) are used.
 const callOf = ({ sounds, plans }, seed, plan) => { const all = sounds.reduce((n, list) => n * list.length, 1); let n = ((plans.indexOf(plan) + plans.length * seed) * 397 + 11) % all; return sounds.map((list) => { const one = list[n % list.length]; n = Math.floor(n / list.length); return one; }).join(""); };
+// The jellies: one sort for each family, in many sizes. They belong to no plan: one asks for them by name, kindOf(world, seed, "jelly").
+const JELLIES = {
+  swamp: (d) => ({ name: "Mire jelly", jelly: { r: d.span(0.40, 0.50), tall: d.span(0.56, 0.68), lumps: 0.09, core: 4, bubbles: 26, grit: 5 }, coat: { side: rgb("#1a8f94"), belly: rgb("#a6f4ee"), glow: rgb("#46e8ea"), glows: true, bright: 1.5, horn: rgb("#2a2148"), iris: rgb("#f0c860") } }),
+  desert: (d) => ({ name: "Amber jelly", jelly: { r: d.span(0.38, 0.48), tall: d.span(0.50, 0.60), lumps: 0.13, core: 0, bubbles: 18, grit: 16 }, coat: { side: rgb("#c9641c"), belly: rgb("#ffd690"), glow: rgb("#3aa0c0"), glows: false, horn: rgb("#6b3a28"), iris: rgb("#3cc0e0") } }),
+};
+const jellyOf = (world, seed) => { const W = WORLDS[world], d = dice(seed * 53 + world.length * 211), { name, jelly, coat } = JELLIES[W.family](d), one = coat.horn.map((v) => v * 1.5); return { id: `${world}-jelly-${seed}`, name, world, seed, plan: "jelly", size: { long: jelly.r * 2.2, high: jelly.tall }, pace: { walk: 0.9, run: 2.6 }, turns: 2, temper: "curious", herd: [3, 7], awake: "both", sees: 12, varies: [0.5, 1.35], body: { jelly, seed: seed % 997, chest: jelly.r, sx: 1, legs: [], coat: { ...coat, back: coat.side, legs: coat.side, face: coat.side, mark: coat.horn, tip: null, hornTip: one, mouth: coat.horn, tooth: one, web: one, webEdge: one, ray: one, eye: rgb("#0a0c12"), bubble: coat.belly, above: "smooth", below: "smooth", grain: 3, deep: 0.5, wet: 0.9 } } }; };
 export const kindOf = (world, seed, plan = null) => {
+  if (plan === "jelly") return jellyOf(world, seed);
   const W = WORLDS[world], d = dice(seed * 31 + world.length * 977), name_ = plan || d.pick(W.plans), b = PLANS[name_](d), { pace, temper, herd, ...build } = b, odd = strange(d, build, name_), coat = family[W.family](d, build, name_, odd), name = callOf(W, seed, name_);
   const big = build.L, body = { ...build, pace, seed: seed % 997, coat }; return { id: `${world}-${name_}-${seed}`, name, world, seed, plan: name_, size: { long: big * 1.5 + (build.tail?.long || 0), high: build.legs[0].long + build.chest + build.neck.long * Math.max(0, Math.sin(build.neck.up)) }, pace, turns: Math.min(2.2, 2.2 / big), temper, herd, awake: W.awake, sees: 20 + big * 12, body };
 };
