@@ -31,4 +31,6 @@ Nothing yet. With the switch: a page of its own in the notice `2027-01-the-liss`
 - The ship finds room right below it less often than today on rivers of fire, yellow sands, cratered plains, the furrowed moon and Pluto; it takes the nearest place, as always.
 - A world whose air, warmth, water or life somebody has changed keeps today's look. In long games that is often Mars.
 - Today's fault, left alone: lakes on the cold moon at Epsilon Indi are white ice from space and blue water on the ground.
+- Some moons (struck, slate, patina) still show white patches from space that one doesn't find on the ground, and the furrowed moon is cream from space and browner below.
+- The notice's page was looked at in the built game, wide and at phone width.
 - The notice's page must go out only together with the switch.
