@@ -55,6 +55,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/business/MoneyUpThere.jsx, Space/ChangeMoney.jsx
+  {
+    id: "2027-01-people-power-and-money",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People, power and money in one place",
+      items: [
+        "People has a page In space: who leads your fleets, who governs your worlds and who works aboard your ships. Press one for their card there, and come back from it to their page.",
+        "Power has a page In space: what waits for your answer, how far each country has come, those of yours who want something of their own and the peoples you have met. A country's own page says how it does in space as well.",
+        "Business, Money now shows your credits beside your money at home, and what everything of yours in space earns and costs in a month. Press a line for its card, or change money right there.",
+        "Under the price of a launch, a base, a station, a ship, a fleet or a district you now see what you have to pay it with.",
+        "A card under Today about space now opens that very question, wherever you are.",
+        "The page of each people you meet says what they want.",
+      ],
+    }],
+  },
   // PoliticalMap/alive/calendar.js, server/scriptedPlaces.js
   {
     id: "2027-01-real-events-on-the-map",
@@ -66,21 +85,6 @@ const NEW_UPDATES = [
         "The big events of the real world now pop up on the map in the town they happen in, on the day.",
         "Press one to get involved, read about it or go there.",
         "They show wherever in the world they happen. Anything else still shows only near you, your people or what you own.",
-      ],
-    }],
-  },
-  // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/main/Today.jsx, Space/rivals
-  {
-    id: "2027-01-people-and-power-in-space",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "People and power in space, one press away",
-      items: [
-        "People has a page In space: who leads your fleets, who governs your worlds and who works aboard your ships. Press one for their card there, and come back from it to their page.",
-        "Power has a page In space: what waits for your answer, how far each country has come, those of yours who want something of their own and the peoples you have met. A country's own page says how it does in space as well.",
-        "A card under Today about space now opens that very question, wherever you are.",
-        "The page of each people you meet says what they want.",
       ],
     }],
   },

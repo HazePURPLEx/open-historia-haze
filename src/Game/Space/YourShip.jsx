@@ -12,7 +12,7 @@ import { canSteerOwn } from "./near/TakeControl.jsx";
 import { useIntoView } from "./intoView.js";
 import { ShipGear } from "./ShipGear.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
-import { TooFew } from "./ChangeMoney.jsx";
+import { YourPurse } from "./ChangeMoney.jsx";
 import { creditSaid, daySaid, shipSaid } from "./spaceView.js";
 import "./yourShip.css";
 
@@ -39,7 +39,7 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
       {needs.site && (wayOf(world, date) === "ride" ? <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree("Rocketry")}>Research Rocketry for a launch site</button> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ place: "orbit", form: "site" })}>Build a launch site</button>)}
     </> : <>
       <button type="button" ref={sure} className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withShipBought(was, player, kind, when), () => { setOpen(false); setPick(""); onKept?.(); if (!flown) onBought?.(); })}>Buy the {one.name}, {creditSaid(price)}</button>
-      {poor && <TooFew {...{ world, player, when, said, price, holds }} />}
+      <YourPurse {...{ world, player, when, said, price, holds }} />
     </>)}
     {choosing && owned && owned.id !== flown.id && <button type="button" ref={sure} className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withShipFlown(was, owned.id, when), () => { setOpen(false); setPick(""); onKept?.(); })}>{kind === OWN_DESIGN ? "Take your own design" : `Take the ${one.name}`}</button>}
     {flown && !choosing && away && now && (here || held) && <p>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span>.</p>}
