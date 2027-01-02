@@ -18,7 +18,7 @@ Which places: `made/join/kindsIn.js`, `KINDS_IN` (kinds of planets and looks of 
 - **From space:** the globe has the mean colour of the real land, with its slopes and mountains (`groundMean` in `join/fromSpace.js`), and no white poles where the ground knows no ice.
 - **Tools:** `agree.mjs` photographs one place from space to the ground and says how far the colours are apart and what it takes to draw; `rooms.mjs` counts where a ship finds room, today and now.
 
-Landing: every named place has room within six kilometres, on all of them. Of 100 places spread over a whole world clearly fewer have room right below the ship than today on rivers of fire (85, was 98), yellow sands (84, was 100), cratered plains (87, was 98), the furrowed moon (85, was 95) and Pluto (74, was 95); on most others there are more. Where there is none the ship takes the nearest, as it always did. Mars wasn't counted.
+Landing: every named place has room within six kilometres, on all of them. Of 100 places spread over a whole world clearly fewer have room right below the ship than today on rivers of fire (85, was 98), yellow sands (84, was 100), cratered plains (87, was 98), the furrowed moon (85, was 95) and Pluto (74, was 95); on most others there are more. Where there is none the ship takes the nearest, as it always did. On Mars a ship can land at all 32 named places, as today. At "Its largest moon" of Kapteyn's Star there is no room, and there is none today either.
 
 ## What gives a bare world its mood
 1. A low sun, 7 to 15 degrees, in the picture as he arrives.
