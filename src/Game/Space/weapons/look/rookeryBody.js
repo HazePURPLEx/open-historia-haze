@@ -2,7 +2,7 @@
 // A carrier five kilometres long: two armoured hulls one over the other, each a broad blade, and the whole slot between them one hangar, bay beside bay with small craft in them. All of it is shape (forge.js).
 // x runs along it, the bow at +x; y is up; in lengths of which 3.6 are 5,000 metres.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS } from "./forge.js";
+import { forge, IS } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 
 const METRE = 3.6 / 5000, made = new Map(), AHEAD = [1, 0, 0], BACK = [-1, 0, 0], CALM = { panes: 0, vents: 0, machines: 0, layers: 0 };

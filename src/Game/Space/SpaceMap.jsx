@@ -370,7 +370,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       <div>{[4, 3, 2, 1, 0].map((n) => <button type="button" key={n} aria-pressed={at.level === n} onClick={() => (n === 4 ? go({ level: 4, ...sending }) : zoom.current?.level(n))}>{LEVELS[n]}</button>)}</div><i><b ref={dot} /></i>
       <span><button type="button" aria-label="Closer" onClick={() => zoom.current?.by(-0.75)}>+</button><button type="button" aria-label="Farther" onClick={() => zoom.current?.by(0.75)}>−</button></span>
     </div>}
-    {film && <ActFilm key={film} kind={film} onDone={noFilm} />}
+    {/* (What he did from the bridge of a superweapon he sees out there first.) */}
+    {film && !covered && <ActFilm key={film} kind={film} onDone={noFilm} />}
     {acts && <SendActs {...acts} busy={said.busy} onPick={(one) => void act(one, acts.to, acts.its)} onClose={() => setActs(null)} />}
     <YearsGoing />
     <SeatPause onSave={onSave} />

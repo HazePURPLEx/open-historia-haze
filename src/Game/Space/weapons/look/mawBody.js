@@ -1,6 +1,6 @@
 /*! Open Historia — the Maw's own body, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A worm of steel 190 km long, all of it behind one mouth 16 km wide. All of it is shape (forge.js, large.js). In km, y up; the mouth is at 0 and opens along x, and the body lies wound behind it. One of its own lengths is 46 km.
-import { IS, way } from "./forge.js";
+import { IS, way } from "../../made/ships/forge.js";
 import { built, CALM, LIMB, limbSides, line, PALE, ringCut, sections, TRENCH, TURN } from "./large.js";
 
 const M = 0.006, LONG = 46, MIDDLE = [-38, 2, 0], SIDES = 18, AHEAD = [1, 0, 0], { add, unit, cross } = way, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

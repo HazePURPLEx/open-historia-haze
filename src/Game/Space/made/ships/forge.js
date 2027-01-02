@@ -1,8 +1,7 @@
-/*! Open Historia — armour, trenches and machinery for ships as large as a town © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — the Fate Engine's ships: armour, trenches and machinery for hulls as large as a town © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What a huge hull is built of, all of it shape: plates with cut edges and gaps between them, decks of windows, louvres, blocks, pipes, turned pieces and guns. Points are in the hull's own lengths, everything on
-// a face in metres (`metre`: how long one is). Every point knows where on its plate it is, so that the metal's own grain, lines and window panes are worked out there and stay sharp from any distance (`armour`).
+// a face in metres (`metre`: how long one is). Every point knows where on its plate it is, so that the metal's own grain, lines and window panes are worked out there and stay sharp from any distance (armour.js). clay.js shapes the smaller ships.
 import * as THREE from "three";
-import { hull } from "../../works/real/kit.js";
 
 /** What a face is: painted plate, dark works, a row of windows, what glows with the weapon's fire, bare bright metal, an engine's fire, painted plate in the ship's own red, plate with small lit decks, blue plate, what glows dull red, blue plate with small lit decks, pale bare steel, an engine's wall (the hotter the deeper: `dims`), and the fire at the bottom of it. */
 export const IS = Object.freeze({ plate: 0, works: 1, panes: 2, fire: 3, bright: 4, engine: 5, red: 6, city: 7, blue: 8, ember: 9, blueCity: 10, steel: 11, hot: 12, flame: 13 });
@@ -99,28 +98,4 @@ export const forge = ({ metre, dice, fine = true, closed = false }) => {
   };
   return { quad, frame, on, at, block, turned, pipe, windows, louvres, machines, gun, mast, blade, dress, clad, works, loft, between,
     done: () => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(place), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(face), 3, true)); g.setAttribute("spot", new THREE.BufferAttribute(new Float32Array(spot), 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(index), 1)); return g; } };
-};
-
-// The metal itself. Lines, tones and panes are fractions of a metre up to forty; each fades out before it would be finer than a dot on the screen, so nothing smears and nothing flickers.
-const GRAIN = `{ vec2 k = spot_.xy; float is_ = floor(spot_.z + .001), luck_ = floor(fract(spot_.z + .001) * 128. + .5) / 128., wide_ = max(fwidth(k.x), fwidth(k.y)); k += luck_ * 311.; vec2 large = k / vec2(104., 61.), big = k / vec2(26., 15.), mid = k / vec2(6.5, 5.); float L = 1. - smoothstep(14., 48., wide_), A = 1. - smoothstep(3.5, 13., wide_), B = 1. - smoothstep(.9, 3.6, wide_), C = 1. - smoothstep(.2, .9, wide_);
-  float t0 = dice(vec3(floor(large), 3.)), t1 = dice(vec3(floor(big), 5.)), t2 = dice(vec3(floor(mid), 9.)), grime = cloudy(vec3(k / vec2(150., 46.), luck_ * 9.), 4), streak = wave(vec3(k.x / 120., k.y / 7., luck_ * 5.)), lines = max(seam(large, .016) * L, max(seam(big, .035) * .8 * A, seam(mid, .05) * .5 * B)); vec2 rivet_ = fract(k / 2.4) - .5; float edge_ = seam(big, .11);
-  // (Three metals: grey plate, bare dark steel, and the black of the works; soot where it burns, edges rubbed bright. White plates, orange marks and blue light, as on every human ship.)
-  bool blue_ = is_ == 8. || is_ == 10., decks_ = is_ == 7. || is_ == 10.; vec3 plate_ = blue_ ? mix(vec3(.092, .099, .110), vec3(.125, .133, .146), luck_) : mix(vec3(.066, .070, .080), vec3(.088, .090, .096), luck_); c = is_ == 1. ? vec3(.05, .052, .058) : is_ == 4. ? vec3(.18, .178, .175) : is_ == 6. ? vec3(.62, .15, .022) : is_ == 9. || is_ == 13. ? vec3(.03) : is_ == 11. ? mix(vec3(.46, .475, .49), vec3(.56, .575, .59), luck_) : is_ == 12. ? vec3(.034, .03, .03) : plate_;
-  if (is_ == 11.) t2 = .5; c *= (.86 + .26 * luck_) * (1. + (t0 - .5) * .24 * L + (t1 - .5) * .15 * A + (t2 - .5) * .08 * B) * mix(.62, 1.2, grime) * mix(.7, 1.22, cloudy(o * 2.6, 3)) * (1. - .34 * smoothstep(.52, .8, streak) * A) * (1. - .66 * lines); c *= 1. + .35 * C * edge_ * smoothstep(.26, .16, length(rivet_));
-  float worn_ = smoothstep(1.3, 1.5, dim_) * smoothstep(.35, .7, wave(vec3(k / 13., luck_ * 3.))); c = mix(c, vec3(.15, .156, .17), worn_ * .5); if (is_ != 12.) c *= mix(1., .34, smoothstep(1.72, 2.12, o.x));
-  rough = clamp((is_ == 4. ? .3 : blue_ ? .36 : .46) + (t1 - .5) * .07 * A + (grime - .5) * .4 - worn_ * .1, .2, .9); f = normalize(f + (vec3(t1, t2, fract(t1 * 7.)) - .5) * vec3(.022 * A)); c *= dim_ * pale; own = c * vec3(.10, .14, .21) * pale;
-  if (is_ == 2. || decks_) { bool row_ = is_ == 2.; vec2 cell_ = spot_.xy / (row_ ? vec2(3.6, 5.) : vec2(4.6, 8.2)), at_ = fract(cell_) - .5, id_ = floor(cell_); float each_ = 1. - smoothstep(1.8, 5., wide_), bay_ = 1. - (row_ ? smoothstep(6., 26., wide_) : smoothstep(2.2, 9., wide_)), soft_ = wide_ * .12, pane = smoothstep(.36 + soft_, .36 - soft_, abs(at_.x)) * (row_ ? 1. : smoothstep(.17 + soft_, .17 - soft_, abs(at_.y))), on_ = step(.3, dice(vec3(id_, luck_ * 91.)));
-    float some_ = row_ ? step(.3, dice(vec3(floor(id_.x / 9.), luck_ * 57., 4.))) : step(.5, dice(vec3(floor(id_.x / 17.), id_.y, luck_ * 57.))) * step(.42, dice(vec3(floor(id_.y / 5.), floor(id_.x / 60.), luck_ * 31.))), much_ = mix(row_ ? .49 : .11, mix(.7, on_, each_) * some_, bay_) * mix(row_ ? .6 : .12, pane, each_); if (row_) { c = vec3(.012); rough = .2; }
-    own += mix(vec3(.72, .87, 1.), vec3(.22, .56, 1.), step(.72, fract(luck_ * 5.3))) * much_ * (.55 + .8 * mix(.5, dice(vec3(id_, luck_ * 13.)), each_)) * 1.7; }
-  if (is_ == 3.) { float run_ = wave(vec3(spot_.x / 60. - seconds * 1.6, luck_ * 7., 1.)); own = vec3(.12, .56, 1.5) * (.05 + charge * (.65 + .8 * run_)); c = vec3(.03); }
-  if (is_ == 5.) own = vec3(.2, .7, 1.6) * (.55 + .3 * wave(vec3(spot_.xy / 26., seconds * 2.)));
-  if (is_ == 9.) own = mix(vec3(.008, .10, .42), vec3(.10, .52, 1.4), smoothstep(.35, .85, cloudy(vec3(spot_.xy / 60., seconds * .3 + luck_ * 9.), 3))) * .75; 
-  // (The wall of a nozzle glows by how deep it is, in streaks where the fire has licked it; at the bottom the fire itself, torn and never the same.)
-  if (is_ == 12.) { float lick_ = wave(vec3(k.x / 16., k.y / 150. - seconds * .5, luck_ * 7.)), hot_ = clamp(dim_ * (1.05 + .9 * (lick_ - .5)) - .1, 0., 1.4); c = vec3(.03, .027, .026) * (.6 + .8 * grime); own = (vec3(.04, .36, 1.4) * hot_ * hot_ + vec3(.45, .85, 1.1) * pow(max(0., hot_ - .55), 2.) * 2.4) * (.7 + .5 * t2); }
-  if (is_ == 13.) { vec2 at_ = spot_.xy / 1000.; float far_ = length(at_) * 9., churn_ = cloudy(vec3(spot_.xy / 34., seconds * 1.7 + luck_ * 9.), 4) + .35 * (wave(vec3(spot_.xy / 9., seconds * 4.)) - .5), fire_ = smoothstep(.28, .82, churn_ + .22 - far_ * .05); own = mix(vec3(.006, .10, .42), mix(vec3(.14, .72, 1.9), vec3(1.4, 2., 2.4), smoothstep(.6, 1., fire_)), fire_) * (.35 + fire_); }
-  shade = min(1., dim_ * 1.3); }`;
-/** The material for what a forge makes. `more`, `head`, `uniforms`: GLSL the weapon adds to its light; it needs `charge`. `pale`: how much lighter it is painted (small on a map, it must still stand out). */
-export const armour = ({ decks: _, ...all }, { pale = 1, more = "", head = "", uniforms = {} } = {}) => {
-  const m = hull(all, { rough: 0.45, metal: 0.42, seams: 0, grow: "0.", more: `${GRAIN} ${more}`, uniforms: { ...uniforms, pale: { value: pale } } });
-  m.vertexShader = m.vertexShader.replace("void main() {", "attribute vec4 spot; varying vec3 spot_; varying float dim_; void main() { spot_ = spot.xyz; dim_ = spot.w;"); m.fragmentShader = m.fragmentShader.replace("void main() {", `varying vec3 spot_; varying float dim_; uniform float pale; ${head} void main() {`); return m;
 };

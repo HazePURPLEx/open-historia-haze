@@ -1,6 +1,6 @@
 /*! Open Historia — the Knell's own body, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A tuning fork 200 km high, with two arms, two towers pointed at the ground. All of it is shape (forge.js, large.js). In km, y up; one of its own lengths is 104 of them.
-import { IS, way } from "./forge.js";
+import { IS, way } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 import { built, CALM, LIMB, limbSides, line, PALE, round, sections, TRENCH, TURN } from "./large.js";
 

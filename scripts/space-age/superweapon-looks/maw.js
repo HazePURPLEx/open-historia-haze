@@ -2,7 +2,7 @@
 // A worm of steel 190 km long, all of it behind one mouth 16 km wide. Frame in km; the mouth is at 0 and opens to AHEAD.
 import * as THREE from "three";
 import { sameDice } from "../../../src/runtime/space/age/galaxyShape.js";
-import { forge, IS, way } from "../../../src/Game/Space/weapons/look/forge.js";
+import { forge, IS, way } from "../../../src/Game/Space/made/ships/forge.js";
 import { crust, lump } from "../../../src/Game/Space/weapons/look/rock.js";
 import { many } from "../../../src/Game/Space/works/real/kit.js";
 import { CALM, glows, LIMB, limbSides, line, PALE, ringCut, sections, stand, TRENCH, TURN } from "./parts.js";

@@ -1,6 +1,6 @@
 /*! Open Historia — the nozzle of an engine as large as a hall © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For what is built in a forge (forge.js): `p` where it stands, `along` which way it blows, `k` how wide, in metres from its middle. Its wall is hot, and the fire is at the bottom of it.
-import { IS } from "./forge.js";
+import { IS } from "../../made/ships/forge.js";
 
 const TURN = Math.PI * 2;
 export const nozzle = (F, p, along, k, fine) => {
