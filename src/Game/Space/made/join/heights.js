@@ -34,7 +34,9 @@ export const madeOver = (under, say, { towns = [], cuts }) => {
   };
   // (What is wide or tall keeps further from a town than small shapes do.)
   let hills = 1, towers = 1; const calm = (x, y, z) => { let much = 1; hills = towers = 1; for (const town of towns) { const p = town.empty ? null : town.here(x, y, z), off = p ? Math.hypot(p.x, p.z) : 1e9; if (off < 6000) { much = Math.min(much, step(CLEAR[0], CLEAR[1], town.beside(p.x, p.z))); hills = Math.min(hills, step(HILLS[0], HILLS[1], off)); towers = Math.min(towers, step(TOWERS[0], TOWERS[1], off)); } } return much; };
-  const at = (x, y, z, fine = 0, hue = false, plain = false) => { const it = under.at(x, y, z, Math.max(fine, coarse), hue, plain), over = low ? it.high - zero : 0; /* (Its sea is as deep as the map has it, and there is water in all of it.) */ if (low) it.water = zero; if (!plain) { const much = calm(x, y, z) * (low ? step(-160, -20, over) : 1); if (much > 0) it.high += rises(x, y, z, fine, hills, towers) * much; } return it; };
+  // (`drowned: [60, 0.25]` in a description: its land lies about at its water. What the map has as land up to 60 metres high lies 0.25 over the water on the whole, and what is higher rises out of it from there; its sea stays as deep as it is. Where a town is paved it is dry.)
+  const DRIED = 1.4, [flood, lies_] = (low && say.drowned) || [], sunk = flood === undefined ? null : (over) => { const up = Math.max(0, over - flood); return over <= 0 ? over + Math.min(0, lies_) * step(-30, 0, over) : lies_ + (up * up) / (up + 60); };
+  const at = (x, y, z, fine = 0, hue = false, plain = false) => { const it = under.at(x, y, z, Math.max(fine, coarse), hue, plain), over = low ? it.high - zero : 0; /* (Its sea is as deep as the map has it, and there is water in all of it.) */ if (low) it.water = zero; if (sunk) it.high = zero + sunk(over); if (!plain) { const much = calm(x, y, z) * (low ? step(-160, -20, over) : 1); if (sunk && over > 0) it.high += (DRIED - lies_) * (1 - calm(x, y, z)); if (much > 0) it.high += rises(x, y, z, fine, hills, towers) * much; } return it; };
   const dye = [0, 0, 0], laid = [0, 0, 0, 0, 0], all = [0, 0, 0], skins = [0, 0, 0, 0], byte = (v) => Math.round(clamp(v) * 255);
   // (What colour its level ground has on the whole.)
   const { tone, laid: lies } = groundMean(say, { wet: low || !say.whole, highs: low ? undefined : [0], rows: ground }), lain = say.whole ? lies : [1, 0, 0, 0, lies[4]];
@@ -54,6 +56,6 @@ export const madeOver = (under, say, { towns = [], cuts }) => {
     const { east, south } = charts.chart(id); return { middle: [...m], east: [...east], south: [...south], rows, high, low };
   };
   // (How high it lies on the whole, which is where a town of his is paved and what his height is counted from: on land that is all the description's, that one's own.)
-  const level = (x, y, z) => { const { high, water } = under.at(x, y, z, coarse, false, true); return Math.max(high, water); };
+  const level = (x, y, z) => { const { high, water } = under.at(x, y, z, coarse, false, true); return Math.max(sunk && high > zero ? zero + Math.max(DRIED, sunk(high - zero)) : high, water); };
   return Object.assign(Object.create(under), { at, ...(say.whole ? { level } : {}), paint, things, charts, tone, made: say });
 };

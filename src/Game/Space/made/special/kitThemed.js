@@ -1,25 +1,13 @@
 /*! Open Historia — made worlds: shapes of the special worlds that have a theme © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For kit.js (kitOf): blades of glass, pavements of basalt, terraces of a hot spring, lilies as high as towers, the drowned wood, living light, the machines that nobody runs. 1 high or 1 to each side, where nothing else is said.
+// For kit.js (kitOf): pavements of basalt, terraces of a hot spring, lilies as high as towers, the drowned wood, living light, the machines that nobody runs. 1 high or 1 to each side, where nothing else is said.
 import { coralShapes } from "../kitCoral.js";
 import { limb } from "../kitJungle.js";
 import { hewnInto } from "../kitWild.js";
 import { blend, createNet, OF } from "../net.js";
 import { clamp, hash, mix, ridged, soft, step } from "../noise.js";
+import { splinters, stand } from "./glassCut.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), grey = (k) => [k, k, k];
-
-// ---- Glass ----
-/** Blades of banded glass out of one foot, the bands all at one slant, as it was poured. */
-const blades = (seed, many = 7) => (fine) => {
-  const n = createNet(), on = blend([[0, "#0b1238"], [0.25, "#123a8c"], [0.5, "#3b4bb8"], [0.72, "#8a45d0"], [0.9, "#3b4bb8"], [1, "#c9d0ff"]]), all = fine > 0.3 ? many : 3;
-  for (let k = 0; k < all; k += 1) {
-    const a = k * 2.39996 + seed, o = k ? 0.16 + 0.34 * hash(k, 1, seed) : 0, tall = k ? 0.22 + 0.55 * hash(k, 2, seed) : 1, w = (0.16 + 0.09 * hash(k, 3, seed)) * (0.5 + 0.5 * tall), thin = w * 0.26, turn = a + 1.2 + hash(k, 4, seed), c = Math.cos(turn), s = Math.sin(turn), lx = Math.cos(a) * (k ? 0.30 : 0.07) * tall, lz = Math.sin(a) * (k ? 0.30 : 0.07) * tall, cut = 0.35 + 0.5 * hash(k, 5, seed);
-    // (A splinter: two broad faces, each with a ridge, two edges, its head broken off at a slant.)
-    const ring = [[-1, 0], [-0.25, 1], [0.45, 0.85], [1, 0], [0.3, -1], [-0.5, -0.8]], at = (q, v) => { const [p, d] = ring[((q % 6) + 6) % 6], y = v * tall * (1 - cut * 0.5 * (p * 0.5 + 0.5)), k_ = 1 - 0.55 * v ** 1.6, X = p * w * k_, Z = d * thin * k_; return [Math.cos(a) * o + X * c - Z * s + lx * v, y - 0.05, Math.sin(a) * o + X * s + Z * c + lz * v]; }, hue = (y, x, tone) => on(clamp(0.5 + 0.5 * Math.sin(y * 15 + x * 5 + k * 1.3 + 1.6 * soft(y * 5 + 9, k + 0.5, seed)))).map((m) => m * tone);
-    for (let q = 0; q < 6; q += 1) { const tone = 0.55 + 0.75 * hash(q, k + 9, seed); n.sheet((u, v) => { const e = at(q, v), f = at(q + 1, v); return e.map((m, i) => mix(m, f[i], u)); }, 1, less(14, fine, 4), (u, v) => hue(v * tall, mix(ring[q][0], ring[(q + 1) % 6][0], u) * w, tone), OF.ice, { skin: (u, v) => [0.32 + 0.4 * v, 0], flip: true }); }
-    n.sheet((u, v) => { const q = Math.min(5, Math.floor(u * 6)), t = u * 6 - q, e = at(q, 1), f = at(q + 1, 1), m = at(0, 1).map((g, i) => (g + at(3, 1)[i]) / 2); return m.map((g, i) => mix(g, mix(e[i], f[i], t), v)); }, 6, 1, "#c9d0ff", OF.ice, { skin: () => [0.8, 0] });
-  } return n.done();
-};
 
 // ---- Basalt ----
 /** A pavement of six-sided columns, close together, going down in steps to -z. */
@@ -122,7 +110,7 @@ export const themedKit = () => {
   const big = [160, 520, 7000], mid = [60, 220, 1200], small = [26, 80, 260], { arbour0, arbour1, arbour2, antler0, posy0, posy1, posy2, table0, table1, dome0, pipes1 } = coralShapes(), wide = (one, far = [60, 200, 1400]) => [one[0], far, ...one.slice(2)], coral = { arbour1: wide(arbour1, [32, 120, 1100]), bone0: boned(arbour2, [32, 120, 1100]), bone1: boned(arbour0, [32, 120, 1100]), antler0, posy0, posy1, posy2: boned(posy2, [14, 40, 90, 260]), plate0: wide(table0, [18, 130, 1000]), plate1: wide(table1, [26, 170, 1200]), cup0: boned(dome0, [14, 60, 500]), pipe0: boned(pipes1, [24, 90, 700]) };
   return {
     ...Object.fromEntries(Object.entries(coral).map(([name, one]) => [`c${name}`, one])),
-    blade0: [blades(3), big, true, 0.3], blade1: [blades(8, 9), big, true, 0.3], blade2: [blades(13, 5), big, true, 0.3], pave0: [pavement(3, { high: 0.34, wide: 0.08 }), mid, true, 0], pave1: [pavement(8, { high: 0.24 }), mid, true, 0],
+    blade0: [stand(3), big, true, 0.2], blade1: [stand(8, { many: 11, slim: 0.9 }), big, true, 0.2], blade2: [stand(13, { many: 6, slim: 1.2 }), big, true, 0.2], splint0: [splinters(2), small, true, 0], splint1: [splinters(7, 7), small, true, 0], pave0: [pavement(3, { high: 0.34, wide: 0.08 }), mid, true, 0], pave1: [pavement(8, { high: 0.24 }), mid, true, 0],
     stair0: [terraces(3), [90, 300, 3000], true, 0.9], stair1: [terraces(8, { steps: 7, high: 0.15 }), [90, 300, 3000], true, 0.9], lily0: [lily(3), [640, 1600, 9000], true, 0.05], lily1: [lily(6, { open: 0.25 }), [640, 1600, 9000], true, 0.05], lily2: [lily(11, { open: 0.8 }), [640, 1600, 9000], true, 0.05], pad0: [pad(2), mid, true, 0], pad1: [pad(5), mid, true, 0],
     cap0: [cap(3), [70, 240, 2400], true, 0.07], cap1: [cap(7, { caps: 3, broad: 0.36 }), [70, 240, 2400], true, 0.07], cap2: [cap(12, { broad: 0.56 }), [70, 240, 2400], true, 0.07], snag0: [snag(2), mid, true, 0.1], snag1: [snag(6), mid, true, 0.1], bell0: [shiners(3, "#6d3fa6", "#45e0e6"), small, false, 0], bell1: [shiners(7, "#1c7a72", "#45e0e6", { many: 6, big: 0.13 }), small, false, 0],
     globe0: [globes(2), [20, 80, 700], true, 0], globe1: [globes(6, 5), [20, 80, 700], true, 0], sprout0: [globes(3, 4), [9, 40, 200], false, 0], sprout1: [globes(9, 5), [9, 40, 200], false, 0], crook0: [crook(2), [36, 130, 1400], true, 0.05], crook1: [crook(5), [36, 130, 1400], true, 0.05], thread0: [threads(2), small, false, 0], thread1: [threads(6), small, false, 0],

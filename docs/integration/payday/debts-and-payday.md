@@ -50,3 +50,6 @@ Notice `2027-01-payday` (small). Pictures: [the next payday](pictures/next-payda
 - Nothing waits for the owner: yes to the three lines (2 January, 16:17) and to the words for the AI (16:20).
 - `rules/catalog.js`: only the lines of this work were taken from `build.mjs`; the other differences it makes are older and were left alone.
 - Not checked: a shared game, a country with a Treasury (it has no payday: only a person with a Fortune has).
+
+## Mended after the join (2 January, 18:30)
+Found by "Fix bugs and playtest the game" in `0ad96a1c2`: the £300 stayed only while bills were owed, not while tax was. Now anything owed as the payday begins counts, his tax too (`character.owing` carries it to the tax, which is taken last). "Your next payday" also knows now that tax never comes out of his cash. A thousand made-up months: the payday seen beforehand and the payday itself agree to the penny. Tests: every test file that reads `character.js`, about 1,400 tests, only the two older failures on the rules. Not built.
