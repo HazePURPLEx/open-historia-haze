@@ -9,6 +9,7 @@ import { withBattle } from "../../../src/Game/Space/fly/battle/where.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf } from "../../../src/Game/Space/fly/scene.js";
 import { boardersOf, createBoarding, crewOf, keepersOf } from "../../../src/Game/Space/made/boarding/boarding.js";
+import { docksAt, hullAway } from "../../../src/Game/Space/made/boarding/docking.js";
 import { way } from "../../../src/Game/Space/made/boarding/plan.js";
 import { fleetShipsReady, PIRATES } from "../../../src/Game/Space/ships/fleetShips.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
@@ -45,46 +46,37 @@ const hear = (one, where) => {
 const aboard = (what, more) => {
   if (what === "enters") { if (more.room === "bridge" && kind === "board" && !deck.wits.gone.has(1)) call("The bridge. Once the captain and everybody in here are down, the rest give up.", 5); } else if (what === "down") { const { one } = more; if (one.side === 0) call(`${one.name} is hurt and stays down`); else if (one.lead) call(kind === "board" ? "Their captain is down!" : "Their leader is down!"); } else if (what === "gives") { call(kind === "board" ? "They give up. The captain's chair is yours." : "They give up. Your ship is safe.", 5); if (kind === "defend") ends = 4; } else if (what === "beaten") { call("You are down", 4); ends = 2.6; }
 };
-// Everything is fetched and made while he reads the first page: the fight in space first, then the deck, which goes on being made while he docks.
+// Everything is fetched and made before anything begins: first the fight in space, then the deck behind the hatch. So nothing is waited for once he flies, and nothing stops the picture there. It starts while he reads the first page.
 const nextPicture = () => new Promise((go) => { setTimeout(go, 30); });
-// (Making people stops the page for a moment each time. So nothing is made while he fights: it goes on once he docks.)
-const fighting = async () => { while (mode === "fly") await new Promise((go) => { setTimeout(go, 150); }); };
 const readies = () => {
-  const mine = (run += 1), on = () => mine === run, its = { kind, crew, far: 0, space: null, deck: null }; clear(); making = its;
+  const mine = (run += 1), on = () => mine === run, its = { kind, crew, far: 0, space: null, deck: null }, was = making, kept = was?.done && !was.entered && was.kind === kind && was.crew === crew ? deck : null; if (kept) deck = null; clear(); deck = kept; making = its; const tells = (k) => { its.far = k; if (on() && mode === "wait") loads(k); };
   const space_ = async () => { if (kind !== "board" || (PLAYED && window.played?.deck)) return; place ||= withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); await fleetShipsReady([PIRATES.warship]); if (!on()) return; fly = createBattleScene(fresh("space"), { place, sides: SIDES, craft: craftOf(SHIP), calm, seed: 1 + Math.floor(Math.random() * 1e6), hear }); target = fly.state.ships.find((one) => one.k.big); fit(); await fly.ready(); };
   const deck_ = async () => {
-    await its.space; if (!on()) return; await fighting(); if (!on()) return; const canvas = fresh("deck"), friends = its.crew ? crewOf(OURS, { from: its.kind === "board" ? "lock" : "bridge" }) : [], foes = its.kind === "board" ? keepersOf(THEIRS) : boardersOf([...THEIRS.slice(0, 5), THEIRS.at(-1)]);
-    deck = createBoarding({ canvas, look: its.kind === "board" ? "worn" : "kept", rows: [...foes, ...friends], from: its.kind === "board" ? "lock" : "bridge", arms: ARMS, base: "./", skins: "./space-age/made/skins.webp", worker: () => new Worker("./landWorker.js", { type: "module" }), calm, rests: fighting, tell: aboard, ...(PLAYED && window.played?.graphics ? { graphics: window.played.graphics } : {}) }); canvas.addEventListener("pointerdown", lock); fit(); await deck.ready((k) => { its.far = k; if (on() && mode === "wait") loads(k); }); its.done = on();
+    await its.space; if (!on()) return; if (kept) { its.done = true; tells(1); return; /* (He was never aboard: that deck is as good as new.) */ } const first = its.kind === "board" ? 0.15 : 0; tells(first); const canvas = fresh("deck"), friends = its.crew ? crewOf(OURS, { from: its.kind === "board" ? "lock" : "bridge" }) : [], foes = its.kind === "board" ? keepersOf(THEIRS) : boardersOf([...THEIRS.slice(0, 5), THEIRS.at(-1)]);
+    deck = createBoarding({ canvas, look: its.kind === "board" ? "worn" : "kept", rows: [...foes, ...friends], from: its.kind === "board" ? "lock" : "bridge", arms: ARMS, base: "./", skins: "./space-age/made/skins.webp", worker: () => new Worker("./landWorker.js", { type: "module" }), calm, tell: aboard, ...(PLAYED && window.played?.graphics ? { graphics: window.played.graphics } : {}) }); canvas.addEventListener("pointerdown", lock); fit(); await deck.ready((k) => tells(first + (1 - first) * k)); its.done = on();
   };
   its.space = nextPicture().then(() => (on() ? space_() : null)); its.deck = deck_(); for (const one of [its.space, its.deck]) one.catch(() => {}); return its;
 };
 const waits = (said, k) => { $("retry").hidden = true; $("much").hidden = false; loads(k, said); setMode("wait"); };
 const start = async () => {
   if (!making || making.used || making.kind !== kind || making.crew !== crew) readies(); const its = making, on = () => making === its; its.used = true; $("space").hidden = kind !== "board"; $("deck").hidden = true; $("dark").classList.remove("on"); waits(kind === "board" ? "Getting the ships ready…" : "Getting your ship ready…", its.far);
-  try { await its.space; if (on() && !fly) await its.deck; } catch (error) { if (on()) failed("The trial couldn't be opened.", error); return; } if (!on()) return;
+  try { await its.space; await its.deck; } catch (error) { if (on()) failed("The trial couldn't be opened.", error); return; } if (!on()) return;
   ends = 0; slow = 0; frames = 0; before = performance.now(); sounds = sound.flight(); sound.mood("battle"); sound.music(true);
   if (kind === "board" && fly) { pointer.x = 0; pointer.y = 0; goal("Shoot out its engines", "They are the gold point at the back. Its shield must go down first."); setMode("fly"); } else { if (kind === "defend") goal("Hold the bridge", "Six boarders are coming from the airlock."); enters(); }
 };
 const lock = () => { if (mode === "held" || mode === "aboard") Promise.resolve($("deck").requestPointerLock?.()).catch(() => {}); };
-const enters = () => { sounds?.stop(); called = 0; $("call").hidden = true; $("space").hidden = true; $("deck").hidden = false; $("arms").replaceChildren(...ARMS.map(({ name }, n) => { const line = document.createElement("li"), key = document.createElement("b"); key.textContent = n + 1; line.append(key, name); return line; })); if (kind === "board") goal("Take the bridge", "At the far end of the ship."); setMode("held"); $("dark").classList.remove("on"); lock(); };
+const enters = () => { making.entered = true; sounds?.stop(); called = 0; $("call").hidden = true; $("space").hidden = true; $("deck").hidden = false; $("arms").replaceChildren(...ARMS.map(({ name }, n) => { const line = document.createElement("li"), key = document.createElement("b"); key.textContent = n + 1; line.append(key, name); return line; })); if (kind === "board") goal("Take the bridge", "At the far end of the ship."); setMode("held"); $("dark").classList.remove("on"); lock(); };
 const dock = async () => {
-  // (Docking is flown, not waited for: his ship glides to the hull and lies there, in the running picture, until the deck behind the hatch is made. Nobody is shot down meanwhile.)
-  const its = making, { you, flight } = fly.state, out = you.at.clone().sub(target.at).applyQuaternion(target.turn.clone().invert()), half = target.k.half, rest = out.clone().set(...["x", "y", "z"].map((way, n) => Math.max(-half[n], Math.min(half[n], out[way])))), off = out.clone().sub(rest), side = Math.max(...you.k.half); rest.add(off.setLength(Math.min(off.length(), side)));
-  glide = { from: you.at.clone(), to: rest.applyQuaternion(target.turn).add(target.at), turn: flight.turn.clone(), hull: you.hull, t: 0 }; setMode("dock"); goal("Docking", "Your ship does the rest."); const waited = Promise.all([its.deck, new Promise((go) => { glide.there = go; })]);
-  try { await waited; } catch (error) { if (its === making) failed("The deck couldn't be opened.", error); return; } if (its !== making || mode !== "dock") return;
+  // (Docking is flown: his ship glides to the hull, and the deck behind the hatch is ready. Nobody shoots meanwhile.)
+  const its = making; glide = docksAt(fly.state, target); setMode("dock"); goal("Docking", "Your ship does the rest."); await new Promise((go) => { glide.there = go; }); if (its !== making || mode !== "dock") return;
   $("dark").classList.add("on"); await new Promise((go) => { setTimeout(go, 700); }); if (its !== making || mode !== "dock") return; before = performance.now(); enters();
 };
-const docking = (dt, real) => {
-  // (Once it lies there, a slow computer draws it less often, so that the deck has its turn.)
-  if (glide.t >= 1) { if (glide.drawn) { glide.rest = Math.floor(real / 0.02); glide.drawn = false; } if (glide.rest > 0) { glide.rest -= 1; return; } }
-  const { you, flight } = fly.state; glide.t = Math.min(1, glide.t + dt / 4.5); const k = glide.t * glide.t * (3 - 2 * glide.t); you.at.lerpVectors(glide.from, glide.to, k); flight.turn.slerpQuaternions(glide.turn, still.turn, k); you.hull = glide.hull; flight.way.set(0, 0, 0); target.at.copy(still.at); target.turn.copy(still.turn); target.speed = 0; target.way.set(0, 0, 0); target.hull = Math.max(target.hull, target.k.hull * LEAST);
-  glide.drawn = true; fly.frame(dt, {}, { x: 0, y: 0 }); if (glide.t >= 1) { $("more").textContent = "The docking tube is going across."; glide.there(); }
-};
+const docking = (dt) => { const k = glide.step(dt); fly.frame(dt, {}, { x: 0, y: 0 }); if (k >= 1) glide.there(); };
 const SAID = { fly: "In the game it becomes one of your ships. You can fly it, name it and put a crew in it.", sell: "In the game a station with a shipyard buys it, for what a used ship of its kind is worth.", give: "In the game you choose somebody you know, and the ship is theirs from then on." };
 const over_ = (won) => { $("hers").hidden = !(won && kind === "board"); $("then").textContent = ""; $("how").textContent = won ? (kind === "board" ? "The ship is yours" : "You kept your ship") : fly && !$("space").hidden ? (target && !there(target) ? "The warship is gone" : "You were shot down") : "You went down"; $("told").textContent = won ? (kind === "board" ? "What do you want to do with it?" : "Those who gave up are locked in the hold.") : fly && !$("space").hidden ? (target && !there(target) ? "It was destroyed, so there is nothing left to board. Aim at the engines, not at the hull." : "Get behind it, where fewer of its guns reach.") : kind === "board" ? "Your crew pulls you back to your own ship, and the docking tube is cut." : "The boarders have the bridge."; sounds?.stop(); setMode("end"); };
 
 // How far his ship is from the hull of the other, in the battle's own measure.
-const gap = () => { const { you } = fly.state; if (!you || !target) return 1e9; const p = you.at.clone().sub(target.at).applyQuaternion(target.turn.clone().invert()), [a, b, c] = target.k.half; return Math.hypot(Math.max(0, Math.abs(p.x) - a), Math.max(0, Math.abs(p.y) - b), Math.max(0, Math.abs(p.z) - c)); };
+const gap = () => (fly.state.you && target ? hullAway(fly.state.you, target) : 1e9);
 const flies = (dt) => {
   // (This page is for boarding: the warship burns and is beaten up, but keeps enough of its hull to be taken.)
   if (target) target.hull = Math.max(target.hull, target.k.hull * LEAST);
@@ -100,7 +92,7 @@ const fights = (dt) => {
   if (won && kind === "defend") goal("Your ship is safe"); if (ends > 0) { ends -= dt; if (ends <= 0) over_(won); }
 };
 const turn = (now) => {
-  requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)); before = now; if (mode === "fly") flies(dt); else if (mode === "dock") { if (fly && !$("space").hidden) docking(dt, real); } else if (mode === "end" && !$("deck").hidden) deck?.render(dt); else if (mode === "end") fly?.frame(dt, {}, { x: 0, y: 0 }); else if (mode === "aboard" || mode === "held") fights(dt); else return;
+  requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)); before = now; if (mode === "fly") flies(dt); else if (mode === "dock") { if (fly && !$("space").hidden) docking(dt); } else if (mode === "end" && !$("deck").hidden) deck?.render(dt); else if (mode === "end") fly?.frame(dt, {}, { x: 0, y: 0 }); else if (mode === "aboard" || mode === "held") fights(dt); else return;
   if (called > 0) { called -= dt; if (called <= 0) $("call").hidden = true; }
   // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.
   if (making?.done && real < 0.5 && (mode === "fly" || mode === "aboard")) { slow += real; frames += 1; if (slow > 1.5) { if (slow / frames > 0.0185 && ratio > 0.6) { ratio = Math.max(0.6, ratio * 0.85); fly?.fine(ratio < 0.8 ? 8 : 11); fit(); } slow = 0; frames = 0; } }
