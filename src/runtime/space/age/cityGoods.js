@@ -1,6 +1,6 @@
 /*! Open Historia — what is sold in the cities of other peoples: their weapons, their food and drink, their clothes, and what one hears over it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Paid in credits (credits.js), in thousandths of one as everything beyond the Earth. A weapon does what its kind does anywhere (carriedArms.js) and costs what the armoury of a colony
-// asks for that kind (shop.js); what is theirs is only how it looks and what they call it, and only they sell it. It is a thing of his from then on, like any other.
+// Paid in credits (credits.js), in thousandths of one as everything beyond the Earth. A weapon does what that one of its kind does anywhere (carriedArms.js armWith) and costs what the armoury of a colony
+// asks for its kind (shop.js); how it looks, what it does and what they call it is theirs, and only they sell it. It is a thing of his from then on, like any other.
 // A drink counts as a drink, as at any bar. Whatever he eats or drinks, he hears one thing that is true that day. Nothing is told to the AI. Pure.
 import { mostOf } from "../../rules/numbers.js";
 import { ARMS, armsOfThe, looksOf } from "../../carriedArms.js";
