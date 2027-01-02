@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { forceSaid } from "../../../runtime/space/age/battles.js";
 import { canBorrow, collectorSides, loanAnswers, loanOpen, LOAN_NEVER, withLoan, withLoanAnswer } from "../../../runtime/space/owners/loans.js";
 import { bluffWorks, quarrelOpen, quarrelSaid, sidesOf, whySaid, withQuarrelAnswer } from "../../../runtime/space/owners/quarrels.js";
+import { wantsOf } from "../../../runtime/space/owners/seat.js";
 import { wholeSaid } from "../../../runtime/space/coins.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -30,6 +31,7 @@ export function RivalAsk({ world, player, when, said }) {
       <Answer off={off} onClick={() => say("pay")} says="Pay" more={`${wholeSaid(one.price)}, and they turn round`} />
       {one.called ? <p className="oh-space-under">They didn&apos;t believe your bluff.</p> : <Answer off={off} onClick={() => say("bluff")} says="Bluff" more={`Say you have more than they can see. They believe it ${chance} times in 100. If not, they still come`} />}
       {!fights && <Answer off={off} onClick={() => say("fight")} says="Fight" more={`${against(sidesOf(world, one, date))}. ${one.how === "tribute" ? "Lose, and they take twice the price" : "Whoever wins has the land"}`} />}
+      {wantsOf(world).word?.about === one.id && <p className="oh-space-under">You gave the Liss your word not to fight.</p>}
       {!fights && <p className="oh-space-under">{`No answer by ${daySaid(one.due)} means you fight.`}</p>}
     </>}
   </>;
