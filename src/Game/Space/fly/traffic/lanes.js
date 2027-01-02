@@ -4,7 +4,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 // After how many seconds all of it begins anew, how long one way round may take, and how far apart the places are that a way is kept as.
-export const PERIOD = 720, ROUNDS = Object.freeze([60, 72, 80, 90, 120, 144, 180, 240, 360, 720]), STEP = 0.5;
+export const PERIOD = 720, ROUNDS = Object.freeze([60, 72, 80, 90, 120, 144, 180, 240, 360, 720]), STEP = 0.5; // (STEP: how many seconds between two places in the table of a way.)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = (t) => t * t * (3 - 2 * t);
 
 /** The country about a place that hangs over a world: `at`, `turn` as stations/near.js hangs a station, in the world's own frame. `lay(n, e, h)`: a place so far north and east of it along the bend of the world, and so much higher. */
@@ -66,16 +66,18 @@ export const poseNew = () => ({ at: new Vector3(), turn: new Quaternion(), way: 
 // --- That no two ever meet.
 /** Where the middle of a group is at every second of PERIOD (NaN while it isn't there; `pad`: for so many seconds before and after, some of its group are). */
 const trackOf = (way, from, grain, pad = 0) => { const many = PERIOD / grain, out = new Float32Array(many * 3), p = new Vector3(); for (let n = 0; n < many; n += 1) { let t = n * grain - from; if (pad && !way.shut) { const s = ((t % way.round) + way.round) % way.round; if (s > way.seconds) t = s < way.seconds + pad ? way.seconds - 1e-3 : s > way.round - pad ? 0 : t; } const there = placeOn(way, t, p); out[n * 3] = there ? p.x : NaN; out[n * 3 + 1] = p.y; out[n * 3 + 2] = p.z; } return out; };
-/** The groups of `rows` ([{ way, from, wide, high, room }]: how far each reaches to its sides and up from the middle of its way, sway and all; `room`: how much more it needs, where that is another than for all) begin when none of them comes near another; one that finds no such time is left out. Gives those that fly, each with its `from`. `grain`: how many seconds between two looks. A generator: it rests after every one. */
+/** The groups of `rows` ([{ way, from, wide, high, room }]: how far each reaches to its sides and up from the middle of its way, sway and all; `room`: how much more it needs, where that is another than for all) begin when none of them comes near another; one that finds no such time is left out (`pin`: it begins when it says, or not at all). Gives those that fly, each with its `from`. `grain`: how many seconds between two looks. A generator: it rests after every one. */
 export function* fitted(rows, { grain = 0.5, room = 1.5 } = {}) {
   const placed = [];
   for (const row of rows) {
-    const { way } = row, tries = Math.min(72, Math.floor(way.round / 2.5)), step = way.round / tries; let found = null;
+    const { way } = row, tries = row.pin ? 1 : Math.min(72, Math.floor(way.round / 2.5)), step = way.round / tries; let found = null;
     for (let k = 0; k < tries && !found; k += 1) {
       const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, from = (((row.from + shift) % way.round) + way.round) % way.round, track = trackOf(way, from, grain, row.pad); let free = true;
       for (const other of placed) {
-        const apart = Math.min(row.room ?? room, other.room ?? room), wide = 1 / (row.wide + other.wide + apart) ** 2, high = 1 / (row.high + other.high + apart * 0.6) ** 2, its = other.track;
-        for (let n = 0; n < track.length; n += 3) { const x = track[n], y = track[n + 1], z = track[n + 2], a = its[n] - x, b = its[n + 1] - y, c = its[n + 2] - z, d = a * a + b * b + c * c; if (!(d * wide < 1)) continue; const l = x * x + y * y + z * z, u = (a * x + b * y + c * z) ** 2 / l; if ((d - u) * wide + u * high < 1) { free = false; break; } }
+        const apart = Math.min(row.room ?? room, other.room ?? room), wide = 1 / (row.wide + other.wide + apart) ** 2, high = 1 / (row.high + other.high + apart * 0.6) ** 2, its = other.track, reach = (row.wide + other.wide + apart + 24) ** 2;
+        for (let n = 0; n < track.length; n += 3) { const x = track[n], y = track[n + 1], z = track[n + 2], a = its[n] - x, b = its[n + 1] - y, c = its[n + 2] - z, d = a * a + b * b + c * c; if (!(d < reach)) continue; const l = x * x + y * y + z * z;
+          // (And a few times on the way to the next look: two that meet head on go far in half a second.)
+          const p = its[n + 3] - track[n + 3] - a || 0, q = its[n + 4] - track[n + 4] - b || 0, r = its[n + 5] - track[n + 5] - c || 0; for (let i = 0; i < 4 && free; i += 1) { const j = i / 4, e = a + p * j, f = b + q * j, g = c + r * j, u = (e * x + f * y + g * z) ** 2 / l; if ((e * e + f * f + g * g - u) * wide + u * high < 1) free = false; } if (!free) break; }
         if (!free) break;
       }
       if (free) found = { ...row, from, track };

@@ -57,10 +57,10 @@ export const LISS_UPDATES = [
     banners: [{
       title: "Ships travel about the aliens' home worlds",
       items: [
-        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy: freighters, liners, small private craft and guards, already moving as you arrive.",
+        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy. A great freighter crosses close before you as you arrive, others overtake you, and streams of lights run both ways over the world.",
         "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
         "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
-        "Every people has ships of its own: ore trains of the Hurn, floating markets of the Kessari, great whale-shaped ships of the Naiun, winged ships of the Velune and many more.",
+        "Every people has ships of its own: iron keeps of the Hurn, copper market ships of the Kessari, great coiled shells of the Naiun, bells of the green Liss, winged ships of the Velune and many more.",
         "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
       ],
     }],

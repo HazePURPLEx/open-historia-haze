@@ -3,7 +3,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 // From how far off one comes, how near it keeps, how long it looks and when its light is on, after how long another comes, how long it follows at most, and how fast and how hard it can fly.
-export const SEES = 330, BESIDE = 13, LOOKS = 9, LIGHT = [1.4, 7.6], AGAIN = 100, FOLLOWS = 34, FAST = 104, PULL = 46, FIRST = 7;
+export const SEES = 330, BESIDE = 13, LOOKS = 9, LIGHT = [1.4, 7.6], AGAIN = 100, FOLLOWS = 34, FAST = 104, PULL = 46, FIRST = 13;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ZERO = new Vector3();
 export const createPolice = () => {
   const now = { who: -1, does: "", at: new Vector3(), way: new Vector3(), turn: new Quaternion(), light: 0, sweep: 0 }, goal = new Vector3(), want = new Vector3(), up = new Vector3(), side = new Vector3(), nose = new Vector3(), look = new Matrix4(), turn = new Quaternion(); let rests = FIRST, t = 0, on = 1;
