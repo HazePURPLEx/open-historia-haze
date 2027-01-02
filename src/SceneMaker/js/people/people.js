@@ -421,6 +421,7 @@ class Person {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
         if (unseen && slot === "hair" && g && this.whole && !this.whole.seat) { const w = this.whole, { fit } = w, on = await slowly(seating(this.figure, fit, w.got, this.along ? w.was : null)); if (w.fit === fit) w.seat ??= on; if (await past()) return instead(); }   // (first how it sits on this head)
+        if (isQuiet() && unseen && g && !/hair|metal/.test(g.data.meta.kind)) { await slowly(this.#tiesOf(g, key)); if (await past()) return instead(); }
         this.#off(slot, slot === "hair" && Boolean(g) && !whole); if (g) this.#on(slot, key, g); else if (slot === "hair") this.#dropOld();
         if (await past()) return instead();
       }
@@ -431,7 +432,7 @@ class Person {
       if (!unseen) this.#tuckIn(true); else for (let work = this.#tucking(true), one = work.next(), mine = this.tucks; !one.done; one = work.next()) { if (await past()) return instead(); if (this.tucks !== mine) { work = this.#tucking(true); work.next(); mine = this.tucks; } }
       this.#small(true); if (await past()) return instead(); this.waits = unseen; this.#drape(whole); this.waits = false;
       if (unseen) while (this.lay) { await this.lay.ended; if (this.gone) return; if (this.turn !== turn) return this.settled; }   // (nobody sees them yet: they come with their hair laid)
-      this.#colour(); this.#cover(); this.#extras();
+      if (isQuiet() && unseen && await past()) return instead(); this.#colour(); if (isQuiet() && unseen && await past()) return instead(); this.#cover(); this.#extras();
       // Swimwear and the like is cut high and fits close: what is worn over it is drawn a little nearer, so that it doesn't show through
       { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); const bow = this.worn.top && this.worn.bottom && !this.worn.bottom.lap && !this.#tucks(); /* (the cord or the button of trousers stays under a top that hangs over them) */ const { over, bottom: b } = this.worn;
         for (const [slot, by] of [["bottom", .010], ["top", .015], ["onepiece", .015], ["over", .019]]) { const f = this.worn[slot]?.mat?.userData.u.front; if (f) f.value = thick ? by : bow && (slot === "top" || slot === "over") ? over ? .008 : .012 : slot === "top" && b?.lap && !over ? .005 : 0; /* (tucked in to a skirt it keeps the skin by its neckline under it, and stays in the waistband) */ if (f && over && !over.through && (slot === "top" || slot === "onepiece")) f.value -= .006; if (f && slot === "top" && !this.worn.top.data.meta.sleeveless) { const u = this.worn.top.mat.userData.u, held = !thick && b?.lap && over && !over.through; u.straps.value = held ? this.figure.joints[this.figure.meta.bones.indexOf("upperarm01.L") * 6 + 1] - .015 : 9; u.thin.value = held ? .010 : .006; } }   // (and what is under a jacket a little farther off: it came through beside the lapels. Not its neckline over a skirt, `held`: that went in under the skin in rags)
