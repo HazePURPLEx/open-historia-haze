@@ -1,73 +1,73 @@
 /*! Open Historia — made worlds: the animals of the great swamp, how they are built © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// One place, one family: all three have the dark wet skin of the swamp, the violet caps of its mushrooms grow on them, and what shines on them is the cyan of its drops. Metres; the nose looks to -z, 0 is the middle of the trunk.
-import { mix } from "../noise.js";
-import { blend, createNet, PART, tone } from "./net.js";
+// Each is a description in metres, and made/creatures/grow.js grows one seamless body with its bones from it, as it does all creatures of a world: so these three and the grown ones are one family. What only these have, the caps of the
+// swamp's mushrooms on a back or a head, is laid on afterwards (`caps`). It looks along +z, its feet stand at 0. Pure.
+import { rgb } from "../noise.js";
+import { grow, plan } from "../creatures/grow.js";
+import { createNet, SORT } from "../creatures/net.js";
+import { add, cross, unit } from "../creatures/skinned.js";
 
-const TURN = Math.PI * 2, bump = (v, at, wide) => Math.exp(-(((v - at) / wide) ** 2)), CYAN = "#7ceef4";
-const CAP = { top: blend(tone("#7a4cc8"), tone("#5b34a4"), tone("#3c2278")), under: blend(tone("#3f8f96", 0.25), tone("#1c3d48")) };
-/** Four legs of one sort: `r(v)`: how thick, from the hip (0) to the foot (1). */
-const legs = (net, r, dyed, [around, rings] = [8, 14]) => { for (let n = 0; n < 4; n += 1) net.tube((v) => [0, -v, 0], (v) => [r(v), r(v)], [around, rings], { along: "y", part: PART.leg + n, dyed, way: (_, v) => v }); };
-const eyes = (net, [x, y, z], r, { part = PART.head, white = "#06090c", glow = 0.5 } = {}) => { for (const s of [-1, 1]) { net.ball([x * s, y, z], [r, r, r], [10, 7], { part, dyed: () => tone(white) }); net.ball([(x + r * 0.46) * s, y + r * 0.30, z - r * 0.42], [r * 0.44, r * 0.44, r * 0.44], [10, 7], { part, always: 1, dyed: () => tone(CYAN, glow) }); } };
+const TURN = Math.PI * 2, dark = (hex, k) => rgb(hex).map((v) => v * k), mix = (a, b, k) => a.map((v, n) => v + (b[n] - v) * k);
+const eye = (v, u, r, more = {}) => ({ v, u, r, up: 0.25, ahead: 0.35, out: 0.45, open: 0.70, brow: 0.6, slit: false, ...more });
+const leg = (z, long, thick, more = {}) => ({ z, long, thick, sprawl: 0, bend: 1, hock: 0.28, fore: z > 0.05, splay: 0, pad: 0.85, toe: 2.2, thin: 0.5, toes: 4, spread: 0.8, foot: "web", claw: 0.25, ham: 1, ...more });
+const COAT = { horn: rgb("#20303a"), hornTip: rgb("#7c98a0"), mouth: rgb("#3a1038"), tooth: rgb("#e6ece0"), eye: rgb("#0a0c12"), glow: rgb("#46e8ea"), bright: 1.6, below: "smooth", wet: 0.9, webGlow: true, webMarks: true, layers: 3, sparse: 0.3 };
 
 /** The reedwalker: a grazer on stilts, taller than a man, with a garden of small caps on its back. */
-const walker = (fine) => {
-  const net = createNet(fine), skin = blend(tone("#2f6872"), tone("#265260"), tone("#233f54")), belly = tone("#8a86b4"), full = (v) => Math.sin(Math.PI * (0.04 + 0.92 * v ** 0.82)) ** 0.62;
-  // (On the flank a row of spots that shine: they tell the others that something comes.)
-  net.tube((v) => [0, 0.10 * Math.sin(v * Math.PI) - 0.05 * v, mix(-0.86, 0.92, v)], (v, a) => [0.33 * full(v), (Math.sin(a) > 0 ? 0.34 : 0.40) * full(v)], [40, 72], { part: 0, dyed: (u, v, up) => { const c = up < -0.25 ? blend(skin(v), belly)(Math.min(1, (-0.25 - up) * 1.9)) : skin(v), n7 = v * 7, spot = up > 0 && v > 0.13 && v < 0.87 ? Math.max(0, 1 - Math.hypot((n7 - Math.round(n7)) * 2.7, (up - 0.16) * 5.2)) ** 0.5 : 0; return [...[0, 1, 2].map((k) => mix(c[k], tone(CYAN)[k], spot * 0.8)), spot]; } });
-  for (const [x, y, z, r, h] of [[0.02, 0.33, -0.30, 0.17, 0.10], [-0.14, 0.36, 0.02, 0.21, 0.13], [0.15, 0.34, 0.16, 0.16, 0.09], [-0.02, 0.37, 0.40, 0.19, 0.11], [0.10, 0.29, 0.62, 0.11, 0.07], [-0.13, 0.28, 0.66, 0.09, 0.06]]) { net.tube((v) => [x * (0.9 + 0.1 * v), mix(y - 0.12, y + 0.03, v), z], () => [r * 0.22, r * 0.22], [7, 2], { along: "y", dyed: () => tone("#39485c") }); net.cap([x, y, z], r, h, CAP, {}); }
-  // (A tail like a reed, with a light at its end.)
-  net.tube((v) => [0, -0.04 - 0.55 * v * v, 0.86 + 0.50 * v], (v) => [0.055 * (1 - v) + 0.012 + 0.030 * bump(v, 0.94, 0.06), 0.055 * (1 - v) + 0.012 + 0.030 * bump(v, 0.94, 0.06)], [8, 14], { dyed: (_, v) => blend(skin(1), tone("#2a5f68"), tone(CYAN, 0.9))(v ** 3), sways: 1 });
-  net.tube((v) => [0, 0, -v], (v) => { const r = 0.15 * (1 - v) ** 1.5 + 0.068 + 0.02 * bump(v, 0.5, 0.3); return [r, r * 1.12]; }, [14, 22], { part: PART.neck, dyed: (_, v, up) => blend(skin(v * 0.4), belly)(Math.max(0, -up - 0.2) * 0.9) });
-  // The head: long and narrow, a soft snout for reeds, two fronds laid back.
-  net.tube((v) => [0, 0.05 - 0.10 * v * v, mix(0.10, -0.52, v)], (v) => { const r = 0.105 * Math.sin(Math.PI * (0.10 + 0.84 * v ** 0.7)) ** 0.6 * (1 - 0.35 * v); return [r, r * 1.05]; }, [16, 18], { part: PART.head, dyed: (_, v, up) => blend(skin(0), tone("#34606a"), tone("#8a86b4"))(v * 0.8 + Math.max(0, -up) * 0.2) });
-  for (const s of [-1, 1]) net.sheet((u, v) => { const w = 0.055 * Math.sin(Math.PI * (0.12 + 0.88 * v)) * (1 - 0.3 * v); return [s * (0.07 + 0.16 * v) + (u - 0.5) * w * 0.6, 0.12 + 0.16 * v - 0.10 * v * v + Math.abs(u - 0.5) * 0.03, 0.04 + 0.36 * v + (u - 0.5) * w * 1.4]; }, [3, 9], { part: PART.head, dyed: (_, v) => blend(tone("#2b5560"), tone("#6a4ab0"), tone(CYAN, 0.7))(v), sways: 0.35 });
-  eyes(net, [0.083, 0.085, -0.13], 0.036);
-  legs(net, (v) => 0.030 + 0.125 * (1 - v) ** 2.6 + 0.018 * bump(v, 0.5, 0.055) + 0.070 * bump(v, 1.0, 0.035), (_, v) => blend(skin(0.6), tone("#28505e"), tone("#3a7f86"), tone("#1e3842"))(v));
-  return net.done();
+const walker = {
+  L: 1.55, chest: 0.37, waist: 0.33, hip: 0.31, sx: 0.84, arch: 0.07, belly: 0.72, hump: 0.45, seed: 41,
+  legs: [leg(0.33, 1.72, 0.098, { bend: 0.75, toe: 2.7, toes: 3 }), leg(-0.34, 1.76, 0.104, { bend: 0.95, toe: 2.7, toes: 3, ham: 1.45 })],
+  neck: { long: 1.70, up: 1.18, end: 0.62, thick: 0.80 },
+  head: { long: 0.58, skull: 0.25, snout: 1.12, tip: 0.115, drop: 0.13, wide: 0.92, pitch: 0.36, corner: 0.48, gape: 0.014, smile: 0.02, eyes: [eye(0.17, 0.28, 0.098, { brow: 0.9 })], nose: 0.034, noseAt: 0.84, crest: { long: 0.50, up: 0.24, r: 0.07, wide: 0.55 } },
+  cheeks: { v: -0.02, long: 0.62, rays: 5, spread: 0.7, back: 0.60, rise: 0.25 }, tail: { long: 0.95, thick: 0.8, drop: 0.45, curl: 0.35, end: 0.07, fin: { long: 0.17, rays: 7 } },
+  drops: [{ on: "jaw", many: 4, long: 0.15, r: 0.014, from: 0.25, to: 0.8, a: Math.PI }], stride: 0.42, pace: { walk: 1.1, run: 9 },
+  coat: { ...COAT, back: dark("#1b4450", 1.7), side: dark("#2f6f76", 1.5), belly: rgb("#a39cc0"), legs: dark("#1c4450", 1.5), face: dark("#3a7c80", 1.1), mark: dark("#14303c", 1), tip: dark("#45c8d0", 0.6), web: rgb("#3a2a78"), webEdge: rgb("#9a7ae0"), ray: dark("#1b4450", 1.2), iris: rgb("#f0c860"), glows: { rows: [0.32], every: 0.135, size: 0.046, from: -0.6, to: 1.75 }, above: "grains", grain: 2.4, deep: 0.75, marks: "bands", sparse: 0.35, size: 0.55 },
+  caps: [[0.05, 0.10, 0.17, 0.12], [0.42, 0.26, 0.13, 0.09], [-0.30, 0.34, 0.24, 0.17], [0.30, 0.50, 0.20, 0.14], [-0.55, 0.58, 0.10, 0.07], [-0.10, 0.70, 0.15, 0.10], [0.42, 0.78, 0.09, 0.06], [-0.40, 0.84, 0.11, 0.08]].map(([a, t, r, high]) => ({ a, t, r, high })),
 };
-
 /** The mirelurk: long, low and wide. In the water one sees two eyes and a row of dead twigs, and the twigs are its back. */
-const lurker = (fine) => {
-  const net = createNet(fine), back = blend(tone("#3a3158"), tone("#43366a"), tone("#2a2c48")), belly = tone("#6d6a92"), girth = (v) => Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.60)) ** 0.9 * (1 - v ** 2.4) + 0.02;
-  net.tube((v) => [0, 0.02 - 0.16 * v ** 2, mix(-1.18, 2.35, v)], (v, a) => { const s = Math.sin(a); return [0.52 * girth(v), (s > 0 ? 0.31 : 0.25) * girth(v) * (1 + 0.55 * v)]; }, [26, 46], { dyed: (u, v, up) => { const c = blend(back(v), belly)(Math.max(0, -up - 0.15) * 1.1), stripe = bump(up, 0.10, 0.12) * (Math.sin(v * 46 + Math.cos(u * TURN) * 1.5) > 0.2 ? 1 : 0); return [...[0, 1, 2].map((k) => mix(c[k], tone("#6a55b8")[k], stripe * 0.75)), 0]; }, sways: 0 });
-  // (Twigs along its back, as on the dead trees here, shorter towards the tail.)
-  for (let n = 0; n < 13; n += 1) { const t = n / 12, z = mix(-0.82, 1.75, t), high = (0.16 + 0.24 * Math.sin(Math.PI * (0.15 + t * 0.7))) * (n % 3 === 1 ? 1.3 : 0.85), x = (n % 2 ? 1 : -1) * 0.10 * (1 - t), lean = (n % 2 ? 1 : -1) * 0.10; const foot = 0.31 * girth((z + 1.18) / 3.53) * (1 + 0.1) - 0.04 - 0.16 * ((z + 1.18) / 3.53) ** 2; net.tube((v) => [x + lean * v, foot + high * v, z + 0.16 * v * v], (v) => [0.034 * (1 - v) + 0.006, 0.042 * (1 - v) + 0.006], [6, 5], { along: "y", dyed: (_, v) => blend(tone("#2a2440"), tone("#5a4a86"), tone("#9f8fd0"))(v) }); }
-  net.tube((v) => [0, 0, -v], (v) => [0.40 - 0.02 * v, 0.24 - 0.01 * v], [22, 5], { part: PART.neck, dyed: (_, v, up) => blend(back(0), belly)(Math.max(0, -up - 0.15) * 1.1) });
-  // The head: flat as a spade and wide at the cheeks.
-  const wide = (v) => 0.40 * Math.sqrt(Math.max(0, 1 - (Math.max(0, v - 0.28) / 0.72) ** 2.6)) * (0.90 + 0.14 * bump(v, 0.25, 0.2));
-  net.sheet((u, v) => { const a = u * Math.PI, w = wide(v), high = (0.20 - 0.11 * v) * (0.25 + 0.75 * Math.sqrt(Math.max(0, 1 - v ** 5))); return [Math.cos(a) * w, Math.max(0, Math.sin(a)) ** 0.8 * high + 0.015, mix(0.12, -0.84, v)]; }, [Math.round(20 * fine) + 4, Math.round(18 * fine) + 4], { part: PART.head, out: (_, v) => [0, -0.05, mix(0.05, -0.74, v)], dyed: (u, v) => { const up = Math.sin(u * Math.PI); return blend(tone("#55488c"), back(0), back(0.4))(up); } });
-  net.sheet((u, v) => [mix(-1, 1, u) * wide(v) * 0.985, 0.012, mix(0.12, -0.84, v)], [6, 10], { part: PART.head, out: () => [0, 1, -0.3], dyed: (_, v) => blend(tone("#39d6e0", 1), tone("#4a3f74", 0.25))(v * 1.3) });
-  net.sheet((u, v) => { const a = Math.PI + u * Math.PI; return [Math.cos(a) * wide(v) * 0.94, Math.sin(a) * (0.13 - 0.08 * v) * (0.3 + 0.7 * Math.sqrt(Math.max(0, 1 - v ** 5))) - 0.005, mix(0.10, -0.79, v)]; }, [Math.round(16 * fine) + 4, Math.round(14 * fine) + 4], { part: PART.jaw, out: (_, v) => [0, 0.08, mix(0.05, -0.70, v)], dyed: (_, v) => blend(belly, tone("#57507e"))(v) });
-  net.sheet((u, v) => [mix(-1, 1, u) * wide(v) * 0.92, -0.008, mix(0.10, -0.79, v)], [6, 10], { part: PART.jaw, out: () => [0, -1, -0.3], dyed: (_, v) => blend(tone("#39d6e0", 1), tone("#4a3f74", 0.25))(v * 1.3) });
-  // (Teeth like thorns, above and below, all round the rim.)
-  if (fine > 0.5) for (const [part, s] of [[PART.head, -1], [PART.jaw, 1]]) for (let n = 0; n < 17; n += 1) { const q = (n + (s > 0 ? 0.5 : 0)) / 17, side = q < 0.5 ? -1 : 1, v = 0.30 + 0.685 * (1 - Math.abs(q - 0.5) * 2) ** 0.72, x = side * wide(v) * (s > 0 ? 0.86 : 0.91), z = mix(0.12, -0.84, v) * (s > 0 ? 0.94 : 0.99), long = 0.045 + 0.035 * (n % 3 === 0 ? 1 : 0); net.tube((t) => [x * (1 - 0.06 * t), s * long * t, z + 0.02 * t], (t) => [0.013 * (1 - t) + 0.001, 0.013 * (1 - t) + 0.001], [5, 2], { along: "y", part, dyed: () => tone("#d9d4ea"), way: () => 0 }); }
-  // (A collar of fronds behind its head, and two feelers with a light at the end, which other animals take for a drop of the mushrooms.)
-  for (let n = 0; n < 9; n += 1) { const a = mix(-0.25, Math.PI + 0.25, n / 8), c = Math.cos(a), s = Math.sin(a), long = 0.30 + 0.12 * (n % 2); net.sheet((u, v) => { const w = (u - 0.5) * 0.13 * Math.sin(Math.PI * (0.25 + 0.75 * v)), r = 0.24 + long * v; return [c * r * 1.45 - s * w, s * r * 0.85 - 0.04 + c * w, 0.10 + 0.34 * v * v + Math.abs(u - 0.5) * 0.05]; }, [2, 7], { part: PART.head, sways: 0.2, dyed: (_, v) => blend(tone("#2a2148"), tone("#6a4ab0"), tone(CYAN, 0.75))(v ** 1.5) }); }
-  for (const s of [-1, 1]) net.tube((v) => [s * (0.24 + 0.34 * v), 0.06 + 0.30 * Math.sin(v * 2.4), -0.62 - 0.42 * v], (v) => { const r = 0.016 * (1 - v) + 0.005 + 0.026 * bump(v, 0.95, 0.05); return [r, r]; }, [6, 14], { part: PART.lamp, dyed: (_, v) => blend(tone("#2a2148"), tone("#4a3a86"), tone(CYAN, 1))(v ** 3) });
-  eyes(net, [0.20, 0.155, -0.26], 0.058, { glow: 0.95 });
-  legs(net, (v) => 0.045 + 0.085 * (1 - v) ** 1.5 + 0.075 * bump(v, 1.0, 0.07), (_, v) => blend(back(0.2), tone("#3c3262"), tone("#5a4e98"))(v), [9, 12]);
-  return net.done();
+const lurker = {
+  L: 2.15, chest: 0.37, waist: 0.34, hip: 0.29, sx: 1.42, arch: 0, seed: 17,
+  legs: [leg(0.34, 0.66, 0.098, { sprawl: 0.66, toe: 2.3, claw: 0.55, splay: 0.20 }), leg(-0.33, 0.68, 0.102, { sprawl: 0.66, toe: 2.3, claw: 0.5, splay: -0.22, ham: 1.25 })],
+  neck: { long: 0.34, up: 0.10, end: -0.04, thick: 1.15 },
+  head: { long: 0.74, skull: 0.27, snout: 1.22, tip: 0.165, drop: 0.045, wide: 1.55, pitch: 0.03, corner: 0.16, gape: 0.016, smile: 0.05, eyes: [eye(0.20, 0.62, 0.078, { up: 0.95, ahead: 0.5, slit: true, brow: 1.4, out: 0.6 }), eye(0.04, 0.58, 0.040, { up: 0.9, out: 0.5 })], ridge: 1, nose: 0.030, noseAt: 0.92, teeth: { many: 11, long: 0.115, fangs: 1.5 } },
+  frill: { at: -0.10, long: 0.55, rays: 11, round: 1.85, back: 0.55, deep: 0.34 }, spikes: { many: 15, long: 0.36, r: 0.030, from: -0.55, to: 1.05, lean: 0.55, rows: [0, 0.42] },
+  tail: { long: 2.0, thick: 1.15, drop: 0.14, curl: 0.10, end: 0.10, flat: 0.42, swing: 0.34, fin: { long: 0.26, rays: 9 } }, feelers: [{ u: 0.55, v: 0.86, up: 0.75, ahead: 0.9, out: 0.55, long: 0.95, r: 0.020, curl: -0.9, sweep: 0.4, lamp: 0.046 }],
+  drops: [{ on: "jaw", many: 4, long: 0.13, r: 0.015, from: 0.2, to: 0.75, a: Math.PI }], stride: 0.58, pace: { walk: 1.5, run: 7.4 },
+  coat: { ...COAT, back: dark("#2a2148", 1.5), side: dark("#4c3d7c", 1.25), belly: rgb("#9c90b8"), legs: dark("#241c42", 1.9), face: dark("#4d4080", 1.1), mark: dark("#171130", 1), tip: null, horn: rgb("#221a38"), hornTip: rgb("#a594d6"), mouth: rgb("#1d8f9c"), web: rgb("#33226c"), webEdge: rgb("#45b8c0"), ray: dark("#2a2148", 1.3), iris: rgb("#9cf0e0"), glows: { rows: [0.02], every: 0.11, size: 0.034, from: -0.75, to: 1.4 }, above: "grains", grain: 2.3, deep: 1, marks: "rings", sparse: 0.15, size: 0.62 },
+  caps: [], throat: true,
 };
-
 /** The lampkin: as high as a man's knee, all eyes, with a cap on its head and a drop of light before its face. */
-const lampkin = (fine) => {
-  const net = createNet(fine), fur = blend(tone("#3a7a7e"), tone("#2b5f68"), tone("#234a58")), belly = tone("#a9a2cc");
-  net.tube((v) => [0, 0.02 * Math.sin(v * Math.PI), mix(-0.15, 0.24, v)], (v) => { const r = 0.155 * Math.sin(Math.PI * (0.10 + 0.86 * v ** 0.9)) ** 0.55; return [r, r * 1.02]; }, [18, 16], { dyed: (_, v, up) => blend(fur(v), belly)(Math.max(0, -up - 0.1) * 1.1) });
-  net.tube((v) => [0, 0.01 + 0.12 * v, 0.22 + 0.14 * v], (v) => [0.045 * (1 - v) + 0.010 + 0.020 * bump(v, 0.9, 0.12), 0.045 * (1 - v) + 0.010 + 0.020 * bump(v, 0.9, 0.12)], [7, 7], { dyed: (_, v) => blend(fur(1), tone("#6a4ab0"), tone(CYAN, 0.5))(v), sways: 0.6 });
-  net.tube((v) => [0, 0, -v], () => [0.085, 0.085], [12, 4], { part: PART.neck, dyed: (_, v, up) => blend(fur(0), belly)(Math.max(0, -up - 0.1) * 1.1) });
-  net.ball([0, 0.03, -0.05], [0.145, 0.130, 0.135], [20, 14], { part: PART.head, dyed: (_, v) => blend(fur(0), fur(0), belly)(v * 1.15) }); net.ball([0, -0.02, -0.165], [0.050, 0.034, 0.034], [10, 7], { part: PART.head, dyed: () => belly });
-  eyes(net, [0.082, 0.045, -0.140], 0.046, { glow: 0.22 }); net.cap([0, 0.115, -0.02], 0.215, 0.125, CAP, { part: PART.head });
-  for (const [x, z] of [[0.10, 0.06], [-0.11, 0.02], [0.01, 0.12], [-0.03, -0.10]]) net.ball([x, 0.205 - 0.5 * (x * x + z * z) / 0.1, z - 0.02], [0.022, 0.012, 0.022], [7, 5], { part: PART.head, dyed: () => tone("#a68be0") });
-  // (Its light: a stalk out of the cap, and the drop that hangs from it.)
-  net.tube((v) => [0, 0.22 + 0.17 * Math.sin(v * 2.3), -0.04 - 0.27 * v], (v) => [0.009 * (1 - 0.5 * v) + 0.002, 0.009 * (1 - 0.5 * v) + 0.002], [6, 10], { along: "y", part: PART.lamp, way: (_, v) => v, dyed: (_, v) => blend(tone("#3c2278"), tone("#45878e", 0.3))(v) });
-  net.sheet((u, v) => { const a = u * TURN, r = 0.040 * Math.sin(Math.PI * v ** 0.62) ** 0.9; return [Math.cos(a) * r, 0.345 - 0.115 * v, -0.31 + Math.sin(a) * r]; }, [Math.round(8 * fine) + 3, Math.round(7 * fine) + 3], { part: PART.lamp, way: () => 1, out: () => [0, 0.27, -0.31], dyed: () => tone("#8af2f8", 0.92) });
-  legs(net, (v) => 0.022 + 0.030 * (1 - v) ** 1.4 + 0.026 * bump(v, 1.0, 0.09), (_, v) => blend(fur(0.6), tone("#234a58"), tone("#1a2e3a"))(v), [7, 9]);
-  return net.done();
+const lampkin = {
+  L: 0.29, chest: 0.116, waist: 0.124, hip: 0.118, sx: 1.06, arch: 0.01, belly: 0.9, seed: 5,
+  legs: [leg(0.30, 0.20, 0.034, { bend: 0.7, sprawl: 0.16, toe: 1.5, pad: 1.0, thin: 0.62, toes: 3, claw: 0.12 }), leg(-0.32, 0.20, 0.037, { bend: 0.9, sprawl: 0.16, toe: 1.6, pad: 1.0, thin: 0.62, toes: 3, claw: 0.12, ham: 1.35 })],
+  neck: { long: 0.10, up: 0.95, end: 0.5, thick: 1.0 },
+  head: { long: 0.27, skull: 0.50, snout: 0.64, tip: 0.23, drop: 0.16, wide: 1.06, pitch: 0.06, corner: 0.36, gape: 0.020, smile: 0.07, eyes: [eye(0.25, 0.10, 0.220, { up: 0.20, ahead: 0.95, out: 0.50, open: 0.90, brow: 0.35 })], nose: 0.022, noseAt: 0.98 },
+  cheeks: { v: -0.10, long: 0.62, rays: 4, spread: 0.6, back: 0.55, rise: 0.10 }, tail: { long: 0.36, thick: 0.7, drop: -0.15, curl: 0.9, end: 0.10, swing: 0.4, fin: { long: 0.065, rays: 5 } },
+  drops: [], stride: 0.55, pace: { walk: 1.5, run: 6.6 },
+  coat: { ...COAT, back: dark("#2a7076", 1.4), side: dark("#3f9a98", 1.15), belly: rgb("#cfc6e6"), legs: dark("#1f5460", 1.3), face: dark("#58aca8", 1), mark: dark("#1f5a64", 1), tip: dark("#7a5cc8", 1), web: rgb("#4a34a0"), webEdge: rgb("#6fe0e4"), ray: dark("#2a7076", 1.1), iris: rgb("#58e6e0"), glows: { rows: [0.5], every: 0.17, size: 0.011, from: -0.5, to: 1.0 }, above: "smooth", grain: 6.5, deep: 0.55, wet: 0.7, marks: "spots", sparse: 0.25, size: 0.6 },
+  caps: [{ head: true, r: 0.190, high: 0.125 }], lamp: { long: 0.30, r: 0.030 },
 };
+export const BODIES = Object.freeze({ walker, lurker, lampkin });
 
-/** How each stands: `hips`: where the front and the hind legs begin [to the side, up, ahead]; `bones`: how long the upper and the lower leg are; `bend`: where the knees point, front and hind [to the side, up, ahead]; `neck`: where it begins and where its bend goes; `hinge`: where the jaw hangs; `stands`: how high the middle of the trunk is; `feet`: where the feet like to stand. */
-export const FRAMES = Object.freeze({
-  walker: { make: walker, hips: [[0.20, -0.16, 0.50], [0.20, -0.12, -0.56]], bones: [1.10, 1.10], bend: [[0, 0, -1], [0, 0, 1]], neck: [[0, 0.06, 0.66], [0, 0.55, 0.62]], hinge: [0, 0, 0], stands: 2.02, feet: [[0.25, 0.46], [0.25, -0.62]], far: [22, 260] },
-  lurker: { make: lurker, hips: [[0.36, 0.0, 0.72], [0.34, -0.02, -0.52]], bones: [0.50, 0.50], bend: [[0.8, 1, 0], [0.8, 1, 0]], neck: [[0, 0.02, 1.02], [0, 0.02, 0.12]], hinge: [0, -0.01, -0.06], stands: 0.52, feet: [[0.84, 0.86], [0.80, -0.42]], far: [18, 200] },
-  lampkin: { make: lampkin, hips: [[0.075, -0.09, 0.09], [0.08, -0.08, -0.13]], bones: [0.14, 0.14], bend: [[0.2, 0, -1], [0.2, 0, 1]], neck: [[0, 0.03, 0.03], [0, 0.05, 0.07]], hinge: [0, 0, 0], stands: 0.285, feet: [[0.095, 0.11], [0.10, -0.15]], far: [14, 120] },
-});
+// A cap as the great mushrooms here have: round above, with a worn rim and pale warts, thin gills below, on a short stalk.
+const cap = (net, at, up, { r, high }, by, fine, seed) => {
+  const a = unit(cross(up, [0.3, 0.1, 0.95])), b = cross(up, a), lot = (n) => { const v = Math.sin(n * 91.7 + seed * 37.3) * 43758.5; return v - Math.floor(v); }, N = (n, least) => Math.max(least, Math.round(n * (fine > 0.6 ? 1 : fine > 0.3 ? 0.5 : 0.3))), spot = (x, y, h) => add(add(add(at, a, x), b, y), up, h), wave = (q) => 1 + 0.06 * Math.sin(q * 3 + seed) + 0.035 * Math.sin(q * 7 + seed * 2);
+  const top = rgb("#7a4cc8"), deep = rgb("#3c2278"), edge = rgb("#b79af0"), gill = rgb("#8f7cc8"), low = rgb("#3a6f80"), dome = (v) => [Math.sin(v * 1.62), Math.cos(v * 1.45) * 0.94 + 0.06];
+  net.tube([0, 0.5, 1].map((t) => spot(0, 0, -high * 0.9 + high * 1.1 * t)), [r * 0.26, r * 0.19, r * 0.24], N(10, 5), SORT.skin, by, (t) => ({ colour: mix(rgb("#39586a"), gill, t), own: [-1, -1, 0, 0] }));
+  net.sheet((u, v) => { const q = u * TURN, [out, h] = dome(v), e = out * r * (v > 0.3 ? wave(q) : 1); return { p: spot(Math.cos(q) * e, Math.sin(q) * e, h * high + high * 0.12 - (v > 0.9 ? (v - 0.9) * high * 0.9 : 0)), colour: mix(mix(top, deep, v ** 1.6), edge, Math.max(0, v - 0.90) * 7), own: [Math.sin(q * 11 + seed) * 0.5 - 0.5, -1, 0.6, 0], lit: 1 }; }, N(30, 9), N(10, 4), SORT.horn, by, { flip: true });
+  net.sheet((u, v) => { const q = u * TURN, folds = fine > 0.6 ? Math.cos(u * 30 * TURN * 0.5) : 0, e = r * (0.97 - 0.79 * v) * (v < 0.3 ? wave(q) : 1); return { p: spot(Math.cos(q) * e, Math.sin(q) * e, high * (0.17 + 0.22 * Math.sin(v * 2.2) + 0.035 * folds)), colour: mix(mix(low, gill, 0.5 + 0.5 * folds), rgb("#46e8ea"), 0.15), own: [-1, -0.2, 0, 0], lit: 0.75 - 0.2 * v }; }, N(60, 9), N(4, 2), SORT.web, by);
+  if (fine > 0.3) for (let n = 0; n < (fine > 0.6 ? 9 : 4); n += 1) { const q = lot(n) * TURN, v = 0.15 + 0.62 * lot(n + 20), [out, h] = dome(v), c = spot(Math.cos(q) * out * r, Math.sin(q) * out * r, h * high + high * 0.12), w = r * (0.05 + 0.07 * lot(n + 40)); net.sheet((x, y) => { const s = x * TURN, t = y * 1.57; return { p: add(add(add(c, a, Math.cos(s) * Math.sin(t) * w), b, Math.sin(s) * Math.sin(t) * w), up, Math.cos(t) * w * 0.55), colour: edge, own: [-1, -1, 0.4, 0] }; }, N(9, 5), N(3, 2), SORT.horn, by, { flip: true }); }
+};
+const joined = (list) => { const out = {}; let from = 0; const faces = []; for (const one of list) { for (const f of one.faces) faces.push(f + from); from += one.at.length / 3; } for (const key of Object.keys(list[0])) { if (key === "faces") continue; const Type = list[0][key].constructor, all = new Type(list.reduce((n, one) => n + one[key].length, 0)); let o = 0; for (const one of list) { all.set(one[key], o); o += one[key].length; } out[key] = all; } out.faces = Uint32Array.from(faces); return out; };
+
+/** A kind grown, as made/creatures/body.js's createKind takes it: { net, bones, size }. `fine`: 1 from close by, less from far off. */
+export const grownOf = (name, fine = 1) => {
+  const g = BODIES[name], all = grow(g, fine), names = all.bones.map((one) => one.name), net = createNet(names), B = plan(g), { at, lean } = all.net;
+  // (Where the back is highest beside its middle line: the cap stands there, square to the skin.)
+  const top = (x, z, wide) => { let best = null; for (let n = 0; n < at.length; n += 3) { const d = Math.hypot(at[n] - x, at[n + 2] - z); if (d < wide && lean[n + 1] > 40 && all.net.sort[n / 3] === SORT.skin && (!best || at[n + 1] - d > best.y)) best = { y: at[n + 1] - d, p: [at[n], at[n + 1], at[n + 2]], n: unit([lean[n], lean[n + 1], lean[n + 2]]), v: n / 3 }; } return best; };
+  const held = (v) => [0, 1, 2, 3].map((k) => [names[all.net.bones[v * 4 + k]], all.net.much[v * 4 + k] / 255]).filter(([, much]) => much > 0);
+  for (const [n, one] of (g.caps || []).entries()) { if (one.head) { const p = add(B.on(0, g.head.skull * 0.62, -0.02), B.top, 0); cap(net, p, unit(add(B.top, B.ahead, -0.10)), one, [["head", 1]], fine, 3); continue; } const z = B.back[0][2] + (B.back[4][2] - B.back[0][2]) * one.t, got = top(Math.sin(one.a) * g.chest * g.sx, z, 0.14); if (got) cap(net, add(got.p, got.n, one.high * 0.45), unit(add(got.n, [0, 1, 0], 0.8)), one, held(got.v), fine, n + 1); }
+  // (A stalk out of the cap, and the drop that hangs from it before its face.)
+  if (g.lamp) { const { long, r } = g.lamp, from = B.on(0, g.head.skull * 0.86, 0.05), up = B.top, out = B.ahead, line = Array.from({ length: 12 }, (_, n) => { const t = n / 11; return add(add(from, up, 0.075 + long * 0.70 * Math.sin(t * 2.2)), out, long * 1.02 * t ** 1.3); }), end = line.at(-1); net.tube(line, line.map((_, n) => r * (0.24 - 0.13 * n / 11)), fine > 0.5 ? 8 : 4, SORT.skin, [["head", 1]], (t) => ({ colour: mix(g.coat.back, rgb("#5a3cae"), t), own: [-1, t * 2 - 1.5, 0.3, 0.020 * t * t] })); net.sheet((u, v) => { const t = v * Math.PI, w = Math.sin(t) * (0.72 + 0.28 * Math.sin(v * 2.4)), d = [w * Math.cos(u * TURN), Math.cos(t) * (v < 0.5 ? 1.75 : 1.05), w * Math.sin(u * TURN)]; return { p: add(add(end, [0, -r * 1.3, 0]), d, r), n: unit(d), colour: g.coat.glow, own: [-1, 1, 0, 0.020] }; }, fine > 0.5 ? 14 : 6, fine > 0.5 ? 10 : 4, SORT.lamp, [["head", 1]], { flip: true }); }
+  // (Its throat shines, the more the wider it opens: two sheets that line the mouth, one on each jaw.)
+  if (g.throat) for (const [bone, s] of [["head", 1], ["jaw", -1]]) net.sheet((u, v) => { const back = B.corner * 0.5, far = back + (g.head.snout - g.head.tip * 1.5 - back) * v, x = u * 2 - 1, round = Math.sqrt(Math.max(0, 1 - v ** 3)), wide = g.head.skull * 0.60 * (1 - 0.45 * v) * round * g.head.wide, high = s > 0 ? 0.55 : 0.55 - 1.5 * (1 - x * x) * Math.sin(Math.PI * Math.min(1, v * 1.15)) ** 0.7 * (1 - 0.5 * Math.exp(-((x / 0.14) ** 2))); return { p: B.on(x * wide, B.line(far) + s * g.head.gape * high, far), colour: g.coat.glow, own: [-1, 0.60 * (1 - v) ** 1.5 - 0.20 * x * x + 0.05 * Math.sin(v * 46), 0, 0] }; }, fine > 0.5 ? 14 : 4, fine > 0.5 ? 26 : 5, SORT.lamp, [[bone, 1]], { both: true });
+  const more = net.done(); return { ...all, net: more.at.length ? joined([all.net, more]) : all.net };
+};

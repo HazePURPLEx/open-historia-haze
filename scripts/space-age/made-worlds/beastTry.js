@@ -1,9 +1,11 @@
 /*! Open Historia — the page to try the life of the great swamp on © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. beastBuild.mjs puts it, its worker and the description of the world into one file. Every key and button it has is named on its first screen.
 import { createGun } from "../../../src/Game/Space/made/law/gun.js";
+import { BODIES } from "../../../src/Game/Space/made/beasts/bodies.js";
 import { createBeasts } from "../../../src/Game/Space/made/beasts/beasts.js";
 import { createSuit } from "../../../src/Game/Space/made/beasts/suit.js";
 import { createVoices } from "../../../src/Game/Space/made/beasts/voices.js";
+import { FINE } from "../../../src/Game/Space/made/creatures/body.js";
 import { createMade } from "../../../src/Game/Space/made/scene.js";
 import { kitOf } from "../../../src/Game/Space/made/special/index.js";
 import { withOver } from "../../../src/Game/Space/made/special/overhead.js";
@@ -13,6 +15,8 @@ import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump", KeyR: "load" }, held = {}, say = window.SAY, FOV = 65;
 const worker = () => new Worker(URL.createObjectURL(new Blob([window.WORKER], { type: "text/javascript" }))); let hands = worker; try { worker().terminate(); } catch { hands = null; }
 const skins = new Blob([Uint8Array.from(atob(window.SKINS), (c) => c.charCodeAt(0))], { type: "image/webp" }), ARMS = { Digit1: { id: "pistol", arm: "pistol", look: "" }, Digit2: { id: "rifle", arm: "rifle", look: "" }, Digit3: null }, NAMES = { pistol: "Pistol", rifle: "Rifle" }, LEVELS = { high: "medium", medium: "low", low: "high" };
+// Each body is grown once, by a worker of its own, beside the page.
+let grows = null; const grown = () => (grows ||= Promise.all(Object.keys(BODIES).map((name) => new Promise((ok, no) => { const one = new Worker(URL.createObjectURL(new Blob([window.GROWER], { type: "text/javascript" }))); one.onmessage = ({ data }) => { one.terminate(); if (data.error) no(new Error(data.error)); else ok([name, data.made]); }; one.onerror = (e) => no(new Error(e.message)); one.postMessage({ name, fine: FINE }); }))).then(Object.fromEntries, (error) => { grows = null; throw error; }));
 let graphics = "high", night = false, it = null, walker = null, beasts = null, gun = null, frame = 0, before = 0, busy = false, goes = false, down = 0, mark = 0, struck = 0, said = 0, spent = 0; const suit = createSuit(), voices = createVoices(), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, told = {}, took = [];
 const size = () => it?.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)), say_ = (text, seconds = 5) => { $("says").textContent = text; $("says").hidden = false; said = seconds; }, once = (key, text, seconds = 7) => { if (told[key]) return; told[key] = true; say_(text, seconds); };
 const hears = (what, one, where) => {
@@ -33,9 +37,9 @@ const turn = (now) => {
 const shut = () => { cancelAnimationFrame(frame); gun?.dispose(); beasts?.dispose(); it?.dispose(); gun = beasts = it = null; const old = $("c"), next = old.cloneNode(); old.replaceWith(next); };
 /** Into the swamp, by day or by night; `at`: where he stood, when the hour changes under him. */
 const go = async (dark, at = null) => {
-  if (busy) return; busy = true; goes = false; night = dark; $("first").hidden = true; $("wait").hidden = false; $("wait").textContent = at ? (dark ? "Night falls" : "The day breaks") : "The great swamp"; await new Promise((ok) => { setTimeout(ok, 60); }); shut();
+  if (busy) return; busy = true; const bodies = grown(); goes = false; night = dark; $("first").hidden = true; $("wait").hidden = false; $("wait").textContent = at ? (dark ? "Night falls" : "The day breaks") : "The great swamp"; await new Promise((ok) => { setTimeout(ok, 60); }); shut();
   try {
-    it = withOver(createMade({ canvas: $("c"), say, hour: dark ? "night" : "day", worker: hands, skins, shapes: kitOf() }), say); it.graphics(graphics); size(); const { x, z, turn: way } = at || say.start; walker = createWalker({ x, z, turn: way, solid: it.solid(), ground: it.ground, sea: it.sea, gravity: say.pull }); walker.me.up = 0.04; look(); await it.ready(); walker.me.y = it.ground(x, z); beasts = createBeasts({ made: it, start: { x, z }, night: dark, tell: hears });
+    it = withOver(createMade({ canvas: $("c"), say, hour: dark ? "night" : "day", worker: hands, skins, shapes: kitOf() }), say); it.graphics(graphics); size(); const { x, z, turn: way } = at || say.start; walker = createWalker({ x, z, turn: way, solid: it.solid(), ground: it.ground, sea: it.sea, gravity: say.pull }); walker.me.up = 0.04; look(); await it.ready(); walker.me.y = it.ground(x, z); beasts = createBeasts({ made: it, start: { x, z }, night: dark, grown: await bodies, tell: hears });
     gun = createGun({ made: it, walker, calm, dust: "#4a5a66", first: it.shots().first, meets: (a, b, far) => beasts.meets(a, b, far), near: (a, wide) => beasts.near(a, wide), fired: (loud) => { if (loud) beasts.minds.hear(walker.me); }, struck: () => { mark = 0.16; }, hurts: ({ one }, harm) => { beasts.hurt(one, harm, walker.me); return "flesh"; } });
     await gun.readies([ARMS.Digit1, ARMS.Digit2]); beasts.step(1e-3, null); look(); beasts.show(); await beasts.ready(); takes("Digit3"); it.render(); suit.whole(); down = 0; $("dark").hidden = true; $("hour").textContent = dark ? "Make it day" : "Make it night"; $("wait").hidden = true; $("play").hidden = false; $("paused").hidden = false; goes = false; before = performance.now(); frame = requestAnimationFrame(turn);
   } catch (error) { console.error(error); $("wait").textContent = `It could not start: ${error.message}`; $("again").hidden = false; }

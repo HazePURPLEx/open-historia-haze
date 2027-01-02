@@ -6,7 +6,7 @@ export const KINDS = Object.freeze({
     /** How near he may come before it runs: when he walks, and when he runs. */ fears: { walking: 14, running: 34 }, hears: 140, /** How long it runs. */ runs: [5, 9], /** In what water it likes to stand. */ water: [0.05, 1.0] },
   /** Hunts. */
   lurker: { name: "Mirelurk", temper: "hunts", health: 170, wide: 0.6, pace: { walk: 1.5, run: 7.4 }, turns: 2.6, harm: 22, /** What its bite does to other animals. */ kills: 65,
-    /** From the middle of its trunk to whom it bites. */ reach: 3.1, /** It opens its jaws this long before it bites: time to get away. */ warns: 0.55, rests: 2.6, /** How long it can run, and how long it has to rest after it. */ breath: [5, 7],
+    /** From the middle of its trunk to whom it bites. */ reach: 3.1, /** So near it comes: its head is that far ahead of the middle. */ stops: 2.5, /** It opens its jaws this long before it bites: time to get away. */ warns: 0.55, rests: 2.6, /** How long it can run, and how long it has to rest after it. */ breath: [5, 7],
     /** By day it stays in the water and only goes for who is in the water or right beside it. */ day: { sees: 13, runningSees: 20, leaves: 7 }, /** By night it goes on land and sees far. */ night: { sees: 30, runningSees: 48, leaves: 140 },
     /** So much harm at once, or together, and it gives up for a while. */ flinches: 70, hides: 12, /** It smells a dead animal from so far. */ smells: 170, eats: 26, water: [0.35, 1.7] },
   /** Curious. */

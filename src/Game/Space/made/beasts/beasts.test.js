@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createLand } from "../land.js";
 import { specialOf } from "../special/index.js";
+import { Group, Vector3 } from "three";
+import { createAlive, kindOf } from "./alive.js";
 import { rod } from "./beasts.js";
-import { FRAMES } from "./bodies.js";
+import { BODIES, grownOf } from "./bodies.js";
 import { createMinds } from "./minds.js";
-import { createStance } from "./stance.js";
 import { createSuit } from "./suit.js";
 import { KINDS, THERE } from "./swamp.js";
 
@@ -19,7 +20,7 @@ const off = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 for (const night of [false, true]) test(`all of them find their place ${night ? "by night" : "by day"}, and keep to numbers`, () => {
   const { minds } = swamp(night, 5), there = night ? THERE.night : THERE.day; for (const [kind, sets, many] of there) assert.equal(minds.all.filter((one) => one.kind === kind).length, sets * many, kind); for (const one of minds.all) assert.ok(off(one, say.start) > 8, "right beside him");
-  const stances = minds.all.map(createStance); runs(minds, 20, still(say.start.x, say.start.z), () => {}); for (let n = 0; n < 40; n += 1) { minds.step(STEP, null); for (const it of stances) it.step(STEP, { ground: land.height, sea: land.sea }); } for (const it of stances) assert.ok(it.row.every(Number.isFinite));
+  runs(minds, 20, still(say.start.x, say.start.z)); for (const one of minds.all) for (const key of ["x", "z", "turn", "speed", "jaw", "low", "light"]) assert.ok(Number.isFinite(one[key]), `${one.kind} ${key}`);
 });
 test("reedwalkers run from whoever runs at them, all of a herd, and let whoever walks come nearer", () => {
   const herd = () => { const made = plain([["walker", 1, 6, [60, 60]]], { deep: 0.3 }), { x, z } = made.minds.groups[0], l = Math.hypot(x, z); return { ...made, comes: (v, from) => ({ x: x - (x / l) * from, z: z - (z / l) * from, speed: v, vx: (x / l) * v, vz: (z / l) * v }) }; }, near = (v) => { const { minds, comes } = herd(), him = comes(v, 70); let least = 1e9; for (let t = 0; t < 60; t += STEP) { runs(minds, STEP, him); if (minds.all.some((one) => one.scared > 0)) { least = Math.min(...minds.all.map((one) => off(one, him))); break; } } runs(minds, 1.5, him); assert.ok(minds.all.every((one) => one.scared > 0), "some stayed"); return least; };
@@ -40,4 +41,13 @@ test("a lampkin comes to whoever stands still, and puts out its light when a hun
 });
 test("the suit takes as much as it says, gives out once, and mends", () => { const suit = createSuit(); for (let n = 0; n < 4; n += 1) assert.equal(suit.struck(22), false); assert.equal(suit.struck(22), true); assert.equal(suit.struck(22), false); suit.whole(); suit.struck(50); for (let n = 0; n < 100; n += 1) suit.step(0.1); assert.equal(suit.strain, 0); });
 test("a shot meets a rod where it is, and nothing beside it", () => { assert.ok(Math.abs(rod([0, 0, 5], [0, 0, -1], [-1, 0, 0], [1, 0, 0], 0.5) - 4.5) < 1e-6); assert.equal(rod([3, 0, 5], [0, 0, -1], [-1, 0, 0], [1, 0, 0], 0.5), null); assert.equal(rod([0, 0, -5], [0, 0, -1], [-1, 0, 0], [1, 0, 0], 0.5), null); });
-test("every body can be made, fine and plain", () => { for (const [name, { make }] of Object.entries(FRAMES)) for (const fine of [1, 0.45]) { const g = make(fine); for (const key of ["position", "normal", "on", "dyed"]) assert.ok(g.attributes[key].array.every(Number.isFinite), `${name} ${key}`); assert.ok(g.index.count / 3 < 24000, `${name} ${g.index.count / 3}`); } });
+const all = { seconds: { value: 0 }, toSun: { value: new Vector3(0, 1, 0) }, sunlit: { value: new Vector3(1, 1, 1) } }, nets = Object.fromEntries(Object.keys(BODIES).map((name) => [name, [1, 0.45, 0.2].map((fine) => grownOf(name, fine))]));
+test("every body can be grown, fine and plain, and keeps to what it may cost", () => { for (const [name, list] of Object.entries(nets)) { for (const { net } of list) for (const key of ["at", "lean", "dye", "coat", "much"]) assert.ok(net[key].every(Number.isFinite), `${name} ${key}`); assert.ok(list[0].net.faces.length / 3 < 90000, name); assert.ok(list[2].net.faces.length / 3 < 9000, name); } });
+test("each stands on the ground, goes, falls, and a shot meets it where it is drawn", () => {
+  for (const name of Object.keys(BODIES)) {
+    const { minds } = plain([[name, 1, 1, [9, 9]]], { deep: name === "lampkin" ? -1 : 0.6 }), one = minds.all[0], into = new Group(), of = kindOf(name, all, nets[name]), it = createAlive(one, of, { all, into, ground: () => 1, sea: 0 }), bones = []; it.object.traverse((each) => { if (each.isBone) bones.push(each); });
+    const sound = (what) => { for (const bone of bones) assert.ok(bone.matrixWorld.elements.every(Number.isFinite), `${name} ${what} ${bone.name}`); }; for (let n = 0; n < 60; n += 1) { minds.step(STEP, still(0, 0)); it.step(STEP); } sound("goes"); const low = Math.min(...bones.filter((bone) => /\dc$/.test(bone.name)).map((bone) => bone.getWorldPosition(new Vector3()).y)); assert.ok(low > 0.95 && low < 1.6, `${name} stands at ${low}`);
+    const from = [one.x + 20, it.y, one.z], hit = it.meets(from, [-1, 0, 0], 50, rod); assert.ok(hit && hit.far > 15 && hit.far < 22, `${name} ${hit?.far}`); assert.equal(it.meets([one.x + 20, 9, one.z], [-1, 0, 0], 50, rod), null); const head = it.head, go = [Math.sin(one.turn), 0, -Math.cos(one.turn)], seen = it.meets(head.map((v, k) => v + go[k] * 10), go.map((v) => -v), 50, rod); assert.ok(seen && seen.times > 1, `${name} head`);
+    minds.wounds(one, 999, { x: 0, z: 0 }); for (let n = 0; n < 90; n += 1) { minds.step(STEP, null); it.step(STEP); } sound("lies"); it.dispose();
+  }
+});
