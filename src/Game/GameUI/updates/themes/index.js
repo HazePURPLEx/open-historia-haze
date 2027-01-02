@@ -62,6 +62,7 @@ import { ONE_LOOK_CHROME } from "./oneLookChrome.js";
 import { ONE_MAP_CHROME } from "./oneMapChrome.js";
 import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
 import { CLEAR_VIEW_CHROME } from "./clearViewChrome.js";
+import { CITY_FROM_ABOVE_CHROME } from "./cityFromAboveChrome.js";
 import { ONE_SCREEN_CHROME } from "./oneScreenChrome.js";
 import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
 import { HARD_POINTS_CHROME } from "./hardPointsChrome.js";
@@ -81,6 +82,7 @@ const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ff
 const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6a54b", borderRadius: "999px", color: "#14100a" }, arrow: { background: "#171b20", border: "1px solid #59606a", borderRadius: "999px", color: "#f4f1ea" }, dot: { on: "#d6a54b", off: "#59606a", radius: "999px" }, skip: { color: "#bfc5cb" } };
 
 export const THEMES = Object.freeze({
+  cityFromAbove: { Page: lazy(() => import("./CityFromAbove.jsx")), chrome: CITY_FROM_ABOVE_CHROME },
   oneScreen: { Page: lazy(() => import("./OneScreen.jsx")), chrome: ONE_SCREEN_CHROME },
   clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },
   spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
