@@ -31,7 +31,10 @@ Nothing is sent to it by handing over. In the requests that are made anyway:
 - `src/runtime/household.js`, `HouseholdTabs.jsx`: grandchildren are told apart from the rest of the family.
 
 ## Tests
-RESULTS
+- `src/runtime/heirs/succession.test.js`: 10 tests, all pass.
+- The full suite, once, with `try/editor` `bd8bc06bf` joined in, without `src/SceneMaker` (nothing there is touched): beside the known language pack failures, three fail that fail on `try/editor` by itself too (two of `rules.test.js`, one of `skipNights.test.js`). Two that this work broke are mended and pass: the new record is the host's alone in a shared game, and `succession.js` is named in the native events' privacy test, as it leaves that key untouched. One of `doings.test.js` has a time limit and missed it while everything ran at once; by itself it passes.
+- Played in the built game in Chromium with a pretend AI, before that join: handed over, reloaded, a month, Undo twice, then dying. After Undo every file of the save was the same as before, but for when and how often it was played.
+- AI requests: none of its own. What changes in the others is above.
 
 ## Players see
 Notice `2027-01-family-carries-on`.
@@ -49,4 +52,3 @@ Notice `2027-01-family-carries-on`.
 4. Papers and worn things pass on like everything else in the list of possessions, Rise to Power's ring among them.
 5. A pregnancy the old one doesn't know of yet isn't carried over to the family.
 6. Not tried with a real AI or in the Windows client.
-
