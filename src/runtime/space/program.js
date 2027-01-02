@@ -34,6 +34,7 @@ import { homeAt } from "./age/settled.js";
 import { landAt, landsOn, standsAt } from "./age/lands.js";
 import { GOODS } from "./age/spots.js";
 import { ageDays } from "./age/settle.js";
+import { withRivalsBegun } from "./owners/begin.js";
 import { withOwnersTo } from "./owners/months.js";
 import { withSameMap } from "../polityIdentity.js";
 
@@ -324,12 +325,13 @@ const pennies = (value) => Math.round(value * 100) / 100;
 export const settleSpace = (world, player, from, to, options) => withSameMap(() => { const days = spaceDays(world, player, from, to, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
 // The same, a stretch of days at a time (age/stopped.js). `until(day, world)`: true on a day that it is to end with.
 export const spaceDays = function* (world, player, from, to, { round = 0, until = null } = {}) {
+  if (isGameDate(from) && isGameDate(to) && from < to) world = withRivalsBegun(world, player, from);
   // (While the Earth stands still, and as it catches up, what has been worked out up here is never worked out again.)
   const { stopped } = ageOf(world), { on: done } = normalizeSpace(world?.hisSpace);
   if (stopped && done > from) from = done;
   const going = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
   // (Others with a book of their own have their months, whether or not he has anything up there that is worked out by the day.)
-  if (world?.spaceOwners && !world.spaceBook && going > 0 && !world.hisSpace?.age && !normalizeSpace(world.hisSpace).bases.length) world = withOwnersTo(world, to).world;
+  if (world?.spaceOwners && !world.spaceBook && going > 0 && !world.hisSpace?.age && !normalizeSpace(world.hisSpace).bases.length) world = withOwnersTo(world, to, player).world;
   if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, credits: { in: 0, out: 0, research: 0 }, research: 0, unpaid: 0 };
   const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + findWorth(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), { home, space } = wallet, held = home.has, given = stopped ? 0 : dayOf(start, player);
   const found = rows.reduce((all, row) => { const worth = findWorth(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
