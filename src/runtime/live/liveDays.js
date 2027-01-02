@@ -35,6 +35,7 @@ import { leaderOf } from "../leadersChanged.js";
 import { activateNativeEvents, landNativeEvents } from "../nativeEvents/host/session.js";
 import { landLifeCards, soonDay } from "../lifeCards/deal.js";
 import { settleFreight } from "../freight.js";
+import { landSchemes } from "../schemes/deal.js";
 import { settleInvestors } from "../investors.js";
 import { advanceInstitutionLifecycleCore } from "../institutionLifecycleCore.js";
 import { settleMirrors } from "../mirrors.js";
@@ -148,7 +149,7 @@ const spaceAlone = ({ world: before, game, births = [], ofAge = [] }, { to, roun
 //   social   whether the game has Rostra
 //   playsOut whether the game's wars play out by themselves (gameFeatures.js warsPlayOut)
 //   native   whether it deals event cards (nativeEvents/host/switch.js)
-//   cards    whether it deals the small ones of daily life (lifeCards/deal.js); `ai`: whether the game is played with the AI
+//   cards    whether it deals the small ones of daily life (lifeCards/deal.js), and lets people have plans of their own (schemes/deal.js); `ai`: whether the game is played with the AI
 //   round    the round these days belong to: one from restore point to restore point, however many stretches it takes
 //   since    { world, date } where that round began, for "What changed"; else where these days do
 const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, ai = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
@@ -240,6 +241,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   }
   world = settleFreight(world, to);
   if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats, ai }).world;
+  if (cards) world = landSchemes(world, { player, from, to, seed: campaignId });
   const lifecycle = advanceInstitutionLifecycleCore({ world, date: to, playerCountry: player, people: [player] });
   world = lifecycle.world;
   // The countries, the votes and the wars, on the world as his days left it.

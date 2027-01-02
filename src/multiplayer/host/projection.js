@@ -148,6 +148,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "lifeCards",
   // Deliveries of the job he has, his alone (runtime/freight.js).
   "freight",
+  // What people are up to around him, and what he is (runtime/schemes): his alone too, and not in a shared game.
+  "schemes",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",
   "gmAudit", "gmChanges", "historyDocument", "idlePulseTick", "lastJumpSummary", "naviesRaised", "notes",
   "cancelledPublicDrafts", "pendingEventOutreach", "politicalSimulation", "seatBoards", "seatSeals", "seenFleetPostures",

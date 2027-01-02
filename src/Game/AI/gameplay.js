@@ -381,6 +381,7 @@ import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEven
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { landLifeCards } from "../../runtime/lifeCards/deal.js";
 import { settleFreight } from "../../runtime/freight.js";
+import { landSchemes } from "../../runtime/schemes/deal.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
@@ -11975,6 +11976,12 @@ const applySimulationResult = async ({
     if (nativeEventsSwitchOn() && !away && (without || worldWithImpacts.lifeCards)) worldWithImpacts = landLifeCards(worldWithImpacts, { ai: !without, deals: without, player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
   } catch (error) {
     logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
+  }
+  // What people are up to around him (runtime/schemes/deal.js), under the same setting, with the AI and without: it is asked nothing and told nothing of it.
+  try {
+    if (nativeEventsSwitchOn() && !away) worldWithImpacts = landSchemes(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId });
+  } catch (error) {
+    logDebugEvent("turn", `People's plans: the days left them as they were (${error?.message || error}).`, undefined, { verbose: true });
   }
 
   let nextWorld = worldWithImpacts;
