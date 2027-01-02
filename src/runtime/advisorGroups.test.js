@@ -105,3 +105,13 @@ test("round-robin meeting speakers keep distinct identities and resumed turns ne
   assert.match(formal, /Action proposal\(s\) awaiting the player's Proceed/);
   assert.match(formal, /Recorded Project board changes: opened: Winter Recovery/);
 });
+
+test("a group with somebody retired in it can be given another name, and they can be taken out of it", () => {
+  let saved = createAdvisorContact([], { id: "advisor-aaaa-001", name: "Ann Pike", title: "Defence" });
+  saved = createAdvisorContact(saved, { id: "advisor-bbbb-001", name: "Ben Cole", title: "Treasury" });
+  const all = ["chief", "advisor-aaaa-001", "advisor-bbbb-001"], id = "advisor-group-cabinet-01";
+  saved = archiveAdvisorContact(createAdvisorGroup(saved, { id, name: "Cabinet", memberIds: all }), "advisor-bbbb-001", true);
+  assert.equal(advisorGroups(reviseAdvisorGroup(saved, id, { name: "Small cabinet", memberIds: all }))[0].name, "Small cabinet");
+  assert.deepEqual(advisorGroups(reviseAdvisorGroup(saved, id, { name: "Cabinet", memberIds: all.slice(0, 2) }))[0].memberIds, all.slice(0, 2));
+  assert.throws(() => reviseAdvisorGroup(saved, id, { name: "Cabinet", memberIds: ["advisor-aaaa-001", "advisor-bbbb-001"] }), /only active/);
+});
