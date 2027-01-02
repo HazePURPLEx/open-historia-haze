@@ -17,12 +17,13 @@ export const useDied = ({ world, date, player }) => { const start = useRuntimeSt
 export const ASK_HEIR = "oh:who-carries-on";
 
 export function WhoCarriesOn() {
-  const life = useLife(), { world, date, player } = life, died = useDied(life), [away, setAway] = useState(""), [busy, setBusy] = useState(false), [step, setStep] = useState(""), [problem, setProblem] = useState("");
+  // (While somebody takes over, the question stays about whoever died: the game has its new player a moment before the rest is written.)
+  const now = useLife(), [asked, setAsked] = useState(null), busy = Boolean(asked), life = asked || now, { world, date, player } = life, died = useDied(life), [away, setAway] = useState(""), [step, setStep] = useState(""), [problem, setProblem] = useState("");
   useEffect(() => { const open = () => setAway(""); window.addEventListener(ASK_HEIR, open); return () => window.removeEventListener(ASK_HEIR, open); }, []);
   if (!died && away) setAway("");
   const all = useMemo(() => (died ? heirsFor(world, date, player) : []), [died, world, date, player]), ready = all.filter((one) => one.ready), will = died ? namedHeir(world, all) : null, next = died && !ready.length ? nextOfAge(world, date, player) : null;
   if (!busy && (!died || away === died)) return null;
-  const run = (what) => async () => { setBusy(true); setProblem(""); setStep(""); try { await what(); } catch (error) { setProblem(String(error?.message || error)); } setBusy(false); };
+  const run = (what) => async () => { setAsked(life); setProblem(""); setStep(""); try { await what(); } catch (error) { setProblem(String(error?.message || error)); } setAsked(null); };
   const as = (one) => run(() => carryOnAs({ heir: one.key, how: "died" }));
   return <div className="oh-heir-veil"><section className="oh-heir-ask" role="dialog" aria-label="Who carries on?">
     <h2>You have died of old age</h2>
