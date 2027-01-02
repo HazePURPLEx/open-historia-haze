@@ -1,6 +1,6 @@
 # The main screen: one frame for Earth and space
 
-**1 January 2027 · the thread "Build the new main screen" · `claude/project-thread-u97pqj`.** Built on `try/editor` `8dfee8c20`. Nothing is joined or sent out.
+**1 January 2027 · the thread "Build the new main screen" · `claude/project-thread-u97pqj`.** Built on `try/editor` `8dfee8c20`, brought onto `db6afbec4` on 2 January and handed to the joiner.
 
 ## For the owner
 - One screen from your home to the stars: the same frame, clock, money line, pages and writing box on Earth and in space.
@@ -35,7 +35,14 @@ Outside it:
 - A person's record missing, a map's name missing, a country played, the map's file blocked: each says so or mends itself.
 - Speed, old and new (1100x640, drawn without a graphics card, pictures a second): Earth 27.4 and 29.2, with time running 50.1 and 52.3; space 15.9 and 15.4, running 13.8 and 14.4. Measured before the old map slept.
 
+## 2 January: a war, and the packed client
+- The packed client (the test client's own packing, `electron-builder.test.yml`, run on Linux: there is no Windows here): it fetches its map at the first start, opens a new game, plays, and comes back to the Solar System after being closed there.
+- A made war between two countries, in a new game of one person: armies on the map, a week's and a month's skip, twenty days of running time, the war watched again day by day, and a month's skip from the Solar System, where one stays. The old map never woke.
+- Found and mended: the bar for watching a war stood under the open country's card and over what waits today, and a country's card reached over the strip.
+- The war room has no place in a game of one person: its wars play out by themselves (`warsPlayOut` in `gameFeatures.js`).
+
 ## Tests
+- 2 January, after the merge: everything but the 3D editor's own tests; 26 fail, the same as on `try/editor`.
 - `npm test` in parts (`server/`, `src/Game`, `src/runtime` and the rest); the tests of the 3D editor's people (`src/SceneMaker/`, untouched here) were begun and stopped for time. Run again in the whole before joining.
 - Failures: the 23 known ones, and three more that fail on `try/editor` `8dfee8c20` just the same: two of `runtime/rules/rules.test.js` ("run node scripts/rules/build.mjs") and one of `runtime/skipNights.test.js`. Not touched: they are about rules.
 - Outside `npm test`, old as well: `scripts/scenarios/roboticist67.test.js`, `server-mp/test/validateParity.test.js`. Eight files of `server-mp/test` fail as well and were not looked into.
@@ -48,4 +55,4 @@ Update notice `2027-01-one-screen`, a major one with a theme of its own.
 ## Open
 - After the base is ready: tilting the space map, right click sends, lanes, and the title "Fleets" on the page "Ships" (`SpaceMap.jsx`).
 - A person who switches to a country can't switch back in Cheats: its list holds countries only. Older than this work.
-- Not checked: the built Windows client, a game with a war (the war room waking the old map), and a shared game.
+- Not checked: Windows itself, a shared game, a country played with units of its own, and the tests of the 3D editor after the merge.

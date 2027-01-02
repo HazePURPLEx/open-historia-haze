@@ -8,7 +8,7 @@ import { withAge } from "../../../runtime/space/age/record.js";
 import { tidyFaction } from "../../../runtime/space/age/theirs.js";
 import { landsOn } from "../../../runtime/space/age/lands.js";
 import { homesOn } from "../../../runtime/space/age/settled.js";
-import { moonPlace } from "../../../runtime/space/age/stars.js";
+import { moonPlace, worldsRound } from "../../../runtime/space/age/stars.js";
 import { weaponsIn, withWeapon } from "../../../runtime/space/age/weapons.js";
 import { nearSaid } from "./nearSaid.js";
 
@@ -54,4 +54,18 @@ test("The solar system's card says how many credits he has, and opens where they
   const rich = { ...plain, person: { name: ME, ...plain.person, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e9 } }, character: { settings: { fortuneStat: "fortune" } } }, sun = at("", { level: 2 }), found = (world) => nearSaid(world, ME, sun, DAY).credits;
   assert.equal(found(rich), "0 cr"); assert.equal(found(withCreditsIn(rich, 1200)), "1,200 cr");
   assert.match(code("../ChangeMoney.jsx"), /<article data-form="credits">/); assert.match(code("../OverviewCard.jsx"), /<YourCredits /);
+});
+
+test("The solar system's card says what it brings, and a colony round another star is on that star's card alone", () => {
+  const sun = at("", { level: 2 }), far = worldsRound("40-eridani").find(({ key }) => !withColonyOn(dev, key, DAY).problem).key, mars = done(withColonyOn(dev, "mars", DAY)), both = done(withColonyOn(mars, far, DAY)), star = at("", { level: 2, star: "40-eridani" });
+  // (Each with one works there, which makes money. In Dev mode a colony costs nothing: these are looked at without it.)
+  const busy = (world) => withAge(world, ({ colonies }) => ({ colonies: colonies.map((one) => ({ ...one, plots: [{ at: 0, what: "works", since: "2016-01-01", on: "2016-01-01" }] })) }));
+  const says = (world, where) => nearSaid({ ...busy(world), devMode: undefined }, ME, where, DAY);
+  assert.ok(says(both, star).brings); assert.ok(says(mars, sun).brings); assert.equal(says(both, sun).brings.text, says(mars, sun).brings.text);
+  assert.equal(says(done(withColonyOn(dev, far, DAY)), sun).brings, null);
+});
+
+test("People at a base and on a station are among those the solar system's card counts", () => {
+  const base = { id: "b1", name: "First", place: "moon", since: "2016-01-01", people: 6, adds: [] }, world = { ...plain, hisSpace: { bases: [base, { ...base, id: "b2", place: "orbit" }] } };
+  assert.match(nearSaid(world, ME, at("", { level: 2 }), DAY).says, /^12 people of yours/);
 });

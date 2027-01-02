@@ -86,6 +86,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
+  {
+    id: "2027-01-mends-2-january",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "Somebody who invites you can be answered: the yes and no stand open on their page when you press \"Has asked you something\".",
+        "When you rename somebody who is married, their partner's page has the new name too.",
+        "On your phone's calendar you can open, change or cancel a plan that is still to come, and a plan can't be put on a day gone by.",
+        "A group of advisors can still be changed after one of them has retired.",
+        "The Sun's card counts your people at bases and on stations, and the money on it is only what the solar system brings.",
+        "A war that the story settles no longer leaves an event behind asking how it goes.",
+      ],
+    }],
+  },
   // scripts/scenarios/rise-to-power/ratings.mjs
   {
     id: "2027-01-people-fit-their-story",
