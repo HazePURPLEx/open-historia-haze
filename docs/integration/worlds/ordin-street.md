@@ -4,13 +4,28 @@
 
 Second version, after the owner's words of 2 January, 16:06 to 16:08 (needs improvement; bland surfaces; clipping).
 
+## Third version, one corner first
+After the owner's words of 2 January, 17:51 (streets look "super basic", more and better detail like the Liss city). ONE corner is made anew, to be judged before the rest of the street follows: the first seven bays of the armoury, its counter, the roof edge over it, the wall before it, the ground. Everything else is the second version.
+
+Changed without being asked:
+- **The silver soldier is gone from this street.** In his place stands the owner's own "Steel Sentinel", made black, in the whole street, not only in the corner. His orange marks are taken out.
+- The racks hold the owner's own two Ordin rifles (4 and 14).
+- The Keeper behind this counter has the Hosts' face, dark lenses and round plates instead of ears. The other Keepers keep their plain mask.
+- The signs are in an invented script without meaning.
+- The ground of the whole street got the grain of real granite.
+
+How it is made:
+- `scripts/space-age/ordin/corner/`: `model.py` and `shapes.py` the shapes with rounded edges, `keeper.py` the Keeper (his coat is cloth that fell over him in Blender), `soldier.py` the Sentinel (four finenesses, three poses), `rifles.mjs` the rifles, `bake.py` works out light and soft shade in Blender's Cycles and packs it all. `bake.py <tmp> light 24 4096` takes about 20 minutes on four cores. Blender comes by `pip install bpy`.
+- `src/Game/Space/made/street/ordinCorner.js` draws it: photographed surfaces (`real.js`, made by the Hurn street's thread, CC0), worn edges, smudges and runs of water, and two mirrors taken once in the running street.
+- `real.js` and `public/space-age/made/real/` are taken over unchanged from `claude/project-thread-s7558d` `c4e16ee8b`.
+
 ## For the owner
 One street of the Ordin in the rain, made with the Fate Engine after target pictures 3 and 1. The same trial page as before. New: brushed steel, cast stone and black glass in place of plain grey; the tram, armoury, bridges, galleries and the tree built anew; Hosts and Keepers, who walk, wait, ride the tram and serve at the counter; a day that is clearly brighter than dusk and night.
 
 ### Not asked for, please look at these first
 - Hosts (pale clothes, a calm white human face) and Keepers (dark coat, smooth mask) are drawn for this street after the target pictures. The Hosts all share one face: the shape of the scene maker's own adult head, no photograph, no real person. They say nothing and can't be spoken to.
 - Those who walk step aside for you. Those who stand are walked round.
-- The soldiers are still the silver soldier of the older Ordin city, now darker; not the black armour of the picture. Files of four, in step, on one long round.
+- Soldiers walk in files of four, in step, on one long round.
 - The street is 1.6 metres narrower, and far towers close the view.
 - It always rains, and the lamps burn by day too. The walk ends at a line of low posts.
 - Nothing says what the tree is for.
@@ -55,7 +70,7 @@ Pictures a second were not measured: there is no graphics card here (goal: never
 Nothing yet. No update notice.
 
 ## Open
-- The soldiers' black armour of the picture; a soldier's body of its own would be needed.
+- The rest of the street in the corner's way, once the owner likes it.
 - The picture's big faces close to the front, drops on cloth and skin, and bridges over the square.
 - The tram stands still. On low graphics the ground is matt: the engine has no mirror there.
 - Ouranth's thread has made a hook for a street's own surfaces in the shared engine (`claude/project-thread-nvq2ja` `a34bf9a9c`). This street doesn't need it, but whoever joins both may prefer one way.

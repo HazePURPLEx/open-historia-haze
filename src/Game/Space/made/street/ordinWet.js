@@ -5,15 +5,16 @@ import { FINE_HEAD } from "../fine.js";
 import { AIR, noted } from "../look.js";
 import { hash } from "../noise.js";
 import { SQUARE, STREET } from "./ordinPlan.js";
+import { REAL } from "./real.js";
 import { ROOF, roofs } from "./ordinSkin.js";
 
 /** Black slabs, large, smooth and wet: the street and the square. */
-export const createWet = (all) => {
+export const createWet = (all, real) => {
   const g = new BufferGeometry(), y = 0.004, flat = (x0, z0, x1, z1) => [x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0]; const { x, z0, z1 } = SQUARE;
   g.setAttribute("position", new BufferAttribute(new Float32Array([...flat(STREET.kerb, -700, STREET.east + 0.6, z0), ...flat(STREET.east + 0.6, -700, 40, STREET.sight), ...flat(-44, -700, -9.65, STREET.sight), ...flat(-x - 3, z0, x + 3, z1 + 8)]), 3));
-  const m = new ShaderMaterial({ uniforms: { ...all, ...roofs() }, defines: {}, side: 2,
+  const m = new ShaderMaterial({ uniforms: { ...all, ...roofs(), ...real.uniforms, stoneAt: { value: [real.layer("granite"), real.layer("smudges")] } }, defines: {}, side: 2,
     vertexShader: "varying vec3 vAt;void main(){vAt=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
-    fragmentShader: `precision highp float;varying vec3 vAt;${AIR}${FINE_HEAD}\n${ROOF}
+    fragmentShader: `precision highp float;varying vec3 vAt;${AIR}precision highp sampler2DArray;${FINE_HEAD}\n${ROOF}\n${REAL}uniform vec2 stoneAt;
     #ifdef FINE
     uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;vec3 opened(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
     vec3 tap(vec2 u){return opened(texture2D(mfMirror,clamp(u,.002,.998)).rgb);}
@@ -27,8 +28,10 @@ export const createWet = (all) => {
     vec4 wide=texture2D(grain,vAt.xz*.055),fleck=texture2D(grain,vAt.xz*1.3);float wet=open_(vec3(vAt.x,.05,vAt.z)),pool=smoothstep(.40,.60,wide.r+.10*(fleck.g-.5))*wet;
     vec3 base=mix(vec3(.0060,.0072,.0086),vec3(.0125,.0145,.0165),own.x)*(1.+.5*(fleck.r-.5)*near);base*=(1.-.75*seam)*.55;
     vec2 lean=(own.yz-.5)*.006*near+(fleck.ba-.5)*mix(.020,.004,pool)*near;
+    /* (The stone itself, as photographed, each slab cut from another place: its grain breaks up what shines in it, where no water stands on it.) */
+    vec3 from=vec3(vAt.x+own.x*7.,0.,vAt.z+own.y*9.);Real s=real_(stoneAt.x,from,vec3(0.,1.,0.),1.7,1.);Real m=real_(stoneAt.y,from.zyx,vec3(0.,1.,0.),3.1,0.);float dry=1.-pool;base*=mix(vec3(1.),s.dye,.9);lean+=s.way.xz*near*mix(.055,.008,pool);float trod=(m.dye.r*m.mean.r-.24);
     vec2 drops=vec2(0.);if(wet>.5&&off<20.){float k=smoothstep(20.,7.,off)*smoothstep(.030,.008,px);drops=(ring(vAt.xz,.34,seconds*1.5)+ring(vAt.xz+4.7,.55,seconds*1.15)+ring(vAt.xz*mat2(.8,.6,-.6,.8),.85,seconds*.9))*k;}
-    lean+=drops*.10;vec3 n=normalize(vec3(lean.x,1.,lean.y));float nv=max(-v.y,.02),F=mix(.06,.14,pool)+mix(.54,.74,pool)*pow(1.-nv,3.1);float rough=mix(.42,.10,pool)+.25*seam;
+    lean+=drops*.10;vec3 n=normalize(vec3(lean.x,1.,lean.y));float nv=max(-v.y,.02),F=mix(.06,.14,pool)+mix(.54,.74,pool)*pow(1.-nv,3.1);float rough=mix(.42,.10,pool)+.25*seam+dry*(trod*.35+(s.rough-.5)*.25);rough=clamp(rough,.05,.9);F*=1.-dry*.35*smoothstep(.0,.35,trod);
     vec3 r=reflect(v,n);r.y=abs(r.y);vec3 back;
     #ifdef FINE
     if(abs(mfFlat)<.1){vec2 u=gl_FragCoord.xy/mfDots+vec2(n.x*.55,-n.z*.9)*mix(1.,.35,smoothstep(8.,50.,off));float long_=mix(.016,.055,rough)*mix(.55,1.5,smoothstep(2.,16.,off)),h=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
