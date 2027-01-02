@@ -1,19 +1,11 @@
 /*! Open Historia — roads and paths of a colony: their lines, and the way from a building's door to the nearest of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A proposal, not part of the game yet. Pure. What he draws is saved with the colony as `ways: [{ kind, points: [[x, z], …] }]`, kind "road" or "path", metres from the middle of the town. The path from a door is worked out anew from what stands there, so nothing is saved for it.
+import { HALF, lineOf } from "../../../../../src/Game/Space/made/roads.js";
 import { away, covers, placed } from "./boxes.js";
 
-/** Half as wide as each is. A road takes the rover, and somebody beside it. */
-export const HALF = Object.freeze({ road: 1.9, path: 0.85 });
-const STEP = 0.5, ROOM = 1.15, LEAVES = 2, MOST = 90;
-/** Points joined by soft bends, one every half metre or so; it goes through every point, and never swings out past them on short pieces. */
-export const lineOf = (points) => {
-  const own = points.filter(([x, z], n) => !n || Math.hypot(x - points[n - 1][0], z - points[n - 1][1]) > 0.05); if (own.length < 2) return own.map((one) => [...one]);
-  const first = own[0], last = own.at(-1), all = [[2 * first[0] - own[1][0], 2 * first[1] - own[1][1]], ...own, [2 * last[0] - own.at(-2)[0], 2 * last[1] - own.at(-2)[1]]], out = [];
-  for (let n = 1; n < all.length - 2; n += 1) {
-    const four = all.slice(n - 1, n + 3), t = [0]; for (let k = 1; k < 4; k += 1) t.push(t[k - 1] + Math.sqrt(Math.hypot(four[k][0] - four[k - 1][0], four[k][1] - four[k - 1][1]) || 1e-4)); const many = Math.max(1, Math.ceil(Math.hypot(four[2][0] - four[1][0], four[2][1] - four[1][1]) / STEP));
-    for (let k = 0; k < many; k += 1) { const s = t[1] + ((t[2] - t[1]) * k) / many, mix = (a, b, i, j) => [0, 1].map((c) => (a[c] * (t[j] - s) + b[c] * (s - t[i])) / (t[j] - t[i])), a = mix(four[0], four[1], 0, 1), b = mix(four[1], four[2], 1, 2), c = mix(four[2], four[3], 2, 3); out.push(mix(mix(a, b, 0, 2), mix(b, c, 1, 3), 1, 2)); }
-  } out.push([...last]); return out;
-};
+export { HALF, lineOf };
+
+const ROOM = 1.15, LEAVES = 2, MOST = 90;
 export const longOf = (line) => line.reduce((sum, [x, z], n) => (n ? sum + Math.hypot(x - line[n - 1][0], z - line[n - 1][1]) : 0), 0);
 /** The nearest spot of a line: { x, z, far }. */
 export const nearestOn = (line, x, z) => { let best = { x: 0, z: 0, far: Infinity }; for (let n = 1; n < line.length; n += 1) { const [ax, az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][1] - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), px = ax + dx * k, pz = az + dz * k, far = Math.hypot(x - px, z - pz); if (far < best.far) best = { x: px, z: pz, far }; } return best; };

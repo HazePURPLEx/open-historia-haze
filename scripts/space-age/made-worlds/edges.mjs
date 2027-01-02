@@ -7,7 +7,7 @@ import { ROW } from "../../../src/Game/Space/made/spread.js";
 import { createStops } from "../../../src/Game/Space/made/stops.js";
 import { stopsOf } from "../../../src/Game/Space/made/inside/stops.js";
 import say, { VENUES } from "../../../src/Game/Space/made/worlds/liss-city.js";
-const kit = KITS[say.kit](), land = createLand(say), { city } = land, stops = createStops(land, (name) => kit[name]?.[3] || 0), rails = [], STEP = 0.5; if (say.insides) stops.fixed(stopsOf(say.insides.units));
+const kit = KITS[say.kit](say.dyes), land = createLand(say), { city } = land, stops = createStops(land, (name) => kit[name]?.[3] || 0), rails = [], STEP = 0.5; if (say.insides) stops.fixed(stopsOf(say.insides.units));
 const box = [-280, -1380, 280, 200]; for (let i = Math.floor(box[0] / CITY) - 1; i <= box[2] / CITY; i += 1) for (let j = Math.floor(box[1] / CITY) - 1; j <= box[3] / CITY; j += 1) { const rows = Object.entries(city.rowsIn(i, j)); stops.add(`${i},${j}`, rows); for (const [name, list] of rows) if (name === city.say.rail) for (let n = 0; n < list.length; n += ROW) rails.push([list[n], list[n + 2], list[n + 3], list[n + 4] * 2]); }
 // (A place on the edge: paved here, nothing half a metre further. A railing that runs along it stands no more than 1.3 away; a wall is what keeps him from getting there at all.)
 const open = []; let edge = 0; for (let x = box[0]; x < box[2]; x += STEP) for (let z = box[1]; z < box[3]; z += STEP) {

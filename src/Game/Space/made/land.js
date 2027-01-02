@@ -54,7 +54,7 @@ export const createLand = (say) => {
   const waves = (x, z) => ({ slow: soft(x / 74, z / 74, 1), mid: soft(x / 23, z / 23, 2), fine: soft(x / 7, z / 7, 3) });
   /** How high the land lies there. */
   const height = (x, z) => {
-    let h = wild(x, z); for (const one of level) { const d = Math.hypot(x - one.x, z - one.z); if (d < one.r * 1.9) h = mix(h, one.h, step(one.r * 1.9, one.r, d)); } if (!say.towns) return h;
+    let h = wild(x, z), most = 0, sum = 0, all = 0; for (const one of level) { const d = Math.hypot(x - one.x, z - one.z); if (d >= one.r * 1.9) continue; const much = step(one.r * 1.9, one.r, d), w = much / (1.0001 - much); most = Math.max(most, much); sum += w * one.h; all += w; } if (all) h = mix(h, sum / all, most); /* (Where two lie close together each keeps its own, and they pass into one another between.) */ if (!say.towns) return h;
     for (const town of towns.near(x, z, REACH + 90)) { const lx = x - town.x, lz = z - town.z, d = Math.hypot(lx, lz), keep = step(REACH + 80, REACH - 30, d); if (keep <= 0) continue; const wave = waves(lx, lz), floor = say.base - 0.4 - 1.5 * (soft(lx / 48, lz / 48, 4) - 0.5) - 0.7 * (wave.mid - 0.5) - 2.6 * step(0.56, 0.74, soft(lx / 90, lz / 90, 5)) * step(150, 220, d); h = mix(h, islandOf(town, lx, lz, floor, sea, wave), keep); }
     if (h > sea - 2) for (const way of towns.linksNear(x, z, 22)) { const d = way.off(x, z); h = Math.min(h, mix(sea - 2.2, h, step(6, 22, d))); }
     return h;

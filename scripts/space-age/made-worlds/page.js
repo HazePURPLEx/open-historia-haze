@@ -4,10 +4,10 @@ import { residents } from "./residents.js";
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const KINDS = {
   before: async () => { const { createIsles } = await import("../../../src/Game/Space/walk/isles/scene.js"); return createIsles({ canvas }); },
-  made: async ({ world, hour, graphics, sun, time }) => { const [{ createMade }, { default: say }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]); const { WebGLRenderer } = await import("three"), renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true }); const made = createMade({ canvas, renderer, say: sun ? { ...say, sky: { ...say.sky, light: { ...say.sky.light, from: sun } } } : say, hour, ...(time === undefined ? {} : { time }), worker: () => new Worker("/landWorker.js", { type: "module" }) }); if (graphics) made.graphics(graphics); return made; },
+  made: async ({ world, hour, graphics, sun, time, settled }) => { const [{ createMade }, { default: own }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]), say = settled ? (await import("./colony/elsewhere.js")).settled(own, settled) : own; const { WebGLRenderer } = await import("three"), renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true }); const made = createMade({ canvas, renderer, say: sun ? { ...say, sky: { ...say.sky, light: { ...say.sky.light, from: sun } } } : say, hour, ...(time === undefined ? {} : { time }), worker: () => new Worker("/landWorker.js", { type: "module" }) }); if (graphics) made.graphics(graphics); return made; },
 };
-// (`time`: what o'clock it is; then the same world goes on to the next picture's time.)
-let it = null, kind = ""; const keyOf = (one) => `${one.world},${one.time === undefined ? one.hour : "goes"},${one.sun}`; window.keyOf = keyOf;
+// (`settled`: [x, z], a small colony stood there, colony/elsewhere.js. `time`: what o'clock it is; then the same world goes on to the next picture's time.)
+let it = null, kind = ""; const keyOf = (one) => `${one.world},${one.time === undefined ? one.hour : "goes"},${one.sun},${one.settled}`; window.keyOf = keyOf;
 /** Makes a world: how long it took, and the longest time the page stood still meanwhile. */
 window.open_ = async (one) => {
   it?.dispose?.(); let longest = 0, last = performance.now(); const from = last, beat = setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; }, 4), { w = 1280, h = 720, dots = 1 } = one;

@@ -83,6 +83,8 @@ So that all of it looks and sounds as if it came from one game:
 | `made/battle/` | Fire, burning gas, shots, sparks, shields, hulls that break | `createFlames`, `createBursts`, `createPlumes`, `createBeams`, `createHulls` … | Build space battles | in |
 | `made/battle/heavy.js`, `lines.js`, `holes.js`, `armShapes.js` | Eight heavy weapons: how they look | `createHeavyLook`, or `HEAVY_VIEW` for a whole battle | Build 2D space battles | in with step 1, not connected |
 | `made/battle/fromAbove.js`, `fly/battle/above/` | The same battle on one level, seen from above | `createKit({ arms, flat })` | the same | in with step 1, not connected |
+| `made/kitRed.js`, `made/kitRedWorks.js` | Kit "red": six round houses, the ten other buildings of a small colony, a lamp, edge stones, slabs, wheel tracks | `kit: "red"` (or `["ruins", "red"]`) in a description, then `finds`; `ROOM` says how much level ground each needs and where its door is; dyes `earth`, `brow`, `sand`, `crown` make them another world's | Build up the new space colonies | in |
+| `made/roads.js` | Roads and paths pressed from a world's own ground, with stones, tracks and lamps | `laidWays(say, [{ kind, along: [[x, z], …] }])` gives the description with its roads in it | the same | in |
 | `made/ships/` | Ships of the Hurn and the three Liss peoples | `isShip`, `shipNow`, `shipsReady` | Build space battles | in |
 | `seat/` | Which place one is in, and the keys that belong to it | `useSeat`, `takeSeat` | Get rid of loading screens (no loading between places: on its branch) | in |
 
@@ -91,7 +93,6 @@ So that all of it looks and sounds as if it came from one game:
 - The swamp animals' voices (`made/beasts/voices.js`) and the sounds of finds (`made/finds/sound.js`) don't follow the volume in Settings. `made/water/sounds.js` shows how.
 - `arms/`, animals, finds and water each open a sound output of their own. One shared output would keep loud things from drowning each other.
 - The superweapons' explosions and strikes are not on `made/battle/` yet.
-- The colonies' new houses and roads are in their trial folder (`scripts/space-age/made-worlds/colony/`), not in `made/`.
 
 ## Traps
 

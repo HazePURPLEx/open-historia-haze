@@ -47,8 +47,8 @@ export const onFire = (it, n, r, seed) => { const a = wayOf(it, n, r, seed); ret
 export const trailAt = (x, z, { along }) => { let off = 1e9, y = 0, run = 0, sum = 0, all = 0; /* (In a bend two pieces are as near: their heights are mixed, or there would be a step.) */ for (let n = 1; n < along.length; n += 1) { const [ax, az, ay] = along[n - 1], [bx, bz, by] = along[n], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, l = Math.sqrt(l2); if (Math.abs(x - (ax + bx) / 2) + Math.abs(z - (az + bz) / 2) < l * 1.2 + 26 || off > 1e8) { const t = clamp(((x - ax) * dx + (z - az) * dz) / l2), d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = 1 / (d * d + 0.3) ** 2; y += w * (ay + (by - ay) * t); all += w; if (d < off) { off = d; run = sum + l * t; } } sum += l; } return { off, y: all ? y / all : 0, run }; };
 export const PEAK_LAND = {
   fire: fireLand,
-  /** A way that feet have trodden, cut into a slope or banked up: `along`: [[x, z, y], …] (scripts/space-age/made-worlds/trail.mjs finds them), half as wide as `half`, over into the land within `edge`. */
-  trail: (x, z, h, it, seed) => { const { off, y } = trailAt(x, z, it), half = it.half ?? 1.1, edge = it.edge ?? 3.5; return off > half + edge ? h : mix(y - 0.12 + 0.16 * (soft(x / 1.3, z / 1.3, seed) - 0.5), h, step(half, half + edge, off)); },
+  /** A way that feet have trodden, cut into a slope or banked up: `along`: [[x, z, y], …] (scripts/space-age/made-worlds/trail.mjs finds them), half as wide as `half`, over into the land within `edge`; its floor as uneven as `rough`. */
+  trail: (x, z, h, it, seed) => { const { off, y } = trailAt(x, z, it), half = it.half ?? 1.1, edge = it.edge ?? 3.5; return off > half + edge ? h : mix(y - 0.12 + (it.rough ?? 0.16) * (soft(x / 1.3, z / 1.3, seed) - 0.5), h, step(half, half + edge, off)); },
 };
 export const PEAK_WHERE = {
   /** On a trodden way, its edge ragged. */ trail: (x, z, it, seed) => step((it.half ?? 1.1) + 0.9, (it.half ?? 1.1) - 0.3, trailAt(x, z, it).off + (soft(x / 1.7, z / 1.7, seed + 1) - 0.5) * 1.4),

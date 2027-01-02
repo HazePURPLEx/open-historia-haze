@@ -7,8 +7,8 @@ import { LAID } from "./street/laid.js";
 /** Near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances. */
 export const FINE = [1, 0.5, 0.22, 0.1];
 const PARTS = { position: [3, false], normal: [3, true], dye: [3, true], stuff: [4, false], laid: [4, false], skin: [2, false] };
-/** Every shape there is in a world: { name: [make, far, casts, block] } (kit.js). */
-export const allShapes = (say) => ({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null) });
+/** Every shape there is in a world: { name: [make, far, casts, block] } (kit.js). `kit`: whose besides the plain ones, one name or several. */
+export const allShapes = (say) => ({ ...shapesOf(say.dyes), ...Object.assign({}, ...[say.kit ?? []].flat().map((one) => KITS[one](say.dyes))) });
 /** Whether it can be made beside the page: not what comes out of a file (street/laid.js), which only the page has. */
 export const besidePage = (name) => !LAID[name];
 /** { "0/position": numbers, … } of one shape, or nothing where it can't be had: then the page makes it itself. */

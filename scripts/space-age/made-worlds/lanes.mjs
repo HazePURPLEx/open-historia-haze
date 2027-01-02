@@ -6,7 +6,7 @@ import { SHIPS } from "../../../src/Game/Space/made/kitShips.js";
 import { createShips } from "../../../src/Game/Space/made/ships.js";
 import { ROW } from "../../../src/Game/Space/made/spread.js";
 
-const { default: say } = await import(`../../../src/Game/Space/made/worlds/${process.argv[2] || "liss-city"}.js`), kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, city = createCity(say.city, say.seed), CELL = 20, cells = new Map(), known = new Map(), ways = new Set(say.city.ways.map((one) => one.shape)), { lanes } = say.city;
+const { default: say } = await import(`../../../src/Game/Space/made/worlds/${process.argv[2] || "liss-city"}.js`), kit = { ...shapesOf(say.dyes), ...KITS[say.kit](say.dyes) }, city = createCity(say.city, say.seed), CELL = 20, cells = new Map(), known = new Map(), ways = new Set(say.city.ways.map((one) => one.shape)), { lanes } = say.city;
 const key = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
 // (Which squares anything moves through, and points on the skin of what stands there, some metres apart.)
 const paths = lanes.map((one) => { const line = lineOf(one.along), p = [0, 0, 0, 0], many = Math.ceil(line.long / 5), from = one.seen?.[0] ?? 0, to = one.seen?.[1] ?? line.long; return { one, line, points: Array.from({ length: many + 1 }, (_, k) => [...line.at((k / many) * line.long, p), (k / many) * line.long]).filter((q) => q[4] >= from && q[4] <= to) }; });

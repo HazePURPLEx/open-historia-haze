@@ -28,6 +28,7 @@ import { laidShapes } from "./street/laid.js";
 import { hash, mix, soft, step } from "./noise.js";
 import { leafy, onLeaf } from "./leaves.js";
 import { fallShapes } from "./kitFalls.js";
+import { redShapes } from "./kitRed.js";
 import { jungleShapes } from "./kitJungle.js";
 import { lissWildShapes } from "./kitLissWild.js";
 import { teethShapes } from "./kitTeeth.js";
@@ -161,6 +162,7 @@ export const KITS = Object.freeze({
   auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes(), ...plantShapes("sun"), ...sunShapes() }),
   ismere: () => ({ ...KITS.liss(), ...ismereShapes(), ...iceShapes() }),
   prison: () => prisonShapes(),
+  red: (dyes) => redShapes(dyes),
   street: () => shipShapes(),
   seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes(), "home-seyara": cottageShapes()["home-seyara"] }; return { ...all, ...lit(all), ...lightShapes() }; },
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...saltShapes() }),

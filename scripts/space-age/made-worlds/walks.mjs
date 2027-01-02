@@ -6,7 +6,7 @@ import { foundIn, wildIn } from "../../../src/Game/Space/made/spread.js";
 import { createStops } from "../../../src/Game/Space/made/stops.js";
 import { createWalker } from "../../../src/Game/Space/walk/walker.js";
 for (const name of process.argv.slice(2)) {
-  const { default: say, WALKS = [] } = await import(`../../../src/Game/Space/made/worlds/${name}.js`), land = createLand(say), shapes = { ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : {}) }, stops = createStops(land, (key) => shapes[key]?.[3] || 0), sea = say.sea?.at ?? -1e9; stops.add("finds", Object.entries(foundIn(land)));
+  const { default: say, WALKS = [] } = await import(`../../../src/Game/Space/made/worlds/${name}.js`), land = createLand(say), shapes = { ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit](say.dyes) : {}) }, stops = createStops(land, (key) => shapes[key]?.[3] || 0), sea = say.sea?.at ?? -1e9; stops.add("finds", Object.entries(foundIn(land)));
   const been = new Set(), near = (x, z) => { for (const [net, size] of [["mid", 64], ["tall", 128]]) for (let i = Math.floor((x - 12) / size); i <= Math.floor((x + 12) / size); i += 1) for (let j = Math.floor((z - 12) / size); j <= Math.floor((z + 12) / size); j += 1) { const key = `${net},${i},${j}`; if (been.has(key)) continue; been.add(key); stops.add(key, Object.entries(wildIn(land, say.grows.map((one, n) => ({ ...one, id: n })).filter((one) => one.net === net), i, j, size))); } };
   const ground = (x, z, y) => Math.max(land.height(x, z), land.tread(x, z, y)), ways = [...say.land.filter((one) => one.shape === "trail"), ...WALKS.map((along) => ({ along }))]; let from = [say.start.x, say.start.z];
   for (const [n, { along }] of ways.entries()) {
