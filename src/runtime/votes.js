@@ -39,6 +39,7 @@ import { areaNamed, CITIES } from "./turf/areas.js";
 import { cityGround } from "./turf/ground.js";
 import { houseLines, houseStops } from "./theHouse.js";
 import { netStop } from "./net/program.js";
+import { dueStop } from "./dueStops.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
@@ -414,7 +415,8 @@ const soonestStop = (world, { from = "", to = "", beats = [] } = {}) => {
 };
 // What a skip ends on, where it would pass it: that vote, or the day a country catches him on the Net (net/program.js), whichever is first. (The skip's own
 // text goes by voteThatStops: nothing it is sent has the Net in it.)
-export const dayThatStops = (world, options) => withSameMap(() => dayOfStop(world, options));
+// Or a day on which something he has to answer for falls due (dueStops.js), where that is sooner still.
+export const dayThatStops = (world, options) => withSameMap(() => { const stop = dayOfStop(world, options), due = dueStop(world, options); return due && (!stop || compareGameDates(due.date, stop.date) < 0) ? due : stop; });
 const dayOfStop = (world, { from = "", to = "", beats = [], player = "" } = {}) => {
   const vote = voteThatStops(world, { from, to, beats }), net = netStop(world, { from, to: vote?.date || to, player });
   return net && (!vote || compareGameDates(net.date, vote.date) < 0) ? { id: "net", name: `${withThe(net.country).replace(/^./, (first) => first.toUpperCase())} catches you on the Net`, date: net.date, country: net.country, sides: [], pushes: [] } : vote;

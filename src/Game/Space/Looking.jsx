@@ -10,6 +10,8 @@ import { REGION_WORLDS, REGIONS, regionAt } from "../../runtime/space/age/galaxy
 import { landAt } from "../../runtime/space/age/lands.js";
 import { othersOn } from "../../runtime/space/age/settled.js";
 import { STARS, starNamed, worldsRound } from "../../runtime/space/age/stars.js";
+import { sightOfRegion } from "../../runtime/space/map/sight.js";
+import { DarkCard, DarkRest } from "./galaxy/Dark.jsx";
 import { lightYears, manySaid } from "./galaxy/galaxySaid.js";
 import { Country, LandHead, LandsList, Theirs } from "./LandCard.jsx";
 import { SightCard, sightAt } from "./Sights.jsx";
@@ -23,7 +25,7 @@ const GROUNDS = Object.keys(PLACES).filter((key) => key !== "orbit");
 
 export function Looking({ at, world, when, go }) {
   const { level, star, place, spot } = at;
-  if (level === 4 || (level === 3 && at.region)) return at.region ? <Region n={at.region} /> : <Galaxy go={go} />;
+  if (level === 4 || (level === 3 && at.region)) return at.region ? sightOfRegion(world, at.region, when.date) === "dark" ? <DarkCard /> : <Region n={at.region} /> : <Galaxy {...{ go, world, when }} />;
   if (level < 3 && sightAt(at)) return <SightCard at={at} />;
   if (place === "orbit") return <Earth world={world} />;
   if (place) return <World key={place} {...{ place, spot, world, when, go }} />;
@@ -31,12 +33,13 @@ export function Looking({ at, world, when, go }) {
   return star === "sun" ? <Sun when={when} world={world} go={go} /> : <Star star={star} go={go} />;
 }
 
-function Galaxy({ go }) {
+function Galaxy({ go, world, when }) {
+  const known = (one) => sightOfRegion(world, regionAt(one.x, one.y).n, when.date) !== "dark";
   return <>
-    <article><p>{`Its ${REGION_COUNT} regions, and nobody from the Earth in any of them.`}</p></article>
+    <article><p>{`Its ${REGION_COUNT} regions, and nobody from the Earth in any of them.`}</p><DarkRest /></article>
     <article>
       <small>Great places</small>
-      {GREAT_PLACES.map((one) => <button type="button" className="oh-win-row" key={one.key} onClick={() => go(one.key === "sun" ? { star: "sun", level: 2 } : { region: regionAt(one.x, one.y).n, level: 4 })}><span>{one.name}</span></button>)}
+      {GREAT_PLACES.filter(known).map((one) => <button type="button" className="oh-win-row" key={one.key} onClick={() => go(one.key === "sun" ? { star: "sun", level: 2 } : { region: regionAt(one.x, one.y).n, level: 4 })}><span>{one.name}</span></button>)}
     </article>
   </>;
 }

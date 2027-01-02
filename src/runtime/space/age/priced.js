@@ -10,7 +10,8 @@ export const money = coined(twoFigures), credits = credited(twoFigures);
 // What he has to spend: without end in a game that doesn't count it.
 const endless = (holds) => (Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity);
 export const holdsOf = (world, player) => endless(fortuneOf(world, player)), creditsHeld = (world, player) => endless(spaceHolds(world, player));
-export const haveSaid = (holds) => `, and you have ${holds < 1e5 ? wholeSaid(holds) : money(holds)}`;
+// (The bank alone pays for it, and the line on top counts his cash as well: so it says which.)
+export const haveSaid = (holds) => `, and you have ${holds < 1e5 ? wholeSaid(holds) : money(holds)} in the bank`;
 export const lacking = (holds, asks) => (holds < asks ? haveSaid(holds) : "");
 export const price = (holds, asks) => `It costs ${money(asks)}${lacking(holds, asks)}.`;
 // (Of research, which is paid for by the month.)
