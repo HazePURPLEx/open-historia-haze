@@ -21,6 +21,7 @@ import { Governor } from "../Governor.jsx";
 import { RegionPirates } from "../Roads.jsx";
 import { YoungRow } from "../life/LifePage.jsx";
 import { creditSaid, farSaid, spanSaid } from "../spaceView.js";
+import { sightOf } from "../../../runtime/space/map/sight.js";
 import { HolesHere } from "../Wares.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
@@ -31,7 +32,7 @@ const Line = ({ says, children }) => <div className="oh-space-line"><span>{says}
 export function RegionCard({ world, player, when, said, at, go, onTree, onFactions, onLife }) {
   const region = REGIONS[at.region - 1], { date } = when; if (!region) return null;
   const { n } = region, own = regionOf(world, n), holder = own && factionAt(world, `r${n}`), great = greatIn(n), days = own && !own.full ? daysToFull(world, n) : null, home = region.fromSun < 1, towards = ageOf(world).towards === `r${n}`, begun = Object.keys(ageOf(world).regions).length > 0;
-  const waits = firstWaits(world, date), settled = !own && settledIn(world, n, date), shut = own ? "" : noRegion(world, n, date), can = settled || knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, act = (change) => void said.write(change), stars = hisStars(world, date), young = youngIn(world, n, date), theirs = holderOf(world, n, date), greatOnes = greatHomesIn(world, n, date), local = [...realOddIn(n), ...starsIn(n)], been = local.some(({ key }) => stars[key]?.seen) || greatOnes.some(({ star }) => stars[star]?.seen);
+  const waits = firstWaits(world, date), settled = !own && settledIn(world, n, date), shut = own ? "" : noRegion(world, n, date), can = settled || knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, act = (change) => void said.write(change), stars = hisStars(world, date), young = youngIn(world, n, date), theirs = holderOf(world, n, date), greatOnes = greatHomesIn(world, n, date), all = [...realOddIn(n), ...starsIn(n)], local = all.filter(({ key }) => sightOf(world, key, date) !== "dark"), dark = all.length - local.length, been = local.some(({ key }) => stars[key]?.seen) || greatOnes.some(({ star }) => stars[star]?.seen);
   return <>
     <article>
       {own?.name && own.name !== region.name && <p>{region.name}</p>}
@@ -73,6 +74,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
       <small>{shut ? "Its stars" : "Stars to settle yourself"}</small>
       {home && <button type="button" className="oh-win-row" onClick={() => go({ star: "sun", level: 3 })}><span>The stars near the Sun</span><em>Forty real ones</em></button>}
       {local.map(({ key, name }) => { const { colonies = [], seen = "" } = stars[key] || {}; return <button type="button" className="oh-win-row" key={key} data-his={colonies.length ? "" : undefined} onClick={() => go({ star: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : farSaid(key)}</em></button>; })}
+      {dark > 0 && <p className="oh-space-under">{dark === 1 ? "One more star is here that nobody of yours has seen." : `${dark} more stars are here that nobody of yours has seen.`}</p>}
     </article>
   </>;
 }

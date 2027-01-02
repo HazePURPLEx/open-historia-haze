@@ -62,7 +62,7 @@
 .oh-ships footer button:hover { background: #ffffff17; }
 
 /* (On the page of his ships among the stars: a part of that card.) */
-.oh-ships[data-in] { background: none; border-top: 1px solid #ffffff1f; bottom: auto; box-shadow: none; left: auto; margin-top: .4rem; max-height: 22rem; padding: .6rem 0 0; position: static; width: auto; }
+.oh-ships[data-in] { background: none; border-top: 1px solid #ffffff1f; bottom: auto; box-shadow: none; left: auto; margin-top: .4rem; max-height: 22rem; padding: .6rem 0 0; position: static; width: auto; z-index: auto; }
 .oh-ships[data-in] input { margin: 0 0 .3rem; }
 
 /* On a phone: from side to side, over the bar. */

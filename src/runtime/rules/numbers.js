@@ -7,6 +7,7 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
@@ -244,6 +245,14 @@ export const LINKS = Object.freeze([
   part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+  part("l-weapon", 10, "When you demand a country, each finished superweapon of yours adds {n} to who you are, up to what that can count for."),
+  part("l-colonists", 100, "When you demand a country, 1 in {n} people of your colonies counts as somebody in the streets for you.", { ...never, high: 99999999 }),
+  part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
+  part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
+  part("l-fare", 10, "And taking people up costs you {n}% less."),
+  { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
+  part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
+  part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
 export const STEP_IN = Object.freeze([

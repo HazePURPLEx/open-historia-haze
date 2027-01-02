@@ -1,12 +1,12 @@
 /*! Open Historia — the signs of capitals and colonies, over the one zoom © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A capital has a star of cut gold with a stone in it, a colony a small stone in a gold setting; the stone has the colour of whoever the world belongs to. Which
+// A capital has a cut star with a stone in it, a colony a small stone in a setting; the stone has the colour of whoever the world belongs to. What is his is of gold, and nothing else is: silver. Which
 // worlds they are is runtime/space/age/seats.js's. Seen from any distance they are the same size: over a world among the planets of its star, over the star
 // among the others, and from high above on the spot itself. Where two would lie on each other the greater of them stands for both.
 import { POWERS } from "../../../runtime/space/age/others.js";
-import { HIS, LEFT, OTHER } from "../../../runtime/space/age/seats.js";
+import { EARTH, HIS, LEFT, OTHER } from "../../../runtime/space/age/seats.js";
 import { clamp, ln, mix, smooth } from "./levels.js";
 
-const EDGE = "#0c0f13", LIT = "#f8e2a6", GOLD = "#d6a54b", SHADE = "#94651f", MOST = 48;
+const EDGE = "#0c0f13", GOLDEN = Object.freeze(["#f8e2a6", "#d6a54b", "#94651f"]), SILVER = Object.freeze(["#eef2f5", "#aab4bd", "#5f6a74"]), MOST = 48;
 // How wide each is, with its points, in pixels; and how far apart two have to be to be told from each other.
 export const WIDE = Object.freeze({ capital: 34, colony: 17 });
 const APART = [13, 23];
@@ -14,23 +14,23 @@ const APART = [13, 23];
 const parts = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const between = (a, b, t) => { const from = parts(a), to = parts(b); return `#${from.map((v, i) => Math.round(mix(v, to[i], t)).toString(16).padStart(2, "0")).join("")}`; };
 /** The colour of the stone in the sign of whoever a world belongs to. (A young people has none of its own: a pearl.) */
-export const stoneOf = (owner) => { const power = owner.startsWith(OTHER) && POWERS[owner.slice(OTHER.length)]; return owner === HIS ? "#f5cf6e" : owner === LEFT ? "#6bccbd" : power ? between(power.colour, power.light || "#ffffff", 0.2) : "#cdd5dc"; };
+export const stoneOf = (owner) => { const power = owner.startsWith(OTHER) && POWERS[owner.slice(OTHER.length)]; return owner === HIS ? "#f5cf6e" : owner === EARTH ? "#4f93cf" : owner === LEFT ? "#6bccbd" : power ? between(power.colour, power.light || "#ffffff", 0.2) : "#cdd5dc"; };
 
 const path = (points, fill, more = "") => `<path d="M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z" fill="${fill}"${more}/>`;
 const at = (turn, r) => [Math.sin(turn) * r, -Math.cos(turn) * r];
 // A point of the star, cut along its middle: the half towards the light, which comes from above at the left, and the other.
-const ray = (turn, long, wide) => { const tip = at(turn, long), sides = [at(turn - wide, 7), at(turn + wide, 7)], light = Math.cos(turn - Math.PI / 4 + 0.01) > 0; return path([[0, 0], sides[0], tip], light ? LIT : GOLD) + path([[0, 0], tip, sides[1]], light ? GOLD : SHADE); };
+const ray = ([LIT, GOLD, SHADE], turn, long, wide) => { const tip = at(turn, long), sides = [at(turn - wide, 7), at(turn + wide, 7)], light = Math.cos(turn - Math.PI / 4 + 0.01) > 0; return path([[0, 0], sides[0], tip], light ? LIT : GOLD) + path([[0, 0], tip, sides[1]], light ? GOLD : SHADE); };
 // A stone with a flat top, cut to `sides` sides.
 const stone = (r, sides, colour) => Array.from({ length: sides }, (_, n) => { const a = ((n - 0.5) / sides) * Math.PI * 2, b = ((n + 0.5) / sides) * Math.PI * 2, lit = Math.cos((a + b) / 2 + Math.PI / 4); return path([at(a, r), at(b, r), at(b, r * 0.52), at(a, r * 0.52)], lit > 0 ? between(colour, "#ffffff", lit * 0.55) : between(colour, "#05070a", -lit * 0.6)); }).join("") + path(Array.from({ length: sides }, (_, n) => at(((n - 0.5) / sides) * Math.PI * 2, r * 0.52)), between(colour, "#ffffff", 0.12));
 const picture = (half, inner) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-half} ${-half} ${half * 2} ${half * 2}">${inner}</svg>`)}")`;
 const QUARTER = Math.PI / 2, corners = (r) => [0, 1, 2, 3].map((n) => at(n * QUARTER, r));
 /** The picture of a sign, as CSS has it. */
 export const signOf = (rank, owner) => {
-  const colour = stoneOf(owner);
+  const colour = stoneOf(owner), metal = owner === HIS ? GOLDEN : SILVER, [LIT, GOLD, SHADE] = metal;
   if (rank !== "capital") return picture(10, path(corners(9.6), EDGE) + path([at(0, 8.4), at(QUARTER * 3, 8.4), [0, 0]], LIT) + path([at(QUARTER, 8.4), at(0, 8.4), [0, 0]], GOLD) + path([at(QUARTER * 2, 8.4), at(QUARTER, 8.4), [0, 0]], SHADE) + path([at(QUARTER * 3, 8.4), at(QUARTER * 2, 8.4), [0, 0]], GOLD) + path(corners(6.7), EDGE) + `<g transform="rotate(45)">${stone(6, 4, colour)}</g>`);
   const rays = [...[0.5, 1.5, 2.5, 3.5].map((n) => [n * QUARTER, 12.4, 0.3]), ...[0, 1, 2, 3].map((n) => [n * QUARTER, 19, 0.42])];
   const outline = rays.map(([turn, long, wide]) => path([at(turn - wide, 7), at(turn, long), at(turn + wide, 7)], EDGE, ` stroke="${EDGE}" stroke-width="2.2" stroke-linejoin="round"`)).join("");
-  return picture(21, `${outline}<circle r="10" fill="${EDGE}"/>${rays.map((one) => ray(...one)).join("")}<circle r="8.6" fill="${GOLD}" stroke="${EDGE}" stroke-width=".8"/><path d="M-6.1 6.1A8.6 8.6 0 0 1 6.1 -6.1" fill="none" stroke="${LIT}" stroke-width="1.3" transform="scale(.93)"/><circle r="6.9" fill="${EDGE}"/>${stone(6.4, 8, colour)}`);
+  return picture(21, `${outline}<circle r="10" fill="${EDGE}"/>${rays.map((one) => ray(metal, ...one)).join("")}<circle r="8.6" fill="${GOLD}" stroke="${EDGE}" stroke-width=".8"/><path d="M-6.1 6.1A8.6 8.6 0 0 1 6.1 -6.1" fill="none" stroke="${LIT}" stroke-width="1.3" transform="scale(.93)"/><circle r="6.9" fill="${EDGE}"/>${stone(6.4, 8, colour)}`);
 };
 
 /** How far up a sign at `x`, `y` goes to be clear of words written there, [[left, top, right, bottom]]: 0 where none are, or where it would have to go too far. */

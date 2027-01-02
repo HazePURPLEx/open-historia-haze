@@ -21,7 +21,7 @@ test("the map's buttons have one for space, in every game, and none for the Moon
   const buttons = read("Game/GameUI/MapModeSelector.jsx");
   // (The other one is no button for space: Find me goes to the world he stands on, or to his ship on its way.)
   assert.equal(buttons.match(/openSpace\(/g).length, 2);
-  assert.match(buttons, /press: \(\) => \{ const at = whereUp\(getRuntimeValue\("world"\)\); if \(at\) openSpace\(\{ place: at \}\); else \{ shutSpace\(\); flyToHim\(\); \} \}/);
+  assert.match(buttons, /const toHim = \(\) => \{ const at = whereUp\(getRuntimeValue\("world"\)\); if \(at\) openSpace\(\{ place: at \}\); else \{ shutSpace\(\); flyToHim\(\); \} \}/);
   assert.match(buttons, /\{player && <button\n\s*type="button"\n\s*onPointerEnter=\{warmSpace\}\n\s*onClick=\{\(\) => \{ if \(inSpace\) shutSpace\(\); else toSpace\(/);
   assert.doesNotMatch(buttons, /MoonIcon|MarsIcon/);
 });
@@ -50,6 +50,6 @@ test("a country has all but the people with him; in a shared game it has a card 
 
 test("in a game that looks and does nothing, a region pressed has its own card, not the whole galaxy's under its name", () => {
   const card = read("Game/Space/Looking.jsx");
-  assert.match(card, /return at\.region \? <Region n=\{at\.region\} \/> : <Galaxy go=\{go\} \/>;/);
+  assert.match(card, /return at\.region \? sightOfRegion\(world, at\.region, when\.date\) === "dark" \? <DarkCard \/> : <Region n=\{at\.region\} \/> : <Galaxy \{\.\.\.\{ go, world, when \}\} \/>;/);
   assert.match(card, /function Region\(\{ n \}\) \{\n\s*const region = REGIONS\[n - 1\]/);
 });

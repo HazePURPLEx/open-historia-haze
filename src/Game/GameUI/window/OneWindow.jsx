@@ -38,7 +38,7 @@ export function OneWindow({ name, className = "", tabs = null, tab = "", onTab =
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // i18n-ignore: the window's classes.
   const look = `ohc-screen oh-win ${className}`.trim();
-  const ends = spot ? <PageElsewhere screen={spot.screen} tab={tab} /> : null;
+  const ends = spot ? <PageElsewhere screen={spot.screen} tab={tab} who={spot.name || spot.who} /> : null;
   return <section className={look} role="dialog" aria-label={name} ref={box}
     onInput={({ target }) => { const form = target.closest?.("form"); if (form) writing.current = form; else if (target.matches?.(WRITTEN)) begun.current = target; }}
     onClickCapture={({ target }) => { if (target.closest?.("button")) begun.current = null; }} onSubmit={() => { writing.current = null; }}>
