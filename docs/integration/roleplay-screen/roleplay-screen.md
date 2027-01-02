@@ -4,7 +4,7 @@
 
 ## For the owner
 
-You can be with anybody you have met, seen through your own eyes, and say or do anything you type. They answer with what they say, what they do and how they look. The card beside them shows how they are with you and what they will remember. It opens from the map of London, from a person's page and from a talk in space. Waiting on you: your look at it, and your yes before it joins.
+You can be with anybody you have met, seen through your own eyes, and say or do anything you type. They answer with what they say, what they do and how they look. The card beside them shows how they are with you and what they will remember. It opens from the map of London, from a person's page and from a talk in space. Your yes to putting it into the next test version: 2 January, 18:45.
 
 The evening screen has become this screen, so there is no second one beside it.
 
@@ -36,6 +36,8 @@ The evening screen has become this screen, so there is no second one beside it.
 - **Not run to the end:** the four `head-shape` tests (240 heads, about 20 seconds each): 60 heads passed, then they were stopped. Nothing they read was changed here.
 
 - **After that change:** the 66 test files that touch what it changed. Played: an answer before the picture was there, 3D off and on in the middle, a hug with it off and then seen.
+
+- **On `try/editor` `9db5f64be`, merged in:** the 460 test files that touch any of it. Only the two known ones in `rules.test.js` fail. The requests were captured again, before and after, with the same result; the words match the page the owner approved to the letter. The pub played again.
 
 ## Players see
 
