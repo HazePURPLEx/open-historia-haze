@@ -368,6 +368,7 @@ const SAYS = {
 };
 export const saidOf = (row) => SAYS[row.what](row).replace(/\.$/, "");
 
+export const SPACE_CHANGED = "What you have in space changed";
 // What a press or an undo did, for the history of changes (recordChanges.js). `world`: the world after it, where there is one: some of what he has found is kept outside of space.
 export const spaceMoved = (before, after, world = { hisSpace: after }) => {
   const was = normalizeSpace(before), now = normalizeSpace(after), had = new Set([...was.craft, ...was.bases].map((one) => one.id)), has = new Set([...now.craft, ...now.bases].map((one) => one.id));
@@ -380,7 +381,7 @@ export const spaceMoved = (before, after, world = { hisSpace: after }) => {
   if (old !== age) for (const part of partsOf()) notes[part.first ? "unshift" : "push"](...(part.moved?.(old, age, world) || []));
   // (As the history says it of his Fortune, for what is paid and earned at home.)
   const credits = Math.round((Number(age.credits) || 0) - (Number(old.credits) || 0)); if (credits) notes.push(`Credits: ${credits < 0 ? "−" : "+"}${creditsSaid(Math.abs(credits))}`);
-  return notes.length ? notes : ["What you have in space changed"];
+  return notes.length ? notes : [SPACE_CHANGED];
 };
 
 // --- What the maps draw (Map/SpaceLayer.jsx, Space/world/) ---------------------------------------------------------------------------------------------------

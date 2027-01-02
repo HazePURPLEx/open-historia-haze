@@ -79,3 +79,7 @@ test("taken back over the month of the fight, all of it is as it was: by one Und
   const noted = withRecordChange(start, run(start, day, "2040-08-20"), { id: "c", source: "Test", player: HIM, date: day, round: 1 }), undone = undoRecordChange(noted, "c"), back = undone.world || undone, step = backTo(after, "m"), stepped = step?.world || step;
   for (const world of [back, stepped]) for (const key of ["hisSpace", "spaceOwners", "spaceShared"]) same(world[key], start[key]); same(back.person.values, start.person.values);
 });
+test("his last order says what he answered, and an undo takes it back", () => {
+  const noted = (answer) => { const world = asked(), done = withQuarrelAnswer(world, HIM, quarrelOpen(world).id, answer, { date: "2040-02-03" }); return withRecordChange(world, done.world, { source: "You (Space)", date: "2040-02-03", player: HIM, says: done.says }).recordChanges.at(-1).notes; };
+  assert.deepEqual(noted("fight"), ["You meet them on 1 August 2040"]); assert.match(noted("pay")[0], /^You paid £.+ China turned its ships round$/); assert.ok(!noted("pay").includes("What you have in space changed")); assert.match(noted("pay").join(), /Fortune/);
+});

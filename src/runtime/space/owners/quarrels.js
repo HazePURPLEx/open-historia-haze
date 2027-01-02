@@ -128,7 +128,7 @@ export const withWanted = (start, date, player) => {
   return { world: start, happened: [] };
 };
 /** Why it wants it, in a sentence of its own. */
-export const whySaid = ({ why, good, place, by, how }) => (how === "tribute" ? "Whoever has worlds among the stars pays them, or shows that they needn't" : why === "kind" ? `There is no land with ${GOODS[good].says} left on ${placeSaid(place)}, and ${ownerRow(by).aim.replace(/^To /, "it means to ")}` : `There is no free land left on ${placeSaid(place)}, and it isn't done there`);
+export const whySaid = ({ why, good, place, by, how }) => (how === "tribute" ? "Whoever has worlds among the stars pays them, or shows that they needn't" : why === "kind" ? `There is no land with ${GOODS[good].says} left on ${placeSaid(place)}, and ${ownerRow(by).aim.replace(/^To /, "it means to ")}` : `There is no free land left on ${placeSaid(place)}, and it still wants more there`);
 /** What it is about, in a line. */
 export const quarrelSaid = (one) => { if (one.how === "tribute") return `${houseName(one)} of the Hurn names a price for leaving your worlds alone: ${wholeSaid(one.price)}. ${forceSaid(one.ships)} come for it at ${one.name} on ${dayIn(one.due)}`; const land = landAt(one.place, one.land)?.name || one.name, on = placeSaid(one.place); return one.how === "asks" ? `${nameOf(one.by)} would like to have ${land} on ${on}, and offers ${wholeSaid(one.price)} for it` : `${nameOf(one.by)} wants ${land} on ${on}. ${forceSaid(one.ships)} will be there on ${dayIn(one.due)}, unless you pay ${wholeSaid(one.price)}`; };
 /** "1 August 2040" */
