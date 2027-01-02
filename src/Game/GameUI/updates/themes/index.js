@@ -67,6 +67,7 @@ import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
 import { HARD_POINTS_CHROME } from "./hardPointsChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
 import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
+import { THE_LISS_CHROME } from "./theLissChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
 import { THE_STREETS_CHROME } from "./theStreetsChrome.js";
 import { WALL_CHART_CHROME } from "./wallChartChrome.js";
@@ -86,6 +87,7 @@ export const THEMES = Object.freeze({
   hardPoints: { Page: lazy(() => import("./HardPoints.jsx")), chrome: HARD_POINTS_CHROME },
   sixWeapons: { Page: lazy(() => import("./SixWeapons.jsx")), chrome: SIX_WEAPONS_CHROME },
   spaceAge: { Page: lazy(() => import("./SpaceAge.jsx")), chrome: SPACE_AGE_CHROME },
+  theLiss: { Page: lazy(() => import("./TheLiss.jsx")), chrome: THE_LISS_CHROME },
   theNet: { Page: lazy(() => import("./TheNet.jsx")), chrome: THE_NET_CHROME },
   planets: { Page: lazy(() => import("./Planets.jsx")), chrome: PLANETS_CHROME },
   riseToPower: { Page: lazy(() => import("./RiseToPower.jsx")), chrome: THE_MAP_CHROME },

@@ -28,7 +28,7 @@ const SQUARE = 1.5, MOST = 60000, WOODS = 90;
     `ground(x, z)`: how high it is there, bare or paved; `sea(x, z)`: how high the water stands; `wet`; `stands(x, z)`: how high over the ground anything built is; `over(at)`: how high a place is over ground or water;
     `green(x, z)`: how well things grow there, 0 to 1. */
 export const lieOn = ({ site, heights, town = null, roofs = null, pads = [], houses = null, besides = null, cuts = cutsOf(site.radius - site.high) }) => {
-  const m = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(site.turn)).elements, { radius, high } = site, ball = radius - high, home = site.home && town, fine = 1.3, spots = new Map(), woods = new Map(); let last = high, seen = heights.version;
+  const m = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(site.turn)).elements, { radius, high } = site, ball = radius - high, home = site.home && town, fine = 1.3, spots = new Map(), woods = new Map(), painted = new Uint8Array(4), laid = new Uint8Array(4); let last = high, seen = heights.version;
   // (A measured world whose heights are still coming: what was found by the coarser ones is let go.)
   const fresh = () => { if (heights.version !== seen) { seen = heights.version; spots.clear(); net.forget(); woods.clear(); kinds.clear(); sands.clear(); } };
   const ask = (x, y, z, l, fine_, hue) => heights.at((m[0] * x + m[3] * y + m[6] * z) / l, (m[1] * x + m[4] * y + m[7] * z) / l, (m[2] * x + m[5] * y + m[8] * z) / l, fine_, hue);
@@ -49,7 +49,10 @@ export const lieOn = ({ site, heights, town = null, roofs = null, pads = [], hou
   const sands = new Map(), sandy = (x, z) => { const i = Math.round(x / 100), j = Math.round(z / 100), key = `${i}/${j}`; let it = sands.get(key); if (it === undefined) { if (sands.size > 9000) sands.clear(); const X = i * 100, Z = j * 100; it = ask(X, Math.sqrt(radius * radius - X * X - Z * Z), Z, radius, 40, true).patch[0]; sands.set(key, it); } return it; };
   return {
     site, pads: home ? pads : [], ground, sea, stands, wet: (x, z) => !(home && town.beside(x, z) <= 0) && bare(x, z) < sea(x, z) + heights.dry,
-    /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1], /** The world's colour there, as it is seen from far off. */ hue: (x, z) => ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, 90, true).hue,
+    /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1], /** The colour of the ground there: where all of it is a description's own (made/join/heights.js) that one's, else the world's as it is seen from far off. */ hue: (x, z) => {
+      const y = Math.sqrt(radius * radius - x * x - z * z); if (!heights.made?.whole) return ask(x, y, z, radius, 90, true).hue;
+      heights.paint((m[0] * x + m[3] * y + m[6] * z) / radius, (m[1] * x + m[4] * y + m[7] * z) / radius, (m[2] * x + m[5] * y + m[8] * z) / radius, 1, ask(x, y, z, radius, fine, false).high, 1, painted, laid, 0); return [0, 1, 2].map((n) => (painted[n] / 255) ** 2);
+    },
     /** How much of the hard floor between dunes is free of sand there, 0 to 1 (open/dunes.js). */ floor: (x, z) => 1 - ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, fine, false).patch[0],
     /** The two numbers of its own ground there (open/height.js `patch`), into `out`. */ own: (x, z, out) => { const { patch } = ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, 12, false); out[0] = patch[0]; out[1] = patch[1]; return out; },
     over: (at) => { if (home && Math.hypot(at.x, at.z) < 1500 && town.beside(at.x, at.z) <= 0) return at.y; const y = at.y + radius, l = Math.hypot(at.x, y, at.z), it = ask(at.x, y, at.z, l, fine, false); return l - ball - Math.max(it.high, it.water); },

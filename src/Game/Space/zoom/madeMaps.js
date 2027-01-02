@@ -3,13 +3,13 @@
 // the same each time and nothing of it is kept in a save. A few rows at a time, so that nothing on the screen waits.
 import { LOWEST, STEP } from "../world/worldMaps.js";
 import { typeOf } from "../world/worldTypes.js";
-import { cloudy, madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
+import { cloudy, lines, madeGround, MOLTEN, seedOf } from "../../../runtime/space/age/madeGround.js";
 
 export { seedOf };
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)), mix = (a, b, t) => { const k = Math.min(1, Math.max(0, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }, soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How the colours of a type (world/worldTypes.js) lie on its ground: `c` so far, `p` its paint, `g` the ground there (madeGround.js), and the point of the ball. Gives the colour, and leaves in `hot` how much of it glows by itself.
 let hot = 0;
-const by = (c, much) => [c[0] * much, c[1] * much, c[2] * much], lines = (g, size, from, to, turns = 4) => soft(from, to, cloudy(g.X * size + g.bend * 2, g.Y * size, g.Z * size + 5, turns, true));
+const by = (c, much) => [c[0] * much, c[1] * much, c[2] * much];
 const STYLES = {
   "": (c, p, g) => mix(c, p[3], soft(0.4, 0.74, g.n) * 0.85),
   patches: (c, p, g) => mix(c, p[3], soft(0.44, 0.6, g.n + g.bend * 0.18) * 0.8),
@@ -21,14 +21,14 @@ const STYLES = {
   strata: (c, p, g) => by(mix(c, p[3], soft(0.45, 0.8, g.n) * 0.5), 1 + 0.2 * Math.sin(g.up * 44 + g.n * 5) + 0.1 * Math.sin(g.up * 97)),
   two: (c, p, g, x) => by(mix(c, p[3], soft(-0.12, 0.16, x + (g.n - 0.5) * 0.9 + g.bend * 0.3) * 0.94), 1 + Math.max(-0.35, Math.min(0.5, g.ring))),
   smooth: (c, p, g) => mix(c, p[3], Math.max(soft(0.55, 0.85, g.n) * 0.35, lines(g, 1.1, 0.95, 0.99, 3) * 0.6)),
-  fire: (c, p, g) => { hot = Math.max(lines(g, 1.8, 0.84, 0.95), soft(-0.55, -0.85, g.up)) * soft(0.45, -0.15, g.up); return mix(c, p[3], hot); },
-  crust: (c, p, g) => { hot = lines(g, 2.6, 0.9, 0.975, 3) * soft(0.36, 0.62, g.n) * 0.9; return mix(c, p[3], hot); },
+  fire: (c, p, g) => { hot = MOLTEN.fire(g); return mix(c, p[3], hot); },
+  crust: (c, p, g) => { hot = MOLTEN.crust(g); return mix(c, p[3], hot); },
   sulphur: (c, p, g) => { const vent = soft(0.28, 0.2, g.n); hot = vent * 0.85; return mix(mix(mix(c, [250, 246, 226], soft(0.6, 0.7, g.n) * 0.7), [120, 48, 20], soft(0.36, 0.27, g.n) * 0.85), p[3], vent); },
   // (The exotic ones, world/exotic.js. An eye: frozen all over but for a round sea where its star stands overhead. A diamond world: soot, and clear stone on its heights.)
   eye: (c, p, g, x, y, z) => { const away = Math.acos(Math.max(-1, Math.min(1, x))) + (g.n - 0.5) * 0.24; return mix(mix(mix(c, p[3], lines(g, 2.4, 0.9, 0.98, 3) * 0.6), [40, 122, 138], soft(0.84, 0.62, away)), [10, 48, 84], soft(0.6, 0.34, away)); },
   diamond: (c, p, g) => mix(mix(p[0], p[1], g.n), mix(p[2], p[3], g.fine), soft(0.5, 0.64, g.n + g.up * 0.16)),
   broken: (c, p, g, x, y, z) => { const near = Math.hypot(x - 0.8, y - 0.3, z - 0.52) + (g.n - 0.5) * 0.5, all = STYLES.craters(c, p, g); return mix(mix(all, [176, 58, 18], soft(0.66, 0.52, near)), [255, 206, 120], soft(0.44, 0.2, near)); },
-  melted: (c, p, g, x) => { const side = soft(0, 0.6, x + g.bend * 0.8 + (g.n - 0.5) * 0.7), sheet = 0.06 + 0.8 * lines(g, 2.4, 0.66, 0.97, 3); hot = Math.max(side * sheet * soft(0.5, -0.1, g.up), lines(g, 1.8, 0.92, 0.98) * 0.7); return mix(c, p[3], hot); },
+  melted: (c, p, g, x) => { hot = MOLTEN.melted(g, x); return mix(c, p[3], hot); },
 };
 export function* madeMaps({ key, kind, home = "" }, w = 768, h = 384) {
   const { at: groundAt } = madeGround({ key, kind }), { paint, style } = typeOf({ key, kind, home }), colours = paint.map(rgb), [low, mid, high] = colours, lay = STYLES[style] || STYLES[""];

@@ -3007,8 +3007,18 @@ const DateWidget = ({
 
     // The presses of the Earth stopped (Space/SpaceTime.jsx), from the date bar or the Space screen: "" once done, or why it couldn't be. Coming home is a skip
     // and is watched as one; the others ask the AI nothing. `from` "space": he stays on the screen he pressed it on.
-    const runInSpace = async ({ what, step = 0, from = "" }) => {
-        if (liveSpeed()) await pauseLive();
+    // `what` "wait": he lets so many `days` go by where he is held (Space/made/join/InCity.jsx), as the Timeline's own skip; with the Earth stopped it is space's.
+    const runInSpace = async ({ what, step = 0, days = 0, from = "" }) => {
+        if (liveSpeed()) {
+            await pauseLive();
+            // (The days that went by till here are written down: the skip begins from those.)
+            if (what === "wait") { await new Promise((go) => { setTimeout(go, 100); }); return runInSpaceRef.current({ what, days, from }); }
+        }
+        if (what === "wait" && !earthStopped) {
+            if (!gameData || isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
+            await runJump(days, "jump");
+            return "";
+        }
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
             // (The skip is watched from where he is. Home again, he is on the Earth's own map.)
@@ -3030,7 +3040,7 @@ const DateWidget = ({
         logDebugEvent("turn", `In space: ${what}.`, { round: gameData.round ?? 0 });
         try {
             const back = what === "back" ? await backToTheDayYouLeft() : null;
-            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : await skipInSpace({ step, onProgress: showSkipPhase, signal: controller.signal });
+            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : await skipInSpace({ step, days, onProgress: showSkipPhase, signal: controller.signal });
             if (!result) return "That day is no longer kept.";
             setGameData(result.game);
             setEvents(result.events);

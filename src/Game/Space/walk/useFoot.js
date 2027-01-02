@@ -17,9 +17,10 @@ import { writeFought } from "./fought.js";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, BUTTONS = { 0: "fire", 2: "aim" }, SAID = { hole: "The glass is cracked. Air whistles out.", burst: "A pane is gone! The dome is losing its air.", shut: "The passages have shut. Whoever is still inside is trapped.", choked: "There was no air left to breathe. You wake where the air is good." };
 
+const NOBODY = Object.freeze({ near: null, passes: null, shut: false });
 /** Everything somebody on foot has about him. `busy`: he talks or looks through his things. */
 export const useFoot = () => {
-  const [near, setNear] = useState(null), [shut, setShut] = useState(false), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState(""), [digs, setDigs] = useState(false);
+  const [near, setNear] = useState(null), [shut, setShut] = useState(false), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState(""), [digs, setDigs] = useState(false), [drives, setDrives] = useState(false);
   const it = useRef(null), box = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), tally = useRef(null), town = useRef(""), hush = useRef(0);
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]);
   // (Nothing is in his hands that he hasn't with him any more.)
@@ -29,18 +30,20 @@ export const useFoot = () => {
   const own = useMemo(() => {
     const count = (leaves = false) => { const on = it.current; if (on && tally.current) void writeFought(town.current, tally.current.take(on.air, leaves), on.folk).catch((error) => setSaid(String(error?.message || error))); };
     const say = (text) => { setSaid(text); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); };
-    const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); };
+    const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); it.current?.sounds.engine(null); };
     return {
       begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; setDigs(Boolean(afoot.dig)); },
       end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setShut(false); setTalk(null); setThings(false); setHand(""); setSaid(""); setDigs(false); had?.dispose(); return had; },
       tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) say(SAID[what]); }, /** A line over the picture for a few seconds. */ say,
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
-      turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes, shut: doors } = on.see(); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
+      turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const driving = Boolean(on.walker.rides), { near: next, passes, shut: doors } = driving ? NOBODY : on.see(); setDrives(driving); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
       speak: (one) => { it.current.talk(one); setNear(null); setTalk(one); }, hush: () => { it.current?.talk(null); setTalk(null); },
-      take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
+      /** At the wheel of something nothing is in his hands. */
+      empty: () => { it.current?.fight.forget([]); if (it.current?.dig?.out) it.current.dig.away(); setHand(""); },
+      take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current || it.current.walker.rides) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
       // (The cutter he mines with, out and away again: walk/dig/.)
-      cutter: () => { const { dig } = it.current || {}; if (!dig) return; if (dig.out) dig.away(); else { setHand(""); dig.take(); } },
+      cutter: () => { const { dig, walker } = it.current || {}; if (!dig || walker.rides) return; if (dig.out) dig.away(); else { setHand(""); dig.take(); } },
       now: (state) => { latest.current = state; },
       /** Where he is, and what Escape shuts: useSeat.js. */ where: () => it.current?.walker.where() || null, closes: () => { if (it.current?.talks) { it.current.talk(null); setTalk(null); return true; } if (!latest.current.things) return false; setThings(false); return true; }, count, rest, open: () => setThings(true), shut: () => setThings(false),
       // (Where the mouse can't be kept in the picture he looks round with a button held down.)
@@ -49,7 +52,7 @@ export const useFoot = () => {
   }, []);
   // (Time stands still while he talks or looks through his things; with the map or the menus open it does by seat/useSeat.js.)
   const busy = Boolean(talk || things); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
-  return { ...own, own, it, box, held, latest, over, near, doors: shut, talk, things, arms, hand, free, said, busy, digs };
+  return { ...own, own, it, box, held, latest, over, near, doors: shut, talk, things, arms, hand, free, said, busy, digs, drives };
 };
 
 /** The keys and the mouse, while `plays`; with the menus, the map, a talk or his things before him the mouse is his again. */

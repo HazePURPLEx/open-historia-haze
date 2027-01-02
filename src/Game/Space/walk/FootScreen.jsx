@@ -8,10 +8,11 @@ import { setMode } from "../seat/seat.js";
 import { TalkHere } from "../talk/TalkHere.jsx";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { SavedThings } from "./things/SavedThings.jsx";
+import { SCOPE } from "./scope.jsx";
 import "./walk.css";
 
 export const FootScreen = ({ foot, plays, shown, colony, onCall = null }) => {
-  const { near, doors, talk, things, arms, hand, free, said, over, digs } = foot, set = (key) => (box) => { over.current[key] = box; };
+  const { near, doors, talk, things, arms, hand, free, said, over, digs, drives } = foot, set = (key) => (box) => { over.current[key] = box; };
   return <>
     <div className="oh-walk-over" hidden={!shown}>
       <i className="oh-walk-red" ref={set("red")} /><div className="oh-walk-scope" ref={set("scope")} hidden>{SCOPE}</div>
@@ -27,9 +28,8 @@ export const FootScreen = ({ foot, plays, shown, colony, onCall = null }) => {
     </div>
     {shown && <div className="oh-walk-time"><TimeHere /></div>}
     <nav className="oh-walk-ways" hidden={!shown || foot.busy}>{onCall && <button type="button" onClick={onCall}>Call your ship <kbd>C</kbd></button>}<button type="button" onClick={foot.open}>Your equipment <kbd>I</kbd></button><button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button></nav>
-    {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump {digs && <><kbd>G</kbd> cutter </>}<kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
+    {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {drives ? <>drive <kbd>Space</kbd> brake </> : <>walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump {digs && <><kbd>G</kbd> cutter </>}</>}<kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
     {talk && <TalkHere one={talk} colony={colony} hour={timeNow().hour} onClose={foot.hush} />}
     {things && <SavedThings onClose={foot.shut} />}
   </>;
 };
-const SCOPE = <svg viewBox="-160 -90 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#050505" fillRule="evenodd" d="M-900-900H900V900H-900ZM0-82A82 82 0 1 0 0 82A82 82 0 1 0 0-82Z" /><circle r="82" fill="none" stroke="#000" strokeWidth="1.6" /><g stroke="#000"><path strokeWidth="1.1" d="M-82 0H-34M34 0H82M0 34V82" /><path strokeWidth=".28" d="M-34 0H-1.4M1.4 0H34M0 1.4V34M0-1.4V-82M-8-1.4V1.4M-16-1.4V1.4M-24-1.4V1.4M8-1.4V1.4M16-1.4V1.4M24-1.4V1.4M-1.4 8H1.4M-2.2 16H2.2M-1.4 24H1.4" /></g><circle r=".45" fill="#c4200f" /></svg>;

@@ -14,4 +14,6 @@ const LETTERS = Object.freeze([[1e12, "tn"], [1e9, "bn"], [1e6, "m"], [1e3, "k"]
 /** Short, to three figures: "45k cr", "6.2m cr". */
 export const creditsShort = credited((value) => { const n = Math.abs(value), at = LETTERS.find(([size]) => n >= size); return at ? `${Number((n / at[0]).toPrecision(3)).toLocaleString("en-GB")}${at[1]}` : `${Math.round(n)}`; });
 export const creditsWhole = credited((value) => (Math.abs(value) < 10 ? Math.round(value * 10) / 10 : Math.round(value)).toLocaleString("en-GB"));
+/** The same, but to the thousandth where `beside` would else look like the same sum and isn't. */
+export const creditsApart = (sum, beside) => (sum !== beside && creditsWhole(sum) === creditsWhole(beside) ? credited((value) => value.toLocaleString("en-GB", { maximumFractionDigits: 3 }))(sum) : creditsWhole(sum));
 export const wholeSaid = coined((value) => Math.round(value).toLocaleString("en-GB"));

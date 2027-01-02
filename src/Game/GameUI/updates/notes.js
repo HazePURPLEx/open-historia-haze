@@ -48,6 +48,8 @@
 // `icon` is one of updateKit.jsx ICONS.
 
 import { PAST_UPDATES } from "./notesPast.js";
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
+import { LISS_UPDATES } from "./notesLiss.js";
 import { RELEASES } from "./notesReleases.js";
 
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
@@ -103,6 +105,8 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
   // scripts/scenarios/rise-to-power/ratings.mjs
   {
     id: "2027-01-people-fit-their-story",
