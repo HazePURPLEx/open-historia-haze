@@ -1,0 +1,11 @@
+/*! Open Historia — a city over the flat map. AGPL-3.0-or-later. */
+.oh-city { inset: 0; opacity: 0; pointer-events: none; position: fixed; transition: opacity .35s; z-index: 2; }
+.oh-city[data-open] { opacity: 1; pointer-events: auto; }
+.oh-city[data-gone] { visibility: hidden; }
+.oh-city > div:first-child { height: 100%; width: 100%; }
+/* (The flat map's own rules for a canvas are not for this one.) */
+.oh-flat .oh-city canvas { background: none; cursor: inherit; height: auto; inset: auto; left: 0; position: absolute; top: 0; width: auto; }
+.oh-city-credit { background: rgba(16, 22, 27, .82); border-radius: 6px; bottom: calc(5.6rem + env(safe-area-inset-bottom, 0px)); color: #c6ccd2; font-size: 11px; left: calc(.75rem + env(safe-area-inset-left, 0px)); line-height: 1.4; padding: 2px 8px; position: fixed; }
+/* (In a narrow window the map's buttons stand at the bottom: over them.) */
+@media (max-width: 760px) { .oh-city-credit { bottom: calc(8.7rem + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .oh-city { transition: none; } }

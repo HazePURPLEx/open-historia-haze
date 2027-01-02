@@ -1,6 +1,6 @@
 # Payday: what one can't pay stays owed, and money comes once a month
 
-**2 January 2027 · thread "Add debts and a monthly payday" · `claude/project-thread-9fme6q`.** Built on `try/editor` `629b77459`. The owner's yes: 1 January 2027, 15:40, "Yes to all 4".
+**2 January 2027 · thread "Add debts and a monthly payday" · `claude/project-thread-9fme6q`.** Built on `try/editor` `1465208a8`. The owner's yes: 1 January 2027, 15:40, "Yes to all 4".
 
 **It waits for one thing: the owner's yes to the exact words of the three new lines on the Rules & AI page (below).**
 
@@ -38,7 +38,8 @@ The three new lines, under "Payday and what you owe", each of which can be chang
 ## Tests
 - New: 14 tests of the payday (`src/runtime/payday.test.js`) and 4 of the cards with the AI on. Older money tests were moved to paydays, because money no longer moves between them.
 - The whole suite, in parts, before today's newest test version was joined: only the 23 known failures and three older ones that fail the same way on `try/editor` `629b77459` by itself: "no secret rules …", "only the four that are always on are fixed" (both from the owner's own changes to the rules) and "the skip is told the line only where there is someone it could be for" (`skipNights.test.js`).
-- With `629b77459` joined: PENDING
+- With `629b77459` joined: built, played, and the tests of `src/runtime`, `server`, `src/Game/AI`, `src/Game/GameUI` and `src/Editor` run: nothing new fails, the same three older ones and the known one of the institutions. The 22 language packs and the other tests were not run again.
+- Then `1465208a8` joined (London from above and others): the tests of what both sides touch pass, apart from the two older ones on the rules. Not built again. The new card of his work in London said wages come with every time skip; it says the 1st of the month now while the payday is on.
 - AI requests: the same game and the same two skips of 7 days on `try/editor` and here, full text compared. Only the amount in the bank differs, no new words.
 - Played in the built game with a pretend AI: a skip of a month; running time over several paydays; a card that stops time with the AI on; no card with "Event cards" off. Playing found one crash ("Your week" after days in which no money moved), mended.
 
