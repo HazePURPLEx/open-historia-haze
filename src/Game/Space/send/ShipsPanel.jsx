@@ -1,5 +1,5 @@
 /*! Open Historia — his ships, beside Actions: pick one, and pick where it goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// What the button of that name along the bottom opens, once he has a ship (GameUI/menu/Menu.jsx; on a phone GameUI/chat.jsx). First his ships, each with where it is; then, for the one he picks, every place there is, with the day it would be there. The sums and the
+// What the button of that name on a phone's bar opens, once he has a ship (GameUI/chat.jsx). On a computer his ships have one page, among the stars (Fleets.jsx), with this list of places in it. First his ships, each with where it is; then, for the one he picks, every place there is, with the day it would be there. The sums and the
 // rules are those of a press on the map of space (whereTo.js). It is the map that sends it, so that he sees it go (SpaceMap.jsx, `sends`).
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { placeName } from "../../../runtime/space/places.js";
@@ -83,13 +83,21 @@ function WhereTo({ world, player, ship, when, onGo }) {
   </>;
 }
 
+// The same list of places on the page of his ships among the stars (Fleets.jsx), under the one he has open: the one page there is for them on the main screen. `ship`: its key in shipsHad.
+export function SendIt({ world, player, when, ship: key }) {
+  const [open, setOpen] = useState(false), ship = shipsHad(world, when.date).find((one) => one.key === key); if (!ship) return null;
+  const go = (on) => { setOpen(false); openSpace(mapOf(ship, on)); };
+  return <><button type="button" className="oh-win-quiet" aria-expanded={open} onClick={() => setOpen(!open)}>Send it to a place by name</button>{open && <div className="oh-ships" data-in=""><WhereTo key={ship.key} {...{ world, player, ship, when }} onGo={go} /></div>}</>;
+}
+// On the map: the star it is at, or the road it is on, with it picked. There a press on any world or star sends it as well. (`on`: where it goes now.)
+export const mapOf = (ship, on = null) => ({ sends: { pick: pickOf(ship), level: !ship.at && ship.to && starOf(ship.to) ? 3 : 2, star: starOf(ship.at || ship.to) || "sun", on: on && { ...on, ...(ship.own ? { ship: ship.key } : {}) } } });
+
 export function ShipsPanel({ onClose }) {
   const world = useRuntimeState("world", (value) => value), saved = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, date = useDay(saved), unread = useUnseenEventIds().size > 0;
   const when = useMemo(() => ({ date, round }), [date, round]), ships = shipsHad(world, date), [pick, setPick] = useState(() => (ships.length === 1 ? ships[0].key : "")), ship = ships.find(({ key }) => key === pick) || null, box = useRef(null);
   useEscape(() => { if (ship && ships.length > 1) setPick(""); else onClose(); });
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, [pick]);
-  // (On the map: the star it is at, or the road it is on, with it picked. There a press on any world or star sends it as well.)
-  const onMap = (on = null) => { const from = ship.at || ship.to, far = !ship.at && ship.to && starOf(ship.to) ? 3 : 2; onClose(); openSpace({ sends: { pick: pickOf(ship), level: far, star: starOf(from) || "sun", on: on && { ...on, ...(ship.own ? { ship: ship.key } : {}) } } }); };
+  const onMap = (on = null) => { onClose(); openSpace(mapOf(ship, on)); };
   if (!ships.length) return null;
   return <div className="oh-ships" ref={box} tabIndex={-1} role="dialog" aria-label="Your ships">
     <header>{ship ? <>{ships.length > 1 && <button type="button" aria-label="All your ships" onClick={() => setPick("")}>‹</button>}<Face {...{ world, ship }} /><p><Name ship={ship} /><Where {...{ world, ship, date }} /></p></> : <p><b>Your ships</b></p>}<button type="button" aria-label="Close" onClick={onClose}>×</button></header>
