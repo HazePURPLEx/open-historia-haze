@@ -130,11 +130,13 @@ test("any creature can be studied by its temper, and a tame one that is big enou
   for (let t = 0; t < 230 && !told.includes("tame"); t += STEP) { const one = bonds.offered?.one || minds.all.find((each) => each.lured) || minds.all[0]; him.turn = Math.atan2(one.x - him.x, -(one.z - him.z)); him.knows = bonds.knows; bonds.step(STEP, him, true); minds.step(STEP, him); }
   assert.ok(told.includes("tame"), told.join()); const mine = bonds.his[0]; him.x = mine.x + 1; him.z = mine.z; assert.equal(bonds.mount(him), mine); const from = { x: mine.x, z: mine.z }; for (let t = 0; t < 4; t += STEP) minds.rides(mine, STEP, { ahead: true, fast: true }, 0); assert.ok(off(mine, from) > 15);
 });
-test("the bodies of other worlds stand, graze, bite and fall, a jelly too, and can be hit", () => {
+test("the bodies of other worlds stand, graze, bite and fall, a jelly too, and can be hit", (it_) => {
+  // (Each body begins at a moment of its own, by Math.random: here always the same one. It lifts its head now and then while it grazes, so a whole round of that is watched.)
+  it_.mock.method(Math, "random", diced(5));
   for (const kind of ["runner", "strider", "slender", "jelly"]) {
     const body = structuredClone(redLife.kinds[kind].body), of = kindOf(kind, all, [1, 0.45, 0.2].map((fine) => grownOf(body, fine)), body), { minds } = red([[kind, 1, 1, [9, 9]]]), one = minds.all[0], it = createAlive(one, of, { all, into: new Group(), ground: () => 1 });
     const steps = (n, how) => { for (let k = 0; k < n; k += 1) { Object.assign(one, how); if (one.health <= 0) one.dead += 1 / 30; it.step(1 / 30); } it.object.updateMatrixWorld(true); it.object.traverse((each) => assert.ok(each.matrixWorld.elements.every(Number.isFinite), `${kind} ${each.name}`)); };
-    steps(60, { low: 0, speed: 0 }); const up = it.head[1]; steps(60, { low: 1 }); if (kind === "runner") { let least = 9; for (let k = 0; k < 90; k += 1) { steps(1, {}); least = Math.min(least, it.head[1]); } assert.ok(least < up - 0.5, `${up} ${least}`); } steps(30, { low: 0, jaw: 1 });
+    steps(60, { low: 0, speed: 0 }); const up = it.head[1]; steps(60, { low: 1 }); if (kind === "runner") { let least = 9; for (let k = 0; k < 360; k += 1) { steps(1, {}); least = Math.min(least, it.head[1]); } assert.ok(least < up - 0.5, `${up} ${least}`); } steps(30, { low: 0, jaw: 1 });
     const y = it.y, hit = it.meets([one.x, y, one.z + 20], [0, 0, -1], 100, rod); assert.ok(hit && Math.abs(hit.far - 20) < 4, kind); steps(60, { health: 0, dead: 0.01, jaw: 0 }); assert.ok(it.y < y, kind); it.dispose(); of.dispose();
   }
 });
