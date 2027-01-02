@@ -28,5 +28,5 @@ export const SPECIAL = Object.freeze({
   "p:teegardens-star:1": eye, "p:ross-248:4": aurora, "p:van-maanens-star:2": diamond, "p:sirius:3": broken, "p:61-cygni:6": dryTwin,
   "p:proxima-centauri:3": frozenSea, "p:alpha-centauri:1": moltenCrust, "p:alpha-centauri:4": redLand, "p:barnards-star:4": glassWorld, "p:wolf-359:5": sulphurMoon, "p:lalande-21185:3": lostWorks, "p:ross-154:3": roseLakes, "p:61-cygni:2": basaltCoast, "p:procyon:4": hotSprings, "p:tau-ceti:3": coralLand, "p:eta-cassiopeiae:4": livingLight, "p:delta-pavonis:3": greatSwamp, "p:trappist-1:4": liliesSea,
 });
-export const specialOf = (place, at = null) => { const make = SPECIAL[place]; if (!make) return null; const made = make(knownOf(place, at)); return { ...made, night: made.night || nightOf(made), pull: pullAt(place), place, title: made.name }; };
+export const specialOf = (place, at = null) => { const make = SPECIAL[place]; if (!make) return null; const made = make(knownOf(place, at)); return { ...made, night: made.night || nightOf(made), pull: pullAt(place), place, title: made.name, special: true }; };
 export { specialKit as kitOf } from "./kit.js";
