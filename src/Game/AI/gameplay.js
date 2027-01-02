@@ -375,6 +375,7 @@ import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
+import { landLifeCards } from "../../runtime/lifeCards/deal.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
@@ -11949,6 +11950,12 @@ const applySimulationResult = async ({
     else if (native.accepted.length) logDebugEvent("turn", `Native events: ${native.accepted.length} card(s) from ${from} to ${normalizeString(nextGame.gameDate)}.`, undefined, { verbose: true });
   } catch (error) {
     logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
+  }
+  // The cards of a life without the AI (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI.
+  try {
+    if (aiOff() && nativeEventsSwitchOn() && !away) worldWithImpacts = landLifeCards(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
+  } catch (error) {
+    logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
   }
 
   let nextWorld = worldWithImpacts;

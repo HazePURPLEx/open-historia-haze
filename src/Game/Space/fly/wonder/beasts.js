@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { NOISE, OVER } from "../../works/real/kit.js";
+import { SWARM } from "./afar.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // Three peoples of them. bell: how high, how far it closes in at its rim, how pointed; arms: how many, how long, how broad; threads: how many, how long; tints: of its body and of its light.
@@ -54,7 +55,7 @@ export const createSwarm = ({ many = 56, reach = 420, size = 30, seed = 12, fine
             float leaf = smoothstep(.15, .85, .5 + .5 * cos(a * 4. + seed_)) * smoothstep(.08, .3, s) * smoothstep(.72, .42, s), core = exp(-s * s * 9.); float round_ = smoothstep(.05, .75, thin), frill = .3 + 1.3 * pow(cloudy(vec3(vec2(cos(a), sin(a)) * s * 12., seed_ + s * 9.), 5), 1.6); c = (light * (leaf * .50 + core * .55) * frill * (.45 + .75 * beat_) + tint * .05) * round_; hide = (.03 + .20 * leaf * frill + .14 * core) * round_; }
           else if (q.z < 99.) { float side_ = abs(q.y - .5) * 2., lace = cloudy(vec3(q.y * 5., s * arms.y * 6., q.z + seed_), 4), hem = smoothstep(.55, 1., side_ + (lace - .5) * .5); c = mix(tint * .30, light * .55, hem * .7) * (.45 + lace) * (.55 + .45 * beat_) * (1. - .75 * s) + light * exp(-s * 9.) * .5 + light * pow(.5 + .5 * sin(run - s * 6.5), 9.) * (.55 + .7 * lace) * (1. - .7 * s) * mix(.75, .42, great); hide = (.20 + .30 * lace) * (1. - .8 * s); float ends = smoothstep(.0, .14, s) * smoothstep(1.02, .72, side_ + (lace - .5) * .55); c *= ends * 1.25; hide *= ends; }
           else { float pulse = pow(.5 + .5 * sin(run - s * 7. + .5 * sin(q.z * 2.4)), 14.); c = mix(tint, light, .45) * dim * (.26 + 1.1 * pulse); hide = .16 * dim; }
-          float far_ = exp(-length(eye - p) / mix(900., 620., great)); c *= there; hide *= there; if (q.z < 1.5) { float close = smoothstep(2.0, 4.6, length(eye - p) / big); close *= mix(smoothstep(0., .55, thin), 1., close); c *= close; hide *= close; } c *= grain * much * mix(.35, 1., far_); hide *= much; gl_FragColor = vec4(pow(1. - exp(-c * .92), vec3(1. / 1.25)), hide); }` });
+          float far_ = exp(-length(eye - p) / mix(900., 620., great)); c *= there; hide *= there; if (q.z < 1.5) { float close = smoothstep(2.0, 4.6, length(eye - p) / big); close *= mix(smoothstep(0., .55, thin), 1., close); c *= close; hide *= close; } float seen = smoothstep(${SWARM.none.toFixed(1)}, ${SWARM.all.toFixed(1)}, length(eye - p)) * much; c *= grain * seen * mix(.35, 1., far_); hide *= seen; gl_FragColor = vec4(pow(1. - exp(-c * .92), vec3(1. / 1.25)), hide); }` });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 3; group.add(mesh); own.push(g, m);
   });
   const lie = V();

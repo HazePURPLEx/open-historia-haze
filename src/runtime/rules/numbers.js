@@ -146,9 +146,9 @@ export const MOSTS = Object.freeze([
   { id: "m-plans", usual: 300, text: "Your diary holds at most {n} plans." },
   { id: "m-post", usual: 280, text: "A post of yours on Rostra has at most {n} letters." },
   { id: "m-cast", usual: 6, high: 10, text: "A scene in the scene maker has at most {n} people, and never more than 10." },
-  { id: "m-parts", usual: 12, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
-  { id: "m-drawn", usual: 60, text: "Somebody in the scene maker has at most {n} drawn parts." },
-  { id: "m-moved", usual: 12, text: "Somebody in the scene maker has at most {n} copied body parts." },
+  { id: "m-parts", usual: 200, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
+  { id: "m-drawn", usual: 200, text: "Somebody in the scene maker has at most {n} drawn parts." },
+  { id: "m-moved", usual: 200, text: "Somebody in the scene maker has at most {n} copied body parts." },
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
@@ -798,7 +798,26 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// What people are like (runtime/nature): the same for everybody. A number of 0, or a deleted one, does nothing.
+export const NATURE = Object.freeze([
+  part("n-changes", 15, "A child gets one of two halves of each of the five numbers from each parent. In {n} of 100 cases that half tries a step up or down on the way."),
+  part("n-7", 10, "A 7 in Mind, Looks, Body, Health or Reflexes makes what it is good for {n}% better."),
+  part("n-8", 20, "An 8 makes it {n}% better."),
+  part("n-9", 30, "A 9 or a 10 makes it {n}% better."),
+  part("n-c7", 5, "A company grows {n}% faster under somebody with Mind 7."),
+  part("n-c8", 10, "With Mind 8 it grows {n}% faster."),
+  part("n-c9", 15, "With Mind 9 or 10 it grows {n}% faster."),
+  part("n-h7", 8, "Whoever has Health 7 lives about {n} years longer."),
+  part("n-h8", 16, "With Health 8 it is about {n} years longer."),
+  part("n-h9", 25, "With Health 9 or 10 it is about {n} years longer."),
+  part("n-ambitious", 10, "What somebody Ambitious runs makes {n}% more money."),
+  part("n-ruthless", 15, "What somebody Ruthless runs makes {n}% more money."),
+  part("n-greedy", 15, "What somebody Greedy runs makes {n}% more money."),
+  part("n-keeps", 5, "Somebody Greedy keeps {n}% of what it makes."),
+  part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
+  part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

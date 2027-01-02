@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeIsAway } from "../Space/HeIsAway.jsx";
 import { flyFlat } from "../PoliticalMap/store.js";
-import { shutSpace } from "../Space/openSpace.js";
+import { findHim } from "../Space/findHim.js";
+import { openSpace, shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -22,9 +23,11 @@ import {
 } from "../../runtime/assets.js";
 import { theDayHeLeft, undoableTurns } from "../../runtime/turnCommit.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordOfficeChange } from "./recordOfficeChange.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
+import LifeCardsHost from "./lifeCards/LifeCardsHost.jsx";
 import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
@@ -2173,6 +2176,8 @@ const TimelineHistoryPanel = ({
         // (One that is wholly in sight already stays where it is: a week of one event was pushed up by an inch, and lost its heading.)
         const at = scrollAnchorRef.current.getBoundingClientRect(), room = scrollAnchorRef.current.closest("[data-events-scroll]")?.getBoundingClientRect();
         if (room && at.top >= room.top && at.bottom <= room.bottom) return;
+        // (Nor is he taken past a card that waits for his answer, at the top: the first event is under it.)
+        if (visibleEvents.length === 1 && scrollAnchorRef.current.closest("[data-events-scroll]")?.querySelector("[data-life-cards] .oh-ne-pending")) return;
         scrollAnchorRef.current.scrollIntoView({
             behavior: "smooth",
             block: "start",
@@ -2259,6 +2264,8 @@ const TimelineHistoryPanel = ({
         {/* (A skip with no events has no last one for it to stand under.) */}
         {!live && !archiveMode && <WhileYouWereAway page={away} />}
         {(!readingOn || !totalEvents) && changedCard}
+        {/* The cards of a life without the AI (GameUI/lifeCards), first of all: one may be waiting for him. */}
+        {!live && !pastTurn && <LifeCardsHost compact />}
         {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
         {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
         {/* Native event cards (GameUI/nativeEvents): the same as the Advisor's, on the newest turn only. */}
@@ -3010,7 +3017,9 @@ const DateWidget = ({
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
             shutSpace();
-            void runJump(0, "home", { fly: what === "home" });
+            // (Who starts it from up there is brought back to where he is once the skip is watched.)
+            const caught = runJump(0, "home", { fly: what === "home" });
+            if (what === "here") void Promise.resolve(caught).then(() => { const place = findHim(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10)); if (place) openSpace({ place }); }); else void caught;
             return "";
         }
         if (!gameData || isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";

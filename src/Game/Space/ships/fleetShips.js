@@ -3,6 +3,7 @@
 // scripts/space-age/ship-looks/fleet.py. Of each: `<key>.bin`, `<key>-colour.webp`, `<key>-make.webp` (red: what shines, green: how rough, blue: how much of a metal) and `<key>-face.webp` (red and green: which way
 // it faces there, blue: how shut in it is). The map (pictures.js) and a battle (fly/battle/models.js) draw the same ones. Whoever can't have them draws the ship it drew before.
 import * as THREE from "three";
+import { allDirected } from "../directions.js";
 
 // Which ship of a navy is which.
 export const NAVY = Object.freeze({ flagship: "navy-flagship", cruiser: "navy-cruiser", scout: "navy-escort", fighter: "navy-fighter", freighter: "hauler-freighter", ark: "hauler-ark", builder: "hauler-builder" });
@@ -25,7 +26,7 @@ export const readFleetShip = (buffer) => {
       if (told.built) { for (let k = 0; k < 3; k += 1) part.tone[n * 3 + k] = (view.getUint8(from + 10 + k) / 255) ** 2.2; part.rough[n] = view.getUint8(from + 13) / 255; for (let k = 0; k < 4; k += 1) part.stuff[n * 4 + k] = view.getUint8(from + 14 + k) / 255; continue; }
       const u = view.getUint16(from + 10, true), pictured = u < 65535; part.uv[n * 2] = pictured ? u / 65000 : 9; part.uv[n * 2 + 1] = pictured ? 1 - view.getUint16(from + 12, true) / 65000 : 9; part.rough[n] = view.getUint8(from + 17) / 255;
     }
-    part.corners = new Uint32Array(buffer.slice(at + points * 18, at + points * 18 + one.corners * 4)); parts[name] = part;
+    part.corners = new Uint32Array(buffer.slice(at + points * 18, at + points * 18 + one.corners * 4)); allDirected(part.places, part.normals, part.corners); parts[name] = part;
   }
   return { ...told, parts };
 };

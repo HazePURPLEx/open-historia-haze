@@ -3,7 +3,7 @@
 // { grown, pace, wait, to, brings }. The first begins where he first settled another star, once his people live at enough of them (deeds.js). Any other begins the day he opens it, by a door or from a
 // colony of his that stands there, and each costs more than the one before; or the day one beside it sends people on. From then it fills by itself, slowly,
 // then fast, then slowly to the end, and with Seed Ships it sends on once, when it is a tenth full, the way he has pointed. To hold all of it is the work of
-// many centuries: "colonising everything must not be easy" (HazePURPLEx, 2026-12-27). Every size is dials.js's.
+// many centuries, and what another people holds is closed to them (theirSpace.js): "colonising everything must not be easy" (HazePURPLEx, 2026-12-27). Every size is dials.js's.
 // All of them fill at the same pace, by the best he has found, so there is one clock for them all: `grown`, whole millionths, and `at` is what it stood
 // at as a region began. How full one is comes from the two, and is kept nowhere. What the money comes to: numbers.md. Nothing up there is ever lost. Nothing here is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
@@ -21,6 +21,7 @@ import { postOf, sectorPost } from "./governed.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { regionOfStar, starOf } from "./stars.js";
 import { bringsAt, heldBack, leftWith } from "./theirs.js";
+import { closedTo, noRegion } from "./theirSpace.js";
 import { workDone } from "./workDone.js";
 
 export { GREAT_PLACES, REGION_COUNT, REGIONS };
@@ -69,6 +70,8 @@ export const filledTo = (world, from, day) => { const was = clockOf(ageOf(world)
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;
 // All of it in one line: { begun, full, worlds, share: of the whole galaxy, brings: a month }.
 export const galaxySum = (world) => { const all = regionsOf(world); return { begun: all.length, full: all.filter((one) => one.full).length, worlds: all.reduce((sum, one) => sum + one.worlds, 0), share: all.reduce((sum, one) => sum + one.share, 0) / REGION_COUNT, brings: clockOf(ageOf(world)).brings }; };
+/** How many regions are nobody's yet: neither his nor another people's. */
+export const freeRegions = (world, date) => REGION_COUNT - Object.keys({ ...ageOf(world).regions, ...closedTo(world, date) }).length;
 // How many of them rule themselves now.
 export const goneRegions = (world) => regionsOf(world).filter((one) => leftWith(world, `r${one.n}`)).length;
 // The days till a region is full, at the pace of today; null where nothing moves it.
@@ -88,25 +91,25 @@ export const nextFrom = (from, had, aim) => {
 };
 const MILESTONES = Object.freeze([10, 50, 100, 240]);
 // What is told of one that began, and of what is in it; and how many there are now, at some of them.
-const toldOf = (n, by, how, many, day) => {
+const toldOf = (n, by, how, many, day, last) => {
   const { name } = regionNamed(n), great = greatIn(n), rows = [];
   if (great.length) rows.push({ on: day, what: "great", id: great[0].key, place: `r${n}`, says: `Your people are at ${greatSaid(great[0])}. ${PRIZES[great[0].key].replace(/\.$/, "")}` });
   // (Those a great work begins are told of with it.)
   else if (how !== "bridge") rows.push({ on: day, what: "region", id: `r${n}`, place: `r${n}`, says: many === 1 ? `Your people begin to fill ${name === "The Sun's own region" ? "the Sun's own region of the galaxy" : name}: the first of ${REGION_COUNT}` : how === "door" || how === "lantern" ? `A door is open to ${name}, and people are going through` : how === "ark" ? `Your people go out from their colony to fill ${name}` : `${name} has its first people` });
   if (MILESTONES.includes(many)) rows.push({ on: day, what: "galaxy", id: String(many), says: `Your people are in ${many} of the galaxy's ${REGION_COUNT} regions` });
-  if (many === REGION_COUNT) rows.push({ on: day, what: "galaxy", id: "all", says: `There are people of yours in every region of the galaxy` });
+  if (last) rows.push({ on: day, what: "galaxy", id: "all", says: many === REGION_COUNT ? "There are people of yours in every region of the galaxy" : "There are people of yours in every region of the galaxy that no other people holds" });
   return rows;
 };
 // Some regions begun on a day: [[n, how]], `how` "ark" | "door" | "spread".
 export const withBegun = (world, list, day) => {
-  const { regions } = ageOf(world), { grown } = clockOf(ageOf(world)), next = { ...regions }, rows = []; let many = Object.keys(regions).length;
-  for (const [n, how, by] of list) { if (next[n] || !regionNamed(n)) continue; next[n] = { begun: day, at: grown, ...(how === "spread" ? {} : { by: how }) }; many += 1; rows.push(...toldOf(n, by, how, many, day)); }
+  const { regions } = ageOf(world), { grown } = clockOf(ageOf(world)), next = { ...regions }, rows = []; let many = Object.keys(regions).length, free = freeRegions(world, day);
+  for (const [n, how, by] of list) { if (next[n] || !regionNamed(n)) continue; next[n] = { begun: day, at: grown, ...(how === "spread" ? {} : { by: how }) }; many += 1; free -= 1; rows.push(...toldOf(n, by, how, many, day, !free)); }
   return many === Object.keys(regions).length ? { world, happened: [] } : { world: withAge(world, (age) => ({ regions: next, ...(rows.length ? told(age, ...rows) : {}) })), happened: rows };
 };
 const oneMore = (row, again) => Boolean(again) && (row.at || 0) + FULL * MILLION >= again;
 const spread = (world, day) => {
   const age = ageOf(world), { grown, wait, to, again = 0 } = clockOf(age); if (age.towards === "stop") return { world, happened: [] };
-  const aim = aimOf(age.towards), had = { ...age.regions }, on = [], sent = {}; let left = REGION_COUNT - Object.keys(had).length;
+  const aim = aimOf(age.towards), had = { ...age.regions, ...closedTo(world, day) }, on = [], sent = {}; let left = REGION_COUNT - Object.keys(had).length;
   // (Those that began first go first.)
   for (const [n, row] of Object.entries(age.regions).sort(([a, x], [b, y]) => (x.at || 0) - (y.at || 0) || a - b)) {
     if (left <= 0) break; const old = grown - (row.at || 0), more = (old >= wait ? to : 0) + (old >= FULL * MILLION && oneMore(row, again) ? 1 : 0) - (row.sent || 0); if (more <= 0) continue;
@@ -143,6 +146,7 @@ export const withDoor = (world, player, n, when) => {
   const { date } = when, one = regionNamed(n), settled = Boolean(one) && settledIn(world, one.n, date);
   if (!one) return { world, problem: "Choose a region." };
   if (ageOf(world).regions[one.n]) return { world, problem: "Your people are there already." };
+  const shut = noRegion(world, one.n, date); if (shut) return { world, problem: shut };
   if (!settled && !knows(world, "The Far Door", date)) return { world, problem: "You need The Far Door first, or a colony there." };
   const waits = firstWaits(world, date); if (waits && !knows(world, "The Far Door", date)) return { world, problem: `Your first region needs ${deedSaid(waits)}` };
   const paid = payCredits(world, player, doorPrice(world, one.n, date), settled ? `Filling ${one.name}` : `The door to ${one.name}`, date);
@@ -154,15 +158,17 @@ export const withRegionName = (world, n, name, when) => (ageOf(world).regions[n]
 export const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), now = { ...speedOf(world, day), ...(workDone(world, "crown", day) ? { again: was.again || was.grown || 1 } : {}) }; return Object.keys(now).every((key) => was[key] === now[key]) ? world : withAge(world, () => ({ galaxy: { ...was, ...now } })); };
 
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
+// (His first colony round another star that is in nobody else's space.)
+const firstHome = (world, day) => { const theirs = closedTo(world, day); return coloniesOf(world, day).filter(({ place }) => starOf(place) && !theirs[regionOfStar(starOf(place))]).sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0))[0] || null; };
 export const GALAXY = Object.freeze({
   key: "galaxy",
   begin: (world) => ({ world }),
   nextDay: (age, from, kept) => {
     // (The day after his people live at enough stars.)
-    const rows = Object.values(age.regions); if (!rows.length) return age.colonies.some((one) => one?.since <= from && starOf(one.place)) && !firstWaits({ ...kept?.world, hisSpace: { ...kept?.world?.hisSpace, age } }, from) ? addGameDays(from, 1) : "";
+    const rows = Object.values(age.regions), now = { ...kept?.world, hisSpace: { ...kept?.world?.hisSpace, age } }; if (!rows.length) return !age.colonies.some((one) => one?.since <= from && starOf(one.place)) || firstWaits(now, from) ? "" : firstHome(now, from) ? addGameDays(from, 1) : firstAfter(from);
     const { grown, pace, wait, to, again = 0 } = clockOf(age), month = firstAfter(from); if (!pace) return addGameDays(from, 1);
     const inDays = (row, u) => Math.max(1, Math.ceil((u - (grown - (row.at || 0))) / pace)), some = [];
-    if (rows.length < REGION_COUNT && age.towards !== "stop") for (const row of rows) { if ((row.sent || 0) < to) some.push(inDays(row, wait)); else if ((row.sent || 0) <= to && oneMore(row, again)) some.push(inDays(row, FULL * MILLION)); }
+    if (age.towards !== "stop" && freeRegions(now, from) > 0) for (const row of rows) { if ((row.sent || 0) < to) some.push(inDays(row, wait)); else if ((row.sent || 0) <= to && oneMore(row, again)) some.push(inDays(row, FULL * MILLION)); }
     // (The first to be full, so many of them, and the last of all.)
     const at = rows.map((row) => row.at || 0).sort((a, b) => a - b);
     for (const one of [1, ...MILESTONES, REGION_COUNT].filter((many) => many <= at.length).map((many) => at[many - 1])) if (grown - one < FULL * MILLION) some.push(inDays({ at: one }, FULL * MILLION));
@@ -170,7 +176,7 @@ export const GALAXY = Object.freeze({
   },
   onDay: (world, day, { from }) => {
     // (The first of all, where his first colony round another star is, once his people live at enough of them: deeds.js. Any after it he opens himself.)
-    const { regions } = ageOf(world), none = !Object.keys(regions).length, first = none && !firstWaits(world, from) ? coloniesOf(world, day).filter((one) => starOf(one.place)).sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0))[0] : null, arks = first ? [[regionOfStar(starOf(first.place)), "ark"]] : [];
+    const { regions } = ageOf(world), none = !Object.keys(regions).length, first = none && !firstWaits(world, from) ? firstHome(world, day) : null, arks = first ? [[regionOfStar(starOf(first.place)), "ark"]] : [];
     if (!arks.length && none) return { world };
     const was = clockOf(ageOf(world)), grown = was.grown + was.pace * Math.max(0, diffGameDays(from, day)), happened = [];
     let next = withAge(world, () => ({ galaxy: { ...was, grown } }));
@@ -182,7 +188,7 @@ export const GALAXY = Object.freeze({
     const rows = Object.entries(ageOf(next).regions), end = (row, at) => at - (row.at || 0) >= FULL * MILLION, news = [], now = rows.filter(([, row]) => end(row, grown)).length, before = rows.filter(([, row]) => end(row, was.grown)).length;
     if (now && !before) news.push({ on: day, what: "full", id: `r${rows.find(([, row]) => end(row, grown))[0]}`, says: `${regionNamed(rows.find(([, row]) => end(row, grown))[0]).name.replace(/^The Sun's own region$/, "The Sun's own region of the galaxy")} is full: eight million worlds with people on them` });
     const many = MILESTONES.findLast((one) => one <= now && one > before); if (many) news.push({ on: day, what: "full", id: String(many), says: `${many} of the galaxy's ${REGION_COUNT} regions are full` });
-    if (now === REGION_COUNT && before < now) news.push({ on: day, what: "full", id: "all", says: "The whole galaxy is yours: every world worth living on has people of yours on it" });
+    if (now === rows.length && before < now && !freeRegions(next, day)) news.push({ on: day, what: "full", id: "all", says: now === REGION_COUNT ? "The whole galaxy is yours: every world worth living on has people of yours on it" : "Every region of the galaxy that no other people holds is full of your people" });
     if (news.length) { next = withAge(next, (age) => told(age, ...news)); happened.push(...news); }
     if (day.endsWith("-01") || !was.pace) { const brings = bringsOf(next, day); next = withAge(next, (age) => ({ galaxy: { ...clockOf(age), brings } })); }
     return { world: next, happened };

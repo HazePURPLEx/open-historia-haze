@@ -1,0 +1,28 @@
+import { createMade } from "../../../src/Game/Space/made/scene.js";
+import * as T from "three";
+const canvas = document.getElementById("c"); let it = null;
+const load = async (u) => { const b = await (await fetch(u)).arrayBuffer(), [n, m] = new Uint32Array(b, 0, 2), g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(b, 8, n * 3), 3)); g.setAttribute("normal", new T.BufferAttribute(new Float32Array(b, 8 + n * 12, n * 3), 3)); g.setAttribute("att", new T.BufferAttribute(new Float32Array(b, 8 + n * 24, n * 4), 4)); g.setIndex(new T.BufferAttribute(new Uint32Array(b, 8 + n * 40, m), 1)); return g; };
+window.stone = (o = {}) => { const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .86, metalness: .0 }); m.onBeforeCompile = (s) => { m.userData.s = s; s.uniforms.glow = { value: new T.Color(o.glow || "#39e0d0") }; s.uniforms.lit = { value: o.lit ?? 1 };
+  s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 att;varying vec4 vA;varying vec3 vP,vN0;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvA=att;vP=position;vN0=normal;");
+  s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+varying vec4 vA;varying vec3 vP,vN0;uniform vec3 glow;uniform float lit;
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){float a=.5,t=0.;for(int i=0;i<5;i++){t+=a*n3(p);p=p*2.07+3.1;a*=.5;}return t;}
+float grain_(vec3 p){return fb(p*34.)*.006+fb(p*130.)*.0016-smoothstep(.55,.9,fb(p*55.+7.))*.002;}`)
+  .replace("#include <color_fragment>", `#include <color_fragment>
+float big_=fb(vP*3.),mid_=fb(vP*22.+9.),fine_=fb(vP*120.);float ao_=vA.x;
+vec3 rock_=mix(vec3(.040,.038,.042),vec3(.125,.108,.098),smoothstep(.3,.7,big_*.55+vA.w*.45));rock_=mix(rock_,vec3(.19,.155,.125),smoothstep(.52,.72,mid_)*.45);rock_*=.72+.6*fine_;
+float top_=smoothstep(.35,.95,vN0.y+mid_*.5-.28);rock_=mix(rock_,vec3(.42,.205,.105)*(.7+.5*fine_),top_*.62*smoothstep(.25,.75,ao_));
+rock_=mix(rock_,vec3(.33,.16,.085),smoothstep(.55,.0,vP.y)*.55*mid_*1.6);
+diffuseColor.rgb=rock_*mix(.22,1.,ao_);float vein_=vA.y*smoothstep(.44,.62,fb(vP*2.3+4.)+ (vP.y-1.2)*.16);`)
+  .replace("#include <normal_fragment_maps>", `{vec3 q=vP;float e=.0016,g0=grain_(q);vec3 dg=vec3(grain_(q+vec3(e,0,0))-g0,grain_(q+vec3(0,e,0))-g0,grain_(q+vec3(0,0,e))-g0)/e;dg=(viewMatrix*vec4(dg,0.)).xyz;normal=normalize(normal-(dg-dot(dg,normal)*normal)*1.1);}`)
+  .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(roughness-.28*smoothstep(.5,.75,mid_)*(1.-top_),.3,1.);")
+  .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glow*pow(vein_,3.)*lit*(.5+1.2*smoothstep(.45,.7,fb(vP*9.)));")
+  .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=ao_;reflectedLight.indirectSpecular*=ao_;"); }; return m; };
+window.netOf = async () => { const g = await load("/net.bin?" + Math.random()), P = g.attributes.position, I = g.index.array, N = g.attributes.normal, pos = [], bar = [], nor = []; for (let i = 0; i < I.length; i += 3) for (let c = 0; c < 3; c += 1) { const v = I[i + c]; pos.push(P.getX(v), P.getY(v), P.getZ(v)); nor.push(N.getX(v), N.getY(v), N.getZ(v)); bar.push(c === 0 ? 1 : 0, c === 1 ? 1 : 0, c === 2 ? 1 : 0); } const q = new T.BufferGeometry(); q.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); q.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); q.setAttribute("bar", new T.Float32BufferAttribute(bar, 3));
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, forceSinglePass: true, uniforms: { spot: { value: new T.Vector3(9, 9, 9) }, far: { value: .2 }, much: { value: .55 } }, vertexShader: "attribute vec3 bar;varying vec3 vB,vP,vN;varying vec3 vV;void main(){vB=bar;vP=position;vec4 v=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-v.xyz;gl_Position=projectionMatrix*v;}", fragmentShader: "varying vec3 vB,vP,vN,vV;uniform vec3 spot;uniform float far,much;void main(){vec3 w=fwidth(vB);vec3 e=smoothstep(w*.55,w*1.5,vB);float l=1.-min(e.x,min(e.y,e.z));float f=clamp(dot(normalize(vN),normalize(vV))*1.6,0.,1.);float n=1.-smoothstep(far*.3,far,distance(vP,spot));vec3 c=mix(vec3(.85,.93,1.),vec3(1.,.56,.12)*1.5,smoothstep(0.,.3,n));gl_FragColor=vec4(c,max(l*(much+n*.9)*f,n*n*.5));}" });
+  return new T.Mesh(q, m); };
+window.begin = async (say, { w = 1280, h = 720, dots = 1, graphics = "high", hour = "day" } = {}) => { it = createMade({ canvas, say, hour, worker: () => new Worker("/landWorker.js", { type: "module" }) }); it.size(w, h, dots); it.graphics(graphics); await it.ready(); window.it = it; window.T = T; window.load = load; return true; };
+window.look = async (at, to, fov = 45) => { const { camera } = it; camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...at); camera.lookAt(...to); camera.updateMatrixWorld(); it.follow(at[0], at[2], true); it.all.seconds.value = 60; await it.settled(); it.shadows(); it.render(); it.shadows(); it.render(); it.render(); it.renderer.getContext().finish(); return canvas.toDataURL("image/jpeg", .95); };
+window.ready = true;

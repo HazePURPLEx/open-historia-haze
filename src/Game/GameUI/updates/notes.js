@@ -116,6 +116,236 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // scripts/scenarios/rise-to-power/ratings.mjs
+  {
+    id: "2027-01-people-fit-their-story",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People are what their story says",
+      items: [
+        "In a new game of Fate: Rise to Power 1.2, the numbers and traits of the people you meet now fit who they are. Before, dice gave them, and nearly everybody came out average.",
+        "Sir Julian Marchbank is ruthless and greedy, Seraphina is as fit as anybody alive, and Harriet rows like it.",
+        "The same goes for their families, for the people in power and for the leaders of other countries.",
+        "Strangers still get theirs by chance, and you can still change anybody's by hand.",
+      ],
+    }],
+  },
+  // runtime/nature/, GameUI/people/Nature.jsx
+  {
+    id: "2027-01-what-people-are-like",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "bornWith",
+      title: "Everybody has traits",
+      lead: "In a new game everybody has five numbers they were born with and a trait that life gave them: you, your family, whoever you know, leaders and governors.",
+      sections: [
+        { heading: "Born with", icon: "people", items: ["Mind, Looks, Body, Health and Reflexes, each from 1 to 10. From 7 up it has a name, such as Genius or Ironblood, and it helps. Nothing under 7 costs anything.", "A child gets half of each number from each parent. Press a number to see which half came from whom."] },
+        { heading: "Made by life", icon: "flame", items: ["Ambitious, Loyal, Brave, Ruthless, Greedy, Kind, Suspicious or Hot-headed.", "Press a trait to see what it does.", "Not doing anything yet: Brave, Kind, Suspicious, Hot-headed and the number for Reflexes. Body only helps your own Fitness so far."] },
+        { heading: "Who you give a job", icon: "coins", items: ["A company grows faster under a clever boss, and a colony's research goes quicker under a clever governor.", "Somebody Greedy makes you more money, and keeps a little of it."] },
+        { heading: "Change what you like", icon: "gear", items: ["Every number and trait can be changed by hand, on anybody's page and under Body and looks on your own. Undo takes it back.", "How good-looking you are is now your Looks: one number in one place.", "How much each one does is on the Rules & AI page, under What people are like."] },
+        { heading: "A calmer page", icon: "eye", items: ["Somebody's page shows less at once: who they are, what they are like, what they want and how you two get on. Press a line to open the rest."] },
+      ],
+    }],
+  },
+  // runtime/family/bornLook.js, SceneMaker/js/people/takesAfter.js.
+  {
+    id: "2027-01-children-take-after",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Children take after their parents",
+      items: [
+        "A child's face, skin, hair, eyes and height now come from both parents. Two white parents have a white child, and the child of a white and a black parent is in between. Brothers and sisters look related, but not the same.",
+        "It is the same with any other race: horns, ears, tails and wings are passed on whole, smaller or not at all, and so is the colour of the skin.",
+        "Hair and eyes can skip a generation, where the game knows the grandparents. A secret child takes after the real father.",
+        "The family tree says how somebody looks and what they are, such as half Liss, and so does the tag after their name.",
+        "Whoever you made a look for, and whoever you are or were with, keeps the face they have.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/carry.js, parts/on-part.js
+  {
+    id: "2027-01-parts-go-anywhere",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Parts go anywhere in the Editor",
+      items: [
+        "Drag any part onto the body, or press it in the list and drag it afterwards. It goes wherever you let it go: there is no list of places it has to keep to.",
+        "Parts stand on other parts too, such as horns on a wing, a gem on a horn or a hand on something you drew.",
+        "Any part can be one or one on each side, anywhere, also on the chin, down the back and on an arm you added.",
+        "Take off a head, an arm or a leg, and what stood there moves to what is left of it instead of hanging in the air.",
+        "Parts can be far smaller and far bigger than before, and somebody can wear up to 200 of each sort.",
+      ],
+    }],
+  },
+  // Space/fly/wonder/afar.js
+  {
+    id: "2027-01-creatures-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [
+      {
+        title: "Great creatures come from afar",
+        items: [
+          "The Maw no longer turns up wherever you fly. It lives in one place in the whole galaxy, far from home, at a star wrapped in dust.",
+          "There it hangs in its own cloud and can be seen from afar. It is slow and heavy, it turns to whoever comes close, and nobody flies through it.",
+          "Swarms of jellyfish drift in from far away instead of appearing before you, once on a visit, and leave the same way.",
+          "The storm on Jupiter comes up from behind the horizon.",
+        ],
+      },
+    ],
+  },
+  // Space/seat/SeatPause.jsx, SeatBack.jsx, kept.js
+  {
+    id: "2027-01-escape-in-space",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Escape and your place in space",
+      items: [
+        "In your ship, on foot, at a station and in a city, Escape now opens a small menu: Go on, Settings, Save, Leave to the map. It never throws you out, however often you press it.",
+        "On the map of space Escape closes what is open there and brings you back to what you were playing. The maps of the Earth come only by their own buttons.",
+        'Look at the maps of the Earth whenever you like: "Back to your ship" or "Back to your walk" brings you to the very spot you left.',
+        "A game you left in space opens in space again, with the same button to go on where you were.",
+      ],
+    }],
+  },
+  // Space/fly/Flight.jsx intoCity, runtime/space/age/greatCities.js cityWord
+  {
+    id: "2027-01-way-into-their-cities",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The way into their cities",
+      items: [
+        "When you land on the home world of one of the older peoples, you are told that their city is there and how to walk in. If you haven't met them yet, you are told that too.",
+        "The button into their city is there on foot as well, beside your ship. When you leave the city, you stand where you stood before.",
+        "The card of a star says which of its worlds is somebody's home.",
+      ],
+    }],
+  },
+  // Space/land/call.js
+  {
+    id: "2027-01-call-your-ship",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Your ship comes when you call it",
+      items: [
+        "Walked too far on a moon, an empty planet or at a colony of yours? Press C, or the button at the top, and your ship flies over to you by itself.",
+        "It comes down on level, free ground 20 to 40 metres from you, or as near as it can, and tells you how far. It never comes down on you, on people or on buildings.",
+        "On the Earth it stays at its space port.",
+      ],
+    }],
+  },
+  // Space/fly/twins.js, Space/land/skies.js, Space/walk/heavensOn.js place, Space/zoom/zoomView.js
+  {
+    id: "2027-01-the-other-world-stays",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The other world stays in the sky",
+      items: [
+        "Where two worlds circle each other, the other one no longer disappears when you land. The whole of it hangs over the horizon just as you saw it from your ship, and the same when you walk into your city there.",
+        "By day you see it pale through the air, and by night with the light of its sun on it.",
+        "Where a star has a second one beside it, that one now sets with the first. It used to shine all night, with dark scraps of cloud in front of it.",
+        "On the map of space, the names of two such worlds no longer lie across each other.",
+      ],
+    }],
+  },
+  // public/space-age/vehicles, suits (scripts/space-age/suits/far.py), Space/directions.js
+  {
+    id: "2027-01-cars-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The same from afar",
+      items: [
+        "Rovers, loaders, barriers and masts in your colonies no longer look black from far off and change as you come closer.",
+        "The black dots with a pale glow round them are gone from them.",
+        "People in space suits look as sharp from across the street as from beside them.",
+      ],
+    }],
+  },
+  // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
+  {
+    id: "2027-01-homes-from-above",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Their worlds from above",
+      items: [
+        "On the map of space you come as near to a people's home world as its globe looks good, and no nearer. The bare ground that showed no city is gone from there.",
+        "To see their cities, press Go there and land, as before.",
+      ],
+    }],
+  },
+  // Live/LiveTime.jsx useBoxes, Live/liveClock.js seeBoxes
+  {
+    id: "2027-01-news-boxes-go",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The news makes room",
+      items: [
+        "The boxes of news under the date go away by themselves, one after the other, once you have had about ten seconds to read them. Why time stopped stays for twenty.",
+        "Each has a ✕ to close it at once. Hold the pointer on them and they stay.",
+        "Nothing is lost: everything that happened is still in Events.",
+      ],
+    }],
+  },
+  // runtime/space/age/theirSpace.js; Game/Space/galaxy/RegionCard.jsx, stars/SendHere.jsx
+  {
+    id: "2026-12-their-space-stays-theirs",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "Another people's space is closed",
+        items: [
+          "No colony can be founded on any world in the space of another people, not only on their home worlds. On the galaxy map it is every region in their colour.",
+          "Your people don't fill such a region either, by a door, by spreading or by the Long Bridge. They go round it.",
+          "A people you haven't met has its space too. Where you can't settle, one line says why.",
+          "The Carina Nebula lies in Hurn space, and it can't be won from them yet.",
+          "The Sun's region and every star near the Earth stay free. The regions and colonies you have already stay yours.",
+        ],
+      },
+    ],
+  },
+  // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
+  {
+    id: "2026-12-who-are-you",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Who are you?",
+      items: [
+        "A new life begins with you: before the first day of Fate: Rise to Power you choose your face, your hair and your name.",
+        "You stand there in 3D and change as you choose. There are sixteen faces, twelve haircuts and eleven hair colours.",
+        "Want more? The full Editor opens from there, with every face, and with eyes, skin, beard, body and clothes.",
+        "You look like that everywhere in the game afterwards, and you can still change it at any time on your You page.",
+      ],
+    }],
+  },
+  // runtime/lifeCards/, GameUI/lifeCards/LifeCardsHost.jsx
+  {
+    id: "2027-01-life-in-cards",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Things happen to you",
+      items: [
+        "Play without AI and small things happen in your life: a neighbour at the door, a wallet on the bus, a letter from your old professor. There are fifty.",
+        "Each is a card with a few choices. You find it at the top of your events after a time skip, and with your Advisor.",
+        "What you choose counts: your bars, your money, a favour owed, somebody new among your people. The card tells you what it brought.",
+        "Many come from what you did: your job, your firm, your robots, your dates. One comes a week at most, and none twice in a year.",
+        "Leave a card alone and it goes by itself. It costs you nothing.",
+      ],
+    }],
+  },
   // runtime/aiSwitch.js; Game/AI/gameplay.js simulateTimelineJump
   {
     id: "2027-01-play-without-ai",

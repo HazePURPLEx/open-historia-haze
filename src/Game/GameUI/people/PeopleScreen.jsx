@@ -121,7 +121,7 @@ export function PeopleScreen({ onClose }) {
     {people.locked && <p>In a shared game the host keeps your people.</p>}
     {editing ? <article className="ohc-card"><PersonForm key={editing.id || "new"} person={editing} busy={people.busy} gameDate={date} household={household} onSave={async (draft) => { const name = await people.save(draft); if (name) go({ name }); }} onCancel={() => setEditing(null)} /></article>
       : one ? <PersonPage key={one.name} one={one} world={world} date={date} player={player} people={people} commands={commands} texting={texting} at={places.get(fold(one.name))} knows={way?.knows} meet={way?.meet} onEdit={() => setEditing(one.card)} onGone={() => go({ tab: menu })} />
-      : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} people={people} onGone={() => go({ tab: "new" })} />
+      : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} date={date} player={player} people={people} onGone={() => go({ tab: "new" })} />
       : (at.name || at.who) && at !== first ? <p>Nobody by that name is kept any more.</p>
       : <div className="oh-people-page">
         {["circle", "know"].includes(tab) && (soon.length > 0 || waiting.length > 0) && tab === "circle" && !chosen && <article className="ohc-card" aria-label="Coming up"><small>Coming up</small>
@@ -140,7 +140,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "bedroom" ? <div>{!people.locked && keepsBedroom(household.bedroom) && <button type="button" className="oh-win-quiet" onClick={() => askForScene({})}>Start a scene</button>}<BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
           : tab === "scenes" ? <ScenesPage world={world} you={player} date={date} />
           : tab === "records" ? <article className="ohc-card"><small>How your records are kept</small><SettingsForm of="love" household={household} locked={people.locked} busy={people.busy} write={people.home} /></article>
-          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
+          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle", "nature"]} /></div></article></>}
       </div>}
   </OneWindow>;
 }

@@ -4,15 +4,20 @@ import React, { useMemo, useState } from "react";
 import ColorPicker from "../../runtime/ColorPicker.jsx";
 import { madeLists, useMade } from "../../runtime/makerKeep.js";
 import { OWN_COLOUR, RACE_NAME_MOST, ownRacesIn, raceNameTaken, raceWord, sameRace, soundOwnRace } from "../../runtime/ownRaces.js";
+import { otherSaid, racesOf, treeOf } from "../../runtime/family/bornLook.js";
 import { HUMAN, allRaces, greatRaces, raceOf, youngRaces } from "../../runtime/raceTags.js";
 import { mix } from "../PoliticalMap/paint.js";
 import { field, pill, soft } from "./circleKit.jsx";
 
-const useOwnRaces = () => { const kept = useMade("races"); return useMemo(() => ownRacesIn(kept), [kept]); };
-/** The race of a card, with `light`, its colour for words on a dark ground; null where nothing says. */
-export const useRace = (card) => {
-  const own = useOwnRaces(), species = card?.species, human = card?.human;
-  return useMemo(() => { const race = raceOf({ species, human }, own); return race && { ...race, light: mix(race.colour, "#ffffff", 0.6) }; }, [species, human, own]);
+export const useOwnRaces = () => { const kept = useMade("races"); return useMemo(() => ownRacesIn(kept), [kept]); };
+/** The race of a card, with `light`, its colour for words on a dark ground; null where nothing says. `world` and `date`: with them, somebody whose card says nothing is what their parents are ("Half Liss": runtime/family/bornLook.js). */
+export const useRace = (card, { world = null, date = "" } = {}) => {
+  const own = useOwnRaces(), species = card?.species, human = card?.human, name = card?.name;
+  return useMemo(() => {
+    let race = raceOf({ species, human }, own);
+    if (world && name && !species && human !== false) { const tree = treeOf(world, date), born = racesOf(tree, tree.key(name), own), other = born.filter((one) => one.id !== HUMAN.id); if (other.length) race = { ...other[0], id: "", name: otherSaid(born) }; }
+    return race && { ...race, light: mix(race.colour, "#ffffff", 0.6) };
+  }, [species, human, name, own, world, date]);
 };
 /** After the name, beside Adult, Child or Ageless. */
 export const RaceTag = ({ race }) => (race ? <em className="oh-race" style={{ "--race": race.colour, "--race-light": race.light }} data-no-translate={race.id === HUMAN.id ? undefined : ""}>{race.name}</em> : null);

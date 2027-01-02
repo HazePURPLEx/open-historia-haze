@@ -70,7 +70,7 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
   const next = plansWith(world.schedule, person.name, today)[0];
   const profile = profileOf(world.household, person.name) || {};
   const mark = markLabel(world, person.name, today), looks = Number(profile.attraction) > 0 && canRateLooks(world.household, person.name, atLeast(person, today)) ? Number(profile.attraction) : 0;
-  const race = useRace(person);
+  const race = useRace(person, { world, date: today });
   const carrying = useMemo(() => expectingOf(world, today, { mother: person.name }).pregnancies[0] || null, [world, today, person.name]);
   return (
     <>
