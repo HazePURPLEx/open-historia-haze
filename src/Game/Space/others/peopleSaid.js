@@ -7,6 +7,7 @@ export const WHY = Object.freeze({
   crowned: "The side you backed won their throne", against: "You backed whoever lost their throne",
   crime: "What you did in their city",
   beside: "You fought beside them", fought: "You fought against them",
+  beat: "You beat their warships",
   word: "You spoke between them and another people", help: "You sent them what they lacked",
 });
 // What moves one voice of theirs (councilLiss.js, throneHurn.js). The same words for each side of it.

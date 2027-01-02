@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { himOn } from "../../runtime/space/age/him.js";
 import { runsShort, shortSaid } from "../../runtime/space/age/runsShort.js";
 import { cantStop, goingHome, stepsAhead, stoppedOf } from "../../runtime/space/age/stopped.js";
+import { rivalsWaiting } from "../../runtime/space/owners/waits.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
 import { whatChangedOn } from "../../runtime/whatChanged.js";
 import { openSpace } from "./openSpace.js";
@@ -19,7 +20,7 @@ const ways = (world, date) => {
   const now = stoppedOf(world);
   if (!now) return null;
   const up = himOn(world, date), { due, problem = "" } = up ? goingHome(world, date) : { due: date };
-  return { since: now.since, up: Boolean(up), skips: stepsAhead(world, date), home: up && !problem ? due : "", asks: choicesOf(world).open.some((one) => one.stops), short: runsShort(world, date), reports: whatChangedOn(world, date).find((one) => one.reports)?.reports || [] };
+  return { since: now.since, up: Boolean(up), skips: stepsAhead(world, date), home: up && !problem ? due : "", asks: [...rivalsWaiting(world), ...choicesOf(world).open].some((one) => one.stops), short: runsShort(world, date), reports: whatChangedOn(world, date).find((one) => one.reports)?.reports || [] };
 };
 
 const NODE = { background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.18))", borderRadius: "10px", color: "white", cursor: "pointer", padding: "0.38rem 0.6rem", textAlign: "center", width: "12.5rem" };

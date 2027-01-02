@@ -55,6 +55,66 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/owners, Space/rivals
+  {
+    id: "2027-01-rivals-in-space",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "rivalFlags",
+      title: "You aren't alone up there",
+      lead: "In a new game, other countries and companies go to space as well. They save up, build, settle and choose for themselves. The Moon fills up, and some of them will want what is yours.",
+      sections: [
+        { heading: "They want your land", icon: "flag", items: [
+          "A friendly rival asks to buy your land, and takes no for an answer.",
+          "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "The Hurn may come for tribute once you have met them.",
+        ] },
+        { heading: "The Kessari lend", icon: "coins", items: [
+          "Borrow from them on their own page in space, once you have met them.",
+          "Pay back late, and Ruzhan comes to collect. Pay him, ask for more time, or fight him.",
+        ] },
+        { heading: "You set the numbers", icon: "gear", items: [
+          "All nineteen rules are on the Rules & AI page, under Rivals in space.",
+          "Change any number there, or take a rule out.",
+        ] },
+      ],
+      button: "To the Moon",
+    }],
+  },
+  // Space/zoom/ (lanesOn.js, othersOn.js, lean.js, goodsShown.js), Space/send/, Space/galaxy/Dark.jsx, runtime/space/map/, runtime/dueStops.js
+  {
+    id: "2027-01-lanes-between-the-stars",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "starLanes",
+      title: "Lanes between the stars",
+      lead: "The map of space now reads like a chart: seen from straight above, with lanes from star to star, and dark wherever nobody of yours has been.",
+      sections: [
+        { icon: "map", heading: "A galaxy to find", items: [
+          "Only the nearest stars are known at first. Each place you reach brings its neighbours to light, and a people you meet shows you where it lives.",
+          "Lanes join the stars. Far out lie older roads, and nobody knows who built them.",
+          "Point at a star to see its lanes. Its card lists where they lead.",
+        ] },
+        { icon: "ship", heading: "Left picks, right sends", items: [
+          "Press a ship or a fleet with the left button to pick it, then a world with the right button to send it there.",
+          "Looking at a planet no longer sends anything to it.",
+          "The line of the way stays until the ship arrives, and Stop ends the trip at the nearest world.",
+        ] },
+        { icon: "eye", heading: "Yours is gold, and only yours", items: [
+          "Gold on the map is what is yours and nothing else. Other countries' bases and flags keep their own colours.",
+          "\"You are here\" and \"Find me\" follow you wherever you are.",
+          "Tilt leans the map, Flat lays it down again, and Goods shows or hides who has plenty and who lacks.",
+        ] },
+        { icon: "calendar", heading: "Time waits for you", items: [
+          "Time stops by itself on the last day of a job you took, when a deal asks something of you, on the day you meet somebody and when you arrive.",
+          "It works while time runs, and a long skip stops for it too, except for a meeting, which it asks you about first.",
+          "You can turn it off in the Timeline.",
+        ] },
+      ],
+    }],
+  },
   // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
   {
     id: "2027-01-payday",
