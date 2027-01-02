@@ -143,10 +143,11 @@ Fifth part, branch `worlds/clothes-refined-5`:
 
 Still to do: a nick of about 3 mm below the armhole of the waistcoat on a stout man; his hem of a long coat is a little uneven between the knees when he sits; a loose top over the belted briefs stands out like a bell on full hips; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).
 
-## Lying down, on other builds (branch `worlds/clothes-other-builds`): begun, NOT finished, no pull request
+## Lying down, 2 January 2027
 
-Looked at on tall, short, broad and slim people: standing, walking and sitting are fine. The faults show only on somebody lying down, on every build, because `#lap` took level thighs for sitting.
+The back of a long coat or a dressing gown was missing on somebody who lay on the side, because level thighs were taken for sitting.
 
-- Mended (`sits` in `layers.js`, used in `#lap`): a long coat over trousers keeps its back when he or she lies on the side; a blazer's front hem over a dress is clean, not jagged. Skirts, dresses and the dressing gown keep falling onto the legs as before.
-- Still to do: the back is still left out on the side under a dressing gown over trousers, and under a long coat over a dress. In `#cover`, the block `if (gown?.lap && gown.long)` asks `this.lapped || this.across`, which come from the skirt or the gown: there it should ask whether the thighs are bent (`sits` > about .22), and `#cover` must run again when that changes.
-- Then: look at sitting and kneeling again (not looked at since the change), a test for `sits`, the tests, the notice, before and after pictures.
+- `sits` (`layers.js`) says how far a thigh is really bent from the hips. `#lap` uses it for coats and jackets; skirts, dresses and the dressing gown keep falling onto the legs as before.
+- The back of a long coat or gown is left out in `#cover` only while the thighs are bent (`bent`, set in `update`). Test: `lying-coat.test.js`.
+- Looked at: on the side, on the back, on the sofa, kneeling, before and after, her and him in the usual build. Sitting and kneeling are drawn exactly as before.
+- Left: the lower corner of a long coat sticks up a little in front of whoever lies on the side.

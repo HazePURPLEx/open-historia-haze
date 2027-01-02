@@ -55,6 +55,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2027-01-eighteen-more-faces",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Eighteen more faces, and coats without holes",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Cleo, Gulnara, Ingeborg, Ivalu, Mahin, Marli and Soledad.",
+        "Eleven more men, from 30 to 66: Amaru, Dariush, Deng, Eirik, Guoliang, Julian, Kathir, Kwabena, Moussa, Rustam and Takeshi.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+        "A long coat or a dressing gown no longer has a hole in the back when somebody lies on their side, and a blazer's hem is clean over a dress.",
+        "People who sit near you in a crowd blink each in their own time, not together.",
+      ],
+    }],
+  },
   // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
   {
     id: "2027-01-payday",
@@ -2338,7 +2353,7 @@ const NEW_UPDATES = [
     }],
   },
   {
-    id: "2026-12-nineteen-more-faces",
+    id: "2026-12-eighteen-more-faces",
     kind: "minor",
     date: "2026-12-30",
     banners: [{
