@@ -28,7 +28,7 @@ Distances in km, harm as the battle counts it. For size: a warship's hull holds 
 | Missile swarm | Every 9 seconds, 20 missiles, harm 26 each. Reaches 4.5 km. Small guns can shoot them down. |
 | Gravity well | Every 16 seconds, lasts 4.5. Pulls enemies, wreckage and enemy shots from 2.4 km. Bursts at the end: harm up to 90 within 1 km. |
 | Attack drones | Every 18 seconds, six for 20 seconds. Each shoots about 3 times a second, harm 5. |
-| Chain lightning | Every 6 seconds, up to five ships, harm 90 to the first and a fifth less for each next one, twice as much to shields. Jams a large ship's guns for 3 seconds and stops a small ship for 2. |
+| Chain lightning | Every 6 seconds, up to five ships, harm 90 to the first and a fifth less for each next one, twice as much to shields. For 3 seconds a large ship's guns shoot at about a third of their pace, and a small ship is stopped for 2. |
 | Mines | Every 8 seconds, five behind the ship, for 45 seconds. Hunt from 830 m. Harm up to 50 each within 350 m. |
 | Tractor beam | Takes hold of wreckage within 3.3 km. Thrown, a piece 130 m across does 240, a larger one more in proportion. Rests 1.5 seconds. |
 
@@ -43,7 +43,7 @@ Giving up is unchanged: the pirates run once 60% of their strength is lost.
 
 ## Checked
 - All tests of battles, weapons and space sums, and nine new ones for this.
-- 20 test fights of four ships against 29 pirates, as the page has them: simply flown, 5 of 5 won in 2 to 3 minutes; left alone, 3 of 5 won in 2½ to 5 minutes. The other ten were against 26 pirates.
+- Ten test fights of four ships against 29 pirates, as the page has them: simply flown, 5 of 5 won in 2 to 3 minutes; left alone, 3 of 5 won, all in 2½ to 5 minutes.
 - The page in Chromium with real keys and buttons; a whole fight to its end sheet and "Fight again". Drawn in software it is quicker from above than the 3D battle page, and slower from behind.
 
 ## Not checked
