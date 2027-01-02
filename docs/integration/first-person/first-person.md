@@ -2,14 +2,29 @@
 
 State, 2 January 2027: a trial page on the storm planet. Nothing is in the game. It waits for the owner's yes.
 
-**Tells the AI:** none. **Blocks or limits:** none.
+**Tells the AI:** none. **Blocks or limits:** being out of breath, hungry or hurt, exactly as under "The body" below (the owner's answer on hunger, 2 January: weaker and slower, never dead). Nothing else.
 
 ## Added without being asked
 
 - The wheel on Q (held), and the keys 1 to 9 straight to one's things.
 - What the trial lets one carry: scanner, rifle, long rifle, pistol, laser sword, Lightning. Lightning only strikes and lights up; it does no harm and has no cost.
 - The scanner as a thing in the hand with a working screen; names float over the finds only while it is held.
+- The numbers of the body below, the ration packs and nut bars of the trial, that his rover hands out food again when fewer than two kinds are left, and the stones that fly in the trial's storm so that the bars can be felt.
+- A magazine empties and loads by itself; rounds never run out.
+- Lightning burns into what it strikes and breaks rock for the eye only: nothing that stands there is removed or hurt.
 - The display hides what isn't needed: the goal shows for nine seconds when it changes, a gauge only when it isn't full, the keys for the first fourteen seconds.
+
+## The body (`first/body.js`, `BODY`)
+
+One for everywhere one walks. A place tells it what happens: `first.struck(harm, from)`, `body.eats(portion)`, `body.wakes()`.
+
+- Shield 100. Every hit takes the shield first, then health. Six seconds after the last hit it comes back, 20 a second.
+- Health 100. Five seconds after the last hit it comes back, 14 a second. At 0 he wakes at a safe place with everything he had.
+- Stamina 100. Running takes 8 a second (about 12 seconds), a jump 8. One second after, it comes back, 20 a second. At 0 he walks until it is at 25 again.
+- Food 100. Lasts 30 minutes on foot. One portion gives 45, a nut bar half of that. At 25 and under he is hungry: 15% slower, half the stamina, health comes back half as fast. At 0: 30% slower. Hunger never hurts and never kills.
+- Ammunition: what is left in the magazine, and how many a magazine holds.
+
+Food is an ordinary possession with `takes: "food"` (`runtime/taking.js`), eaten from the bag or the wheel.
 
 ## Using it
 
@@ -69,6 +84,14 @@ GRAPHICS=low SIZE=1280x720 node scripts/space-age/made-worlds/firstPlay.mjs <fol
 - Talking to people: that still has its own panel.
 - Colonies, cities, ships and stations. The display has what they need (crew, hits, goal), but is connected to none of them.
 - The update notice and the strings in `public/lang/catalog-en.json`: they come when it goes into the game.
+
+## Hands
+
+`arms/handShape.js` bends one hand (`handCage.js`, made by `scripts/space-age/arms/hand.mjs` from the scene maker's own man) into a hold of `arms/hands.js`: the grip of a gun, the hand under a rifle, both hands on a pistol, a fist for the sword and the scanner, open, and reaching. `scripts/space-age/arms/holds.mjs right|fist|under|both` works a hold out anew when a handle changes. The glove (cloth, leather, seams, knuckle guard) is `KIND.glove` in `arms/kit.js`. While his left hand reaches for something it leaves the weapon, so there are never three.
+
+## Lightning on the ground
+
+`impact.strikes(hit, way, leaps)` in `arms/impact.js`, for anything that strikes like it; `BOLT` there holds the numbers for each material. Forks (`MARK.forks`) glow for a few seconds and stay black, the middle melts, loose ground and stone fly, and the lightning runs on along the ground. `gun.meets(from, way, far)` knows loose ground from rock and gives its colour.
 
 ## Sound and sights
 

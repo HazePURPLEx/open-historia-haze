@@ -34,10 +34,12 @@ export const createOuting = (places) => {
       else if (it.storm === "fades" && it.left <= 0) { calm(STORM.calm); it.blown += 1; said.push("over"); }
       it.strength = it.storm === "comes" ? clamp(1 - it.left / STORM.sets) : it.storm === "blows" ? 1 : it.storm === "fades" ? clamp(it.left / STORM.fades) : 0;
       // (He loses nothing but the pillars he had touched: they would have gone dark with the storm anyway.)
-      if (suit.step(dt, him.sheltered || it.strength < 0.5 ? 0 : SUIT.lasts)) { it.swept += 1; if (!it.open) it.lit = [false, false, false]; it.blown += 1; calm(STORM.calm); said.push("swept"); }
+      if (suit.step(dt, him.sheltered || it.strength < 0.5 ? 0 : SUIT.lasts)) said.push(...this.falls());
       if (has("clock") && him.driving && !it.home) { it.home = true; said.push("home"); }
       return said;
     },
+    /** He is knocked over, by the storm or by whatever else: he wakes at his rover and the storm is over. */
+    falls() { it.swept += 1; if (!it.open) it.lit = [false, false, false]; it.blown += 1; suit.it.strain = 0; calm(STORM.calm); return ["swept"]; },
     /** What the key would do here: { id, kind, can }, or null. A pillar can only be woken while the storm blows. */
     offers(him) { const one = near(him); return one ? { ...one, can: one.kind !== "pillar" || awake() } : null; },
     use(him) {

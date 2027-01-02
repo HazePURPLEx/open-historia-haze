@@ -62,7 +62,9 @@
 .fp-floats b, .fp-floats span { left: -12em; position: absolute; top: -3.2em; width: 24em; }
 .fp-floats span { font-variant-numeric: tabular-nums; top: -1.9em; }
 
-.fp-meters { bottom: 1.5em; display: grid; gap: .7em; left: 1.5em; position: absolute; width: min(17em, 42vw); }
+.fp-corner { align-items: flex-start; bottom: 1.5em; display: flex; flex-direction: column; gap: 1em; left: 1.5em; position: absolute; }
+.fp-meters:empty { display: none; }
+.fp-meters { display: grid; gap: .7em; width: min(17em, 42vw); }
 .fp-meters p { display: flex; justify-content: space-between; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 .fp-meters u { display: grid; gap: 3px; grid-template-columns: repeat(12, 1fr); margin-top: .3em; text-decoration: none; }
 .fp-meters i { background: #fff; box-shadow: 0 0 0 1px #0d1117; height: .5em; }
@@ -70,12 +72,30 @@
 .fp-meters [data-low="1"] span { color: #ffb8a2; }
 
 .fp-line { background: var(--back); border-radius: .3em; left: 50%; max-width: 88vw; padding: .35em 1em; position: absolute; text-align: center; top: 7.6em; transform: translateX(-50%); width: max-content; }
-.fp-card { background: var(--back); border: 1px solid var(--line); border-radius: .3em; bottom: 5.4em; left: 1.5em; max-width: 88vw; padding: .9em 1.2em 1em; position: absolute; width: 27em; }
+.fp-card { background: var(--back); border: 1px solid var(--line); border-radius: .3em; max-width: 88vw; padding: .9em 1.2em 1em; width: 27em; }
 .fp-card h2 { font-size: 1.15em; font-weight: 700; margin: 0 0 .3em; }
 .fp-card p { color: #dfe2e6; line-height: 1.45; }
-.fp-hand { bottom: 1.5em; max-width: 24em; position: absolute; right: 1.5em; text-align: right; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+.fp-vitals, .fp-rounds { background: #0d111799; border-radius: .3em; padding: .55em .8em; }
+.fp-vitals { display: grid; gap: .28em; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+.fp-vitals > div { align-items: center; display: grid; gap: .7em; grid-template-columns: 4.6em 10em auto; }
+.fp-vitals b { font-size: .92em; font-weight: 600; }
+.fp-vitals span { font-size: .92em; font-variant-numeric: tabular-nums; }
+.fp-vitals u { background: #0d1117b3; box-shadow: 0 0 0 1px #0d1117; display: block; height: .5em; overflow: hidden; text-decoration: none; }
+.fp-vitals i { background: #fff; display: block; height: 100%; transform-origin: 0 50%; }
+.fp-vitals [data-id="shield"] i { background: #7cc6f2; }
+.fp-vitals [data-id="health"] i { background: #ef6a55; }
+.fp-vitals [data-id="stamina"] i { background: #f0ece2; }
+.fp-vitals [data-id="food"] i { background: #e0a558; }
+.fp-vitals [data-id="stamina"] u, .fp-vitals [data-id="food"] u { height: .32em; width: 7em; }
+.fp-vitals [data-low] span { color: #ffb8a2; }
+.fp-vitals [data-hit] u { box-shadow: 0 0 0 2px #fff; }
+.fp-right { align-items: flex-end; bottom: 1.5em; display: flex; flex-direction: column; gap: .7em; position: absolute; right: 1.5em; }
+.fp-rounds { align-items: baseline; display: flex; gap: .5em; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000, 0 0 6px #000; white-space: pre; }
+.fp-rounds b { font-size: 2.1em; line-height: 1; }
+.fp-rounds[data-low] b { color: #ffb8a2; }
+.fp-hand { max-width: 24em; text-align: right; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 .fp-hand b { display: block; font-size: 1.15em; }
-.fp-keys { align-items: center; bottom: 1.5em; display: grid; gap: .4em .6em; grid-template-columns: auto auto; left: 1.5em; position: absolute; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+.fp-keys { align-items: center; display: grid; gap: .4em .6em; grid-template-columns: auto auto; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 
 .fp-wheel { aspect-ratio: 1; height: min(27em, 82vh, 92vw); left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
 .fp-wheel svg { display: block; height: 100%; width: 100%; }
@@ -119,4 +139,4 @@
 @media (prefers-reduced-motion: reduce) { .fp-compass[data-blind] .fp-strokes { animation: none; } }
 .fp-floats > [data-bare] b, .fp-floats > [data-bare] span { visibility: hidden; }
 .fp-scope { height: 100%; inset: 0; position: absolute; width: 100%; }
-.fp[data-scope] > .fp-goal, .fp[data-scope] > .fp-keys { visibility: hidden; }
+.fp[data-scope] > .fp-goal, .fp[data-scope] .fp-keys { visibility: hidden; }
