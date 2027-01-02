@@ -11938,9 +11938,11 @@ const applySimulationResult = async ({
   } catch (error) {
     logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
   }
-  // The cards of a life without the AI (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI.
+  // The small cards of daily life (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI. With the AI on new ones
+  // come only while the clock runs (liveTime.js): a skip only lets go of those that have waited too long.
   try {
-    if (aiOff() && nativeEventsSwitchOn() && !away) worldWithImpacts = landLifeCards(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
+    const without = aiOff();
+    if (nativeEventsSwitchOn() && !away && (without || worldWithImpacts.lifeCards)) worldWithImpacts = landLifeCards(worldWithImpacts, { ai: !without, deals: without, player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
   } catch (error) {
     logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
   }

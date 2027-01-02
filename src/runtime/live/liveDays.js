@@ -139,10 +139,10 @@ const spaceAlone = ({ world: before, game, births = [], ofAge = [] }, { to, roun
 //   social   whether the game has Rostra
 //   playsOut whether the game's wars play out by themselves (gameFeatures.js warsPlayOut)
 //   native   whether it deals event cards (nativeEvents/host/switch.js)
-//   cards    whether it deals those of a life without the AI (lifeCards/deal.js)
+//   cards    whether it deals the small ones of daily life (lifeCards/deal.js); `ai`: whether the game is played with the AI
 //   round    the round these days belong to: one from restore point to restore point, however many stretches it takes
 //   since    { world, date } where that round began, for "What changed"; else where these days do
-const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
+const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, ai = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
   const from = clean(game.gameDate), player = clean(game.country), days = diffGameDays(from, to), fired = game.scriptedEventState || {};
   if (!(days > 0)) return { world: before, game, events: [] };
   let world = { ...before, zoneWeather: zoneWeatherFor(before, { seed: campaignId, date: to }) }, bills = false;
@@ -230,7 +230,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     const begun = world.nativeEvents ? world : activateNativeEvents(world, { ...game, gameDate: from }, options);
     world = landNativeEvents(begun, { ...game, gameDate: to, round }, from, { ...options, before }).world;
   }
-  if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats }).world;
+  if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats, ai }).world;
   const lifecycle = advanceInstitutionLifecycleCore({ world, date: to, playerCountry: player, people: [player] });
   world = lifecycle.world;
   // The countries, the votes and the wars, on the world as his days left it.

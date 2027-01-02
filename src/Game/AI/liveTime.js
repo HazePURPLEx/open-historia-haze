@@ -19,6 +19,8 @@ import { mutateCanonicalTurnState } from "../../runtime/gameState.js";
 import { openChain } from "../../runtime/live/liveClient.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { aiOff } from "../../runtime/aiSwitch.js";
+import { hostingSharedGame } from "../../runtime/humanPolities.js";
+import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { landSent } from "../../runtime/warLand.js";
 import { DAY_MS, heldNow, partGone, runOver, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
@@ -49,7 +51,7 @@ const begin = async (me, { point }) => {
   me.keeps = point ? bundle : null;
   if (point) { me.point = game.gameDate; me.wrote = false; }
   const given = me.given ? null : {
-    beats: calendarBeats(), campaignId: me.campaignId, life: lifeFocusOn(world, game.country), social: isActiveFeatureEnabled("socialMedia"), groups: isActiveFeatureEnabled("groups"), native: nativeEventsSwitchOn(), cards: nativeEventsSwitchOn() && aiOff(), playsOut: warsPlayOut(),
+    beats: calendarBeats(), campaignId: me.campaignId, life: lifeFocusOn(world, game.country), social: isActiveFeatureEnabled("socialMedia"), groups: isActiveFeatureEnabled("groups"), native: nativeEventsSwitchOn(), cards: nativeEventsSwitchOn() && (aiOff() || !(hostingSharedGame() || inSharedGame())), ai: !aiOff(), playsOut: warsPlayOut(),
     bounds: statBoundsFrom(flattenStatSheetRows((await loadStatSheetDefinition().catch(() => null)) || {})), land: landSent(await warLandOf(world, game, { may: true })), regions: getPrimedScenarioRegionCatalog() || [],
   };
   me.given = true;
