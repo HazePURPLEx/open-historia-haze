@@ -57,6 +57,22 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // runtime/heirs/, GameUI/people/Heirs.jsx
+  {
+    id: "2027-01-family-carries-on",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your family can carry on for you",
+      items: [
+        "Open Love life, press Family tree, and press Carry on as them beside a grown child of yours, or somebody else of your blood. From then on you play them.",
+        "You choose whether you hand over and live on, or die that day. Either way you stay on the family tree.",
+        "Your money, homes, companies, everything in space, your projects, your enemies and the people who work for you go on with them.",
+        "Your body, powers, secret names, job, offices, love life, chats and plans stay yours alone.",
+        "Nobody under 18 can carry on. The list says from which day a child can. Undo takes all of it back.",
+      ],
+    }],
+  },
   // Game/AI/lifeWords.js
   {
     id: "2027-01-one-life",
