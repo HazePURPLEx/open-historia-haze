@@ -54,8 +54,8 @@ cones, blisters: `wide[1]`. flows, pieces, downs, crevasses: `wide`. blades, yar
 ## Weak, to be mended
 Mild, deep blue and dark shores go over the limits of 2.5 million triangles or 330 pieces in some views with high graphics.
 
-## NEXT (paused here on 2026-12-31)
-1. **From space and on the ground the same.** Done for lava only (`onGlobe.js`). For the others: the branch claude/project-thread-sd66se has `made/join/fromSpace.js` (the globe takes its colours from the description) and `scripts/space-age/made-worlds/agree.mjs` (one place from space down to the ground, with the distance between the colours). Pass each kind through it. The red desert is the farthest off: white cap, pale canyons and dark rings on its globe that its ground lacks. That branch and this one both change `made/spread.js`.
+## NEXT
+1. **Weak points in the game**, see `empty-planets-joined.md` under "Open".
 2. **Five worlds that are one of a kind**, one at a time, with today's land and named sights kept and only light, surfaces and mood raised; a picture of before and after each: `p:teegardens-star:1` (an eye of water in ice, first), `p:ross-248:4` (auroras), `p:van-maanens-star:2` (diamond), `p:sirius:3` (broken), `p:61-cygni:6` (the dry twin). Today's look: `src/Game/Space/world/exotic.js`, `exoticGl.js`. They have no kind yet: `madeOf` gives null.
 3. **Special worlds without a people that still have the old look** (not begun): frozen sea `p:proxima-centauri:3`, molten crust `p:alpha-centauri:1`, red land `p:alpha-centauri:4`, glass `p:barnards-star:4`, yellow moon `p:wolf-359:5`, lost works `p:lalande-21185:3`, rose salt lakes `p:ross-154:3`, basalt coast `p:61-cygni:2`, hot springs `p:procyon:4`, coral land `p:tau-ceti:3`, living light `p:eta-cassiopeiae:4`, great swamp `p:delta-pavonis:3`, sea of lilies `p:trappist-1:4`.
 4. A choice of day and night on the page (`wildTry.js`), if wanted.
@@ -66,4 +66,4 @@ Write `kinds/<name>.js`: `export default (p) => settled(say, p, marks, options)`
 Traps: a new row in `land` shifts the numbers in `where` and `rays`, so put it last; steep narrow edges turn into teeth far off; fine `pieces` turn into dots from above; name the `skin` of the first `ground` row, else it is sand.
 
 Tests: all 170 of `kinds.test.js` pass. In `made.test.js` eight fail (`liss-doings`, `liss-venues`), from the city's branch.
-Not tested: in the game itself, a phone, Windows' compiler, long walks, the full `npm test`.
+Not tested: a phone, Windows' compiler, long walks, the full `npm test`.
