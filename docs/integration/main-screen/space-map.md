@@ -46,3 +46,29 @@ Update notice `2027-01-lanes-between-the-stars`, a major one with a theme of its
 - The last day of a job in space and his own arrival were tested, but not waited for in the running game.
 - If a find is argued over by two colonies and one of them is gone, its card has a fault and the page of space closes. Seen only in a game changed by hand; older than this work.
 - Not checked: Windows itself, a shared game.
+
+## A rival's fleet on its way to him (2 January 2027)
+
+What `runtime/space/owners/quarrels.js` and `loans.js` keep is now on the map of space and in what stops time.
+
+- `runtime/space/owners/coming.js`: `comingTo(world, date)` gives the fleets that come (a nation's or company's warships from the Earth, a house of the Hurn and Ruzhan from their own homes), `lastDays(world, date)` the day before each is there, and the day before a loan is late.
+- `fleetsOfOthers` has them first, with `comes: true`. The same warships aren't drawn a second time where they came from. A great people's fleet has its people's light colour.
+- A press on such a fleet opens the usual card at the right, with `RivalCard` in it: pay, bluff or fight.
+- `dueStops.js` stops a skip and running time on those days, under the one rule `n-due`, whose words now say so. Running time and a skip in space also stop on the day somebody says that they come.
+- A skip also ends on the day somebody in space makes a demand, when the demand is made in the middle of the skip (`runtime/space/owners/demandAhead.js`: the days of space are gone through once before the skip, and nothing of that is kept). Under the same switch as the other stops. Looked at in the game: a year from 27 January 2041 ended on 1 February, the day House Keld of the Hurn named a price, and its card stood first under Today. Going through a year took a tenth of a second to half a second here. What is sent to the AI is the same (two skips recorded before and after).
+- The Hurn and Ruzhan set out on the day they speak and are there on the day the record has, whatever their engines would take.
+
+## Fleets along the lanes (2 January 2027)
+
+The owner chose it: the real way, and the real time.
+
+- `roadOn` (`runtime/space/age/roads.js`) is where every trip's days are worked out, for the player, other owners and trade. Between two stars it now takes the length of `routeOf(from, to)` (`runtime/space/map/lanes.js`) instead of the straight distance. Gates and the Far Door still take no time.
+- His own ship flies straight (`free: true`, from `him.js`, `helm.js` and `send/ownShip.js`).
+- The switch is the row `n-lanes` on the Rules & AI page.
+- Of the 40 near stars 8 take as long as before, the middle one 1.32 times, the worst 2.4 times. The great peoples' homes take 1.2 to 1.55 times.
+- A fleet already on its way keeps the day it had. The great peoples' war fleets are drawn along the lanes and keep their times.
+- `greatHomes.js` and `throws.js` were taken out of `homes.js` and `rule.js`, which still hand them on, to break an import cycle.
+
+## Two small faults of the map (2 January 2027)
+- A planet's name had no place when a button lay over it (Uranus under "Back to your ship"): it now goes under the button.
+- Names on the map no longer stick out from behind an open page or the timeline (the Moon's did, behind the Earth's page).

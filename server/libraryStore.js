@@ -2615,7 +2615,8 @@ const createGame = ({
     const openingWorld = seedScenarioStatBaselines(freshWorld, readJsonFile(getScenarioJsonPath(nextScenarioId, "world"), JSON_ASSET_DEFAULTS.world), statsDefinition);
     const growthSeed = seedCustomStatGrowth(openingWorld, statsDefinition);
     // The game's own number, which what everybody in it is like is worked out from (src/runtime/nature/index.js). Made here and never later.
-    writeJsonFile(getGameJsonPath(resolvedGameId, "world"), { ...growthSeed, nature: { ...growthSeed.nature, seed: randomUUID() } });
+    // (And it begins with others in space: src/runtime/space/owners/begin.js.)
+    writeJsonFile(getGameJsonPath(resolvedGameId, "world"), { ...growthSeed, nature: { ...growthSeed.nature, seed: randomUUID() }, spaceRivals: true });
     // The scenario's claim alone is not consent to run a cash-settling game.
     // Check the new-game request against its CURRENT authored source.
     assertTreasuryIntakeReview(

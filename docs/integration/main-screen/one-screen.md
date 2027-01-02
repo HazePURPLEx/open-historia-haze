@@ -56,3 +56,9 @@ Update notice `2027-01-one-screen`, a major one with a theme of its own.
 - After the base is ready: tilting the space map, right click sends, lanes, and the title "Fleets" on the page "Ships" (`SpaceMap.jsx`).
 - A person who switches to a country can't switch back in Cheats: its list holds countries only. Older than this work.
 - Not checked: Windows itself, a shared game, a country played with units of its own, and the tests of the 3D editor after the merge.
+
+## Research in one place (2 January 2027)
+
+- Science, "Working on": what is under way on the space tree and its lines of the Earth stands there too, soonest first, each with the days it takes (`runtime/space/age/underWay.js`). A press opens it where it is.
+- Science has "In space" among its pages. It opens the space tree, which stays as wide as the window, over the map. The tree's first row has "On Earth", which opens Science.
+- Nothing about research itself changed, and the AI is told nothing new.

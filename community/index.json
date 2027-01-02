@@ -1,7 +1,7 @@
 {
   "version": 2,
   "files": {
-    "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip",
+    "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/046a7e90df79d7908c298e25882835a466552500/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/046a7e90df79d7908c298e25882835a466552500/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip",
     "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-1.2-Testing-Mode-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-1.2-Testing-Mode-Scenario.zip"
   },
   "posts": [
@@ -9,14 +9,14 @@
       "number": 1000001,
       "kind": "scenario",
       "title": "Fate: Rise to Power 1.2",
-      "body": "![cover](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/try/editor/community/fate-rise-to-power-8f1feabc.png)\n\n[Fate-Rise-to-Power-1.2-Scenario.zip](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip)\n\n### Description\n\nA life sim for adults (18+). You are Britain's lost boy genius, 18, in a rented room in Hackney with two degrees, £3,000 and a workbench. This morning you swore revenge.\n\n- Pick how strong you start: the genius, the ring awake, or every power at once.\n- Rise your own way: take it by force, arrange it from the shadows, or be loved for it. Or ignore all three.\n- Build robots, companies, movements and an army of your own. Stand for office, or own the people who do.\n- The company that priced your mother out is real: buy it, break it, expose it, or leave it.\n- Three voices from three past lives tempt you. They're only voices. What you do is up to you.\n- Three wives from those lives run the top of the world and think you're gone.\n- Everyone has a life of their own, and can always say no.\n\nStart with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
+      "body": "![cover](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/try/editor/community/fate-rise-to-power-8f1feabc.png)\n\n[Fate-Rise-to-Power-1.2-Scenario.zip](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/046a7e90df79d7908c298e25882835a466552500/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip)\n\n### Description\n\nA life sim for adults (18+). You are Britain's lost boy genius, 18, in a rented room in Hackney with two degrees, £3,000 and a workbench. This morning you swore revenge.\n\n- Pick how strong you start: the genius, the ring awake, or every power at once.\n- Rise your own way: take it by force, arrange it from the shadows, or be loved for it. Or ignore all three.\n- Build robots, companies, movements and an army of your own. Stand for office, or own the people who do.\n- The company that priced your mother out is real: buy it, break it, expose it, or leave it.\n- Three voices from three past lives tempt you. They're only voices. What you do is up to you.\n- Three wives from those lives run the top of the world and think you're gone.\n- Everyone has a life of their own, and can always say no.\n\nStart with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
       "user": {
         "login": "HazePURPLEx",
         "avatar_url": "https://avatars.githubusercontent.com/u/342094603?v=4"
       },
       "html_url": "https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/community",
-      "created_at": "2027-01-01T22:04:33.000Z",
-      "updated_at": "2027-01-01T22:04:33.000Z",
+      "created_at": "2027-01-02T17:58:51.000Z",
+      "updated_at": "2027-01-02T17:58:51.000Z",
       "labels": [
         "scenario",
         "pinned"
@@ -24,7 +24,7 @@
       "author_association": "OWNER",
       "scenario_date": "2016-01-01",
       "file": "scenarios/Fate-Rise-to-Power-1.2-Scenario.zip",
-      "sha256": "f595a56f295034bc5902f78b746f8d4e5330cc71ae8e692e792d160c33f52724"
+      "sha256": "65f2bc74ae9d8cb32dc551ecbd083c10fc1ae480d6737c99b83079512b89da07"
     },
     {
       "number": 1000002,

@@ -29,6 +29,7 @@ import { cityBy, cityWord } from "../../../runtime/space/age/greatCities.js";
 import { homeWorldOf, settledFrom } from "../../../runtime/space/age/homes.js";
 import { boundFor, fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLanding, withOwnCourse, withOwnTrip, withShipAt } from "../../../runtime/space/age/pilot.js";
 import { policeAt, withDocked } from "../../../runtime/space/age/police.js";
+import { diceOf } from "../../../runtime/space/age/fixedPlaces.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { roverOut, withRover, withShipCalled } from "../../../runtime/space/age/rover.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
@@ -290,7 +291,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     const feet = {
       begin: ({ home, ...on }) => {
         const now = whoNow(), hour = hourNow(), its = home && ground.current.homes ? asColony(now.world, ground.current.mark.key, now.date) : {}, colony = its.id ? colonyBy(its.world, its.id) : null, id = colony ? its.id : "";
-        const one = createAfoot({ ...on, place: fliesRound(now.world, now.date), people: colony ? peopleAt(id, hour) : [], made, guards: colony?.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(colony ? its.world : now.world, LEAK), airless: colony ? airlessIn(colony, now.date) : [], calm: reduceMotionEnabled(), mines: latest.current.mining.onFoot(fliesRound(now.world, now.date)), tell: his.tell });
+        const one = createAfoot({ ...on, place: fliesRound(now.world, now.date), dice: diceOf(now.world), hours: hourOf(now.date, hour), people: colony ? peopleAt(id, hour) : [], made, guards: colony?.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(colony ? its.world : now.world, LEAK), airless: colony ? airlessIn(colony, now.date) : [], calm: reduceMotionEnabled(), mines: latest.current.mining.onFoot(fliesRound(now.world, now.date)), tell: his.tell });
         // (He stands on that world from now on, and hasn't only flown there.)
         void mutateWorldState((world) => withStood(world, fliesRound(world, now.date), now.date));
         his.begin(one, { colony: id, box: canvas.current }); setCity(id); pass = id ? goesOn(one, id, hour) : null; one.fill().catch((error) => console.warn("[flight] the people could not be fetched", error)); return one;

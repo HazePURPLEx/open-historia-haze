@@ -34,6 +34,7 @@
 .oh-walk-how { bottom: 8rem; font-weight: 500; top: auto; }
 .oh-walk-bar { background: var(--back); border-radius: 12px; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .5rem .9rem .7rem; position: absolute; width: 13rem; }
 .oh-walk-bar[data-of=air] { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); }
+.oh-walk-bar[data-of=suit] { bottom: calc(9.8rem + env(safe-area-inset-bottom, 0px)); }
 .oh-walk-bar > div { background: #2a323b; border-radius: 5px; height: .6rem; margin-top: .35rem; overflow: hidden; }
 .oh-walk-bar > div i { background: #d9dee2; display: block; height: 100%; }
 .oh-walk-bar[data-low] > div i { background: #d2452f; }

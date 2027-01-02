@@ -10,6 +10,7 @@
 //     events    what the days brought, in order, as the timeline keeps them
 //
 // Pure: it may run in a worker (liveWorker.js).
+import { diedOn } from "../heirs/end.js";
 import { flattenStatSheetRows } from "../../../server/statIndexDefinitions.js";
 import { turnAgreements } from "../../Game/AI/agreementEngine.js";
 import { commitScriptedEventPlan, planScriptedEvents } from "../../Game/AI/scriptedEventResolution.js";
@@ -32,7 +33,9 @@ import { advanceProjectsInWorld, applyProjectOutcomesToWorld } from "../gameStat
 import { keepsHousehold, settleArrangements, withContactsTexted, withHouseholdStats } from "../household.js";
 import { leaderOf } from "../leadersChanged.js";
 import { activateNativeEvents, landNativeEvents } from "../nativeEvents/host/session.js";
-import { landLifeCards } from "../lifeCards/deal.js";
+import { landLifeCards, soonDay } from "../lifeCards/deal.js";
+import { settleFreight } from "../freight.js";
+import { landSchemes } from "../schemes/deal.js";
 import { settleInvestors } from "../investors.js";
 import { advanceInstitutionLifecycleCore } from "../institutionLifecycleCore.js";
 import { settleMirrors } from "../mirrors.js";
@@ -81,14 +84,19 @@ const TOLD_TO_AI = /\s*\[[^[\]]*\]\s*$/;
 const monthAfter = (day) => { const [year, month] = String(day).split("-").map(Number); return `${month === 12 ? year + 1 : year}-${String((month % 12) + 1).padStart(2, "0")}-01`; };
 // `until`: no further than that day (a flight that ends on it). While the Earth is stopped no day of it needs him.
 // An event of the scenario's that changes the map or begins a war itself is for a skip to play: a stretch ends the day before it.
-export const nextStretch = (world, { from, beats = [], player = "", month = false, until = "", fired = {}, rolls = {} }) => {
+export const nextStretch = (world, { from, beats = [], player = "", month = false, until = "", fired = {}, rolls = {}, start = "" }) => {
+  // (He has died of old age, and nobody carries on yet: runtime/heirs/end.js.)
+  if (diedOn(world, { date: from, player, start })) return { to: from, stops: { date: from, name: "You have died of old age. Choose who carries on", vote: false } };
   const far = month ? monthAfter(from) : nextBooks(from);
   let end = until && until < far ? until : far;
+  // (A card he has only days to answer is not run past.)
+  const soon = stoppedOf(world) ? "" : soonDay(world, { from, to: end });
+  if (soon) end = soon;
   const written = stoppedOf(world) ? null : decided(world, beats.filter((beat) => changesMap(beat) && beat.date > from && beat.date <= end && !fired[beat.id]), { fired, rolls, player }).eligible.find(changesMap);
   if (written) end = addGameDays(written.date, -1);
   if (end <= from) return { to: from, stops: { date: from, name: `${written.title} is next, and only a skip can play it. Skip a day to go on`, vote: false } };
   // (With the Earth stopped only what is his up there can fall due.)
-  const needs = stoppedOf(world) ? null : dayThatStops(world, { from, to: end, beats, player }), due = dueStop(stoppedOf(world) ? { hisSpace: world.hisSpace, builtInRules: world.builtInRules } : world, { from, to: needs ? addGameDays(needs.date, -1) : end, runs: true }), stop = due || needs;
+  const needs = stoppedOf(world) ? null : dayThatStops(world, { from, to: end, beats, player, start }), due = dueStop(stoppedOf(world) ? { hisSpace: world.hisSpace, spaceOwners: world.spaceOwners, spaceShared: world.spaceShared, builtInRules: world.builtInRules } : world, { from, to: needs ? addGameDays(needs.date, -1) : end, runs: true, player, start }), stop = due || needs;
   return { to: stop?.date || end, stops: stop ? { date: stop.date, name: stop.name, vote: stop.id !== "net" && !stop.due } : null };
 };
 // The scenario's own rules for its events (Game/AI/scriptedEventResolution.js), as a skip goes by them: conditions, chance and which way one goes. `rolls`
@@ -141,7 +149,7 @@ const spaceAlone = ({ world: before, game, births = [], ofAge = [] }, { to, roun
 //   social   whether the game has Rostra
 //   playsOut whether the game's wars play out by themselves (gameFeatures.js warsPlayOut)
 //   native   whether it deals event cards (nativeEvents/host/switch.js)
-//   cards    whether it deals the small ones of daily life (lifeCards/deal.js); `ai`: whether the game is played with the AI
+//   cards    whether it deals the small ones of daily life (lifeCards/deal.js), and lets people have plans of their own (schemes/deal.js); `ai`: whether the game is played with the AI
 //   round    the round these days belong to: one from restore point to restore point, however many stretches it takes
 //   since    { world, date } where that round began, for "What changed"; else where these days do
 const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, ai = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
@@ -231,7 +239,9 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     const begun = world.nativeEvents ? world : activateNativeEvents(world, { ...game, gameDate: from }, options);
     world = landNativeEvents(begun, { ...game, gameDate: to, round }, from, { ...options, before }).world;
   }
+  world = settleFreight(world, to);
   if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats, ai }).world;
+  if (cards) world = landSchemes(world, { player, from, to, seed: campaignId });
   const lifecycle = advanceInstitutionLifecycleCore({ world, date: to, playerCountry: player, people: [player] });
   world = lifecycle.world;
   // The countries, the votes and the wars, on the world as his days left it.
