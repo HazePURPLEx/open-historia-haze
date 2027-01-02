@@ -20,7 +20,7 @@ How it is made:
 - `real.js` and `public/space-age/made/real/` are taken over unchanged from `claude/project-thread-s7558d` `c4e16ee8b`.
 
 ## For the owner
-One street of the Ordin in the rain, made with the Fate Engine after target pictures 3 and 1. The same trial page as before. New: brushed steel, cast stone and black glass in place of plain grey; the tram, armoury, bridges, galleries and the tree built anew; Hosts and Keepers, who walk, wait, ride the tram and serve at the counter; a day that is clearly brighter than dusk and night.
+One street of the Ordin in the rain, made with the Fate Engine after target pictures 3 and 1. The same trial page as before, now with a fourth place, "At the armoury". New: brushed steel, cast stone and black glass in place of plain grey; the tram, armoury, bridges, galleries and the tree built anew; Hosts and Keepers, who walk, wait, ride the tram and serve at the counter; a day that is clearly brighter than dusk and night.
 
 ### Not asked for, please look at these first
 - Hosts (pale clothes, a calm white human face) and Keepers (dark coat, smooth mask) are drawn for this street after the target pictures. The Hosts all share one face: the shape of the scene maker's own adult head, no photograph, no real person. They say nothing and can't be spoken to.
@@ -54,7 +54,7 @@ One street of the Ordin in the rain, made with the Fate Engine after target pict
 - The mirror leaves out every shape whose farthest distance is 700 metres or less, without saying so. The kit here therefore names 720.
 
 ## Tests
-- `street/ordin.test.js`: 6 of 6. All of `made/*.test.js`: 289 of 289. eslint: clean. The full suite was not run.
+- `made/*.test.js` and `made/street/*.test.js`, with the Fate Engine `094ec09c2` merged in: 320 of 320. eslint: clean. The full suite was not run.
 - On the trial page: 120 walks of 20 seconds at a run: nobody stuck, below the ground or past a wall. Low, medium and maximum graphics looked at.
 - AI requests: unchanged, nothing here speaks to the AI.
 
@@ -62,7 +62,7 @@ One street of the Ordin in the rain, made with the Fate Engine after target pict
 | | triangles | pieces | programs |
 |---|---|---|---|
 | Liss canal street at dusk, no people, one view | 10.1 million | 162 | 25 |
-| Ordin street, with everybody (98) | 1.5 to 1.7 million | 116 to 137 | 24 |
+| Ordin street with the new corner and everybody (97) | 3.9 to 4.1 million | 138 to 154 | 24 |
 
 Pictures a second were not measured: there is no graphics card here (goal: never under 90). To watch on the owner's PC: the ground looks the mirror up fifteen times for each point, and the steel works out its own reflections.
 
