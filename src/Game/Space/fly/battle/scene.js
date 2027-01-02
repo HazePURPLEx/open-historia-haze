@@ -26,7 +26,10 @@ import { shieldAt } from "./shields.js";
 import { above as aboveOf, WEIGHT } from "../../../../runtime/space/weapons.js";
 import { createDrift, CRATES } from "./crates.js";
 import { createLair, lairBall } from "./lair.js";
-import { createHulls, isMade, FLASHES } from "./models.js";
+import { createHulls } from "../../made/battle/hulls.js";
+import { armOf, shipKind } from "../../made/battle/kinds.js";
+import { isShip } from "../../made/ships/index.js";
+import { isMade, FLASHES } from "./models.js";
 import { isStalled, weaponsTold } from "../arsenal/inBattle.js";
 import { createArmsLook, ROOMS, SHAPES } from "../arsenal/look.js";
 
@@ -36,7 +39,7 @@ const ION = [0.35, 1, 0.62], ARM_LOOK = { pulse: { long: 7, wide: 0.34, tint: [0
 // How deep the foot of a turret is set into the rock, so that no rim of it stands clear of a slope.
 const SUNK = 0.5;
 // Which shape a gun has on a ship.
-const gunOf = (k, g, rays) => (rays && { slug: "lens", flak: "glint" }[g.kind]) || (fleetShip(k.look)?.built && { slug: "turret", flak: "guard" }[g.kind]) || g.kind;
+const gunOf = (k, g, rays) => (rays && { slug: "lens", flak: "glint" }[g.kind]) || armOf(k.look, g.kind) || (fleetShip(k.look)?.built && { slug: "turret", flak: "guard" }[g.kind]) || g.kind;
 /** `place`: as places.js gives it, with `battle`: { at, up, ahead } where the middle of it is. `sides`: as battle.js has them, each with `fire` (the colour of its shots), `rays` where it fires light instead of shells and missiles (rays.js): the colour of that and `mark` (that of its ships' bands), and `design` where its ships are built to one of his own. `craft`: his ship ({ key, row, make }), or null. `lair`: lair.js loadLair's, where the second side lives there. `loot`: { of(kind): what a ship of theirs leaves behind (runtime/space/age/loot.js), take(thing): it is aboard, or what of it is left }, where they leave any. */
 export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craft, calm = false, seed = 7, rules = null, lair = null, loot = null, hear = () => {}, on = null }) => {
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
@@ -48,14 +51,14 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
   // (`looks` of a side: which ship each kind of its is, by fleetShips.js. One that couldn't be had is drawn as the kind is otherwise, and one of a people that is no kind of a battle stays out.)
   // With a `design` of his (runtime/space/age/design.js) his Cruisers are that, and the others are in its colours, as on the maps.
   const hows = {}, sides = sides_.map((one) => {
-    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([kind, look]) => KINDS[kind] && (fleetShip(look) || isMade(look))).map(([kind, look]) => [kind, formed(kind, look) ? look : isMade(look) ? Object.freeze({ ...KINDS[kind], look }) : foundKind(kind, look)])), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
+    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([kind, look]) => KINDS[kind] && (fleetShip(look) || isShip(look) || isMade(look))).map(([kind, look]) => [kind, formed(kind, look) ? look : isShip(look) ? shipKind(kind, look) : isMade(look) ? Object.freeze({ ...KINDS[kind], look }) : foundKind(kind, look)])), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
     for (const look of Object.values(looks)) if (fleetShip(look) && !fleetShip(look).glow) hows[look] = { dye: { main, tint: LIGHTS[design.light].tint } };
     if (one.ships.cruiser) { const { k, how } = cruiserOf(design); looks.cruiser = k; hows[k.look] = how; } return { ...one, looks, mark: second };
   });
   const count = new Map(), lights = {}; for (const one of sides) for (const [kind, many] of Object.entries(one.ships)) { if (KINDS[kind].post) continue; const k = kindOf(kind, one.looks[kind]); count.set(k, (count.get(k) || 0) + many); if (one.rays) for (const g of k.big ? k.guns : []) lights[gunOf(k, g, true)] = (lights[gunOf(k, g, true)] || 0) + many * g.at.length; }
-  const looks = Object.fromEntries([...count.keys()].map((k) => [k.look, k.long ? { ...hows[k.look], long: k.long } : hows[k.look] || null])), rooms = {}; for (const [k, many] of count) rooms[k.look] = many * 2 + 4; rooms.slug = 0; rooms.turret = 0; rooms.flak = 0; rooms.guard = 0; if (loot) for (const key of Object.keys(CRATES)) rooms[key] = 40; for (const name of Object.keys(DEBRIS)) rooms[name] = name === "rocket" ? 80 : 160; for (const [k, many] of count) for (const g of k.guns) if (k.big && rooms[g.kind] !== undefined) rooms[gunOf(k, g)] += many * g.at.length;
+  const looks = Object.fromEntries([...count.keys()].map((k) => [k.look, k.long ? { ...hows[k.look], long: k.long } : hows[k.look] || null])), rooms = {}; for (const [k, many] of count) rooms[k.look] = many * 2 + 4; rooms.slug = 0; rooms.turret = 0; rooms.flak = 0; rooms.guard = 0; if (loot) for (const key of Object.keys(CRATES)) rooms[key] = 40; for (const name of Object.keys(DEBRIS)) rooms[name] = name === "rocket" ? 80 : 160; for (const [k, many] of count) for (const g of k.guns) if (k.big && rooms[g.kind] !== undefined) rooms[gunOf(k, g)] = (rooms[gunOf(k, g)] || 0) + many * g.at.length;
   rooms.lens = lights.lens || 0; rooms.glint = lights.glint || 0; const armed = Boolean(craft?.weapons?.length); if (armed) Object.assign(rooms, ROOMS);
-  const hulls = createHulls({ ...looks, ...(armed ? SHAPES : {}), slug: null, turret: null, flak: null, guard: null, ...(sides.some((one) => one.rays) ? { lens: null, glint: null } : {}), ...DEBRIS, ...(loot ? CRATES : {}) }, (key) => Math.max(1, rooms[key]), all), sparks = createSparks(9000), bursts = createBursts(all), rings = createShells(all), plumes = createPlumes(all), flames = createFlames(all, 1400), shields = createShields(all), beams = createBeams(all), rays = sides.some((one) => one.rays) ? createRays(all) : null; if (rays) scene.add(rays.mesh);
+  const mounts = Object.fromEntries(Object.keys(rooms).filter((key) => isShip(key) && !looks[key]).map((key) => [key, null])), hulls = createHulls({ ...looks, ...mounts, ...(armed ? SHAPES : {}), slug: null, turret: null, flak: null, guard: null, ...(sides.some((one) => one.rays) ? { lens: null, glint: null } : {}), ...DEBRIS, ...(loot ? CRATES : {}) }, (key) => Math.max(1, rooms[key]), all), sparks = createSparks(9000), bursts = createBursts(all), rings = createShells(all), plumes = createPlumes(all), flames = createFlames(all, 1400), shields = createShields(all), beams = createBeams(all), rays = sides.some((one) => one.rays) ? createRays(all) : null; if (rays) scene.add(rays.mesh);
   const rock = lair && lairBall(place), home = lair && createLair(lair, all, rock, V(...place.battle.at)), stops = home ? [...balls, rock] : balls; if (home) scene.add(home.group);
   // Turrets and guard drones, where a side has some and a place for them to stand: each looks as those of its owner do.
   if (home) sides[1 - side].posts = home.posts; const postRooms = {}; for (const one of sides) if (one.posts?.length) for (const kind of ["turret", "drone"]) if (one.ships[kind]) { const look = gunsOf(one.party)[kind]; postRooms[look] = (postRooms[look] || 0) + one.ships[kind]; } const posts = Object.keys(postRooms).length ? createGuns(all, postRooms) : null; if (posts) scene.add(posts.group);

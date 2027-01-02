@@ -1,6 +1,6 @@
 /*! Open Historia — the test page for battles in space: keys, pointer and what is written over the picture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game: build.mjs makes one small page of it, to try a battle. The battle itself is src/Game/Space/fly/battle.
-import { fleetShipsReady, NAVY, PIRATES } from "../../../src/Game/Space/ships/fleetShips.js";
+import { fleetShipsReady } from "../../../src/Game/Space/ships/fleetShips.js";
 import { chooseNext, dodge, giveOrder, playOut, pushPower, there } from "../../../src/Game/Space/fly/battle/battle.js";
 import { clearMarks, markAbove, markFlying } from "../../../src/Game/Space/fly/battle/marks.js";
 import { KINDS, WILL } from "../../../src/runtime/space/battleKinds.js";
@@ -12,25 +12,12 @@ import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf } from "../../../src/Game/Space/fly/scene.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
+import { FIGHTS as SIZES, filesOf, sidesOf } from "./fights.js";
 import { spaceSound } from "../../../src/runtime/spaceSound.js";
 
 const $ = (id) => document.getElementById(id), space = $("space"), over = $("over"), pen = over.getContext("2d");
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
-const duel = (name, pilot, says) => ({ name, says, ours: {}, theirs: { ace: 1 }, lead: "ace", pilots: [pilot] });
-const SIZES = {
-  hunter: duel("Duel: the Hunter", "hunter", "Gets behind you and stays there. It can't keep it up for long."),
-  marksman: duel("Duel: the Marksman", "marksman", "Heavy shells from far off. It must hold still to aim."),
-  ambusher: duel("Duel: the Ambusher", "ambusher", "One fast pass out of nowhere, then it is gone again."),
-  squad: { name: "Squad", ours: { fighter: 4 }, theirs: { ace: 1, raider: 6 }, lead: "ace" },
-  mid: { name: "Battle", ours: { battleship: 1, cruiser: 4, fighter: 14 }, theirs: { battleship: 1, warship: 6, gunboat: 4, raider: 16 }, lead: "battleship", led: "battleship" },
-  decks: { name: "Carrier battle", ours: { carrier: 1, cruiser: 3, fighter: 48 }, theirs: { carrier: 1, warship: 4, gunboat: 2, raider: 54 }, lead: "carrier", led: "carrier" },
-  big: { name: "Great battle", ours: { flagship: 1, battleship: 2, carrier: 1, cruiser: 7, fighter: 50 }, theirs: { flagship: 1, battleship: 3, carrier: 1, warship: 9, gunboat: 4, raider: 56 }, lead: "flagship", led: "flagship" },
-  huge: { name: "Huge battle", ours: { flagship: 2, battleship: 6, carrier: 3, cruiser: 16, fighter: 110 }, theirs: { flagship: 2, battleship: 7, carrier: 3, warship: 21, gunboat: 10, raider: 124 }, lead: "flagship", led: "flagship" },
-  swat: { name: "Far stronger: one ship", says: "Your fleet against one battleship two ages ahead of you. Run while you can.", ours: { cruiser: 4, fighter: 12 }, theirs: { battleship: 1 }, lead: "battleship", led: "cruiser", ages: [1, 3] },
-  future: { name: "Far stronger: you", says: "You and one battleship, two ages ahead of 50 pirates who won't run.", ours: { battleship: 1 }, theirs: { warship: 12, gunboat: 8, raider: 30 }, lead: "", led: "battleship", ages: [3, 1], stands: true },
-};
 const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0), listed = (ships) => Object.entries(ships).filter(([, many]) => many > 0).map(([kind, many]) => `${many} ${many === 1 ? KINDS[kind].name.toLowerCase() : KINDS[kind].many}`).join(", ").replace(/cruiser/g, "Cruiser");
-const sidesOf = ({ ours, theirs, lead, led = "", pilots, ages = [1, 1], stands = false }) => [{ party: "you", age: ages[0], name: "First Fleet", ships: ours, lead: led, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: "other:band", name: "Pirates", ships: theirs, lead, pilots, age: ages[1], stands, looks: { battleship: "battleship-worn", carrier: "carrier-worn" }, fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 
 let place = null, fly = null, mode = "pick", ship = "kestrel", size = "hunter", before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, all = [0, 0], worst = 0, told = null, picked = [], box = null, called = 0, sounds = null, noise = 0; const held = {}, pointer = { x: 0, y: 0 };
 const sound = spaceSound(); let loud = true;
@@ -53,7 +40,7 @@ const start = () => {
   fly?.dispose(); fly = null; all = [0, 0]; worst = 0; const old = $("space"), fresh = old.cloneNode(false); old.replaceWith(fresh); watchCanvas(fresh);
   fly = createBattleScene(fresh, { place, sides: sidesOf(SIZES[size]), craft: craftOf(ship), calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches, seed: 1 + Math.floor(Math.random() * 1e6), hear }); fit();
 };
-const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { await fleetShipsReady([...Object.values(NAVY), ...Object.values(PIRATES)]); start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name}, near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
+const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { await fleetShipsReady(filesOf(SIZES[size])); start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name}, near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
 
 const left = (n) => { const ships = {}; for (const one of fly.state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 const write = () => {
