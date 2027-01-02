@@ -2,6 +2,7 @@
 // The weapons and what they strike are heard from files (public/audio/arms, made by scripts/space-age/sound/arms.py, the shots from recordings of real guns): tones made on the spot sounded like a cartoon (the owner, 31 December 2026). Which shot belongs to which weapon: sheets.js `sound`.
 // What isn't a weapon (his steps, the wind, the alarm, the animals) is still made of noise and tones as it is heard.
 import { musicAddress } from "../../../runtime/ambientMusic.js";
+import { takeOutput } from "./output.js";
 import { effectsVolume } from "../../../runtime/vaultSounds.js";
 
 /** How many there are of each sound that a fight may need at any time, so that no two in a row are the same. */
@@ -19,13 +20,13 @@ export const filesOf = (feel, edge) => { const list = (all) => Object.entries(al
 const fetched = async (name) => { const answer = await fetch(musicAddress(`audio/arms/${name}.mp3`, import.meta.env?.BASE_URL)); if (!answer.ok || (answer.headers.get("content-type") || "").includes("text/html")) throw new Error(`no ${name}`); return answer.arrayBuffer(); };
 /** `fetchBytes(name)`: a file of public/audio/arms; `volume()`: how loud he has set sound effects, 0 to 1. */
 export const createSounds = ({ fetchBytes = fetched, volume = effectsVolume } = {}) => {
-  let ctx = null, out, room, noise, humming = null, glowing = null, arcing = null, blowing = null, motor = null, nextSiren = 0, last = null, looked = -1;
+  let lent = null, ctx = null, out, room, noise, humming = null, glowing = null, arcing = null, blowing = null, motor = null, nextSiren = 0, last = null;
   const bytes = new Map(), ready = new Map(), before = {};
   const decode = (name) => { const got = bytes.get(name); if (!ctx || ready.has(name) || !got) return; ready.set(name, null); got.then((raw) => raw && ctx?.decodeAudioData(raw)).then((buffer) => { if (buffer) { ready.set(name, buffer); bytes.set(name, Promise.resolve(null)); } }).catch((error) => console.warn("[arms] a sound could not be read", name, error)); };
   // (A file may come before he has pressed anything; it is made into sound once that is allowed.)
   const wants = (names) => { for (const name of names) { if (!bytes.has(name)) bytes.set(name, fetchBytes(name).catch((error) => { console.warn("[arms] a sound could not be fetched", error); return null; })); decode(name); } };
   const start = () => {
-    ctx = new AudioContext(); const press = ctx.createDynamicsCompressor(); press.threshold.value = -9; press.knee.value = 6; press.ratio.value = 6; press.attack.value = 0.002; press.release.value = 0.14; out = ctx.createGain(); out.gain.value = volume(); out.connect(press); press.connect(ctx.destination);
+    lent = takeOutput({ volume }); if (!lent) return; ({ ctx, out } = lent);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let n = 0; n < d.length; n += 1) d[n] = Math.random() * 2 - 1;
     // The land answers: a long soft tail with a few hills in it.
     const tail = ctx.createBuffer(2, ctx.sampleRate * 2.6, ctx.sampleRate); for (let c = 0; c < 2; c += 1) { const t = tail.getChannelData(c); let low = 0; for (let n = 0; n < t.length; n += 1) { const s = n / ctx.sampleRate, hill = 1 + 1.6 * Math.exp(-(((s - 0.42 - c * 0.05) / 0.07) ** 2)) + 1.1 * Math.exp(-(((s - 0.9 + c * 0.08) / 0.12) ** 2)); low += (Math.random() * 2 - 1 - low) * (0.34 * Math.exp(-s * 1.3) + 0.03); t[n] = low * Math.exp(-s * 2.5) * hill; } }
@@ -92,5 +93,5 @@ export const createSounds = ({ fetchBytes = fetched, volume = effectsVolume } = 
   // Nine balls that land at once are one blow to the ear: of these no second one is begun in the same moment.
   const ONCE = { stone: 0.05, crumbles: 0.12, flesh: 0.05, hits: 0.04, glass: 0.05, steel: 0.03, ground: 0.05, bone: 0.05, sears: 0.12, glances: 0.1, falls: 0.05, severs: 0.05 }, said_ = {}; const twice = (name, how) => { const gap = ONCE[name]; if (!gap) return false; const key = name === "hits" ? `hits ${how}` : name, now = ctx.currentTime; if (said_[key] !== undefined && now - said_[key] < gap && now >= said_[key]) return true; said_[key] = now; return false; };
   // (Nothing is heard before he has pressed something: browsers want that. What he takes in his hands is fetched all the same. How loud he has set it is asked for again now and then.)
-  return new Proxy({}, { get: (_, name) => (name === "wake" ? () => { if (!ctx) start(); ctx.resume(); } : name === "takes" || name === "readies" ? all[name] : name === "dispose" ? () => { ctx?.close(); ctx = null; ready.clear(); bytes.clear(); } : (...said) => { if (ctx?.state !== "running") return; if (ctx.currentTime - looked > 0.5) { looked = ctx.currentTime; out.gain.value = volume(); } if (!twice(name, said[0])) all[name](...said); }) });
+  return new Proxy({}, { get: (_, name) => (name === "wake" ? () => { if (!ctx) start(); ctx?.resume(); } : name === "takes" || name === "readies" ? all[name] : name === "dispose" ? () => { lent?.gone(); lent = ctx = null; ready.clear(); bytes.clear(); } : (...said) => { if (ctx?.state !== "running") return; lent.level(); if (!twice(name, said[0])) all[name](...said); }) });
 };
