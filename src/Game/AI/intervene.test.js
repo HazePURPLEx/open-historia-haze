@@ -139,3 +139,9 @@ test("what he learned is shown on its own day, and Intervene counts it though it
     assert.equal(truncateTurn(journal, 2).result.warUpdates.length, 0, "a record of an event that never happened goes with it");
     assert.equal(truncateTurn(journal, 3).result.warUpdates.length, 1);
 });
+
+test("the day an Action got him out of prison is kept only where the turn is cut short after it", () => {
+    const cut = (day, kept) => truncateTurn({ ...turn(), prisonEscape: day }, kept, { originDate: "2014-04-20" }), first = cut("2014-05-10", 3);
+    assert.equal(cut(first.closingDate, 3).result.prisonEscape, first.closingDate);
+    assert.ok(!("prisonEscape" in cut("2014-05-20", 1).result)); assert.ok(!("prisonEscape" in cut("", 3).result)); assert.ok(!("prisonEscape" in turn()));
+});

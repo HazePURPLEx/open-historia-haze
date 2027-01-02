@@ -107,7 +107,8 @@ test("the events stand on the window's look, which comes before theirs, and what
 test("a page that waits for the latest events has a way to them", () => {
   assert.match(read("../power/PowerScreen.jsx"), /\{unread \? <ReadFirst onClose=\{onClose\} \/>/);
   assert.match(read("ReadFirst.jsx"), /Finish reading the latest events first[\s\S]*showEventOnTimeline\("", \{ open: true \}\); \}\}>Read them</);
-  for (const file of ["../../Space/SpaceMap.jsx", "../../Space/send/ShipsPanel.jsx"]) assert.match(read(file), /\{unread \?[^:]*?Finish reading the latest events first[\s\S]{0,400}?showEventOnTimeline\("", \{ open: true \}\);? \}\}>Read them</, file);
+  // (On the map of space they are read where he is: it stays open under them.)
+  for (const [file, press] of [["../../Space/SpaceMap.jsx", /onClick=\{\(\) => showEventOnTimeline\("", \{ open: true \}\)\}>Read them</], ["../../Space/send/ShipsPanel.jsx", /showEventOnTimeline\("", \{ open: true \}\);? \}\}>Read them</]]) { assert.match(read(file), /\{unread \?[^:]*?Finish reading the latest events first/, file); assert.match(read(file), press, file); }
 });
 
 test("Power and the unit designer stand on the one window, and its look is written once", () => {

@@ -108,6 +108,8 @@ export const createRoaming = ({ helm = OWN_HELM, room = 0, wonders = null, today
     fill: () => (place ? place.system.fill().catch((error) => console.warn("[system]", error)) : null), refresh() { return (place ? place.system.refresh().then(() => { void this.fill(); }).catch((error) => console.warn("[system]", error)) : null); },
     /** What land/inGame.js takes of the world he is at, or null; `stands`: where his ship was left on its ground, as places.js has it. */
     ground: () => { const its = place && drive().held ? place.system.ground(drive().anchor) : null; return its && { ...its, stands }; },
+    /** The same of the world he is bound for, or null as long as that isn't made. */
+groundAhead: () => { const ball = place && !stars() && bound ? ballAt(bound) : null; return ball ? place.system.ground(ball) : null; },
     /** The hyperdrive, on or off. */
     press() { if (!this.on || busy) return; if (drive().on) { drive().stop(); return; } drive().start(); way ||= wayTime(); since = 0; },
     stop() { if (this.on) { drive().stop(); drive().quick = 0; } slow(); },

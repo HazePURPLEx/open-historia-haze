@@ -3,7 +3,8 @@
 //
 //   { open, at, plays }
 //     open    space was over the maps of the Earth
-//     at      where its map was, { level, star, place, region }
+//     view    which map of the Earth he had under it: "world" the Atlas, "net", "globe", or "" for Political
+//     at      where its map was, { level, star, place, region, spot, colony }
 //     plays   what he played last and hasn't ended, or null: { as, id, kind, spot }
 //       as    "ship" his own | "fleet", "weapon" one he steers | "station" | "city" of a great people | "walk" in a colony | "aboard" a ship of his      id   which (the world of a city)
 //       kind  in which of its ships he sits (a fleet)      spot   where in it he stood: walk/walker.js where(), with the `room` of a station; for the ship { foot }, beside it
@@ -21,12 +22,12 @@ import { weaponsIn } from "../../../runtime/space/age/weapons.js";
 import { heIsOn } from "../../../runtime/space/age/whereHe.js";
 import { findHim } from "../findHim.js";
 
-const KEY = "oh_space_place:", AS = ["ship", "fleet", "weapon", "station", "city", "walk", "aboard"], NOTHING = Object.freeze({ open: false, at: null, plays: null });
+const KEY = "oh_space_place:", AS = ["ship", "fleet", "weapon", "station", "city", "walk", "aboard"], VIEWS = ["world", "net", "globe"], NOTHING = Object.freeze({ open: false, view: "", at: null, plays: null });
 const own = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 const text = (value) => (typeof value === "string" ? value.slice(0, 120) : "");
 const read = (raw) => {
-  const { open, at, plays } = raw && typeof raw === "object" ? raw : {};
-  return { open: open === true, at: at && Number.isInteger(at.level) && at.level >= 0 && at.level <= 4 ? { level: at.level, star: text(at.star) || "sun", place: text(at.place), region: Number(at.region) || 0 } : null,
+  const { open, view, at, plays } = raw && typeof raw === "object" ? raw : {};
+  return { open: open === true, view: VIEWS.includes(view) ? view : "", at: at && Number.isInteger(at.level) && at.level >= 0 && at.level <= 4 ? { level: at.level, star: text(at.star) || "sun", place: text(at.place), region: Number(at.region) || 0, spot: text(at.spot), colony: text(at.colony) } : null,
     plays: plays && AS.includes(plays.as) ? { as: plays.as, id: text(plays.id), kind: text(plays.kind), spot: plays.spot && typeof plays.spot === "object" ? plays.spot : null } : null };
 };
 const all = new Map(), heard = new Set();
@@ -49,9 +50,9 @@ export const stillThere = (world, date, plays) => {
   if (as === "fleet") return Boolean(fleetHelm(id).road(world, date)); // (Only one on its way can be steered: near/TakeControl.jsx.)
   return weaponsIn(world).some((one) => one.id === id && one.on);
 };
-/** What openSpace is asked for as a game opens, or null where that is the Earth's own maps: once he is up there, or was looking at space, that is where he comes back to. */
+/** What openSpace is asked for as a game opens, or null where that is the Earth's own maps: the very place he was looking at; with space shut, where he himself is, should he be up there. */
 export const whereHeWas = (world, date, { open, at, plays }) => {
+  if (world && open && at) return at.place ? { place: at.colony && colonyBy(world, at.colony) ? { colony: at.colony } : at.spot ? { place: at.place, spot: at.spot } : at.place } : { level: at.level, star: at.star, region: at.region };
   const him = world?.hisSpace?.age?.him ? findHim(world, date) : null; if (him) return { place: him };
-  if (open && at) return at.place ? { place: at.place } : { level: at.level, star: at.star, region: at.region };
   return open || stillThere(world, date, plays) ? { place: "orbit" } : null;
 };

@@ -15,7 +15,6 @@ import { EmpireCard, GiveShares, Product, Shareholders } from "../corporation.js
 import { FirmDesk, SharesPanel } from "../enterprise.jsx";
 import { FirmsForSale } from "../firmsForSale.jsx";
 import { Card, Face, Hero, LeadsTo, Row } from "../people/PersonPage.jsx";
-import { Elsewhere } from "../window/Elsewhere.jsx";
 import { HowVenturesWork, NewVenture, VentureEdit, VentureOrders, VenturePage } from "../ventures.jsx";
 import { field } from "../window/kit.js";
 import { FromResearch } from "../../Space/WorthNow.jsx";
@@ -47,7 +46,6 @@ export function CompaniesPage({ game, world, rows, desk, acts, fmt, brief = fmt,
   const made = (name) => { setStarting(""); if (name) onOpen(name); };
   return <div className="oh-people-page">
     {live.length > 0 && <EmpireCard empire={empire} fmt={brief} />}
-    <Elsewhere world={world} part="companies" date={date} player={player} />
     {asking.length > 0 && <article className="ohc-card" aria-label="Waiting for you"><small>Waiting for you</small>{asking.map((row) => <button type="button" className="oh-win-row" key={row.key} onClick={() => onOpen(row.key)}><span data-no-translate>{row.name}</span><em data-no-translate>{row.needs[0]}</em></button>)}</article>}
     {!locked && (starting === "business" ? <StartForm world={world} game={game} locked={locked} desk={acts} fmt={fmt} onDone={() => setStarting("")} />
       : starting === "venture" ? <NewVenture desk={desk} fmt={fmt} onDone={made} />

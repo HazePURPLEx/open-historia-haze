@@ -328,6 +328,8 @@ import { PADS } from "../../runtime/space/places.js";
 import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
 import { withSpacePosts } from "../../runtime/space/age/posts.js";
+import { heldOn } from "../../runtime/space/age/held.js";
+import { outOn, prisonLine, withWrittenEscape } from "../../runtime/space/age/prisonTold.js";
 import { spaceLineSteps } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
@@ -1985,7 +1987,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // In one person's game the period's posts are written by the request after the skip, and not by the skip
   // (runtime/rostraLife.js), where that request may be made.
   variables.rostraApart = rostraWrittenApart(bundle.world, bundle.game);
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || keepsDeals(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || keepsDeals(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world), prison: Boolean(heldOn(bundle.world, normalizeString(bundle.game?.gameDate))) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3839,6 +3841,10 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate), from = normalizeString(variables?.periodFrom) || origin;
     const space = await besideThePage(spaceLineSteps(world, playerName, { date: origin, from, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) }), BESIDE.rest, BESIDE.most);
     if (space) blocks.push(space);
+    // While he sits in a prison up there, and in no other skip: that he does, and where the answer says that an Action of his got him out
+    // (runtime/space/age/prisonTold.js; the owner saw the words).
+    const prison = variables?.playerRecords?.prison ? prisonLine(world, origin) : "";
+    if (prison) blocks.push(prison);
   }
 
   // What is in motion: storylines, pressures, economies and the diplomatic
@@ -11800,6 +11806,14 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => `${entry.name}${entry.unapplied?.length ? ` (effects not applied, not on the sheet: ${entry.unapplied.join(", ")})` : ""}`).join(", ") || "no breakthroughs"}; begun automatically: ${settled.started?.map((entry) => entry.tech).join(", ") || "none"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
+  // An Action of his that got him out of prison (runtime/space/age/prisonTold.js): he is free from the day the answer gives, before what comes about up
+  // there in these days is worked out.
+  const outOfPrisonOn = result.prisonEscape ? outOn(result.prisonEscape, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) : "";
+  if (outOfPrisonOn) {
+    const freed = withWrittenEscape(worldWithImpacts, outOfPrisonOn, { from: outOfPrisonOn, to: outOfPrisonOn });
+    worldWithImpacts = freed.world;
+    if (freed.says.length) logDebugEvent("turn", `Prison: ${freed.says.join(". ")}.`, undefined, { verbose: true });
+  }
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   readIn(worldWithImpacts, { ...baseGame, ...nextGame });
@@ -12461,6 +12475,7 @@ const applySimulationResult = async ({
         lawUpdates: result.lawUpdates,
         characterUpdates: result.characterUpdates,
         scienceUpdates: result.scienceUpdates,
+        prisonEscape: outOfPrisonOn,
         loop: result.loop,
         clearActions: result.clearActions,
         mode: result.mode,
@@ -21483,7 +21498,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
         skipTargetDate: targetDate,
         // A retry of the player's failed events writes none of his records (the amend below empties them): it is not
         // shown them or asked for them (buildJumpLiveState).
-        ...(context.amend ? { amendRetry: true, playerRecords: { character: false, science: false } } : {}),
+        ...(context.amend ? { amendRetry: true, playerRecords: { character: false, science: false, prison: false } } : {}),
         ...(segmentCount > 1 ? { targetDate: segmentTarget, targetDateReadable: formatDateReadable(segmentTarget) } : {}),
         ...(segmentIndex > 0 ? {
           // [This Round] lists what is left of his orders: one an earlier part told is among its events, not to be done again.
@@ -23107,10 +23122,14 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   });
 
   // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
-  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+  // (In a life, only what will be kept of them: a war of the story's own without an Action of his is left out as the turn is written, and was told of here all the same. BUGS.md B-599.)
+  const kept = state.life?.tally && !byTheGame(state.generation)
+    ? withLifeOrderLevers({ warUpdates: merged.warUpdates, events: builtEvents }, playerActionsFor(normalizeActions(bundle.actions), bundle.game, bundle.world).filter((action) => action.status === "planned").map((action) => action.id)).result
+    : { warUpdates: merged.warUpdates, events: builtEvents };
+  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(kept.warUpdates).length || merged.loop.given.wars.length)) {
     const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
-    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
-    const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
+    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(kept.warUpdates), events: kept.events, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
+    const { ops } = warOpsOf(bundle.world, asTold, { events: kept.events, to: days.to });
     if (ops.length || merged.loop.given.wars.length) {
       const story = (await runDaysSlowly(bundle.world, days, BESIDE)).world, passed = (await runDaysSlowly(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }, BESIDE)).world;
       builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));
@@ -23156,6 +23175,8 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     recordsAnswered: merged.recordsAnswered,
     // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
     scienceUpdates: merged.scienceUpdates,
+    // The day an Action of his got him out of prison (runtime/space/age/prisonTold.js).
+    ...(merged.prisonEscape ? { prisonEscape: merged.prisonEscape } : {}),
     // What the day-by-day loop is given for the period (runtime/countryDays.js).
     ...(merged.loop ? { loop: merged.loop } : {}),
     // Coming home from space (runtime/space/age/homecoming.js): the days he was away for, and the game as he left it.

@@ -7,6 +7,7 @@ import { hash, landNet, mix, netPlace, step, treesOn } from "./land.js";
 import { iceAt } from "./near.js";
 import { SHORES } from "./novaLand.js";
 import { landOf } from "./soils.js";
+import { dyesOn, risesOn } from "../made/join/fromAbove.js";
 
 // How far the picture of the depths reaches to each side, and how many points it has.
 export const REACH = 26, WIDE = 384;
@@ -63,16 +64,18 @@ export const spotRows = (rows) => Array.from({ length: rows.length / OF_SPOT.len
 
 // What the worker is asked for: a ground, or (`flat`) the picture of one from straight above (flat.js).
 export const workOf = (what) => (what.flat ? flatRows(what.flat) : groundNumbers(what));
-/** Everything of one ground: `many` points to a side; `noise`: with the picture of the noise too. What it gives is all plain arrays of numbers. */
-export function* groundNumbers({ many, place, seed = 0, near = "", shore = "", rings = 2, noise = false }) {
+/** Everything of one ground: `many` points to a side; `noise`: with the picture of the noise too; `made`: fromAbove.js seenThere's, with `place`. What it gives is all plain arrays of numbers. */
+export function* groundNumbers({ many, place, seed = 0, near = "", shore = "", rings = 2, noise = false, made = null }) {
   const net = yield* landNet(many, seed, landOf(place, shore, near, rings)), side = many + 1, { line, height } = net;
   const pos = new Float32Array(side * side * 3), index = new Uint32Array(many * many * 6), frost = new Float32Array(side * side);
   for (let j = 0, n = 0; j < side; j += 1) for (let i = 0; i < side; i += 1, n += 1) { pos[n * 3] = line[i]; pos[n * 3 + 1] = height[n]; pos[n * 3 + 2] = line[j]; }
   for (let j = 0, n = 0; j < many; j += 1) for (let i = 0; i < many; i += 1) { const a = j * side + i, b = a + 1, c = a + side, d = c + 1; index[n++] = a; index[n++] = c; index[n++] = b; index[n++] = b; index[n++] = c; index[n++] = d; }
+  // (On a world made from a description its small shapes lie on it, and its colours: `made`, made/join/fromAbove.js. How it was before them is kept, for where something is built.)
+  let more = null; if (made) { const rises = yield* risesOn(made, net), before = { hollow: yield* hollows(net), normal: yield* slopes(pos, index) }; for (let n = 0; n < height.length; n += 1) { height[n] += rises.rise[n]; pos[n * 3 + 1] = height[n]; } more = { before, rises }; }
   yield; if (near === "ice") for (let j = 0; j < side; j += 1) { for (let i = 0; i < side; i += 1) frost[j * side + i] = iceAt(near, line[i], -line[j], seed); if (j % 8 === 7) yield; }
-  const hollow = yield* hollows(net), normal = yield* slopes(pos, index), deep = yield* depths(net);
+  const hollow = yield* hollows(net), normal = yield* slopes(pos, index), deep = yield* depths(net), dyed = more && (yield* dyesOn(more.rises, net, normal));
   // (In the order of their luck, so that a slower card draws fewer of them, evenly.)
   const mark = SHORES[shore]?.mark, all = (yield* treesOn(net, seed)).filter((one) => !mark || Math.hypot(one.x - mark[0], one.y - mark[1]) > 1.05).sort((a, b) => a.luck - b.luck), spots = new Float64Array(all.length * OF_SPOT.length);
   all.forEach((one, n) => OF_SPOT.forEach((key, k) => { spots[n * OF_SPOT.length + k] = one[key]; }));
-  return { many, line, height, pos, index, normal, hollow, frost, deep, spots, ...(noise ? { noise: yield* noiseNumbers() } : {}) };
+  return { many, line, height, pos, index, normal, hollow, frost, deep, spots, ...(noise ? { noise: yield* noiseNumbers() } : {}), ...(more ? { made: { rise: more.rises.rise, before: more.before, hue: made.hue, ...dyed } } : {}) };
 }

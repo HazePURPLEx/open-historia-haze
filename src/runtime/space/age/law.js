@@ -15,4 +15,6 @@ export const lawAt = (world, at, date, places = placesNow(world, date)) => {
 };
 /** The price a party has put on the player's head, a row of age.jobs (wanted.js), or null. */
 export const priceBy = (world, party, date) => { const { jobs } = ageOf(world); return (Array.isArray(jobs) && jobs.find((one) => one.goal?.target === YOU && one.from === party && one.until > date)) || null; };
+/** The price somebody goes by when he comes to them: their own, or one that everybody who keeps a law goes by (`wide`). Pirates go by none but their own. */
+export const priceFor = (world, party, date) => { const own = priceBy(world, party, date), read = partyRead(party), { jobs } = ageOf(world); return own || (read && party !== ROAD_PIRATES && !(read.kind === "other" && otherBy(world, read.id)?.kind === "band") && Array.isArray(jobs) && jobs.find((one) => one.wide && one.goal?.target === YOU && one.until > date)) || null; };
 export const isBanned = (world, at, key, date, places) => Boolean(lawAt(world, at, date, places)?.bans.includes(key));

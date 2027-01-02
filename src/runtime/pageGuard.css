@@ -1,0 +1,9 @@
+/*! Open Historia — the card of a page that had a fault (PageGuard.jsx). AGPL-3.0-or-later. */
+#oh-page-guards { display: grid; gap: .6rem; left: 50%; pointer-events: none; position: fixed; top: 5.2rem; transform: translateX(-50%); z-index: 10050; }
+.oh-page-guard { background: #0d1117; border: 1px solid #f28b82; border-radius: 10px; box-sizing: border-box; color: #f4f5f6; display: grid; font: 400 1rem/1.35 Figtree, "Inter", system-ui, sans-serif; gap: .4rem; max-width: calc(100vw - 2rem); padding: 1rem 1.1rem; pointer-events: auto; width: 27rem; }
+.oh-page-guard b { font-size: 1.1rem; }
+.oh-page-guard p { color: #c5cad0; margin: 0; }
+.oh-page-guard > div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.oh-page-guard button { background: #f4f1ea !important; border: 1px solid #f4f1ea !important; border-radius: 7px !important; color: #14181d !important; cursor: pointer; font: 600 .95rem Figtree, "Inter", system-ui, sans-serif !important; min-height: 2.3rem; padding: 0 .9rem !important; }
+.oh-page-guard button ~ button { background: none !important; border-color: #ffffff40 !important; color: #f4f5f6 !important; font-weight: 500 !important; }
+.oh-page-guard button:focus-visible { outline: 2px solid #f0c060; outline-offset: 2px; }
