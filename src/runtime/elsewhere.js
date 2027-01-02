@@ -12,6 +12,7 @@ import { hisCountries } from "./religions/religions.js";
 import { provincesOf } from "./regions/provinces.js";
 import { behindHim } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
+import { leaving } from "./links/leaving.js";
 import { cityGround } from "./turf/ground.js";
 import { landOf } from "./ventureAbroad.js";
 import { EARNING_STAGES } from "./ventures.js";
@@ -62,10 +63,11 @@ const PARTS = {
   // What is his up there, for the Earth: what he brings down lifts a country, and what it needs of him and his fleets over it stand behind a demand.
   space: (world, about) => {
     const without = { ...world, hisSpace: undefined }, over = fleetsOf(world).map((one) => one.order?.to).filter((name) => name && provincesOf(world).some((one) => one.country === name));
+    const { country: bad, more, fare } = world?.hisSpace?.age ? leaving(world) : {}, comes = bad ? [{ name: `People who leave ${withThe(bad)}`, does: `${Math.round((more - 1) * 100)}% more, for ${Math.round((1 - fare) * 100)}% less`, to: on(bad, "country") }] : [];
     return [...new Set([...countriesFromSpace(world, about.date), ...over])].slice(0, COUNTRIES).flatMap((country) => {
       const said = fromSpaceSaid(world, country, about.date), behind = behindHim(world, country, about).sum - behindHim(without, country, about).sum;
       return [...(said ? [{ name: country, does: said.all.map(({ name, say }) => `${name}: ${say}`).join("; "), to: on(country, "country") }] : []), ...(behind > 0 ? [{ name: `If you demand ${withThe(country)}`, does: `${points(behind)} behind you`, to: on(country) }] : [])];
-    });
+    }).concat(comes);
   },
   // Those of his who sit in power: his grip on their country, and what they are worth if he demands it.
   people: (world, about) => {
