@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/main/Today.jsx, Space/rivals
+  {
+    id: "2027-01-people-and-power-in-space",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People and power in space, one press away",
+      items: [
+        "People has a page In space: who leads your fleets, who governs your worlds and who works aboard your ships. Press one for their card there, and come back from it to their page.",
+        "Power has a page In space: what waits for your answer, how far each country has come, those of yours who want something of their own and the peoples you have met. A country's own page says how it does in space as well.",
+        "A card under Today about space now opens that very question, wherever you are.",
+      ],
+    }],
+  },
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
   // port/people.js, land/scene.js
