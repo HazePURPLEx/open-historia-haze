@@ -44,6 +44,7 @@ import { waresPart } from "./wares.js";
 import { weaponsPart } from "./weapons.js";
 import { worksPart } from "./works.js";
 import { youngPart } from "./young.js";
+import { ownersPart } from "../owners/months.js";
 
 // Each part is an object its own file gives, and is put in this list, in the order they are worked out on a day. settle.js and money.js go
 // through it and know nothing of what is in them.
@@ -73,7 +74,10 @@ import { youngPart } from "./young.js";
 // green they are that day. Pirates and storms after the ships have moved and the month's goods have gone. Governors look at their worlds once that is done. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day; and the pirates out there after it.
 // Those who come to want something of their own after that, and what lives on the worlds reached that day, and whoever isn't of the Earth, after them. Then his admirals and governors, who are known for what came of all of it; the crews of his ships after them; his legend, which has the great days of it, and whoever is by then better known than he is. What is told of life there, and what he is asked, come after all that happened that day.)
 const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, designPart, salesPart, GREEN, waresPart, sparePart, ECONOMY, piratesPart, battlesPart, surprisesPart, COLONIES, relicsPart, GOVERNORS, himPart, pilotPart, stationsPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, weaponsPart, farPiratesPart, factionPart, lifePart, youngPart, meetingsPart, comersPart, powersPart, lissPart, hurnPart, governmentsPart, policePart, lairsPart, jobsPart, NAMES, CREW, LEGEND, STANDS, newsPart, choicesPart];
+// Somebody else with a book of their own (owners/books.js) lives by the few that make a settler: what is put to the player, told of them or happens to them alone is not for others.
+const OTHERS_OF = () => [treePart, STAR_GATES, fleetPart, designPart, GREEN, ECONOMY, COLONIES, GOVERNORS, GALAXY];
 let stand = null;
-export const partsOf = () => stand || PARTS_OF();
+// (The others' months go on from the player's own days, after all else of a first of the month.)
+export const partsOf = (world = null) => (world?.spaceBook ? OTHERS_OF() : stand || (world?.spaceOwners ? [...PARTS_OF(), ownersPart] : PARTS_OF()));
 // For tests only: other parts in their place, until it is called again with nothing.
 export const standInParts = (parts = null) => { stand = parts; };

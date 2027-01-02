@@ -29,7 +29,7 @@ export const ageDays = function* (world, player, from, to, each = null, wallet =
   const { on, pence, unpaid, unpaidHome } = ageOf(world), has = Boolean(world?.hisSpace?.age || normalizeSpace(world?.hisSpace).bases.length), start = !has || on > to ? to : on > from ? on : from, all = purse(pence);
   if (near) for (let day = addGameDays(from, 1); day <= start; day = addGameDays(day, 1)) payDay(wallet, purse(pence), noRows(), near(world, day));
   if (!has || !(to > start)) return none;
-  const parts = partsOf(), kept = parts.map((part) => part.begin?.(world, player, start)), happened = [];
+  const parts = partsOf(world), kept = parts.map((part) => part.begin?.(world, player, start)), happened = [];
   let next = world, at = start, still = { space: unpaid, home: unpaidHome }, brings = null;
   // (Money that came to him on the very day he had none pays for that day yet.)
   const late = SIDES.filter((side) => still[side] === start);

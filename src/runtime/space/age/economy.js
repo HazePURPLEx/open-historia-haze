@@ -198,7 +198,7 @@ export const withRoute = (world, { from, to, line }, date) => {
   if (routesOf(world).some((one) => one.from === from && one.to === to && one.line === line)) return { world, problem: "That route is open already." };
   const days = daysBetween(world, from, to, date); if (days === null) return { world, problem: "Nothing you have can reach it." };
   const last = routesOf(world).reduce((most, { id }) => Math.max(most, Number(String(id).split("-")[1]) || 0), 0), on = addGameDays(date, days);
-  return { world: withAge(world, (age) => ({ routes: [...(age.routes || []), { id: `route-${last + 1}`, from, to, line, on }] })), on };
+  return { world: withAge(world, (age) => ({ routes: [...(age.routes || []), { id: `route-${last + 1}${world?.spaceBook ? `-${world.spaceBook.tag}` : ""}`, from, to, line, on }] })), on };
 };
 export const withoutRoute = (world, id) => ({ world: withAge(world, (age) => ({ routes: (age.routes || []).filter((one) => one.id !== id) })) });
 
