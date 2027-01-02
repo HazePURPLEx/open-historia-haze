@@ -10,11 +10,12 @@ Branch `claude/project-thread-1slwja`. Built on the engine's branch (`claude/pro
 - One more fight on the trial page: three great ships and twelve small ones of the Hurn against four Cruisers.
 - Three lengths the design doesn't give, our pick: the Hurn's small fighting ship 22 metres, their cargo ship 130, their passenger ship 60. In a battle the small one is as strong as a raider.
 - The same for the Liss: their small fighting ship 21 metres, cargo ship 121, passenger ship 36 (our pick). Lasers on the great ship, which the picture doesn't show; they look so only. One more fight on the trial page with their ships.
+- The same for the green Liss (small fighting ship 24 metres, cargo ship 126, passenger ship 47) and the violet Liss (18, 115, 38): our lengths, our lasers on both great ships, and one fight each on the trial page. On the violet great ship the band lies on the side the picture shows, the tower on the other.
 - The Liss's warp gate does nothing yet: what it can do in play hasn't been decided.
 
 ## What was made
 - `src/Game/Space/made/battle/hulls.js`: one drawer for every ship of a battle. `kinds.js`: a kind of ship as one of the engine's own looks.
-- `src/Game/Space/made/ships/`: a clay for ships (`clay.js`), one surface for all of them (`look.js`), the list (`index.js`), and the four ships of the Hurn (`hurn/`) and of the Liss (`liss/`) with the great ones' guns. The cargo and the passenger ship have no guns and are in no battle yet: they are there for the traffic.
+- `src/Game/Space/made/ships/`: a clay for ships (`clay.js`), one surface for all of them (`look.js`), the list (`index.js`), and the four ships of the Hurn (`hurn/`) of the Liss (`liss/`), the green Liss (`green-liss/`) and the violet Liss (`violet-liss/`), with the great ones' guns. The cargo and the passenger ship have no guns and are in no battle yet: they are there for the traffic.
 - `src/Game/Space/fly/battle/settled.js`: a battle between any two parties that nobody flies, in the shape `bySum` gives.
 - `scripts/space-age/battle-test/shots.mjs`: photographs a battle; with `ships-page.js` as its fourth argument, one ship by itself.
 
@@ -26,6 +27,7 @@ Human and pirate ships go through the engine's drawer but keep their own paint. 
 - The great ship: 23,900, 15,300 or 3,350 triangles by its size on screen.
 - The other three, near: 7,300 (small fighting ship), 16,200 (cargo), 11,800 (passenger).
 - The Liss's four, near: 11,300 (great), 6,000 (small fighting ship), 8,800 (cargo), 11,200 (passenger).
+- Green Liss, near: 22,500 (great), 7,400, 18,000 (cargo), about 19,000 (passenger). Violet Liss: 5,400, 3,300, 4,400, 2,600.
 - Duels by script, 100 flights each, plain and good pilot: Hunter 80% and 81%, 99 and 98 s; Marksman 78% and 77%, 50 and 51 s; Ambusher 80% and 73%, 110 and 111 s.
 - Equal fleets without a player: the first side won 43 and 44 of 100 (it was 75 and 66).
 
