@@ -1,6 +1,6 @@
 # London from above: zoom in on London and the map becomes the city
 
-**2 January 2027 · "Build a visitable London street map" · `claude/project-thread-l5a8dr`.** Built on `try/editor` `d647f47c4` with the main screen's branch (`claude/project-thread-u97pqj`, `3196503e6`) merged in. Join the main screen first.
+**2 January 2027 · "Build a visitable London street map" · `claude/project-thread-l5a8dr`.** Built on `try/editor` `db6afbec4` with the main screen's branch (`claude/project-thread-u97pqj`, `3196503e6`) merged in. Join the main screen first.
 
 ## For the owner
 Zoom in on London on the Earth's map and it becomes the city, seen at a tilt: streets, parks, the river and plain grey buildings. Cafes, pubs, shops, banks, gyms, hotels, your home and your work stand in it. Press one, go there, and do what there is to do. Zoom out and the map is back. Every other town stays as it was.
@@ -30,10 +30,11 @@ It uses MapLibre, not the Fate Engine: it is a view of the map, and not a place 
 - Nothing is packed with the game. Without the internet the plain map stays.
 
 ## Tests
-- The whole suite (2,228 files, in twenty parts): 17,535 tests passed in the first nineteen parts; the last one (faces and games with others) is below.
+- The whole suite (2,228 files, in twenty parts): run before the last merge; 17,535 passed in nineteen parts. Of the twentieth, all but the slowest files about the shape of heads and necks (`src/SceneMaker/js/people/`, not touched here) ran to the end, without a failure; those few weren't waited for.
+  After merging `db6afbec4`: every test that came with it, every test of the map and the notices, 223 in all, pass. Not the whole suite again.
   Failing: the 23 known ones (22 language packs, institution translations), and the three that failed before this work as well (two in the list of rules, one in the skip's nights). One fault of mine was found and mended (`shadowedGlobals`), and that test run again.
 - New: `src/Game/PoliticalMap/city/city.test.js`, five tests, passing.
-- `npx vite build`: goes through. `npx eslint` on the changed folders: clean.
+- `npx vite build`: goes through (before the last merge). `npx eslint` on the changed folders: clean.
 - AI requests: no text for the AI was added or changed (read in the code; no request was captured).
 - Played in Chromium with the pretend AI, in a game on 1 March 2016: in by wheel and out again at the same spot; World and Home; the Atlas; a pub, a shop, a gym and a bank gone to and used; home and work put on the map, gone to, planned at, gone home from; a 700 pixel wide window; Reduce motion; without the internet, and back with it.
 
