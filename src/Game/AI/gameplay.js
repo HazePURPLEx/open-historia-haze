@@ -327,6 +327,7 @@ const directLawRule = (world, game) => {
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
+import { demandAhead } from "../../runtime/space/owners/demandAhead.js";
 import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
 import { heldOn } from "../../runtime/space/age/held.js";
@@ -23389,14 +23390,19 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   // date only advances in whole days, so a sub-day skip keeps the same date.
   // It ends on the day of a vote he has a part in, where it would pass it: "a skip should stop on election days so it plays
   // out" (HazePURPLEx, 2026-12-22; runtime/votes.js). A skip that picks its own stop goes no further than that day.
-  const { vote: voteDay, days: safeDays } = !away && !waitsFor && votesHere(bundle)
+  const { vote: voteDay, days: daysThen } = !away && !waitsFor && votesHere(bundle)
     ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country), start: normalizeString(bundle.game.startDate) })
     : { vote: null, days: Math.max(0, Number(days) || 0) };
+  // (Or on the day somebody in space makes a demand on him, where that comes sooner: runtime/space/owners/demandAhead.js.)
+  const startsOn = normalizeString(bundle.game.gameDate), demand = !away && !waitsFor && daysThen >= 1 && votesHere(bundle) ? await besideThePage(demandAhead(bundle.world, normalizeString(bundle.game.country), { from: startsOn, to: jumpTargetDate(startsOn, daysThen) }), BESIDE.rest, BESIDE.most) : null;
+  assertPreparingCampaign();
+  if (demand) logDebugEvent("turn", `The skip ends on ${demand.date}: ${demand.name}.`);
+  const safeDays = demand ? diffGameDays(startsOn, demand.date) : daysThen;
   if (safeDays <= 0) {
     throw new Error("Choose a time-skip amount greater than zero.");
   }
   // (And on the day a country catches him on the Net, which stops it the same way: runtime/net/program.js netStop.)
-  if (voteDay) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
+  if (voteDay && !demand) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
   // Time stands still while the player is in an interactive event: the scene is
   // a moment, and a skip would leave it half played at a date long gone.
   if (hasSceneInProgress(bundle.world)) {

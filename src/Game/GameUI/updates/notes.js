@@ -55,6 +55,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/science/WorkingOn.jsx, Space/ResearchPage.jsx, runtime/space/owners/demandAhead.js
+  {
+    id: "2027-01-research-in-one-place",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Research in one place, and no demand missed",
+      items: [
+        "Research now shows what is under way in space and on Earth together, with how long each takes.",
+        "Press In space there for the whole space tree, and On Earth on the tree to come back.",
+        "A long skip now also ends on the day somebody in space makes a demand on you, so you have the full time to pay, bluff or get ready.",
+        "On the map of space no name is hidden under a button or sticks out from behind a page.",
+      ],
+    }],
+  },
   // runtime/space/owners/quarrels.js, runtime/powerSpace.js
   {
     id: "2027-01-powers-against-rivals",
