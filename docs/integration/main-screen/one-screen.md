@@ -62,3 +62,13 @@ Update notice `2027-01-one-screen`, a major one with a theme of its own.
 - Science, "Working on": what is under way on the space tree and its lines of the Earth stands there too, soonest first, each with the days it takes (`runtime/space/age/underWay.js`). A press opens it where it is.
 - Science has "In space" among its pages. It opens the space tree, which stays as wide as the window, over the map. The tree's first row has "On Earth", which opens Science.
 - Nothing about research itself changed, and the AI is told nothing new.
+
+## People in one place (2 January 2027)
+
+- People has a page "In space", right after those one hasn't met: who leads a fleet or governs a world, who works aboard the ships, and how many fleets have nobody to lead them (`runtime/space/age/upThere.js`, `GameUI/people/UpThere.jsx`). It is there only while somebody is. A press opens their card in space.
+- Somebody who is among one's People and up there as well has both on their page, with "Show in space"; their card in space has "See him among your people", and the list there "All your people".
+- "People in space" in the list of all pages opens that page. "Crew" stays, since one hires there.
+- The card of one of them in space stays the only one where something is done with them. Nothing is told to the AI.
+
+![People in space](pictures/people-in-space.jpg)
+![Somebody's page, with what they do in space](pictures/person-in-space.jpg)

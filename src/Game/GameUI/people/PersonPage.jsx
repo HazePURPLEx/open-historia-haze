@@ -43,6 +43,8 @@ import { FacePick, PhotoOr } from "./FacePhoto.jsx";
 import { unstaged, leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
 import { Belief } from "./Belief.jsx";
 import { Nature } from "./Nature.jsx";
+import { isUpThere } from "../../../runtime/space/age/upThere.js";
+import { showUpThere } from "./UpThere.jsx";
 
 const FEW = 6;
 // What goes in his Advisor's box, for him to send or change: an Action like any other.
@@ -102,7 +104,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
   const died = card?.status === "dead", age = card ? ageNow(card, (died && card.died) || date) : null, mark = useMemo(() => markShown(world, name, date), [world, name, date]), young = mark === "child" || childByCard(card) || (age !== null && age < 18), works = Boolean(card) && worksForHim(card), alive = !one.gone;
-  const race = useRace(card, { world, date });
+  const race = useRace(card, { world, date }), aloft = useMemo(() => isUpThere(world, name), [world, name]);
   const stage = card?.stage || one.stage, romance = ["talking", "dating", "girlfriend", "wife"].includes(stage), unmet = one.place === "new";
   const rating = card && canRateLooks(household, name, atLeast(card, date)) ? Number(profile.attraction) || 0 : 0;
   const together = togetherWith(household, name), lines = personLines(household, kept).map(toYou);
@@ -144,6 +146,8 @@ export function PersonPage({ one, world, date, player, people, commands, texting
     {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
     {works && card.quiet && atWork(card) ? <p className="oh-person-warn">No word from them in the time skip to <span data-no-translate>{card.quiet}</span>. The next skip is told to answer them first.</p> : null}
     <div className="oh-person-now">
+      {/* (Somebody who leads, governs or works up there has a card on the map of space as well: the two lead to each other.) */}
+      {aloft && <Card title="In space" at={1}><p>{aloft.does}</p><p>{aloft.says}</p><div className="oh-person-press"><button type="button" onClick={() => showUpThere(aloft)}>Show in space</button></div></Card>}
       {card && (card.wants || card.owes || card.soFar) && alive && <Card title={card.wants ? "Wants" : "Owes you"} at={1}>
         {card.wants && <p className="oh-person-want" data-no-translate>{card.wants}</p>}
         {card.soFar && <p><span>So far:</span> <span data-no-translate>{card.soFar}</span></p>}
