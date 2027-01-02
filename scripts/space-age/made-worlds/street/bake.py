@@ -119,9 +119,11 @@ def steps(q):
     q = q.reshape(len(q), -1); d = (q - np.vstack([np.zeros((1, q.shape[1]), q.dtype), q[:-1]])).astype(q.dtype).T; return (d & 255).astype("u1").tobytes() + (d >> 8).astype("u1").tobytes() if q.dtype.itemsize == 2 else d.tobytes()
 
 
+KEEPS = 96   # (From this kind on a point keeps its place on the surface; another street that comes through here can begin lower.)
+
 def pack(folder, j, light, ground):
     """24 bytes for each point, kind after kind: where, within the piece's box (6), sway and what of (2), which way and roughness (4), colour (4), light as a root with its scale (4), place on the pane (4). As the game has it: x, up, and z towards whoever looks. Then packed (gzip); the last bits that no eye sees are left out, so that the file stays under 32 MB, the most a page takes."""
-    os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF) & (j["mat"] < 20)] = 0; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
+    os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF) & (j["mat"] < KEEPS)] = 0; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
     for z in range(3):
         for k in (0, 2):
             some = (j["zone"] == z) & (kind == k); every = j["t"][some[j["t"][:, 0]]]

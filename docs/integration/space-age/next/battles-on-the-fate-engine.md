@@ -49,3 +49,14 @@ The tests of `fly/battle`, `fly/arsenal`, `age/battles.test.js` (98), `settled.t
 
 ## Not tested
 A real graphics card (pictures a second), the page as it stands online, the full suite, and anything in the game itself.
+
+## Heavy weapons, and a battle seen from above (2 January 2027, `claude/project-thread-pylt2f`, a trial)
+In the engine, `src/Game/Space/made/battle/`, for any battle:
+- `heavy.js`: how the giant cannon, sweeping beam, missile swarm, gravity well, drones, chain lightning, mines and tractor beam look, and torn-off pieces. `createHeavyLook(lent)` gives `heard` and `draw`; `HEAVY_VIEW` is the same for `scene.js`.
+- `lines.js`, `holes.js`, `armShapes.js`: lines of light, black holes and balls of lightning, and the shapes of mines, torpedoes, darts and drones. The weapons of his own ship (`fly/arsenal/look.js`) draw with these too.
+- `fromAbove.js` (`ABOVE_VIEW`: from above or behind the ship, one key) and `levelAt.js` (which way the level lies).
+
+What they do is sums, `fly/battle/above/`, as with the Fate powers. To use them:
+- From above: `createBattleScene(canvas, { …, kit: () => createKit({ arms }), view: ABOVE_VIEW })`.
+- In an ordinary 3D battle: `kit: () => createKit({ arms, flat: false }), view: HEAVY_VIEW`. The weapons then reach 3 times as far and go 2.6 times as quickly, as large guns do there (`LINE`). Their harm is set for the fight from above and is strong in 3D: in one try the pirates had lost 57% after 48 seconds. Tune it before using it.
+- `arms`: which ships have which. Nothing has any unless it is given there.

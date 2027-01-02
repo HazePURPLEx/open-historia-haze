@@ -10,7 +10,7 @@ import town
 import kinds
 SCENE = os.environ.get("SCENE", ""); KIND = SCENE in kinds.KINDS; nave = town if SCENE in ("town", "house") or KIND else nave_   # (town and house: what one walks through; the name of one of kinds.py: that building alone.)
 if KIND: town.street = lambda: kinds.alone(SCENE)
-sys.modules["street"] = nave; spec = importlib.util.spec_from_file_location("bake_of_street", os.path.join(here, "../street/bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
+sys.modules["street"] = nave; spec = importlib.util.spec_from_file_location("bake_of_street", os.path.join(here, "../street/bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B); B.KEEPS = 20
 import bpy
 import clay
 

@@ -22,7 +22,7 @@ test("the game has each in its place once the made worlds are open, whole, with 
 });
 test("their own shapes can be made, fine and plain", () => { for (const [name, [make]] of Object.entries(kitOf())) for (const fine of [1, 0.45, 0.2]) { const g = make(fine), at = g.attributes.position.array; assert.ok(at.length > 20 && at.every(Number.isFinite), name); } });
 test("glass: every corner finds its way back into its form, between the planes a look through it is followed by", () => {
-  const g = kitOf().blade0[0](1), at = g.attributes.position.array, { stuff, backA, backB, backC } = g.attributes; assert.equal(forms.length, FORMS); for (const one of forms) assert.equal(one.length, PLANES);
+  const g = kitOf().prism0[0](1), at = g.attributes.position.array, { stuff, backA, backB, backC } = g.attributes; assert.equal(forms.length, FORMS); for (const one of forms) assert.equal(one.length, PLANES);
   for (let n = 0; n < g.attributes.position.count; n += 1) { const p = [at[n * 3], at[n * 3 + 1], at[n * 3 + 2]], q = [backA, backB, backC].map(({ array }) => p.reduce((sum, v, k) => sum + v * array[n * 4 + k], array[n * 4 + 3])), which = Math.floor(stuff.array[n * 4 + 2]); for (const [x, y, z, far] of forms[which]) assert.ok(x * q[0] + y * q[1] + z * q[2] < far + 2e-3, `corner ${n}`); }
 });
 test("a drowned land lies about at its water wherever the map has low land, is dry in a town, and leaves the deep sea as it is", () => {

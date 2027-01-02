@@ -7,6 +7,17 @@ The five one-of-a-kind planets and the 13 with a theme have their new ground in 
 
 Not asked for, so it stands first: the large things of the pictures (ice blocks, towers of glass, cranes, lily leaves) now stand all over each planet and not only where one arrives. Lava there can be walked on and doesn't hurt, as on the other new planets.
 
+## Cleaned up, 2 January, evening
+The owner on the glass world's crystals, 17:53: "this needs a bit cleaning up". Before and after: `/mnt/project-files/special-planets/glass-world/`. Then the other 17 were looked over for the same kind of thing.
+
+- **Every made world drew only the first 64 of each plant, stone and crystal** round the player (three.js remembers how long the first buffer was). Mended in `grow` in `made/join/things.js`, with a test in `join.test.js`. Grass, woods and stones are as thick as their descriptions say now, also on the empty planets. So the numbers of triangles further down are out of date.
+- **Glass** (`special/glassCut.js`, `special/glassLook.js`): crystals cut by planes, and a look that follows the light through them, with cracks, worn edges and splinters. The diamond world has the same look without colour, and pointed stones. The glass ground has a look of its own (`"glass"` in `ownLook.js`).
+- **Water lay far from where ships land** on the great swamp, the sea of lilies, the hot springs, the basalt coast and the rose lakes. `drowned: [up to how high, where it lies then]` in a description brings the low land of the planet's map down to the water (`made/join/heights.js`).
+- **Coral** is one piece that forks, not bars laid together (`made/kitCoral.js`). The black pavement of the basalt coast is solid (`made/tops.js`).
+- The near ground of the empty planets (`made/join/underfoot.js`) lies on these planets too, not on the glass.
+
+Traps: pictures taken right after landing show half of it, things load for some ten seconds; a shader's `#define` needs a line of its own.
+
 ## What changed
 - `made/join/which.js`: the 18 places get their own description (`special/index.js` `abroad(specialOf(place))`). Colours from space stay as they are (`fromSpace.js`).
 - `made/special/quiet.js` (new): which of the old drawing of such a planet no longer shows, so that there is one ground and not two.
