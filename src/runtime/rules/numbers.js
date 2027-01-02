@@ -7,6 +7,7 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
@@ -153,6 +154,12 @@ export const MOSTS = Object.freeze([
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
 // Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+// His payday and what he owes (payday.js).
+export const PAYDAY = Object.freeze([
+  { id: "pay-day", usual: 1, only: true, text: "Your wages, rent and bills are paid once a month, on the 1st. Without this, they are paid as the days pass." },
+  { id: "pay-owed", usual: 1, only: true, text: "What you can't pay on the 1st stays owed, and is paid first out of the next money you have on a payday. Without this, it is forgotten." },
+  { id: "pay-living", usual: 300, none: 0, high: 99999999, text: "While you owe money, a payday leaves you {n} to live on." },
+]);
 export const PLOT_NUMBERS = Object.freeze([
   { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
   { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
@@ -238,6 +245,14 @@ export const LINKS = Object.freeze([
   part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+  part("l-weapon", 10, "When you demand a country, each finished superweapon of yours adds {n} to who you are, up to what that can count for."),
+  part("l-colonists", 100, "When you demand a country, 1 in {n} people of your colonies counts as somebody in the streets for you.", { ...never, high: 99999999 }),
+  part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
+  part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
+  part("l-fare", 10, "And taking people up costs you {n}% less."),
+  { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
+  part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
+  part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
 export const STEP_IN = Object.freeze([
@@ -688,6 +703,28 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-back", 45, "Half of that has worn off after {n} days.", { none: 0, high: 99999 }),
 ]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
+// Others in space (space/owners/): who wants what is his, a house of the Hurn that names its price, and what the Kessari lend. In the owner's approved words (2 January 2027). Only in a game that began with them.
+export const SPACE_RIVALS = Object.freeze([
+  part("q-friend", 50, "A nation or company that thinks {n} or more of 100 of you asks for your land and offers money. One that thinks less sends its warships. France, the United Kingdom, Canada, Italy and Castellane Lines only ever ask."),
+  part("q-months", 6, "Whoever comes for your land says so {n} months before they are there. Win the battle and you keep it. Lose, or have no warship there, and it is theirs, with everybody who lives there safe and sound."),
+  part("q-years", 3, "To be left alone you pay what the land brings in {n} years, and at least twice what a base there costs. That is also what a friend offers you for it."),
+  part("q-again", 10, "Whoever wanted land of yours leaves you alone for {n} years."),
+  part("q-between", 3, "At least {n} years lie between two who want something of yours."),
+  part("q-bluff", 30, "A bluff is believed {n} times in 100 by somebody as strong as you, more the stronger you are, and never more than 90 times or less than 5."),
+  part("q-hurn-first", 5, "{n} years after your first colony among the stars, a house of the Hurn may name its price."),
+  part("q-hurn-warns", 12, "It is named {n} months before they come for it. They never come to the Sun, take a world or harm whoever lives there."),
+  part("q-hurn-price", 2, "The price is what your colonies among the stars bring in {n} years, and at least £1,000,000,000. If you lose the battle they take it twice over."),
+  part("q-hurn-again", 10, "A house that was paid, or beaten, leaves you alone for {n} years."),
+  part("q-hurn-part", 25, "A house sends {n} of every 100 of its warships."),
+  part("q-hurn-won", 15, "Beat them, and the Hurn think {n} points of 100 better of you for ten years."),
+  part("k-lends", 5, "Once you have met the Kessari they lend you as much as your colonies bring in {n} years, and always up to £100,000,000. One loan at a time. They lend to your rivals as well."),
+  part("k-top", 20, "They want {n} of every 100 on top."),
+  part("k-years", 5, "You have {n} years to pay it back. You can pay sooner. Nothing is taken by itself."),
+  part("k-warns", 6, "If you haven't paid by then, Ruzhan says so and comes for it {n} months later. Until that is settled nobody believes a bluff of yours."),
+  part("k-more", 12, "Once for each loan you can ask for {n} months more, for the same part on top again."),
+  part("k-part", 5, "Ruzhan brings {n} of every 100 of their warships. Lose, and he takes what you owe out of your money. What isn't there stays owed for another year. He never takes land or harms anybody."),
+  part("k-grudge", 20, "Beat him, and you owe nothing. The Kessari think {n} points of 100 worse of you for ten years, and lend you nothing in that time."),
+]);
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -833,7 +870,7 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

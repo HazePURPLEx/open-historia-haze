@@ -32,5 +32,5 @@ const OWNERS = Object.freeze({
 export const gunsOf = (party) => OWNERS[party] || EARTH;
 /** The one light of a people, which its shots have too, or null for those of the Earth. */
 export const lightOf = (party) => LOOKS[OWNERS[party]?.turret]?.glow || null;
-/** The colour of its beams, where a people fires light instead of shells and missiles (fly/battle/rays.js), or null. The same as the cannons of the Liss' ring have. Only how it looks and sounds: what a shot does is the same for everybody. */
+/** The colour of its beams, where a people fires light instead of shells and missiles (made/battle/rays.js), or null. The same as the cannons of the Liss' ring have. Only how it looks and sounds: what a shot does is the same for everybody. */
 export const beamOf = (party) => LOOKS[OWNERS[party]?.turret]?.beam || null;

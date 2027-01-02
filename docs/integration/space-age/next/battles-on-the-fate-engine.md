@@ -25,8 +25,13 @@ Branch `claude/project-thread-1slwja`. Built on the engine's branch (`claude/pro
 - `src/Game/Space/fly/battle/settled.js`: a battle between any two parties that nobody flies, in the shape `bySum` gives.
 - `scripts/space-age/battle-test/shots.mjs`: photographs a battle; with `ships-page.js` as its fourth argument, one ship by itself.
 
-## What is still the trial's own code
-Human and pirate ships go through the engine's drawer but keep their own paint. Explosions, shots, shields, sky and planet are drawn as before.
+## What is on the engine, and what isn't
+Since 2 January, 16:45: explosions, engine fire, shields, beams, sparks and shots are in `made/battle/` (moved as they were, the looks are the same), and torn plates, frames, lumps and missiles are shaped from the engine's clay (`made/ships/wreck.js`). What flies outside a battle takes the same ones: `fly/sparks.js`, `fly/shots.js` and `fly/battle/fire.js` only pass the names on.
+
+Not on it, and why:
+- Planets and sky of a battle are the flight's own, so that nothing jumps when a fight begins. The planets take their colours from the engine's ground already (`fly/places.js`).
+- Human and pirate ships go through the engine's drawer but keep their own paint: they are made from the owner's files.
+- The pirates' rock, its turrets, the containers and the special weapons of a ship still have their older shapes.
 
 ## Measured
 - To draw, before and now: 35 calls and 1.208 million triangles in the Huge battle, both the same. In the Battle, 26 calls and 0.286 million, both the same.

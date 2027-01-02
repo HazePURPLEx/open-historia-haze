@@ -26,7 +26,7 @@ test("a skip pays the days he held it, with a rise from its own day", () => {
   assert.equal(seatPayFor(w, "2019-12-01", "2019-12-22")[0].days, 10);
   assert.equal(seatPayFor(w, "2020-03-22", "2020-04-11")[0].amount, Math.round(((79468 * 10 + 81932 * 10) / 365) * 100) / 100);
   assert.deepEqual(seatPayFor(w, "2020-01-01", "2020-01-01"), []);
-  const done = settleCharacterPeriod(w, P, "2020-01-01", "2020-01-31").world;
+  const done = settleCharacterPeriod(w, P, "2020-01-02", "2020-02-01").world;
   assert.equal(done.character.ledger.find((line) => /^Pay as MP for Hackney South, 30 days$/.test(line.text)).amount, 6531.62);
   assert.equal(Math.round(fortuneOf(done, P)), 7532);
   assert.equal(moneyAYear(w, P, { date: "2020-01-20" }).in, 79468);

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { createFlight, groundAt, step } from "../flight.js";
 import { armored, arsenalOf, isStalled, letsThrough, stepWeapons } from "../arsenal/inBattle.js";
-import { muzzleAt as muzzleOfHis } from "../shots.js";
+import { muzzleAt as muzzleOfHis } from "../../made/battle/shots.js";
 import { FIGHT, KINDS, kindOf, LAW, LINE, MIX, PARTS, POINT, ROLES, SHIELD, STAGES, WILL, WITS, YOURS } from "../../../../runtime/space/battleKinds.js";
 import { classOf, JAM, LOAD, WEAPONS, WEIGHT } from "../../../../runtime/space/weapons.js";
 import { aceOf, aceWay, habitOf, slips } from "./aces.js";

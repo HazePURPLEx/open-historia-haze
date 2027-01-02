@@ -1,6 +1,7 @@
 /*! Open Historia — what the small card says of what he pressed on the map of space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A name is the card's own (SpaceMap.jsx). Here: whose it is and how many live there, what it brings him, and the few things most done there, each a part of the full card under More
 // (window/rows.js, by its `data-form`). Pure; every sum is the one that part shows.
+import { rivalsWaiting } from "../../../runtime/space/owners/waits.js";
 import { choicesOf } from "../../../runtime/space/age/choices.js";
 import { colonyOn } from "../../../runtime/space/age/colony.js";
 import { fleetsOf } from "../../../runtime/space/age/fleets.js";
@@ -52,7 +53,7 @@ const buildOn = (world, place, his) => { const moon = placeAt(place)?.moonship; 
 const tooSoon = (world, player, place, date) => needsFor(world, place, { people: true, stay: true }).length > 0 && Boolean(toGo(world, player, place, date));
 
 // What he is asked, on the full card of the Earth and of the solar system (Choices.jsx).
-const waiting = (world) => choicesOf(world).open.length + asksOf(world).length;
+const waiting = (world) => choicesOf(world).open.length + asksOf(world).length + rivalsWaiting(world).length;
 
 /** `at`: where the map is and what is picked on it; `seat`: what he is in, with the map open over it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits?, credits? }: how many things under More want his answer, and what he has in credits, which leads to changing money (ChangeMoney.jsx). */
 export function nearSaid(world, player, { level, star, place, spot, colony, region, pick }, date, { seat = "" } = {}) {

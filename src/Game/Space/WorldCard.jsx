@@ -149,6 +149,7 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
         {!engines && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
         {ways.length > 1 && !engines && <div className="oh-space-line"><span>With a</span><button type="button" className="oh-win-quiet" aria-expanded={false} onClick={() => setEngines(true)}>{ENGINES[way.engine].label}</button></div>}
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
+        <p className="oh-space-under">{crew ? "They go without you" : "It goes without you"}, and your plans stay as they are.</p>
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}
         {!near && <SeeWay map={map} plan={roadFor(place, way)} />}
