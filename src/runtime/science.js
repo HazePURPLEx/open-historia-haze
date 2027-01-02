@@ -57,6 +57,7 @@ import { fromDesigns } from "./net/military.js";
 import { netSteps } from "./net/works.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
 import { doorSays } from "./doorsSay.js";
+import { heldForBills } from "./payday.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, get research() { return keptOf("m-research"); }, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
 // Ten tiers: the first five what the world of 2016 can reach in a lifetime, six to ten what lies past it (by the
@@ -714,6 +715,7 @@ const settlePeriod = (world, player, from, to, { round = 0, bounds = {}, only = 
   // what his studies improve: his polity's sheet holds neither (Fate's personal research, 2026-12-11).
   const ownMoney = Boolean(moneyKey) && !(moneyKey in stats) && Boolean(personStatRow(world?.person, moneyKey));
   if (ownMoney) stats[moneyKey] = personStatValue(world, moneyKey) ?? 0;
+  const due = ownMoney ? heldForBills(world?.character) : 0;
   let personal = world;
   const pays = moneyKey && moneyKey in stats;
   let spent = 0;
@@ -739,7 +741,8 @@ const settlePeriod = (world, player, from, to, { round = 0, bounds = {}, only = 
     const { perDay } = paceOf(s, project, { world: { ...world, person: personal?.person, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
     const activeDays = Math.max(0, Math.min(days, Math.ceil((100 - project.progress) / Math.max(perDay, 1e-9))));
     const cost = round2((yearlyCostOf(s, project) * activeDays) / 365);
-    if (pays && cost > (Number(stats[moneyKey]) || 0)) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
+    // (Research goes on by itself, so it leaves him what this month's bills and his debts already come to: payday.js.)
+    if (pays && cost > (Number(stats[moneyKey]) || 0) - due) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
     if (pays && cost) { stats[moneyKey] = round2((Number(stats[moneyKey]) || 0) - cost); spent += cost; }
     const progress = round2(Math.min(100, project.progress + perDay * activeDays));
     if (progress < 100) { research.push({ ...project, progress, stalled: false }); continue; }

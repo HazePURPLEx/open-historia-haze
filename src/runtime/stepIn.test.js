@@ -92,6 +92,11 @@ test("a company speaks up once, by its customers there; not where MPs vote", () 
   const once = withStepIn(world, REF, "Air", on).world; assert.equal(once.votes[0].pushes[0].points, 1); assert.equal(withStepIn(once, REF, "Air", on).problem, "It has spoken up.");
   const later = live(world, {}, "2017-01-27").world; assert.deepEqual(offers(later, "brexit-article-50", about("2017-01-27", "For")).companies, []);
 });
+test("a channel speaks up in a vote once a month, each time by its customers", () => {
+  const world = { ...start(), ventures: { ventures: [{ id: "Radio", name: "Radio", kind: "podcast", stage: "growing", audience: 3e6 }] } }, once = withStepIn(world, REF, "Radio", about("2016-05-10", "Remain")).world;
+  assert.equal(withStepIn(once, REF, "Radio", about("2016-05-31", "Remain")).problem, "It has spoken this month."); const twice = withStepIn(once, REF, "Radio", about("2016-06-01", "Remain")).world;
+  assert.deepEqual(twice.votes[0].pushes.map(({ date, points }) => [date, points]), [["2016-05-10", 1], ["2016-06-01", 1]]); assert.equal(withStepIn(twice, REF, "Radio", about("2016-06-02", "Remain")).problem, "It has spoken this month.");
+});
 test("force: with too little behind him it is refused; who leads the country decides", () => {
   const world = start(), on = about("2016-06-01", "Remain"), [force] = offers(world, REF, on).force;
   assert.ok(force.takes > force.behind); assert.match(withStepIn(world, REF, "force", on).problem, /You need more behind you/);

@@ -485,11 +485,15 @@ const sheetNotes = (beforeRaw, afterRaw, currency) => {
     if (was.cash !== now.cash) notes.push(`${text(now.name, 60)}'s cash: ${money(now.cash - was.cash, currency)}`);
   }
   if (b.cash !== a.cash) notes.push(`Cash on you: ${money(a.cash - b.cash, currency)}`);
+  // (His month so far moves with every day: said only where nothing else did, or it would read "Records changed".)
+  const owed = [b, a].map((c) => c.debts?.reduce((sum, one) => sum + one.sum, 0) || 0);
+  if (Math.round((owed[1] - owed[0]) * 100)) notes.push(`What you owe: ${money(owed[1] - owed[0], currency)}`);
   told("Outfits", b.outfits, a.outfits);
   told("Your AIs", b.ais, a.ais, { kept: ["memory"] });
   told("Suits", b.suits, a.suits);
   told("Places", b.places, a.places);
   if (b.born !== a.born) notes.push(a.born ? `Born ${a.born}` : "Date of birth cleared");
+  if (!notes.length && !same(b.month, a.month)) notes.push("Pay and bills counted up for the 1st");
   return notes;
 };
 

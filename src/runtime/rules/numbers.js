@@ -153,6 +153,12 @@ export const MOSTS = Object.freeze([
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
 // Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+// His payday and what he owes (payday.js).
+export const PAYDAY = Object.freeze([
+  { id: "pay-day", usual: 1, only: true, text: "Your wages, rent and bills are paid once a month, on the 1st. Without this, they are paid as the days pass." },
+  { id: "pay-owed", usual: 1, only: true, text: "What you can't pay on the 1st stays owed, and is paid first out of the next money you have on a payday. Without this, it is forgotten." },
+  { id: "pay-living", usual: 300, none: 0, high: 99999999, text: "While you owe money, a payday leaves you {n} to live on." },
+]);
 export const PLOT_NUMBERS = Object.freeze([
   { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
   { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
@@ -238,6 +244,14 @@ export const LINKS = Object.freeze([
   part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+  part("l-weapon", 10, "When you demand a country, each finished superweapon of yours adds {n} to who you are, up to what that can count for."),
+  part("l-colonists", 100, "When you demand a country, 1 in {n} people of your colonies counts as somebody in the streets for you.", { ...never, high: 99999999 }),
+  part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
+  part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
+  part("l-fare", 10, "And taking people up costs you {n}% less."),
+  { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
+  part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
+  part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
 export const STEP_IN = Object.freeze([
@@ -818,7 +832,7 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

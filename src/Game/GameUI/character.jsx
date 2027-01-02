@@ -49,6 +49,7 @@ import { MAP_LOOKS } from "../../runtime/mapLook.js";
 import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, spotOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
 import { ReadFirst } from "./window/ReadFirst.jsx";
+import { ShipsBehind, useTripsBehind } from "./window/ShipsBehind.jsx";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { InvestorsTab } from "./investors.jsx";
@@ -71,6 +72,7 @@ import {
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { MoneyLasts } from "./moneyLasts.jsx";
+import { PaydayAhead } from "./payday.jsx";
 import { HomesNear } from "./you/HomesNear.jsx";
 import { WorkAndStudy } from "./you/WorkAndStudy.jsx";
 import { newestFirst, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -415,7 +417,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const hersPages = useRuntimeState("world", selectHers);
   const hers = useMemo(() => Object.fromEntries(String(hersPages || "").split("|").filter(Boolean).map((entry) => entry.split(":"))), [hersPages]);
   const hisVoice = useRuntimeState("world", selectHisVoice);
-  const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
+  const sheet = useMemo(() => normalizeCharacter(stored), [stored]), trips = useTripsBehind(sheet.ledger);
   const campaign = getLibraryState()?.activeGameId;
   const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
   // (A page asked for that is on the other window waits for that one: it is opening.)
@@ -595,21 +597,25 @@ export const SheetScreen = ({ which, onClose }) => {
             <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet, game?.gameDate).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>
           </div>
           <MoneyLasts player={game.country} date={game.gameDate} />
+          <PaydayAhead player={game.country} date={game.gameDate} fmt={fmt} style={card} />
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Regular money")}
-          <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
+          <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged on the 1st of each month. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
           {newestFirst(sheet.ledger).slice(0, 60).map((line, index) => {
             // A cash line moved a wallet, not the bank: shown as cash.
             const sum = line.cash ? line.cash : line.amount;
             return (
-              <div key={`${line.date}${line.text}${index}`} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(244,241,234,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
+              <React.Fragment key={`${line.date}${line.text}${index}`}>
+              <div data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(244,241,234,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
                 <span style={{ minWidth: "5.5rem" }}>{dayOf(line.date)}</span>
                 <span style={{ flex: 1 }}>{line.text}</span>
                 {line.cash ? <span style={{ border: "1px solid rgba(250,204,21,0.5)", borderRadius: "999px", color: "#fde68a", fontSize: "0.78rem", fontWeight: 700, padding: "0 0.4rem" }}>cash</span> : null}
                 <span style={{ color: sum < 0 ? "#f28b82" : "#86efac" }}>{fmt(sum, { signed: true })}</span>
               </div>
+              <ShipsBehind trips={trips.get(line)} fmt={fmt} />
+              </React.Fragment>
             );
           })}
         </>)}
@@ -668,7 +674,7 @@ export const SheetScreen = ({ which, onClose }) => {
           {/* Tax (character.js settleTaxes): a flat percent of his companies' profits and of what he earns, every time
               skip; cash untaxed; 0 for none. */}
           {heading("Tax")}
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>Taken every time skip, at the usual rates of the country you live in. Cash is never taxed. Type a rate of your own to fix it wherever you live, 0 for no tax, or empty the box to follow the country again.</div>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Yours is taken on the 1st of each month, your companies' as the days pass, at the usual rates of the country you live in. Cash is never taxed. Type a rate of your own to fix it wherever you live, 0 for no tax, or empty the box to follow the country again.</div>
           <TextSetting key={`tc${taxRates(sheet).company}`} label="Tax on your companies' profits (%)" value={String(taxRates(sheet).company)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxCompany: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           <TextSetting key={`tp${taxRates(sheet).personal}`} label="Tax on what you earn: salary, wages, rent, your own businesses, paying yourself (%)" value={String(taxRates(sheet).personal)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxPersonal: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           {heading("Drinking")}

@@ -8,6 +8,7 @@
 // goes. What a button shows is what pressing it does: both ask `offers`. Nothing of it asks the AI. Pure.
 import { ownFunds, withMoneyOut } from "./character.js";
 import { withThe } from "./hisOffice.js";
+import { isChannel, mayAgain } from "./links/channels.js";
 import { countriesHeLeads } from "./leadersChanged.js";
 import { movementsOf, sideTaken, withMovementSide } from "./movements.js";
 import { religionsOf } from "./religions/kept.js";
@@ -26,7 +27,8 @@ const tidy = (n) => Math.round(n * 100) / 100;
 export const poundsText = (sum) => { const at = [[1e9, "bn"], [1e6, "m"], [1e3, "k"]].find(([size]) => sum >= size); return at ? `£${tidy(sum / at[0])}${at[1]}` : `£${tidy(sum)}`; };
 const gained = (before, after, id, side) => { const sum = (world) => list(list(world?.votes).find((one) => one?.id === id)?.pushes).reduce((all, push) => all + (push.side === side ? push.points : 0), 0); return tidy(sum(after) - sum(before)); };
 const openOf = (world, { date, beats }) => openVotes(world, { date, beats, mps: true });
-const spoke = (vote, venture) => vote.pushes.some((push) => push.how === `company:${venture.id}`);
+// (A channel may speak again in another month: links/channels.js.)
+const spoke = (world, vote, venture, date) => { const last = vote.pushes.filter((push) => push.how === `company:${venture.id}`).at(-1); return Boolean(last) && !mayAgain(world, venture, last.date, date); };
 
 // Everything he can do for `side` of vote `id`: { sides, need, money, companies, people, politicians, force }, or null where it isn't there to step in to.
 // Each a list of { key, name, says, points, mps, cost, off, step }, `off` why it can't be done now, `step` what withStepIn does.
@@ -45,7 +47,7 @@ export const offers = (world, id, { side = "", secret = false, date = "", beats 
   const home = homeNow(world);
   const companies = count ? [] : list(world?.ventures?.ventures).filter((one) => EARNING_STAGES.includes(one?.stage) && !one.aiRun && landOf(one, home) === vote.country).flatMap((one) => {
     const customers = Math.max(0, Number(one.audience) || 0), points = ruleNumber(world, CUSTOMERS.find(([, from]) => customers >= from)[0]);
-    return points > 0 ? [{ key: one.id, name: one.name, customers, points: tidy(points + starts), off: spoke(vote, one) ? "It has spoken up" : "", step: { how: `company:${one.id}`, points, what: () => `${one.name} spoke up for it` } }] : [];
+    return points > 0 ? [{ key: one.id, name: one.name, customers, points: tidy(points + starts), off: spoke(world, vote, one, date) ? (isChannel(one) && ruleHolds(world, "l-monthly") ? "It has spoken this month" : "It has spoken up") : "", step: { how: `company:${one.id}`, points, what: () => `${one.name} spoke up for it` } }] : [];
   }).sort((a, b) => b.customers - a.customers);
 
   const asTheyDo = (key, name, does, taken) => { const done = taken ? null : does(world); return done?.problem ? [] : [{ key, name, points: done ? gained(world, done.world, id, chosen) : 0, off: taken ? "It has taken a side" : "", does }]; };
