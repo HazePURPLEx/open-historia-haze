@@ -47,6 +47,9 @@ export const MAP_SETTING_KEYS = {
     // The lighter picture of space: "on", "off", or unset for by itself where it
     // runs slowly (Game/Space/lighter.js).
     spaceLighter: "space_lighter",
+    // How much blood a fight on foot shows: "off", "normal" (also when unset) or
+    // "full" (Game/Space/arms/gore.js).
+    gore: "fight_gore",
     // Not a map setting, but the same localStorage-toggle mechanism: when ON,
     // an AI task gives up when the model goes quiet — 5 minutes part-way through
     // an answer, 15 with no answer at all — and falls back to canned events. Off
@@ -262,6 +265,7 @@ const VALUE_SETTING_LABELS = {
     [MAP_SETTING_KEYS.effectsVolume]: "Effects volume",
     [MAP_SETTING_KEYS.scenarioTerrain]: "Scenario terrain",
     [MAP_SETTING_KEYS.spaceLighter]: "Lighter picture of space",
+    [MAP_SETTING_KEYS.gore]: "Blood in fights on foot",
 };
 
 export function setMapSettingValue(key, value) {
