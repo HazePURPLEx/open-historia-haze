@@ -1,0 +1,21 @@
+/*! Open Historia — creatures: which bodies unlike any of Earth live on a world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Each world has one palette for all of them, taken from its own ground: nothing shines out of its surroundings that doesn't give light. kinds.js hands over to this for every name in STRANGERS. Pure.
+import { rgb } from "../noise.js";
+import { FORMS } from "./forms.js";
+import { LOOSE } from "./loose.js";
+
+export const STRANGERS = Object.freeze([...Object.keys(FORMS), ...Object.keys(LOOSE)]);
+const TEMPERS = { tripod: "calm", cage: "flees", stem: "calm", drifter: "calm", parasol: "flees", arch: "calm", track: "calm", menhir: "curious", geode: "flees", shoal: "hunts", orbs: "curious", band: "flees", hoop: "flees" }, HERDS = { tripod: [1, 3], cage: [3, 7], stem: [3, 9], drifter: [3, 8], parasol: [4, 10], arch: [2, 5], track: [1, 3], menhir: [3, 8], geode: [2, 6], shoal: [1, 2], orbs: [1, 3], band: [1, 4], hoop: [3, 9] };
+// [dark above, sides, pale below, limbs, horn, its tip, what hangs, its end, thin skin, its edge], of flesh; then of stone [dark, light, below, what grows on it, how much]; the light [itself, its rim], crystal.
+const PALETTES = {
+  swamp: { flesh: [["#3a3844", "#6e6a76", "#b8aea4", "#2a2a34"], ["#2e4240", "#62766f", "#b0b6a8", "#22302f"], ["#4a3a42", "#7e6872", "#c0aea8", "#32282e"], ["#3a3c32", "#727060", "#b4ac94", "#2a2c26"]], horn: ["#2a2726", "#b8ab94"], thread: ["#5a5148", "#c2b6a0"], web: ["#3a2c38", "#8a7480"], inner: "#4a2a2e", dust: "#14181a", stone: [["#3a3e44", "#6c6e72", "#2a2d31", "#3e5a48", 0.15], ["#423f48", "#7a7482", "#302d34", "#46604a", -0.05]], glow: ["#d8fff0", "#5cc8b4"], crystal: "#7fd8c4", wet: 0.72, hard: 0.5, above: ["hide", "grains", "smooth"] },
+  red: { flesh: [["#5c4030", "#8c6a50", "#cdb598", "#3a2a22"], ["#4a3c36", "#7c6a5e", "#c2b2a0", "#2c2420"], ["#6e5540", "#a08a6c", "#dccdb0", "#4a3a2c"], ["#3c302c", "#6a5248", "#b89c88", "#241c1a"]], horn: ["#2e2622", "#c9b79c"], thread: ["#6a5640", "#cbb896"], web: ["#5a3626", "#b88a68"], inner: "#5c2e22", dust: "#8a5a3c", stone: [["#a04e30", "#d98a5c", "#743a28", null, 0], ["#866650", "#c8a684", "#64493a", null, 0]], glow: ["#fff0cc", "#f0a04c"], crystal: "#e0a468", wet: 0.12, hard: 0.95, above: ["hide", "plates", "grains"] },
+};
+export const hasStrangers = (world) => Boolean(PALETTES[world]);
+/** One of them. `d`: its dice, `name`: what it is called. */
+export const strangerOf = (world, seed, plan, d, name, awake) => {
+  const P = PALETTES[world]; if (!P) throw new Error(`no strangers live on ${world} yet`); const F = FORMS[plan] || LOOSE[plan], own = F.describe(d), loose = Boolean(LOOSE[plan]), [back, side, belly, legs] = d.pick(P.flesh).map(rgb), rock = d.pick(P.stone), size = own.L || own.H || own.S || own.R * 2, flesh = { back, side, belly, legs, horn: rgb(P.horn[0]), hornTip: rgb(P.horn[1]), thread: rgb(P.thread[0]), threadEnd: rgb(P.thread[1]), web: rgb(P.web[0]), webEdge: rgb(P.web[1]), inner: rgb(P.inner), dust: rgb(P.dust), hard: P.hard * d.span(0.6, 1.1), size: size * d.span(0.16, 0.3), above: d.pick(P.above), below: "smooth", grain: 1.5 / (size * 0.13) ** 0.7, deep: 0.95, wet: P.wet }, stone = { ...flesh, back: rgb(rock[0]), side: rgb(rock[1]), belly: rgb(rock[2]), moss: rock[3] && rgb(rock[3]), mossy: rock[4], above: "grains", below: "hide", grain: 1.3, deep: 1.1, wet: P.wet * 0.35 };
+  const coat = { mark: back.map((v) => v * 0.55), mouth: rgb(P.inner), iris: rgb("#08080a"), strong: 1, glow: rgb(P.glow[0]), glowEdge: rgb(P.glow[1]), crystal: rgb(P.crystal), bright: 1.3, ...(["track", "menhir", "geode", "shoal"].includes(plan) ? stone : flesh) };
+  const tall = own.high && loose ? own.high : own.H || (own.long && own.tall ? own.long + own.tall : 0) || own.up || own.tall || own.long || own.high || size, body = { ...(loose ? { loose: plan } : { form: plan, floats: F.floats }), own, L: size, chest: size * 0.18, sx: 1, legs: [{ long: tall * 0.6 }], pace: own.pace, seed: (seed * 37) % 997, size, coat };
+  return { id: `${world}-${plan}-${seed}`, name, world, seed, plan, size: { long: size, high: tall }, pace: own.pace, turns: Math.min(2, 2 / size), temper: TEMPERS[plan], herd: HERDS[plan], awake, sees: 20 + size * 5, body };
+};

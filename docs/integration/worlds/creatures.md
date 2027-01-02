@@ -1,5 +1,16 @@
 # Creatures grown from a world's theme
 
+## 2 January, evening: the 309 are not wanted as they look; bodies like nothing on Earth
+
+jj, 18:59: the animals look familiar and like clowns. 19:00: not all like humans or animals; moving rocks, glowing orbs, think outside the box. So the 309 below don't go into the game as they are, and a first 38 of another sort were made for two worlds (swamp, Red land). They wait for jj's yes; only then are hundreds made.
+
+- `forms.js`: bodies with a skin of one piece but no head, neck or tail: tripod, cage, stem, drifter, parasol, arch. They walk by gait.js like the others.
+- `loose.js`: bodies in several pieces, each with one bone, moved by the whole's own rule: track (a heap of rocks that lays itself down in front), menhir (walks as one walks a cupboard), geode (a boulder that rolls shut and opens at rest), shoal (splinters that fly as one), orbs (lights: one, a flock, a string, rings), band, hoop. Stones of a track don't slide on the ground (tested).
+- `strangers.js`: one palette a world, taken from its ground, temper and herd of each. `kindOf(world, seed, "track")` gives them like any other kind, with the fields `beasts/life.js` reads. Only `swamp` and `red` have a palette so far.
+- `kept.js`: `FIRST`, `firstOn(world)`. The page: `STRANGE=1 node scripts/space-age/creatures/tryBuild.mjs <file.html> <pictures>`.
+- Not asked for, mine: which bodies there are, their sizes, herds and tempers.
+- Weak: some swamp ones are dark against the light; herds of the trial page can touch each other. Pictures a second on a real card not measured.
+
 Asked by the owner on 2 January 2027: hundreds of alien creatures for our worlds. First 28 on two worlds to judge by; then, on the owner's yes the same evening, **309 on ten worlds** (24 of them jellies). **Nothing is connected to the game.**
 
 The owner's words on them: jellies have no eyes and come in all kinds of shapes and sizes, and only a few worlds have them; no face may look stitched on.

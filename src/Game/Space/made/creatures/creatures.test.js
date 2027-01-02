@@ -8,6 +8,8 @@ import { grow } from "./grow.js";
 import { createJelly } from "./jelly.js";
 import { SHAPES } from "./jellyNet.js";
 import { kindOf, WORLDS } from "./kinds.js";
+import { createLoose } from "./loose.js";
+import { hasStrangers, STRANGERS } from "./strangers.js";
 
 const SEEDS = [3, 11], every = Object.entries(WORLDS).flatMap(([world, { plans }]) => plans.flatMap((plan) => SEEDS.map((seed) => kindOf(world, seed, plan))));
 test("the same world, plan and number give the same kind, and each has a name of its own", () => { for (const k of every) assert.deepEqual(kindOf(k.world, k.seed, k.plan), k); assert.equal(new Set(every.map(({ id }) => id)).size, every.length); assert.equal(new Set(every.map(({ name }) => name)).size, every.length); });
@@ -31,4 +33,14 @@ test("a jelly is grown like the rest, makes its way only in the air, and never b
 test("every kind that was kept grows out of its world, and no two have one name", async () => {
   const { KEPT, WORDS, keptOn } = await import("./kept.js"), all = Object.keys(KEPT).flatMap(keptOn).map((one) => kindOf(one.world, one.seed, one.plan));
   assert.equal(all.length, 309); assert.equal(new Set(all.map((one) => one.name)).size, all.length); for (const one of all) assert.ok(WORDS[one.plan] && one.body);
+});
+const strange = Object.keys(WORLDS).filter(hasStrangers).flatMap((world) => STRANGERS.flatMap((plan) => SEEDS.map((seed) => kindOf(world, seed, plan))));
+test("those like nothing on Earth: the same number gives the same one, no broken numbers, nothing below the ground, all of it held by its bones", () => {
+  assert.equal(new Set(strange.map(({ name }) => name)).size, strange.length); for (const k of strange) { assert.deepEqual(kindOf(k.world, k.seed, k.plan), k); const { net, skin, bones, size } = grow(k.body, FINE[2]); for (const one of [net, skin]) if (one) { const points = one.at.length / 3; for (const [name, list] of Object.entries(one)) for (const v of list) if (!Number.isFinite(v)) assert.fail(`${k.id}: ${name}`); for (const n of one.faces) assert.ok(n < points); for (let n = 0; n < points; n += 1) { let sum = 0; for (let q = 0; q < 4; q += 1) { sum += one.much[n * 4 + q]; assert.ok(one.bones[n * 4 + q] < bones.length, k.id); } assert.ok(Math.abs(sum - 255) < 6, `${k.id}: point ${n} is held by ${sum}`); } } assert.ok(size.high > 0.3 && size.high < 14 && size.long > 0.3, `${k.id}: ${size.high} ${size.long}`); if (k.body.form && !k.body.floats) { let low = 9; for (let n = 1; n < net.at.length; n += 3) low = Math.min(low, net.at[n]); assert.ok(Math.abs(low) < 0.08 * size.high + 0.03, `${k.id} stands at ${low}`); } }
+});
+const shapeOf = () => { const g = new BufferGeometry(); g.boundingSphere = new Sphere(new Vector3(), 1); return g; }, shade = () => ({ mesh: new Group(), lay() {} });
+test("the stones of a crawling heap lie still while they are on the ground, and the others come down in front", () => {
+  const kind = kindOf("red", 3, "track"), { bones, parts, size } = grow(kind.body, FINE[2]), one = createLoose({ kind, bones, parts, size, shapes: FINE.map(shapeOf), skins: [], walls: [], coat: new Material() }, Object.assign(shade(), { mesh: Object.assign(new Group(), { geometry: new BufferGeometry() }) })), { walk } = kind.pace, lies = new Map(parts.map(({ name, r }) => [name, r * kind.body.own.flat * 0.66])), was = new Map(); let lain = 0, over = 0;
+  for (let t = 0; t < 900; t += 1) { one.object.position.z += walk / 30; one.pose(1 / 30, { speed: walk, floor: () => 0 }); for (const b of one.object.children[0].children) { const z = b.position.z + one.object.position.z, y = b.position.y, old = was.get(b.name); if (old && t > 90) { if (Math.abs(y - lies.get(b.name)) < 1e-6 && old.y === y) { assert.ok(Math.abs(z - old.z) < 0.004, `${b.name} slid ${z - old.z}`); lain += 1; } else over += 1; } was.set(b.name, { z, y }); } }
+  assert.ok(lain > 1000 && over > 1000, `${lain} ${over}`);
 });

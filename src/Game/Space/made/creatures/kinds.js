@@ -5,6 +5,7 @@
 // temper, herd, awake and sees are only suggestions for whoever gives them a mind.
 import { rgb } from "../noise.js";
 import { FAMILIES } from "./families.js";
+import { STRANGERS, strangerOf } from "./strangers.js";
 
 const dice = (seed) => { let a = (seed * 2654435761) >>> 0 || 1; const next = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; for (let n = 0; n < 4; n += 1) next(); return { next, span: (a_, b) => a_ + (b - a_) * next(), pick: (list) => list[Math.floor(next() * list.length)], chance: (p) => next() < p }; };
 const eye = (v, u, r, more = {}) => ({ v, u, r, up: 0.25, ahead: 0.35, out: 0.45, open: 0.66, brow: 0.5, slit: false, ...more });
@@ -110,6 +111,7 @@ const jellyOf = (world, seed) => {
 };
 export const kindOf = (world, seed, plan = null) => {
   if (plan === "jelly") { if (!WORLDS[world].jellies) throw new Error(`no jellies live on ${world}`); return jellyOf(world, seed); }
+  if (STRANGERS.includes(plan)) { const W = WORLDS[world], n = STRANGERS.indexOf(plan); return strangerOf(world, seed, plan, dice(seed * 67 + W.throw * 131 + n * 1009), callOf({ sounds: W.sounds, plans: STRANGERS }, seed + 300, plan), W.awake); }
   const W = WORLDS[world], d = dice(seed * 31 + W.throw * 977), name_ = plan || d.pick(W.plans), b = PLANS[name_](d), { pace, temper, herd, ...build } = b, odd = strange(d, build, name_), coat = family[W.family](d, build, name_, odd), name = callOf(W, seed, name_);
   const big = build.L, body = { ...build, pace, seed: seed % 997, coat }; return { id: `${world}-${name_}-${seed}`, name, world, seed, plan: name_, size: { long: big * 1.5 + (build.tail?.long || 0), high: build.legs[0].long + build.chest + build.neck.long * Math.max(0, Math.sin(build.neck.up)) }, pace, turns: Math.min(2.2, 2.2 / big), temper, herd, awake: W.awake, sees: 20 + big * 12, body };
 };

@@ -2,7 +2,9 @@
 // `g` (kinds.js makes it) says in metres how long, high and thick everything is, what the head is like, and which parts it bears. Out comes a net of points with its bones: the skin round chains of round pieces (skinned.js), and on it what is
 // hard or thin. Every part looks for its own place: from a point inside it goes out until it meets the skin, and stands there. So it sits right on any shape. It looks along +z, its feet stand at 0. Pure.
 import { soft } from "../noise.js";
+import { growForm } from "./forms.js";
 import { growJelly } from "./jellyNet.js";
+import { growLoose } from "./loose.js";
 import { bent, createNet, SORT, thins } from "./net.js";
 import { add, between, clamp, comesOut, cross, dot, fieldOf, leanOf, length, less, mirrored, mix, movedBy, prim, skinOf, smooth, unit } from "./skinned.js";
 
@@ -83,7 +85,7 @@ const painter = (g, B, plain) => {
 
 /** All of it. `fine`: 1 from close by, 0.5, 0.2 from far off. Gives { net, bones, size, legs }. */
 export const grow = (g, fine = 1) => {
-  if (g.jelly) return growJelly(g, fine);
+  if (g.jelly) return growJelly(g, fine); if (g.form) return growForm(g, fine); if (g.loose) return growLoose(g, fine);
   const B = plan(g), { prims, on, in_, hl, skull } = B, H = g.head, C = g.coat, base = fieldOf(prims), K = H.skull, W = H.wide, net = createNet(B.bones.map((one) => one.name)), held = (p) => movedBy(prims, ...p).by, more = fine > 0.6, less_ = fine > 0.3, R = (n, least = 3) => Math.max(least, Math.round(n * (more ? 1 : less_ ? 0.6 : 0.34)));
   // The eyes find the skin first: then the skin closes round them in lids.
   const eyes = [], cuts = [], lids = []; for (const e of H.eyes) { const from = e.stalk ? on(e.stalk, e.u * K, e.v + (e.ahead_ ?? 0)) : on(0, e.u * K, e.v), way = unit(add(add([1, 0, 0], B.top, e.up), B.ahead, e.ahead)), p = comesOut(base, from, way, skull * 4); if (!p) continue; const r = e.r * hl, n = unit(between(leanOf(base, p, r * 0.5), way, 0.45)), c = add(p, n, -r * (1 - e.out)); eyes.push({ c, n, r, e }); const wide = unit(cross(n, cross(B.ahead, n))), tall = cross(n, wide); lids.push(prim(add(c, n, -r * 0.10), add(c, n, r * 0.02), r * 1.14, r * 1.12, { k: r * 1.1, bone: "head", tag: "head" })); if (e.brow) lids.push(prim(add(add(c, tall, tall[1] > 0 ? r * 1.0 : -r), wide, -r * 1.0), add(add(c, tall, tall[1] > 0 ? r * 0.95 : -r * 0.95), wide, r * 1.2), r * 0.42 * e.brow, r * 0.30 * e.brow, { k: r * 0.5, bone: "head", tag: "head" })); cuts.push({ at: add(c, n, r * 0.95), axes: [wide, tall, n], wide: [r * 1.02, r * (e.open ?? 0.50), r * 1.5], k: r * 0.14 }); }
