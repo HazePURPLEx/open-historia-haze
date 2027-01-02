@@ -4,6 +4,7 @@
 import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, DirectionalLight, Frustum, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
 import { AIR, noted } from "../look.js";
 import { cutOf } from "./plainer.js";
+import { createReal, REAL } from "./real.js";
 import { headOf, whole } from "./unpack.js";
 
 const VERTEX = `attribute vec4 way,dye,light;attribute vec2 stuff,on;varying vec3 vAt,vWay,vLight;varying vec4 vDye;varying vec2 vOn;varying float vKind;uniform float seconds,wind;uniform vec4 onAs;
@@ -15,9 +16,9 @@ float hash_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}
 vec3 wide(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 vec3 seen(vec3 r,float rough){if(probed<.5)return skyAt(vec3(r.x,abs(r.y),r.z))*.6;float l=rough*6.,k=-vAt.z;if(k<spots.y)return wide(mix(textureLod(around0,r,l).rgb,textureLod(around1,r,l).rgb,smoothstep(spots.x,spots.y,k)));return wide(mix(textureLod(around1,r,l).rgb,textureLod(around2,r,l).rgb,smoothstep(spots.y,spots.z,k)));}
 `;
-// (A world may bring its own pearl, windows and floor: `surfaces: { head, pearl, panes, floor }`, pieces of shader. `head` is what they share, `panes` one statement, `floor` the whole of the floor's main. These are the ones that hold otherwise.)
+// (A world may bring its own pearl, windows and floor: `surfaces: { head, pearl, panes, floor, solid, real }`, pieces of shader. `solid` draws whatever its file marks with 32 and more (bake.py); `real` names the photographed surfaces (real.js) that are to be there. `head` is what they share, `panes` one statement, `floor` the whole of the floor's main. These are the ones that hold otherwise.)
 const PEARL = `/* (Mother-of-pearl: light goes in and comes back in many thin skins, so pale rose, green and blue wander over it as one passes, under a deep polish.) */ float open_=smoothstep(.0,.16,lum(vLight/max(vDye.rgb,vec3(.03)))),skin_=nv*.85+fine.r*.22+small.g*.05*near_+dot(vAt,vec3(.21,.33,.17));vec3 film_=.5+.5*cos(6.2832*(skin_+vec3(.0,.34,.67)));vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.030*near_+grit.rgb*.05);c*=1.+.12*(fine.r-.5)+.20*(small.g-.5)*near_+.34*grit.g;c*=mix(vec3(1.),vec3(.84)+film_*.32,.20+.55*(1.-nv));vec3 q=seen(reflect(look,m),rough*.9);c+=q*(vec3(.78)+film_*.40)*(.055+(1.-rough)*.80*pow(1.-nv,3.6))*open_;c+=vDye.rgb*.010*film_;`;
-const FRAGMENT = ({ head = "", pearl = PEARL, panes = "c=panes(n,look)+vLight;" } = {}) => `${HEAD}${head}
+const FRAGMENT = ({ head = "", pearl = PEARL, panes = "c=panes(n,look)+vLight;", solid = "" } = {}) => `${HEAD}${head}
 // (Glass towers: dark panes in thin frames, floors, and rooms behind them, a few lit from their ceiling, each a little otherwise. Far off a window is one even tone.)
 vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.95,1.6),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.+floor(vDye.r*90.))),much=hash_(room+21.3),hall=step(.90,fl),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=max(step(.66-.22*step(.6,fl),a)*step(.22,b)*(.16+1.5*much*much*much),hall*(.55+.35*b));/* (Most rooms have one small lamp, a few are bright, and now and then a whole floor is a lit hall.) */ lit=mix(lit,.20+.35*hall,far_);
 float edge=min(min(f.x,1.-f.x)/max(w.x*1.2,.05),1.)*min(1.,min(f.y,1.-f.y)/max(w.y*1.5,.09)),F=.10+.60*pow(1.-abs(dot(n,look)),4.);vec3 r=reflect(look,n);float up=clamp(abs(r.y)+vOn.y*.0025,0.,1.);vec3 sky_=mix(vec3(.15,.19,.30),vec3(.03,.075,.16),smoothstep(0.,.6,up));
@@ -25,7 +26,7 @@ vec3 warm_=mix(vec3(1.,.26,.045),vec3(1.,.44,.13),much)*lit*(.25+1.*smoothstep(.
 void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt-eye),n=normalize(vWay);float kind=floor(vKind+.5),off=length(vAt-eye);if(dot(n,look)>0.)n=-n;vec3 c=vLight;float rough=max(vDye.a,min(1.,length(fwidth(normalize(vWay)))*2.2)),nv=clamp(-dot(n,look),0.,1.),fr=pow(1.-nv,5.);
 vec4 fine=texture2D(grain,vAt.xz*.9+vAt.y*vec2(.61,.37)),small,grit;float near_=smoothstep(14.,2.,off);{/* (Each side has its grain laid on from where it looks to, or it would be drawn out long.) */ vec3 a_=abs(n);vec2 q_=a_.y>a_.x&&a_.y>a_.z?vAt.xz:a_.x>a_.z?vAt.zy:vAt.xy;small=texture2D(grain,q_*3.1);grit=(texture2D(grain,q_*15.7+.31)-.5)*smoothstep(4.5,.8,off);}
 /* (Lamp light on ivory is peach, not yellow.) */ if(kind==2.||kind==0.)c*=mix(vec3(1.),kind==2.?vec3(1.34,1.05,1.52):vec3(1.10,.97,1.10),smoothstep(1.4,3.2,vLight.r/max(vLight.b,1e-4)));
-if(kind==2.){if(vLight.r>vLight.b*1.3)c*=mix(vec3(.85,.52,.24),vec3(1.05,1.02,.95),nv*nv);}
+${solid ? `if(kind>=32.){${solid}}else ` : ""}if(kind==2.){if(vLight.r>vLight.b*1.3)c*=mix(vec3(.85,.52,.24),vec3(1.05,1.02,.95),nv*nv);}
 else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.25,.80,.29):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.035*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
 else if(kind==10.){${pearl}}
 else if(kind==5.)${panes}
@@ -66,17 +67,17 @@ class Piece extends Mesh {
 const sees = new Frustum(), both = new Matrix4(), seesFrom = new Vector3(), ball = new Sphere(), order = [];
 
 /** The texts of the two shaders, with a world's own surfaces in them or without. */
-export const textsOf = (surfaces) => ({ solid: FRAGMENT(surfaces), floor: FLOOR(surfaces) });
+export const textsOf = (own) => { const surfaces = own?.real ? { ...own, head: `${REAL}${own.head || ""}` } : own; return { solid: FRAGMENT(surfaces), floor: FLOOR(surfaces) }; };
 
 export const createStreet = ({ folder, renderer, scene, all, base = "/", ask = null, surfaces }) => {
-  const texts = textsOf(surfaces);
-  const group = new Group(), held = [], own = { onAs: { value: new Vector4() }, over_: { value: -1e4 }, probed: { value: 0 }, around0: { value: null }, around1: { value: null }, around2: { value: null }, spots: { value: new Vector3(4, 14, 34) } }; let gone = false, floor = null, made = null;
+  const texts = textsOf(surfaces), real = surfaces?.real ? createReal({ base, names: surfaces.real }) : null;
+  const group = new Group(), held = [], own = { onAs: { value: new Vector4() }, over_: { value: -1e4 }, probed: { value: 0 }, around0: { value: null }, around1: { value: null }, around2: { value: null }, spots: { value: new Vector3(4, 14, 34) } }; let gone = false, floor = null, made = null; if (real) { Object.assign(own, real.uniforms); held.push(real); }
   const look = (fragmentShader, more = {}, uniforms = {}) => { const m = noted(new ShaderMaterial({ side: 2, toneMapped: false, vertexShader: VERTEX, fragmentShader, uniforms: { ...all, ...own, ...uniforms }, ...more }), all); held.push(m); return m; };
   const low = new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), twin = new PerspectiveCamera(), flip = new Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), dots = new Vector2(1, 1); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; held.push(low);
   // (Whoever stands there is lit warm from the shops and cool from the water; nothing else in the street looks at these.)
   const folk = [[-1, 0.55, 0.25, "#ffb478", 2.3], [0.8, 0.9, -0.5, "#7f9be0", 0.6], [0.5, 0.7, 1, "#ffd0a0", .42]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.5)); for (const l of folk) group.add(l);
   const loaded = (async () => {
-    const packed = await whole(await fetch(`${base}${folder}street.bin`)); if (gone) return; const { rows, blocks } = await (ask ? ask(["street", packed], -1) : cutOf(packed)); if (gone) return; const file = rows.file.buffer, { say, from } = headOf(file), solid = look(texts.solid), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true });
+    const [packed] = await Promise.all([fetch(`${base}${folder}street.bin`).then(whole), real?.ready]); if (gone) return; const { rows, blocks } = await (ask ? ask(["street", packed], -1) : cutOf(packed)); if (gone) return; const file = rows.file.buffer, { say, from } = headOf(file), solid = look(texts.solid), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true });
     for (const [n, { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r }] of say.parts.entries()) {
       const g = new BufferGeometry(), start = from + byte, bytes = (o, size, Type = Uint8Array) => new BufferAttribute(new Type(file, start + many * o, many * size), size, true); g.setAttribute("position", new BufferAttribute(new Uint16Array(file, start, many * 3), 3, true)); g.setAttribute("stuff", bytes(6, 2)); g.setAttribute("way", bytes(8, 4, Int8Array)); g.setAttribute("dye", bytes(12, 4)); g.setAttribute("light", bytes(16, 4));
       g.setAttribute("on", new BufferAttribute(new Uint16Array(file, start + many * 20, many * 2), 2, true)); g.setIndex(new BufferAttribute(rows[n], 1)); g.boundingSphere = new Sphere(new Vector3(0.5, 0.5, 0.5), r / Math.max(...size));

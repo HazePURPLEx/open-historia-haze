@@ -47,7 +47,7 @@ _pack, _lin = B.pack, clay.lin
 def pack(folder, j, light, ground):
     laid = []
     for g, (x0, x1, y0, y1, nx, ny) in zip(ground, street.GROUNDS): x, y = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(y0, y1, ny), indexing="ij"); laid.append((g * paving(x, y)[..., None]).astype("f"))
-    _pack(folder, j, light, laid)
+    _pack(folder, {**j, "mat": np.where(j["real"] > 0, j["real"], j["mat"])}, light, laid)   # (from here on a point says which photographed surface it has)
 
 
 _say = B.say

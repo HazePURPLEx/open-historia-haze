@@ -17,6 +17,19 @@ FIRE, WARM, WHITEHOT = np.array([1., .40, .085]), np.array([1., .60, .23]), np.a
 HOUSES = [lin("#7a1a14"), lin("#b8a988"), lin("#1c4466"), lin("#a87624"), lin("#285a3b")]   # the five houses: Dhorn, Ovrane, Keld, Varr, Durrow
 
 
+# ---------------------------------------------------------------- photographed surfaces (src/Game/Space/made/street/real.js; the same names in the same order stand in hurnSurfaces.js)
+REAL = ("forged", "worn", "painted", "bronze", "rust", "plates", "cliff", "blocks", "concrete", "granite", "wool", "leather", "smudges")
+class Net(Net):
+    """Every shape is of a photographed surface too: the one named in `real`, or the one that suits its stuff and colour."""
+    real = None
+    def add(self, p, n, t, dye, mat=CLAY, rough=.45, *more, **other):
+        super().add(p, n, t, dye, mat, rough, *more, **other); q = self.parts[-1]; d = q["dye"].mean(0); red, k = d[0] / max(d[2], 1e-4), _h(len(self.parts), 3., 77); name = self.real
+        if name is None and mat == STEEL: name = "bronze" if red > 2.6 and d[1] > .05 else "forged" if k < .62 else "worn" if k < .84 else "painted"
+        if name is None and mat == CLAY: name = "leather" if red > 4 and d[0] > .05 else "forged" if d.max() < .03 else "concrete"
+        if name is None and mat == ROCK: name = "cliff"
+        q["real"] = np.full(len(q["p"]), 0 if name is None or mat in (GLOW, GLASS, PANES, STONE) else (64 if mat in (STEEL, GOLD) else 32) + REAL.index(name), "u1"); return self
+
+
 # ---------------------------------------------------------------- noise, the same every time
 def _h(i, j, s): x = np.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return x - np.floor(x)
 def noise(x, y, s=0):
