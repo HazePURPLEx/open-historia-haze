@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { bodiesCut, onEachOther, standing } from "../../../../../scripts/space-age/ordin/clips.mjs";
 import { createCity, lineOf } from "../city.js";
 import { createLand } from "../land.js";
 import { OF } from "../net.js";
@@ -9,7 +10,7 @@ import { ordinShapes } from "./ordinKit.js";
 import { PLACES, ROUND, STREET } from "./ordinPlan.js";
 import say from "./ordinSay.js";
 import { FILE, marching } from "./ordinSoldiers.js";
-import { branches } from "./ordinTree.js";
+import { grown } from "./ordinTree.js";
 
 const shapes = ordinShapes(), { city } = say;
 test("names only shapes there are", () => {
@@ -24,4 +25,6 @@ test("one can stand in all three places, and the soldiers walk through nothing",
   const free = (x, z, r) => { const to = stops.clear(x, z, r, 0); return Math.hypot(to.x - x, to.z - z) < 0.01; }; for (const [name, { x, z }] of Object.entries(PLACES)) assert.ok(free(x, z, 0.35), name);
   const line = lineOf(ROUND.map(([x, z]) => [x, 0, z])); for (let s = 0; s < line.long; s += 0.5) marching(line, s / 1.22, (x, z) => { if (z > STREET.north + 1) assert.ok(free(x, z, 0.5), `${x.toFixed(1)}, ${z.toFixed(1)}`); }); assert.ok(FILE.deep * FILE.begin.length < 20);
 });
-test("the tree is the same every time", () => { const { all, ends } = branches(); assert.ok(all.length > 100 && ends.length > 100); assert.deepEqual(branches().ends[7], ends[7]); });
+test("the tree is the same every time", () => { const one = grown(); assert.ok(one.at.length > 1000 && one.tips.length > 100); assert.deepEqual(grown().at.slice(-5), one.at.slice(-5)); });
+test("nothing flickers: no two sides lie in one plane on top of each other", () => assert.deepEqual(onEachOther(standing()), []));
+test("nothing cuts anybody, standing or on his way, and nobody walks into another", async () => { const { cut, near } = await bodiesCut({ room: 0.45 }); assert.deepEqual(cut, []); assert.deepEqual(near, []); });

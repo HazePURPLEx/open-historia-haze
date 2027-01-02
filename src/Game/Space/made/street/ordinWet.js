@@ -1,12 +1,11 @@
 /*! Open Historia — made worlds: the wet ground and the rain of the trial street of the Ordin © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The engine has water that mirrors and stone that shines, but no polished ground that mirrors true; and its rain falls through roofs. Both are made here out of what the engine shares: its air, its lamps, the mirror it draws for water (scene.js `sheets`).
-import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector4 } from "three";
+import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from "three";
 import { FINE_HEAD } from "../fine.js";
 import { AIR, noted } from "../look.js";
 import { hash } from "../noise.js";
-import { ROOFS, SQUARE, STREET } from "./ordinPlan.js";
-
-const roofs = () => ({ roofAt: { value: ROOFS.map(([a, b, c, d]) => new Vector4(a, b, c, d)) }, roofUp: { value: ROOFS.map((one) => one[4]) } }), ROOF = `uniform vec4 roofAt[${ROOFS.length}];uniform float roofUp[${ROOFS.length}];float open_(vec3 p){float k=1.;for(int i=0;i<${ROOFS.length};i++){vec4 r=roofAt[i];if(p.x>r.x&&p.z>r.y&&p.x<r.z&&p.z<r.w&&p.y<roofUp[i])k=0.;}return k;}`;
+import { SQUARE, STREET } from "./ordinPlan.js";
+import { ROOF, roofs } from "./ordinSkin.js";
 
 /** Black slabs, large, smooth and wet: the street and the square. */
 export const createWet = (all) => {
@@ -29,7 +28,7 @@ export const createWet = (all) => {
     vec3 base=mix(vec3(.0060,.0072,.0086),vec3(.0125,.0145,.0165),own.x)*(1.+.5*(fleck.r-.5)*near);base*=(1.-.75*seam)*.55;
     vec2 lean=(own.yz-.5)*.006*near+(fleck.ba-.5)*mix(.020,.004,pool)*near;
     vec2 drops=vec2(0.);if(wet>.5&&off<20.){float k=smoothstep(20.,7.,off)*smoothstep(.030,.008,px);drops=(ring(vAt.xz,.34,seconds*1.5)+ring(vAt.xz+4.7,.55,seconds*1.15)+ring(vAt.xz*mat2(.8,.6,-.6,.8),.85,seconds*.9))*k;}
-    lean+=drops*.10;vec3 n=normalize(vec3(lean.x,1.,lean.y));float nv=max(-v.y,.02),F=mix(.09,.14,pool)+.78*pow(1.-nv,3.);float rough=mix(.30,.07,pool)+.25*seam;
+    lean+=drops*.10;vec3 n=normalize(vec3(lean.x,1.,lean.y));float nv=max(-v.y,.02),F=mix(.06,.14,pool)+mix(.54,.74,pool)*pow(1.-nv,3.1);float rough=mix(.42,.10,pool)+.25*seam;
     vec3 r=reflect(v,n);r.y=abs(r.y);vec3 back;
     #ifdef FINE
     if(abs(mfFlat)<.1){vec2 u=gl_FragCoord.xy/mfDots+vec2(n.x*.55,-n.z*.9)*mix(1.,.35,smoothstep(8.,50.,off));float long_=mix(.016,.055,rough)*mix(.55,1.5,smoothstep(2.,16.,off)),h=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;

@@ -1,5 +1,5 @@
 /*! Open Historia — the page to walk the trial street of the Ordin on © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Not part of the game. tryBuild.mjs puts it, its worker and one picture into one file; the soldiers' files lie beside it.
+// Not part of the game. tryBuild.mjs puts it, its worker and one picture into one file; the files of the soldiers and of the Hosts' face lie beside it.
 import { openOrdin } from "../../../src/Game/Space/made/street/ordin.js";
 import { PLACES } from "../../../src/Game/Space/made/street/ordinPlan.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";

@@ -1,11 +1,11 @@
 [
-{"name": "day-street", "hour": "day", "eye": [0, 1.68, -0.6], "to": [-0.75, 2.9, -25]},
+{"name": "day-street", "hour": "day", "eye": [-1.9, 1.68, 1.1], "to": [0.4, 2.75, -22]},
 {"name": "day-tree", "hour": "day", "eye": [0.4, 1.68, 9.5], "to": [0.6, 6.2, 46]},
-{"name": "day-back", "hour": "day", "eye": [0.4, 1.68, -54], "to": [0.2, 2.6, 0]},
-{"name": "dusk-street", "hour": "dusk", "eye": [0, 1.68, -0.6], "to": [-0.75, 2.9, -25]},
+{"name": "day-back", "hour": "day", "eye": [0.4, 1.68, -54], "to": [-0.4, 3.5, 0]},
+{"name": "dusk-street", "hour": "dusk", "eye": [-1.9, 1.68, 1.1], "to": [0.4, 2.75, -22]},
 {"name": "dusk-tree", "hour": "dusk", "eye": [0.4, 1.68, 9.5], "to": [0.6, 6.2, 46]},
-{"name": "dusk-back", "hour": "dusk", "eye": [0.4, 1.68, -54], "to": [0.2, 2.6, 0]},
-{"name": "night-street", "hour": "night", "eye": [0, 1.68, -0.6], "to": [-0.75, 2.9, -25]},
+{"name": "dusk-back", "hour": "dusk", "eye": [0.4, 1.68, -54], "to": [-0.4, 3.5, 0]},
+{"name": "night-street", "hour": "night", "eye": [-1.9, 1.68, 1.1], "to": [0.4, 2.75, -22]},
 {"name": "night-tree", "hour": "night", "eye": [0.4, 1.68, 9.5], "to": [0.6, 6.2, 46]},
-{"name": "night-back", "hour": "night", "eye": [0.4, 1.68, -54], "to": [0.2, 2.6, 0]}
+{"name": "night-back", "hour": "night", "eye": [0.4, 1.68, -54], "to": [-0.4, 3.5, 0]}
 ]
