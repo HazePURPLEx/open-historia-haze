@@ -16,13 +16,11 @@ import { designOf } from "../../../runtime/space/age/design.js";
 import { fleetNamed } from "../../../runtime/space/age/fleets.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
 import { fleetHelm } from "../../../runtime/space/age/helm.js";
-import { weaponHelm } from "../../../runtime/space/age/weaponHelm.js";
-import { spared, weaponsIn, withAim } from "../../../runtime/space/age/weapons.js";
-import { devModeOn } from "../../../runtime/devMode.js";
-import { placeSaid } from "../../../runtime/space/places.js";
-import { fireSaid } from "../weapons/fireSaid.js";
-import { creditSaid, daySaid } from "../spaceView.js";
-import { craftOfWeapon, reachOf } from "./weaponCraft.js";
+import { canTake, weaponHelm } from "../../../runtime/space/age/weaponHelm.js";
+import { warsOn, weaponsIn } from "../../../runtime/space/age/weapons.js";
+import { bridgeOrder, bridgeSaid, doneToday, landsAt, worksAt } from "../weapons/bridgeSaid.js";
+import { findLand } from "../weapons/landOf.js";
+import { aimsOf, craftOfWeapon, reachOf } from "./weaponCraft.js";
 import { homeWorldOf, settledFrom } from "../../../runtime/space/age/homes.js";
 import { letTimeGo } from "../../Live/clock.js";
 import { partOfDay } from "../../Live/liveClock.js";
@@ -78,17 +76,23 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     if (road) { stands.current = ""; setDrives(true); }
     if (road) void its.openOn(road).then((made) => fly.current?.arrive(made)).catch((error) => { console.warn("[fleet]", error); latest.current.onEnd(); }); else void its.refresh().then(() => { if (weapon && its.place && !stands.current) fly.current?.renew(its.place); });
   }, [stage, mode, craft, helm, its_, keep, weapon]);
-  // What he is told of the world his weapon points to, and whether it may fire at it. (Asked in every picture; the words change only where they do.)
+  const lands = useRef([]);
+  const what = useMemo(() => (weapon ? weaponsIn(today().world).find((one) => one.id === id)?.kind || "" : ""), [id, weapon]);
+  // What he is told of what his weapon points to, and whether it may do what it does there. (Asked in every picture; the words change only where they do.)
   const aimsAt = useCallback((it) => {
-    const { world, when } = today(), one = weaponsIn(world).find((each) => each.id === id), place = it?.place || one?.aim?.place; let next = null;
-    if (one && place) { const no = spared(world, place, when.date), aimed = one.aim?.place === place, { says, price, poor, holds } = fireSaid(world, getRuntimeValue("game")?.country, place, when.date); next = aimed ? { place, may: false, says: [`It destroys ${placeSaid(place)} on ${daySaid(one.aim.fires)}. Take it to another world, and it leaves ${placeSaid(place)} alone.`] } : no ? (it.on ? { place, may: false, says: [no] } : null) : it.on ? { place, may: !poor, says: [`Hold the left button to ${price > 0 ? `aim it at ${placeSaid(place)}, ${creditSaid(price)}` : `destroy ${placeSaid(place)}`}`, ...says, ...(poor ? [`You have ${creditSaid(holds)}.`] : [])] } : { place, may: false, says: [`Point its bow at ${placeSaid(place)} to fire.`] }; }
-    const key = JSON.stringify(next); if (key !== latest.current.told) { latest.current.told = key; latest.current.may = Boolean(next?.may); setTarget(next); }
+    const { world, when } = today(), next = bridgeSaid(world, getRuntimeValue("game")?.country, id, it, when, lands.current);
+    const key = JSON.stringify(next); if (key !== latest.current.told) { latest.current.told = key; latest.current.may = Boolean(next?.may); latest.current.star = next?.star || ""; setTarget(next); }
   }, [id]);
-  // It is full of power: the order is given now. True where the beam burns at once (Dev mode).
-  const give = useCallback(async (place) => {
-    let done = false; await latest.current.said.write((was) => { const { when } = today(); return withAim(was, getRuntimeValue("game")?.country, id, place, when); }, () => { done = true; }, { stay: true }); if (!done) return false;
-    if (!devModeOn(today().world)) return false; if (stands.current) return true; fly.current?.renew(roam.current.place); return true;
-  }, [id]);
+  // It is full of power: the order is given now. True where it is done at once.
+  const give = useCallback(async (it) => {
+    it.way = landsAt(today().world, id, it, lands.current);
+    let done = false; await latest.current.said.write((was) => { const { when } = today(); return bridgeOrder(was, getRuntimeValue("game")?.country, id, it, when, lands.current); }, () => { done = true; }, { stay: true }); if (!done) return false;
+    if (!doneToday(today().world, what)) return false; if (what === "sunderer" && !stands.current) fly.current?.renew(roam.current.place); return true;
+  }, [id, what]);
+  // It has been seen to its end: the world as it is by now; or, where the weapon is used up, down in a war or hangs before that world, he is back on the map.
+  const seenOut = useCallback(async () => { if (!canTake(today().world, id, today().when.date, steered)) { latest.current.onEnd(); return; } if (!stands.current && roam.current?.place) { await roam.current.refresh(); if (roam.current) fly.current?.renew(roam.current.place); } }, [id]);
+  // Where the countries lie that a Falling Legion can come down on.
+  useEffect(() => { if (stage !== "fly" || mode !== "in" || what !== "legion") return undefined; let gone = false; const { world } = today(); void Promise.all(warsOn(world).map(async (war) => ({ ...war, ...(await findLand(world, war.country)) }))).then((all) => { if (!gone) lands.current = all.filter(({ lng }) => Number.isFinite(lng)); }); return () => { gone = true; }; }, [stage, mode, what]);
 
   // --- The picture
   useEffect(() => {
@@ -99,10 +103,10 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), alone = pace(real), { stage: is, mode: seat } = latest.current; before = now;
       if (seat !== "in") { sounds.stop(); return; } if (is === "fly" && sharp.frame(real)) size();
       if (is === "trip") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.trip(alone) >= 1 && trip.current) { const covered = trip.current; trip.current = null; covered(); } return; }
-      const steers = is === "fly"; roam.current.step(dt, fly.current.state.at); const told = fly.current.frame(dt, steers ? { ...held.current, power: Boolean(held.current.power && (latest.current.may || latest.current.fires)) } : {}, steers ? pointer.current : { x: 0, y: 0 }, give); latest.current.fires = told.firing; if (weapon && steers) aimsAt(told.firing ? null : told.target);
-      if (steers && told.clear && !told.firing) { draw(pen, boundTo({ ...told, places: [] }, roam.current.bound), pointer.current, fly.current.state); if (told.system) { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, told.system.worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); } } else pen.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const steers = is === "fly"; roam.current.step(dt, fly.current.state.at); const told = fly.current.frame(dt, steers ? { ...held.current, power: Boolean(held.current.power && (latest.current.may || latest.current.fires)) } : {}, steers ? pointer.current : { x: 0, y: 0 }, give); latest.current.fires = told.firing; if (weapon && steers) { fly.current.ship.works = worksAt(today().world, id, told.target?.place); aimsAt(told.firing ? null : told.target); if (told.done) void seenOut(); }
+      if (steers && told.clear && !told.firing) { const bound = boundTo({ ...told, places: [] }, roam.current.bound), { star } = latest.current; /* (What has to point at a star has the arrow for that, until it does.) */ draw(pen, star && told.target?.star ? { ...bound, over: star, home: { to: told.target.to, seen: told.target.on } } : bound, pointer.current, fly.current.state); if (told.system) { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, told.system.worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); } } else pen.clearRect(0, 0, window.innerWidth, window.innerHeight);
       if (speed.current) speed.current.textContent = told.system?.on ? wayWords({ quick: told.speed, high: told.high, over: told.over }) : `Speed ${number.format(Math.round(told.speed))} km a second${!told.over ? "" : told.high >= 1e6 ? ` · ${farSaid(told.high)} from ${told.over}` : ` · ${number.format(Math.round(told.high / 10) * 10)} km above ${told.over}`}`;
-      if (low.current) low.current.hidden = !told.low;
+      if (low.current) low.current.hidden = !told.low || told.firing;
       if (away) sounds.stop(); else sounds.set({ ship: "bastion", burn: fly.current.state.burn, beam: false, way: Boolean(roam.current.drive?.on) });
     };
     (async () => {
@@ -130,7 +134,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     }, onOut = () => { pointer.current = { x: 0, y: 0 }; }, onUp = (event) => { if (event.button === 0) { held.current.fire = false; held.current.power = false; } if (event.button === 2 && held.current.eyes) { held.current.eyes = null; onMove(event); } };
     window.addEventListener("resize", size); window.addEventListener("blur", letGo); window.addEventListener("focus", back); window.addEventListener("pointermove", onMove); window.addEventListener("mouseup", onUp); document.documentElement.addEventListener("pointerleave", onOut);
     return () => { gone = true; cancelAnimationFrame(frame); sounds.stop(); spaceSound().hole(0); roam.current?.stop(); roam.current = null; fly.current?.dispose(); fly.current = null; window.removeEventListener("resize", size); window.removeEventListener("blur", letGo); window.removeEventListener("focus", back); window.removeEventListener("pointermove", onMove); window.removeEventListener("mouseup", onUp); document.documentElement.removeEventListener("pointerleave", onOut); };
-  }, [aimsAt, craft, give, helm, its_, weapon]);
+  }, [aimsAt, craft, give, helm, id, its_, seenOut, weapon]);
 
   // (Before anything else of the game hears them: its maps have keys of their own.)
   useEffect(() => {
@@ -144,7 +148,9 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   }, []);
 
-  const name = useRuntimeState("world", (world) => (weapon ? weaponsIn(world).find((one) => one.id === id)?.name : fleetNamed(world, id)?.name) || ""), flying = stage === "fly";
+  // (A Long Stone is used up while he still sees it strike.)
+  const [called] = useState(() => (weapon && weaponsIn(today().world).find((one) => one.id === id)?.name) || "");
+  const name = useRuntimeState("world", (world) => (weapon ? weaponsIn(world).find((one) => one.id === id)?.name : fleetNamed(world, id)?.name) || "") || called, flying = stage === "fly";
   return createPortal(<section className="oh-flight oh-seat" data-mode={mode} data-stage={stage} data-steers={flying && mode === "in" ? "" : undefined} aria-label={`Flying with ${name}`}>
     <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onMouseDown={(event) => { if (!flying || mode !== "in") return; if (event.button === 0) held.current[weapon ? "power" : "fire"] = true; else if (event.button === 2) { held.current.eyes = { right: 0, up: 0 }; pointer.current = { x: 0, y: 0 }; } }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
     <i className="oh-flight-veil" aria-hidden="true" />
@@ -155,7 +161,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     {flying && mode === "in" && target && <div className="oh-flight-does oh-flight-target" role="status">{target.says.map((line) => <p key={line}>{line}</p>)}</div>}
     <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{flying ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={out}>Let go</button>}</nav>
-    {flying && mode === "in" && <FlightKeys drives={drives} weapon={Boolean(weapon)} />}
+    {flying && mode === "in" && <FlightKeys drives={drives} weapon={weapon ? aimsOf(what) || "none" : ""} />}
     {said.error && flying && <p className="oh-flight-talk" role="alert">{said.error}</p>}
   </section>, document.body);
 }
