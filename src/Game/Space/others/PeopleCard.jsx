@@ -2,6 +2,7 @@
 // Space's page "Peoples", there from the day he first meets one. What they think of him with every reason, a trade, a present, a treaty and what they have told him: all of it is
 // runtime/space/age/liss.js, and each press has its Undo. The talk (LissTalk.jsx) is switched off with TOLD.liss, dials.js.
 import React, { useState } from "react";
+import { highNow } from "../../../runtime/space/age/highOnes.js";
 import { councilOn } from "../../../runtime/space/age/councilLiss.js";
 import { TOLD } from "../../../runtime/space/age/dials.js";
 import { homeOf, homeWorldOf } from "../../../runtime/space/age/homes.js";
@@ -71,12 +72,12 @@ export function PeopleCard({ at, ...shared }) {
 
 function LissCard({ world, player, when, said, go, onLife }) {
   const { date } = when, now = lissOn(world, date); if (!now) return null;
-  const { name, word } = POWERS[LISS], heard = lissTold(world), home = homeOf(LISS), young = youngMet(world, date);
+  const { name, word } = POWERS[LISS], heard = lissTold(world), home = homeOf(LISS), young = youngMet(world, date), first = highNow(world, LISS, "ilvane", date);
   return <>
     <article>
-      <FaceToFace id={LISS} />
+      <FaceToFace id={LISS} now={first} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
-      <p className="oh-space-says">{word}. Seven women decide for them, and Ilvane speaks. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
+      <p className="oh-space-says">{word}. Seven women decide for them, and {first.nth ? first.name.replace(/^The /, "the ") : "Ilvane"} speaks. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
       {homeWorldOf(world, home, date) && <button type="button" className="oh-win-row" onClick={() => go({ place: home, level: 1 })}><span>They live on <span data-no-translate="">{placeName(home)}</span></span><em>Go there</em></button>}
     </article>

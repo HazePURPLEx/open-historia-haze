@@ -48,11 +48,15 @@
 // `icon` is one of updateKit.jsx ICONS.
 
 import { PAST_UPDATES } from "./notesPast.js";
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
+import { LISS_UPDATES } from "./notesLiss.js";
 import { RELEASES } from "./notesReleases.js";
 
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
   // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
   {
     id: "2027-01-one-screen",

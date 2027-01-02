@@ -1691,10 +1691,12 @@ export const PLAYER_RECORD_FIELDS = Object.freeze({
   // here too, and "His holdings" had them left out (review, 2026-12-10).
   characterUpdates: { type: "string", description: "His records' lines, one a line, per the prompt: his holdings, his circle (circle update / add), his government (government update / add), his days away, what the other side of a deal did (deal term / offer / update), press that ran or asks for him (press ran / ask), and where he lives and his personal stats (home | …, stat | …)." },
   scienceUpdates: { type: "string", description: "Science, per the prompt." },
+  // The day an Action of his got him out of a prison in space (runtime/space/age/prisonTold.js, which says what it is for).
+  prisonEscape: { type: "string" },
 });
-export const withPlayerRecords = (tool, { character = false, science = false } = {}) => {
+export const withPlayerRecords = (tool, { character = false, science = false, prison = false } = {}) => {
   const properties = tool?.schema?.properties;
-  if (!properties?.events || (!character && !science)) return tool;
+  if (!properties?.events || (!character && !science && !prison)) return tool;
   return {
     ...tool,
     schema: {
@@ -1703,6 +1705,7 @@ export const withPlayerRecords = (tool, { character = false, science = false } =
         ...properties,
         ...(character ? { characterUpdates: PLAYER_RECORD_FIELDS.characterUpdates } : {}),
         ...(science ? { scienceUpdates: PLAYER_RECORD_FIELDS.scienceUpdates } : {}),
+        ...(prison ? { prisonEscape: PLAYER_RECORD_FIELDS.prisonEscape } : {}),
       },
     },
   };
