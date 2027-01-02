@@ -26,7 +26,7 @@ export const SHAPES = Object.freeze({ mine: { make: MINE }, torpedo: { make: TOR
 export const ROOMS = Object.freeze({ mine: 44, torpedo: 4, dart: 32 });
 
 // --- Lines: a rail gun's (`kind` 0), lightning (1) and a piece of a trail (2: hot where it is new, then smoke), each always turned to whoever looks, and never thinner than can be seen.
-const createLines = (all, most = 1600) => {
+export const createLines = (all, most = 1600) => {
   const flat = new THREE.PlaneGeometry(2, 2, 1, 1), g = new THREE.InstancedBufferGeometry(); g.index = flat.index; g.setAttribute("position", flat.attributes.position); const put = (name) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }, from = put("from_"), to = put("to_"), hue = put("hue"), how = put("how"); let used = 0;
   const m = new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: all,
     vertexShader: "attribute vec4 from_, to_, hue, how; varying vec2 q; varying vec4 c, h; varying float path; void main() { q = vec2(position.x, position.y * .5 + .5); c = hue; h = how; path = distance(from_.xyz, to_.xyz); vec3 a = (viewMatrix * vec4(from_.xyz, 1.)).xyz, b = (viewMatrix * vec4(to_.xyz, 1.)).xyz; if (a.z > -.2 && b.z < -.2) a = mix(b, a, (b.z + .2) / (b.z - a.z)); else if (b.z > -.2 && a.z < -.2) b = mix(a, b, (a.z + .2) / (a.z - b.z)); vec3 w = mix(a, b, q.y); w += normalize(cross(b - a, w)) * position.x * (mix(from_.w, to_.w, q.y) + (how.z > 1.5 ? .0016 : .003) * -w.z); gl_Position = projectionMatrix * vec4(w, 1.); }",
@@ -42,7 +42,7 @@ const createLines = (all, most = 1600) => {
 };
 
 // --- A ball of lightning (`kind` 0), and a hole that light itself falls into, with what it has torn off going round it in a glowing ring (1): the line of sight is bent on its way past, so the ring's far side stands up over it.
-const createBalls = (all, most = 6) => {
+export const createBalls = (all, most = 6) => {
   const flat = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = flat.index; g.setAttribute("position", flat.attributes.position); const put = (name) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }, spot = put("spot"), axis = put("axis"), how = put("how"); let used = 0;
   const m = new THREE.ShaderMaterial({ ...OVER, depthWrite: false, uniforms: { ...all, still: { value: 0 } },
     vertexShader: "attribute vec4 spot, axis, how; varying vec3 p, c; varying vec4 n, h; varying vec2 q; void main() { q = position.xy; c = spot.xyz; n = vec4(axis.xyz, spot.w); h = how; vec4 w = viewMatrix * vec4(c, 1.); w.xy += position.xy * spot.w; p = (inverse(viewMatrix) * w).xyz; gl_Position = projectionMatrix * w; }",
