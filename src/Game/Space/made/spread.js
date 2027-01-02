@@ -23,6 +23,8 @@ export const wildIn = (land, rows, ci, cj, size, Numbers) => {
       // (`off`: how far it reaches at the height of a man, for one of size 1: so far it stays off a trodden way.)
       // (`where`, `not`: [so many-th in `land`, what of it]: only in that part of a shape, or anywhere but there.)
       if ((one.where && land.where(...one.where, x, z) < 0.5) || (one.not && land.where(...one.not, x, z) > 0.5)) continue;
+      // (`say.bare`: [[x, z, r], …]: nothing larger than a pebble lies there.)
+      if (one.size[1] > 0.2 && land.say?.bare?.some(([bx, bz, r]) => Math.hypot(x - bx, z - bz) < r)) continue;
       if (land.besides(x, z) < (one.clear ?? 1) || (one.size[1] > 0.4 && land.taken(x, z)) || land.tread(x, z) > y - 1) continue;
       const s = mix(one.size[0], one.size[1], luck ** 1.6); if (here && s > 0.9 && inWay(x, z, s)) continue; if (s > 0.2 && land.trodden(x, z) < Math.max(one.net === "tall" ? 0.4 + s : 0.3, (one.off ?? 0) * s - 0.4)) continue; const tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
       put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, (one.afloat ? base : y) - (one.sink ?? 0) * s, z, one.turn === undefined ? hash(i, j, seed + 7) * TURN : (one.turn * Math.PI) / 180 + 0.3 * (hash(i, j, seed + 7) - 0.5), s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
