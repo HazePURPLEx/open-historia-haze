@@ -72,7 +72,9 @@ The second plays it from landing to the way home and photographs it.
 
 ## Checked, and not checked
 
-CHECKED_HERE
+Checked: the whole way played through by script, on the trial page (low and maximum graphics, several dice) and on the round ground of the game, without errors; the signal, its arrow and the storms from orbit in the built game; the tests of `finds/`, weather, fixed places, outings, catalog and notices pass. Not checked: speed on a real graphics card with the new walls, a person playing it with the mouse, a storm on foot inside the built game, the full suite.
+
+"Create a first-person interface" added `falls()` to `outing.js` and `onMade.js` on its branch (`claude/project-thread-w93320`): keep it when the two are joined.
 
 ## In the game
 
