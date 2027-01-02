@@ -51,7 +51,7 @@ Everything here is in `made/beasts/` and knows four tempers instead of three ani
 - In the game a world gets its animals by one line in `LIVES` (`made/join/beastsIn.js`). Only the great swamp stands there. Each other world waits for the owner.
 - Jellies too: they move only while they leap, and have no head to hold.
 - To look at it: `LIVES=red/2/runner,tank,strider,jelly node scripts/space-age/made-worlds/beasts.mjs <folder> <shots.js> p:alpha-centauri:4`.
-- All of them call in the throats of the swamp's three, higher or lower by size. A new throat is a row in `voices.js`.
+- All of them call in the throats of the swamp's three, higher or lower by size. A new throat is a row in `voices.js`. All follow "Sound effects" in Settings.
 
 ## Picked without being asked
 - Names, looks, sounds, all numbers, and the short tips on the trial page.
