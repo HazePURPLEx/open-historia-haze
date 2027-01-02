@@ -43,7 +43,7 @@ export const skinOf = ({ prims, cuts = [], slit = null, slitK = 0.01 }, { cell, 
     if (!zone.at) lo[0] = -Math.ceil(-lo[0] / h) * h;
     const many = lo.map((v, n) => Math.ceil((hi[n] - v) / h / S)), F = new Float32Array((S + 1) ** 3), points = new Map(), reach = S * h * 0.87;
     // (A place belongs to the first zone it lies in, and a little of every zone goes on under the next, so that no gap shows.)
-    const mine = (x, y, z) => { for (let n = 0; n < which; n += 1) { const o = zones[n]; if (Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) < o.r - h * 1.1) return false; } return !zone.at || Math.hypot(x - zone.at[0], y - zone.at[1], z - zone.at[2]) < zone.r; };
+    const mine = (x, y, z) => { for (let n = 0; n < which; n += 1) { const o = zones[n]; if (Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) < o.r - h * 2.2) return false; } return !zone.at || Math.hypot(x - zone.at[0], y - zone.at[1], z - zone.at[2]) < zone.r; };
     for (let a = 0; a < many[0]; a += 1) for (let b = 0; b < many[1]; b += 1) for (let c = 0; c < many[2]; c += 1) {
       const cx = lo[0] + (a + 0.5) * S * h, cy = lo[1] + (b + 0.5) * S * h, cz = lo[2] + (c + 0.5) * S * h; if (zone.at && Math.hypot(cx - zone.at[0], cy - zone.at[1], cz - zone.at[2]) > zone.r + reach) continue;
       const wide = reach + shade, near = prims.filter((p) => off(p, cx, cy, cz) < p.k + wide / Math.min(1, p.sx)); if (!near.length) continue; const cutsHere = cuts.filter((one) => cutAway(one, cx, cy, cz) < one.k + wide), field = fieldOf(near, cutsHere, slit, slitK), mid = field(cx, cy, cz); if (Math.abs(mid) > reach * 1.25 + 0.3 * Math.max(...near.map((p) => p.k))) continue;

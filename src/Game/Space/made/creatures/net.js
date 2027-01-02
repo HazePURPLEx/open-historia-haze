@@ -1,12 +1,12 @@
 /*! Open Historia — creatures: the net of points a body is drawn from, and its hard and thin parts © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // All of a body is one net. Each point has, besides where it is and how it lies: `dye` its colour and how much light reaches it, `coat` [pattern: over 0 marked, light: over 0 it shines, armour: 0 the soft skin below,
-// 1 the one above, 2 horn; sways: how far it hangs loose, in metres], `sort` what it is made of: 0 skin, 1 horn, 2 a thin web, 3 an eye, 4 a lamp. Pure.
+// 1 the one above, 2 horn; sways: how far it hangs loose, in metres], `fold` [where it is in a row of folds, in turns of a circle; how deep they are; how fine the skin is; the mouth: how far above its line, in gaps], `sort` what it is made of: 0 skin, 1 horn, 2 a thin web, 3 an eye, 4 a lamp. Pure.
 import { add, clamp, cross, dot, length, less, mix, unit } from "./skinned.js";
 
 export const SORT = Object.freeze({ skin: 0, horn: 1, web: 2, eye: 3, lamp: 4 });
 export const createNet = (names) => {
-  const at = [], lean = [], dye = [], coat = [], sort = [], bones = [], much = [], faces = [], index = new Map(names.map((name, n) => [name, n]));
-  const point = (p, n, colour, lit, own, what, by) => { at.push(p[0], p[1], p[2]); lean.push(n[0], n[1], n[2]); dye.push(colour[0], colour[1], colour[2], lit); coat.push(own[0], own[1], own[2], own[3] || 0); sort.push(what); for (let k = 0; k < 4; k += 1) { bones.push(by[k] ? index.get(by[k][0]) ?? 0 : 0); much.push(by[k] ? by[k][1] : 0); } return at.length / 3 - 1; };
+  const at = [], lean = [], dye = [], coat = [], fold = [], sort = [], bones = [], much = [], faces = [], index = new Map(names.map((name, n) => [name, n]));
+  const point = (p, n, colour, lit, own, what, by) => { at.push(p[0], p[1], p[2]); lean.push(n[0], n[1], n[2]); dye.push(colour[0], colour[1], colour[2], lit); coat.push(own[0], own[1], own[2], own[3] || 0); fold.push(own[4] || 0, own[5] || 0, own[6] || 0, own[7] ?? 12); sort.push(what); for (let k = 0; k < 4; k += 1) { bones.push(by[k] ? index.get(by[k][0]) ?? 0 : 0); much.push(by[k] ? by[k][1] : 0); } return at.length / 3 - 1; };
   /** A sheet of `u` by `v` squares: on(u, v) → { p, colour, lit, own, n }; `round`: it closes in u. Both sides are drawn if `both`. */
   const sheet = (on, u, v, what, by, { both = false, flip = false } = {}) => {
     const rows = []; for (let j = 0; j <= v; j += 1) for (let i = 0; i <= u; i += 1) rows.push(on(i / u, j / v)); const w = u + 1, P = (i, j) => rows[clamp(j, 0, v) * w + clamp(i, 0, u)].p;
@@ -20,7 +20,7 @@ export const createNet = (names) => {
     sheet((u, v) => { const n = Math.round(v * (many - 1)), [a, b] = frames[n], q = u * Math.PI * 2, e = rings ? rings(v, u) : 1, c = Math.cos(q), d = Math.sin(q), l = look(v, u); return { p: add(add(points[n], a, c * r[n] * e), b, d * r[n] * e * flat), ...l, by: l.by }; }, sides, many - 1, what, by);
   };
   const skin = (made, paint) => { const o = at.length / 3, many = made.at.length / 3; for (let n = 0; n < many; n += 1) { const p = [made.at[n * 3], made.at[n * 3 + 1], made.at[n * 3 + 2]], l = [made.lean[n * 3], made.lean[n * 3 + 1], made.lean[n * 3 + 2]], got = paint(p, l, made.main[n], made.dark[n]); point(p, l, got.colour, made.dark[n], got.own, SORT.skin, got.by || made.by[n]); } for (const f of made.faces) faces.push(f + o); };
-  return { point, sheet, tube, skin, done: () => { const sq = (v) => Math.round(255 * Math.sqrt(clamp(v))); return { at: Float32Array.from(at), lean: Int8Array.from(lean, (v) => Math.round(127 * clamp(v, -1, 1))), dye: Uint8Array.from(dye, (v, n) => (n % 4 === 3 ? Math.round(255 * clamp(v)) : sq(v))), coat: Float32Array.from(coat), sort: Uint8Array.from(sort), bones: Uint8Array.from(bones), much: Uint8Array.from(much, (v) => Math.round(v * 255)), faces: at.length / 3 > 65535 ? Uint32Array.from(faces) : Uint16Array.from(faces) }; } };
+  return { point, sheet, tube, skin, done: () => { const sq = (v) => Math.round(255 * Math.sqrt(clamp(v))); return { at: Float32Array.from(at), lean: Int8Array.from(lean, (v) => Math.round(127 * clamp(v, -1, 1))), dye: Uint8Array.from(dye, (v, n) => (n % 4 === 3 ? Math.round(255 * clamp(v)) : sq(v))), coat: Float32Array.from(coat), fold: Float32Array.from(fold), sort: Uint8Array.from(sort), bones: Uint8Array.from(bones), much: Uint8Array.from(much, (v) => Math.round(v * 255)), faces: at.length / 3 > 65535 ? Uint32Array.from(faces) : Uint16Array.from(faces) }; } };
 };
 /** A bent line of `many` points: from `p` along `way`, `long`, bending toward `bend`. */
 export const bent = (p, way, long, bend, many) => { const out = [p]; let w = unit(way), q = p; for (let n = 1; n < many; n += 1) { w = unit(add(w, bend, 1 / (many - 1))); q = add(q, w, long / (many - 1)); out.push(q); } return out; };
