@@ -50,16 +50,16 @@ function Person({ one, texting, shared, onClose }) {
 const Why = ({ tag: { about, in: country } }) => <p className="oh-alive-why">{about.kind === "you" ? (country ? <><span>You are in</span> <span data-no-translate>{polityDisplayName(country)}</span></> : <span>You are here</span>)
   : <><span data-no-translate>{about.name}</span> {country ? <><span>is in</span> <span data-no-translate>{polityDisplayName(country)}</span></> : <span>is here</span>}</>}</p>;
 function Happening({ tag, texting, shared, onWar, onLeave, onClose }) {
-  const { event, war, about } = tag, who = groupOf(about.kind) || about.kind === "robot" ? null : about, close = (then) => () => { onClose(); then(); };
+  const { event, war, about } = tag, who = !about || groupOf(about.kind) || about.kind === "robot" ? null : about, close = (then) => () => { onClose(); then(); };
   return <div className="oh-area oh-alive-card">
     <b data-no-translate>{tag.title}</b>
     <p>{event && <span data-no-translate>{formatGameDateReadable(event.date, "D MMMM YYYY")}{tag.place && `, ${tag.place}`}</span>}{war && <span data-no-translate>{war.leads.map(polityDisplayName).join(" – ")}</span>}</p>
     {tag.text && <p className="oh-alive-text" data-no-translate>{tag.text}</p>}
-    <Why tag={tag} />
+    {about && <Why tag={tag} />}
     <div className="oh-person-press">
       <button type="button" data-strong="" onClick={close(() => draftAction(war ? `I get involved in the war, ${tag.title}: ` : `I get involved in "${tag.title}"${tag.place ? ` in ${tag.place}` : ""}: `))}>Get involved</button>
       {who && who.kind !== "you" && texting && !shared.locked && <button type="button" onClick={close(() => openTextsWith({ name: who.name, role: who.tie, call: true }))}><span>Ring</span> <span data-no-translate>{first(who.name)}</span></button>}
-      {event && <button type="button" onClick={close(() => goTo({ screen: "events", event: event.id }))}>Read it in Events</button>}
+      {event && !event.unsaved && <button type="button" onClick={close(() => goTo({ screen: "events", event: event.id }))}>Read it in Events</button>}
       {war && <><button type="button" onClick={close(() => onWar(war))}>Show the war</button><button type="button" onClick={close(() => openPower({ tab: "wars" }))}>Your part in it</button></>}
       <button type="button" onClick={close(() => onLeave(tag.id))}>Leave it</button>
     </div>

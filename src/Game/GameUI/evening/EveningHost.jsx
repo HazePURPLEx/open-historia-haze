@@ -18,5 +18,5 @@ export default function EveningHost() {
   const name = asked.with, card = findPerson(world.circle, name, { loose: false }), hers = closeness(world, name) === 3 || goesHome(world, name);
   // (Where nothing says whether they are a woman or a man, "", the evening asks once. Whoever truly lives is not drawn at all.)
   const drawn = asked.drawn || drawnAs(made, name, { hers }) || drawnOnCard(world, name) || trulyLives(world, name)?.who || (isLocalName(name) || trulyLives(world, name) ? namedAs(name) : "");
-  return <Evening key={`${name}:${asked.plan}`} name={name} role={card?.role || card?.title || ""} drawn={drawn} at={asked.at || beginsAt(world, name)} place={asked.place} label={asked.place} along={asked.along} plan={asked.plan} form={asked.form} there={asked.there} onClose={() => setAsked(null)} />;
+  return <Evening key={`${name}:${asked.plan}:${asked.at}:${asked.place}`} name={name} role={card?.role || card?.title || ""} drawn={drawn} at={asked.at || beginsAt(world, name)} place={asked.place} label={asked.place} along={asked.along} plan={asked.plan} form={asked.form} there={asked.there} onClose={() => setAsked(null)} />;
 }

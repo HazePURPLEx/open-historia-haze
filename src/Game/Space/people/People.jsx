@@ -14,7 +14,7 @@ import { standsNow, withStandAnswer } from "../../../runtime/space/age/stands.js
 import { factionsOf } from "../../../runtime/space/age/factions.js";
 import { choicesOf } from "../../../runtime/space/age/waits.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
-import { openTextsWith } from "../../GameUI/personOpen.js";
+import { openPeople, openPersonPage, openTextsWith } from "../../GameUI/personOpen.js";
 import { creditSaid, daySaid } from "../spaceView.js";
 import { DAY_PICK, DayCard, LEGEND_PICK, LegendCard, LegendPart } from "./Legend.jsx";
 import { PersonFace } from "./PersonFace.jsx";
@@ -82,6 +82,7 @@ export function PeopleCard({ world, player, when, said, pick, onPick, go }) {
         <p>They come with what you build. Once you have a fleet, three offer to lead it and you choose one. Once somebody who lives on a world of yours governs it, people begin to talk about them.</p>
       </>}
       <p className="oh-space-under">{`You can have ${most} of them.`}</p>
+      <button type="button" className="oh-win-quiet" onClick={() => openPeople({ tab: now.length ? "space" : "circle" })}>All your people</button>
     </article>
     <Leaderless {...{ world, player, when, said }} />
     <LegendPart {...{ world, onPick }} />
@@ -121,6 +122,7 @@ function PersonCard({ one, world, player, when, said, onPick, go }) {
     </article>
     <article>
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={talk}>Talk to {says.ob}</button>
+      {one.circle && world.circle?.people?.some(({ id, name }) => id === one.circle && name === one.name) && <button type="button" className="oh-win-quiet" onClick={() => openPersonPage(one.name)}>See {says.ob} among your people</button>}
       {!one.circle && <p className="oh-space-under">From then on {says.sub} is among your People, like anybody you know.</p>}
       {sure && !stands ? <><p>{`${up(says.sub)} goes home for good, and ${fleet ? `${at.name} has nobody to lead it` : post ? "nobody governs there" : "you can have somebody else"}.`}</p>
         <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withLetGo(was, one.id, when), () => onPick(""))}>Yes, let {says.ob} go</button>

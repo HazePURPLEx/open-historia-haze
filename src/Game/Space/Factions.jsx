@@ -79,7 +79,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
     <article>
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All of them</button>
       <div className="oh-faction-head">{face(world, one, date) || <FactionFlag one={one} big />}<h3 data-no-translate="">{factionName(world, one)}</h3></div>
-      <p className="oh-space-says">{whoSaid(world, one)}. {one.left ? <>They left you on {daySaid(one.left)}{one.kind === "person" ? ", because you kept your job" : ""}.</> : <>They have spoken for themselves since {daySaid(one.since)}.</>}</p>
+      <p className="oh-space-says">{whoSaid(world, one) && `${whoSaid(world, one)}. `}{one.left ? <>They left you on {daySaid(one.left)}{one.kind === "person" ? ", because you kept your job" : ""}.</> : <>They have spoken for themselves since {daySaid(one.since)}.</>}</p>
       <Mood one={one} />
       <div className="oh-space-line"><span>They bring you</span><b>{bringsSaid(world, one, date)}</b></div>
       {one.kind === "countries" && <p data-no-translate="">{and(one.of)}.</p>}

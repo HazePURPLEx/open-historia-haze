@@ -74,3 +74,10 @@ test("a game of one person never opens as the old one without saying why", () =>
   assert.equal(oldGame({ regionOwnershipOverrides: { a: "France" } }, "France", { can: false, person: false }), "");
   assert.equal(withPerson(lost, "Robin").groups.Robin.kind, "person");
 });
+
+test("what space asks him leads to that very question, wherever the map is", async () => {
+  const { askedOnEarth, choiceAsked } = await import("../../Space/openSpace.js");
+  const world = { hisSpace: { age: { on: "2041-01-27", choices: { open: [{ id: "runner:moon", kind: "runner", on: "2041-01-27", about: "moon", name: "The Moon" }] } } } };
+  const [one] = decisionsOf(world, { date: "2041-01-27" }).filter(({ key }) => key.startsWith("space:"));
+  assert.deepEqual(one.go.space, askedOnEarth("runner:moon")); assert.equal(choiceAsked(one.go.space.form), "runner:moon"); assert.equal(choiceAsked("ship"), "");
+});

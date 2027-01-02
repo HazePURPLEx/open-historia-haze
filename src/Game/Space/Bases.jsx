@@ -15,6 +15,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
 import { ENGINES } from "../../runtime/space/orbits.js";
 import { useIntoView } from "./intoView.js";
+import { YouHave } from "./ChangeMoney.jsx";
 import { FleetsFaster, Further } from "./OverviewCard.jsx";
 import { creditSaid, daySaid, moneySaid } from "./spaceView.js";
 
@@ -117,7 +118,7 @@ export function NewBase({ place, land = "", world, player, when, said, onTree, g
       {!PLACES[place].near && place !== "orbit" && <FleetsFaster world={world} place={place} date={date} than={go.arrives} />}
       <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withBase(was, player, { place, land: at?.id || "", name, engine: go.engine }, when), () => { setPicked(""); setName(""); drafts.delete(draft); setOpen(false); })}>{go.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
       <button type="button" className="oh-win-quiet" onClick={() => { drafts.delete(draft); setOpen(false); }}>Cancel</button>
-      {poor && <p className="oh-space-under">You have {moneySaid(holds)} in the bank.</p>}
+      <YouHave holds={holds} home />
       {place === "orbit" ? !site && <p className="oh-space-under">Your rockets need a launch site of their own first: it is below, under The way up.</p> : <NeedsSite world={world} go={goTo} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </>}

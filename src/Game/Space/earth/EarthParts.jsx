@@ -12,6 +12,7 @@ import { knows, launchesOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WA
 import { placePort } from "../../Map/placingPort.js";
 import { goOnEarth } from "../earthMaps.js";
 import { Refused, useOwn } from "../ownSaid.jsx";
+import { YouHave } from "../ChangeMoney.jsx";
 import { moneySaid } from "../spaceView.js";
 import { doing, jobsFor } from "./earthSaid.js";
 
@@ -34,7 +35,7 @@ export function PutUp({ world, player, when, said: every }) {
     <div className="oh-space-line"><span>From</span><button type="button" className="oh-win-quiet" aria-expanded={sites} onClick={() => setSites(!sites)}>{from.name}</button></div>
     {sites && <Sites world={world} player={player} said={said} when={when} onDone={() => setSites(false)} />}
     <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withSatellites(was, player, { job, many: number, name }, when), () => setName(""))}>Launch today, {moneySaid(price)}</button>
-    {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+    <YouHave holds={holds} home />
     <Refused said={said} />
   </article>;
 }
@@ -78,7 +79,7 @@ export function Port({ world, player }) {
       : land ? <p>Goods from space land where you put it. Your fleets are away again after two days at the Earth, and not four.{!fleetsOf(world).some((one) => one.ships.freighter) && " It works once you have Freighters."}</p>
       : <p>Goods from space land where you put it. That country&apos;s trade grows and it comes to need you, which counts towards it backing you. Your fleets are away again after two days at the Earth, and not four.{!fleetsOf(world).some((one) => one.ships.freighter) && " It works once you have Freighters."}</p>}
     <button type="button" className={port ? "oh-win-quiet" : "oh-space-go"} data-quiet={port ? undefined : ""} disabled={poor} onClick={placePort}>{port ? "Move it" : "Put it on the map"}, {moneySaid(priceOfPort())}</button>
-    {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+    <YouHave holds={holds} home />
   </article>;
 }
 
