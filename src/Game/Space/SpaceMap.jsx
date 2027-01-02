@@ -11,6 +11,7 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { isGone } from "../../runtime/space/age/gone.js";
 import { homesSeen, livedOn } from "../../runtime/space/age/homes.js";
 import { seatsSeen } from "../../runtime/space/age/seats.js";
+import { allKnown, sightOf, sightOfRegion } from "../../runtime/space/map/sight.js";
 import { weaponsIn } from "../../runtime/space/age/weapons.js";
 import { fieldNamed } from "../../runtime/space/age/fields.js";
 import { greenOn, showsGreen, START } from "../../runtime/space/age/green.js";
@@ -60,6 +61,7 @@ import { boardsOn, JobBoard, LoadsAboard, PricesOnYou, YourJobs } from "./JobBoa
 import { FleetsCard } from "./Fleets.jsx";
 import { PeopleCard } from "./people/People.jsx";
 import { hasCrew, peoplesMet, waitsInSpace } from "./waiting.js";
+import { DarkCard } from "./galaxy/Dark.jsx";
 import { GalaxyCard } from "./galaxy/GalaxyCard.jsx";
 import { galaxyMarks } from "./galaxy/galaxyMarks.js";
 import { RegionCard } from "./galaxy/RegionCard.jsx";
@@ -350,7 +352,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     <div className="oh-space-head" ref={head} hidden={table}>
       <nav aria-label="Where you are">{clear && at.place !== "orbit" && <button type="button" className="oh-home" onClick={() => go({ place: "orbit", ...sending })}><img src={`${import.meta.env.BASE_URL}space-age/earth/globe.webp`} alt="" draggable={false} />Earth</button>}{(!clear || at.level > 2) && <button type="button" onClick={() => go({ level: 4, ...sending })}>The galaxy</button>}{(clear ? [2, 3].includes(at.level) : at.level < 4) && <button type="button" onClick={() => go({ level: 3, star: at.star, ...sending })}>{at.level === 3 ? here : at.star === "sun" || !star?.region ? "The near stars" : regionName(world, star.region)}</button>}{at.level < 3 && <button type="button" onClick={() => go({ star: at.star, ...sending })}>{star?.name || "The Sun"}</button>}{at.level < 2 && at.place && <button type="button" onClick={() => go({ place: at.place, ...sending })}>{(!at.level && moonOf(at.place)) || placeSaid(at.place)}</button>}</nav>
       <UnderPath />
-      {clear ? told.waiting ? <p>Coming down</p> : at.level === 4 && told.over && told.over !== at.region ? <p>{regionName(world, told.over)}</p> : null : mover ? <SendLine mover={mover} its={would} error={said.error} /> : <p className="oh-space-hint">{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? regionName(world, told.over) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? (holeNamed(at.star) ? "Drag to fly round it" : "Scroll in on a planet, or press it") : fieldNamed(at.place) || isGone(world, at.place) ? "Scroll in to go in among them" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? (told.moon ? `All cloud, with nowhere to land. Ships go to ${told.moon} beside it` : shows.lived?.(at.place) ? "Drag to look round" : "Scroll in to go down to it") : "Drag to look round"}</p>}
+      {clear ? told.waiting ? <p>Coming down</p> : at.level === 4 && told.over && told.over !== at.region ? <p>{overSaid(world, told.over, day)}</p> : null : mover ? <SendLine mover={mover} its={would} error={said.error} /> : <p className="oh-space-hint">{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? overSaid(world, told.over, day) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? (holeNamed(at.star) ? "Drag to fly round it" : "Scroll in on a planet, or press it") : fieldNamed(at.place) || isGone(world, at.place) ? "Scroll in to go in among them" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? (told.moon ? `All cloud, with nowhere to land. Ships go to ${told.moon} beside it` : shows.lived?.(at.place) ? "Drag to look round" : "Scroll in to go down to it") : "Drag to look round"}</p>}
       {none && <p role="alert">Space can&apos;t be drawn: this browser gives the game no 3D.</p>}
     </div>
     {!clear && <div className="oh-space-rail" ref={rail} hidden={table} role="group" aria-label="How far off">
@@ -426,12 +428,12 @@ const fleetOnMap = (world, id, date) => { const place = fleetHelm(id).round(worl
 const farApart = (from, to) => (starOf(from) || "") !== (starOf(to) || "");
 const shipOnWay = (world, date) => { const road = OWN_HELM.road(world, date); return road && road.due > road.left ? { place: "", far: farApart(road.from, road.to), way: { from: road.from, to: road.to, part: road.share } } : null; };
 const placeSaid = (place) => (place === "orbit" ? "Earth" : fieldNamed(place)?.name || placeName(place));
-const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level === 4 ? (region ? regionName(world, region) : "The galaxy") : level === 3 ? (region ? regionName(world, region) : "The near stars") : star === "sun" ? "The solar system" : (starNamed(star) || holeNamed(star))?.name || "Space");
+const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level > 2 ? (region ? (sightOfRegion(world, region) === "dark" ? "The dark" : regionName(world, region)) : level === 4 ? "The galaxy" : "The near stars") : star === "sun" ? "The solar system" : (starNamed(star) || holeNamed(star))?.name || "Space");
 // What the card says of where he is.
 function Here(shared) {
   const { at } = shared;
   if (at.colony) return <ColonyCard {...shared} />;
-  if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
+  if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? sightOfRegion(shared.world, at.region, shared.when.date) === "dark" ? <DarkCard /> : <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
   if (at.level < 3 && sightAt(at)) return <SightCard at={at} world={shared.world}>{at.place ? <><WorkIt busy place={at.place} {...shared} /><WorkIt place={at.place} {...shared} /></> : <HoleWorks hole={holeNamed(at.star)} {...shared} />}</SightCard>;
   if (at.place === "orbit") return <EarthCard {...shared} />;
   if (at.place) return <WorldCard {...shared} />;
@@ -448,6 +450,8 @@ function Turning({ world, place, date, game, ready, onPlayed }) {
 }
 
 // Everything the map is told of the game (zoomView.js, show). `ground`: what the card says stands there, or null for the colony as it is.
+// The region in the middle of the picture, by its name once he knows of it.
+const overSaid = (world, n, date) => (sightOfRegion(world, n, date) === "dark" ? "Nobody of yours has seen what is here" : regionName(world, n));
 function useShows(world, player, date, at, ground, plan, sends) {
   const colourOf = useOwnerColour(world?.polityOverrides, UNOWNED), flagOf = useOwnerFlag(world);
   const base = useMemo(() => {
@@ -458,7 +462,9 @@ function useShows(world, player, date, at, ground, plan, sends) {
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
     const known = new Map(), lived = (place) => { if (!known.has(place)) known.set(place, Boolean(livedOn(world, place, date))); return known.get(place); };
-    return { date, bars, lines, his, spots, lived, marks: galaxyMarks(world, date), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date) };
+    // (How much he knows of each star and region: what is dark to him is neither named nor coloured, and can't be pressed.)
+    const asked = new Map(), sight = { stars: allKnown(world, date), star: (key) => { if (!asked.has(key)) asked.set(key, sightOf(world, key, date)); return asked.get(key); }, region: (n) => sightOfRegion(world, n, date) }, lit = (n) => sight.region(n) !== "dark";
+    return { date, bars, lines, his, spots, lived, sight, marks: galaxyMarks(world, date).filter(({ region }) => !region || lit(region)), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.filter(lit).map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date).filter((one) => sight.star(one.star || "sun") !== "dark") };
   }, [world, date, colourOf, flagOf]);
   return useMemo(() => {
     const standsAt = (place, spot) => {
