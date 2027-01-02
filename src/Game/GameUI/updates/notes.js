@@ -55,6 +55,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  ...(lissOpen() ? LISS_UPDATES : []),
   // PoliticalMap/places/SpotCard.jsx, OwnPlace.jsx, runtime/placeForSale.js
   {
     id: "2027-01-london-worth-visiting",
@@ -85,6 +86,26 @@ const NEW_UPDATES = [
       button: "Close",
     }],
   },
+  // (What waits with the Liss: notesLiss.js.)
+  // Superweapons steered by hand (Game/Space/fly/weaponCraft.js, deed.js, weapons/bridgeSaid.js).
+  {
+    id: "2027-01-steer-superweapons",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "On the bridge of your superweapons",
+      items: [
+        "Press a superweapon in space, then Take control. You sit on its bridge and fly it yourself, to any world and with the hyperdrive. Press V to see it from behind.",
+        "Point its bow at a world, a region or a star and hold the left button until it is full of power. The Sunderer burns a world apart, the Core Thief tears its heart out, and the Comet Rain floods it.",
+        "Ride the Long Stone down to the ground, drop the Falling Legion on a country at war, open the Long Winter before a world, or pull a flare out of a star with the Flare Hook.",
+        "It costs what it costs on the map, takes as long and has the same limits, and you can take it back.",
+        "The Rookery and the Listening Dark can be flown too. The Errant Moon and the Mirror Shore stay as they are.",
+        "Take control works on a fleet that rests at a planet too: sit down in one of its ships and fly it off wherever you point.",
+        "After a planet bursts you stay where you are, and the view waits until the fire is out.",
+      ],
+      button: "To the bridge",
+    }],
+  },
   // GameUI/evening/WithThem.jsx, runtime/talk/
   {
     id: "2027-01-be-with-them",
@@ -104,7 +125,6 @@ const NEW_UPDATES = [
     }],
   },
   // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/business/MoneyUpThere.jsx, Space/ChangeMoney.jsx
   {
     id: "2027-01-people-power-and-money",
@@ -134,27 +154,6 @@ const NEW_UPDATES = [
         "Press one to get involved, read about it or go there.",
         "They show wherever in the world they happen. Anything else still shows only near you, your people or what you own.",
       ],
-    }],
-  },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
-  // Superweapons steered by hand (Game/Space/fly/weaponCraft.js, deed.js, weapons/bridgeSaid.js).
-  {
-    id: "2027-01-steer-superweapons",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "On the bridge of your superweapons",
-      items: [
-        "Press a superweapon in space, then Take control. You sit on its bridge and fly it yourself, to any world and with the hyperdrive. Press V to see it from behind.",
-        "Point its bow at a world, a region or a star and hold the left button until it is full of power. The Sunderer burns a world apart, the Core Thief tears its heart out, and the Comet Rain floods it.",
-        "Ride the Long Stone down to the ground, drop the Falling Legion on a country at war, open the Long Winter before a world, or pull a flare out of a star with the Flare Hook.",
-        "It costs what it costs on the map, takes as long and has the same limits, and you can take it back.",
-        "The Rookery and the Listening Dark can be flown too. The Errant Moon and the Mirror Shore stay as they are.",
-        "Take control works on a fleet that rests at a planet too: sit down in one of its ships and fly it off wherever you point.",
-        "After a planet bursts you stay where you are, and the view waits until the fire is out.",
-      ],
-      button: "To the bridge",
     }],
   },
   // port/people.js, land/scene.js
