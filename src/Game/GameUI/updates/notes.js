@@ -72,6 +72,7 @@ const NEW_UPDATES = [
         "The Rookery and the Listening Dark can be flown too. The Errant Moon and the Mirror Shore stay as they are.",
         "Take control works on a fleet that rests at a planet too: sit down in one of its ships and fly it off wherever you point.",
         "After a planet bursts you stay where you are, and the view waits until the fire is out.",
+        "The Long Stone ends in a ball of fire, and leaves a crater with thrown rock and dust round it. Ships your superweapons hit burst into flames.",
       ],
       button: "To the bridge",
     }],

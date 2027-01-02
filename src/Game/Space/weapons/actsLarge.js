@@ -3,17 +3,18 @@
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { many, shared } from "../works/real/kit.js";
-import { beside, createBeams, createFlashes, square } from "./look/effects.js";
+import { beside, createBeams, createFlashes, square } from "../made/strikes/effects.js";
+import { blown, createFireballs } from "../made/strikes/fireballs.js";
 import { createGrasp } from "./look/grasp.js";
 import { HELD } from "./look/graspBody.js";
 import { createHush } from "./look/hush.js";
-import { createImpacts } from "./look/impact.js";
+import { createImpacts } from "../made/strikes/impact.js";
 import { createKnell } from "./look/knell.js";
 import { createMaw } from "./look/maw.js";
 import { MOUTH } from "./look/mawBody.js";
-import { createCyclone, createDarkness, createTrench, createWaves } from "./look/overGround.js";
+import { createCyclone, createDarkness, createTrench, createWaves } from "../made/strikes/overGround.js";
 import { createRaider } from "./look/raiders.js";
-import { crust, lump } from "./look/rock.js";
+import { crust, lump } from "../made/strikes/rock.js";
 import { createScythe } from "./look/scythe.js";
 import { createStorm } from "./look/storm.js";
 import { ARMS, HEART, TIPS } from "./look/stormBody.js";
@@ -72,14 +73,15 @@ export const ACTS_LARGE = {
   } },
   // It brings a moon, bears down on it till it gives way, and lets what is left fall on the world.
   grasp: { lasts: 16, about: "world", make: () => {
-    const way = wayOf("grasp"), { size, high } = HANGS.grasp, work = createGrasp(), dice = sameDice(31), COUNT = 260, all = shared(), pieces = rubble(all, dice, COUNT), flash = createFlashes(24), facing = spun(turnTo(Y, way), 0.6), CRACKS = 5, held = way.clone().multiplyScalar(high + HELD.y * size), R = HELD.r * size;
+    const way = wayOf("grasp"), { size, high } = HANGS.grasp, work = createGrasp(), dice = sameDice(31), COUNT = 260, all = shared(), pieces = rubble(all, dice, COUNT), flash = createFlashes(24), fire = createFireballs(40), facing = spun(turnTo(Y, way), 0.6), CRACKS = 5, held = way.clone().multiplyScalar(high + HELD.y * size), R = HELD.r * size;
     const hits = Array.from({ length: 16 }, (_, n) => ({ way: beside(way, 0.06 + 0.62 * Math.sqrt((n + 0.4) / 16), n * 2.4), at: CRACKS + 1.7 + 2.6 * ((n * 0.618) % 1), big: 0.03 + 0.1 * dice() ** 2 })), blows = createImpacts(hits, { seed: 27, dust: 260, rocks: 70, rings: 60, sides: 80 });
     const rows = Array.from({ length: COUNT }, (_, n) => { const hit = n < 16 ? hits[n] : null, off = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(R * dice() ** 0.35), to = hit ? hit.way.clone() : beside(way, 0.9 * Math.sqrt(dice()), dice() * TURN); return { off, to, falls: hit ? hit.at : CRACKS + 1.9 + 5 * dice(), size: hit ? hit.big * 0.62 : R * (0.02 + 0.12 * dice() ** 5), turn: dice() * 9, spin: dice() * 2 - 1 }; });
-    return { works: [work], parts: [blows.ground, ...blows.up, pieces.mesh, flash.mesh], step: (s, given) => {
+    return { works: [work], parts: [blows.ground, ...blows.up, pieces.mesh, flash.mesh, fire.mesh], step: (s, given) => {
+      fire.set(hits.flatMap((one, n) => blown(one.way.clone().multiplyScalar(1.01), s - one.at, one.big * 1.5, { balls: 4, lives: 1.9, up: one.way, seed: n + 61 })), given);
       const comes = 1 - ease(-1.6, 5, s), away = ease(8, 6, s), at = way.clone().multiplyScalar(high + 0.9 * comes + 0.35 * away).addScaledVector(V(-1, 0.2, -0.2), 1.1 * comes * comes), broken = s >= CRACKS; lightOf(all, given); const closes = ease(3.4, CRACKS - 3.4, s);
       work.set({ ...given, x: at.x, y: at.y, z: at.z, size, facing, seconds: s, held: broken ? 0 : 1, open: broken ? 0.85 * ease(CRACKS, 1.6, s) - 0.05 : -0.05 * closes, charge: 0.35 + 0.65 * Math.max(comes, closes * (1 - ease(CRACKS, 1.5, s)), ease(8, 1.5, s)) }); blows.set({ ...given, seconds: s });
       pieces.mesh.visible = broken && given.much > 0.003; if (pieces.mesh.visible) { rows.forEach((one, n) => { const t = clamp((s - CRACKS) / (one.falls - CRACKS)), p = held.clone().addScaledVector(one.off, 1 + 0.9 * t); p.lerp(one.to, t ** 2.4); pieces.put(n, p, one.turn + s * one.spin * 1.5, t >= 1 ? 0 : one.size); }); pieces.mesh.instanceMatrix.needsUpdate = true; }
-      flash.set([{ at: held, size: 0.9, much: 1.3 * blink(CRACKS, s, 0.45) + 0.3 * closes * (broken ? 0 : 1), tint: [1, 0.55, 0.22] }, ...hits.map((one) => ({ at: one.way.clone().multiplyScalar(1.03), size: one.big * 6, much: 1.1 * blink(one.at, s, 0.35) }))], given.much);
+      flash.set([{ at: held, size: 0.9, much: 1.3 * blink(CRACKS, s, 0.45) + 0.3 * closes * (broken ? 0 : 1), tint: [1, 0.55, 0.22] }, ...hits.map((one) => ({ at: one.way.clone().multiplyScalar(1.03), size: one.big * 6, much: 1.1 * blink(one.at, s, 0.14) }))], given.much);
     } };
   } },
   // The same, where it keeps the moon: the hand closes round it, and goes off with it.

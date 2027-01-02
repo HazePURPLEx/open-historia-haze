@@ -1,13 +1,14 @@
 /*! Open Historia — a world blown up, seen from a ship or from the ground of another © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A Sunderer opens and fires at the world he flies round; cracks run round that world till it bursts. One thing for scene.js to put among what is far off (`add`): the weapon, the fire, what is
-// thrown out and the pieces of the world itself (weapons/look/breaking.js). The cracks are drawn by the world's own ground (planet.js, `cracked`), which is there till the light of the burst hides
+// thrown out and the pieces of the world itself (made/strikes/breaking.js). The cracks are drawn by the world's own ground (planet.js, `cracked`), which is there till the light of the burst hides
 // that the pieces take its place. Everything is measured in the world's own size, its middle at 0. Nothing here touches the game, or hurts his ship.
 import * as THREE from "three";
 import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
-import { createBreaking } from "../weapons/look/breaking.js";
+import { createBreaking } from "../made/strikes/breaking.js";
 import { createSatellite, LONG } from "../weapons/look/satellite.js";
-import { createStrike } from "../weapons/look/strike.js";
+import { gasNoise, letGo } from "../made/battle/gas.js";
+import { createStrike } from "../made/strikes/strike.js";
 import { heightAt } from "../world/worldMaps.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v) => Math.max(0, Math.min(1, v)), ease = (from, over, s) => { const t = clamp((s - from) / over); return t * t * (3 - 2 * t); };
@@ -15,15 +16,6 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v) => Ma
 export const WHEN = Object.freeze({ fires: 5.8, cracks: 6.4, ends: 15.4, bursts: 16.6, rests: 32, over: 64 });
 const ADDED = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, OVER = { transparent: true, premultipliedAlpha: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const SEEN = "vec3 seenAs(vec3 c) { return pow(1. - exp(-max(c, 0.) * 1.6), vec3(.8)); }", FIRE = "vec3 fire(float h) { h = clamp(h, 0., 2.2); return vec3(2.4, .52, .07) * h * h + vec3(1.5, 1.3, .9) * pow(h, 4.2) * .9 + vec3(.5, .03, 0.) * h; }";
-
-// Smoke and flame are looked up in a small block of noise that joins itself on every side: worked out for each point they would be far too slow.
-const SIDE = 48;
-const noiseBlock = () => {
-  const dice = sameDice(431), nets = [4, 8, 16, 24].map((many) => ({ many, at: Float32Array.from({ length: many ** 3 }, () => dice()) })), data = new Uint8Array(SIDE ** 3);
-  const wave = ({ many, at }, x, y, z) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), s = (t) => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b), w = s(z - c), g = (i, j, k) => at[((i % many) * many + (j % many)) * many + (k % many)], m = (p, q, t) => p + (q - p) * t; return m(m(m(g(a, b, c), g(a + 1, b, c), u), m(g(a, b + 1, c), g(a + 1, b + 1, c), u), v), m(m(g(a, b, c + 1), g(a + 1, b, c + 1), u), m(g(a, b + 1, c + 1), g(a + 1, b + 1, c + 1), u), v), w); };
-  for (let z = 0, n = 0; z < SIDE; z += 1) for (let y = 0; y < SIDE; y += 1) for (let x = 0; x < SIDE; x += 1, n += 1) { let sum = 0, by = 0.5; for (const net of nets) { const k = net.many / SIDE; sum += wave(net, x * k, y * k, z * k) * by; by *= 0.5; } data[n] = Math.round(255 * clamp((sum / 0.9375 - 0.5) * 1.7 + 0.5)); }
-  const block = new THREE.Data3DTexture(data, SIDE, SIDE, SIDE); block.format = THREE.RedFormat; block.wrapS = block.wrapT = block.wrapR = THREE.RepeatWrapping; block.minFilter = block.magFilter = THREE.LinearFilter; block.unpackAlignment = 1; block.needsUpdate = true; return block;
-};
 
 // The pictures breaking.js cuts its pieces from, out of the maps the world is drawn from in planet.js.
 const picturesOf = ({ heights, base, clouds }, look) => {
@@ -37,11 +29,11 @@ const picturesOf = ({ heights, base, clouds }, look) => {
 // The fire that fills the place of the world and spreads: seen into, some way at a time. It starts white, goes orange and red, and is brown smoke in the light of the star at last.
 const createFire = (all) => new THREE.Mesh(new THREE.SphereGeometry(1.02, 48, 32), new THREE.ShaderMaterial({ ...OVER, depthTest: false, side: THREE.BackSide, uniforms: all,
   vertexShader: "uniform float wide; uniform vec3 eye; varying vec3 to; void main() { vec3 p = position * wide; to = p - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }",
-  fragmentShader: `precision highp float; precision highp sampler3D; varying vec3 to; uniform sampler3D block; uniform vec3 eye, sun; uniform float wide, since, heat, thick, hollow; ${SEEN} ${FIRE}
-    float at(vec3 p) { return texture(block, p).r; }
+  fragmentShader: `precision highp float; precision highp sampler3D; varying vec3 to; uniform sampler3D block; uniform highp int still; uniform vec3 eye, sun; uniform float wide, since, heat, thick, hollow; ${SEEN} ${FIRE}
+    float at(vec3 p) { return textureLod(block, p, 0.).r; }
     void main() { vec3 d = normalize(to), e = eye / wide; float b = dot(e, d), c = dot(e, e) - 1., q = b * b - c; if (q <= 0.) discard; q = sqrt(q); float near = max(0., -b - q), far = -b + q; if (far <= near) discard;
       const int STEPS = 34; float dt = (far - near) / float(STEPS), t = near + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), clear = 1.; vec3 sum = vec3(0.);
-      for (int n = 0; n < STEPS; n++, t += dt) { vec3 p = e + d * t; float r = length(p); vec3 way = p / max(r, .001);
+      for (int n = 0; n < STEPS + still; n++, t += dt) { vec3 p = e + d * t; float r = length(p); vec3 way = p / max(r, .001);
         float big = at(p * .55 + vec3(.13, .4, .7) - way * since * .010), mid = at(p * 1.55 - way * since * .022 + big * .16), small = at(p * 4.6 + mid * .22 - way * since * .03), n_ = big * .5 + mid * .33 + small * .17;
         float edge = r + (.5 - n_) * 1.05, body = smoothstep(.86, .4, edge) * smoothstep(1., .72, r) * mix(1., smoothstep(.06, .62, r + (n_ - .5) * .5), hollow); float dense = body * smoothstep(.34, .72, n_ + .16 * (1. - hollow)); if (dense < .004) continue;
         float warm = heat * (1.42 - r * .95 + (mid - .5) * 1.5 + (small - .5) * .9), a = 1. - exp(-dense * thick * dt * 9.); vec3 glow = fire(warm);
@@ -81,7 +73,7 @@ const createLight = (all) => {
 /** `world`: { maps, look } as places.js gives it; `r`: half across, in the scene's lengths; `from`: the way from its middle to the weapon, `aside`: the way he looks at both; `calm`: he asked for less motion; `stands`: how the weapon is turned, where it stood there already, and `high`: how far its bow is from the middle of the world, in the world's size (arms.js); `own`: he fires it himself from the weapon he steers, so none is drawn here, and `told.fires` says how that one is to look (weaponCraft.js).
     `begin(at)` starts it, or has it as it is so many seconds on. `set({ eye, sun, dt, seconds })` once a picture gives { stage, crack, gone, light: how much of its fire falls on what is near, cold: how much of the weapon's blue light, pool, ring: that light on the ground and how far round the blow has run, shake, left: how large what is in the way still is }. */
 export const createBlast = ({ world, r, from, aside, stands = null, high = 1.8, calm = false, own = false }) => {
-  const up = V(...from).normalize(), all = { block: { value: noiseBlock() }, eye: { value: V() }, sun: { value: V(1, 0, 0) }, since: { value: 0 }, wide: { value: 1 }, heat: { value: 0 }, thick: { value: 1 }, hollow: { value: 0 }, out_: { value: 1 }, front: { value: 0 }, ring: { value: 1 }, ringing: { value: 0 }, shine: { value: 0 }, flash: { value: 0 }, hue: { value: V(1, 0.6, 0.28) } };
+  const up = V(...from).normalize(), all = { block: { value: gasNoise() }, still: { value: 0 }, eye: { value: V() }, sun: { value: V(1, 0, 0) }, since: { value: 0 }, wide: { value: 1 }, heat: { value: 0 }, thick: { value: 1 }, hollow: { value: 0 }, out_: { value: 1 }, front: { value: 0 }, ring: { value: 1 }, ringing: { value: 0 }, shine: { value: 0 }, flash: { value: 0 }, hue: { value: V(1, 0.6, 0.28) } };
   const maps = picturesOf(world.maps, world.look), { bars } = world.look, across = up.clone().cross(V(0.3, 0.2, 0.93)).normalize(), pieces = createBreaking(maps, { from: up.toArray(), road: across.toArray(), air: [0, 0, 0], cloudy: Math.min(1, bars.air * bars.water * 2), wild: 1.75 }), strike = createStrike({ from: up.toArray() });
   const fire = createFire(all), { ball, sheet } = createFront(all), streams = createStreams(all), { round, whole } = createLight(all), group = new THREE.Group(), parts = [fire, ball, sheet, streams, round, whole]; sheet.quaternion.setFromUnitVectors(V(0, 0, 1), up.clone().addScaledVector(across, 0.32).normalize());
   // (The fire lies behind the pieces: they are seen dark against it.)
@@ -106,5 +98,5 @@ export const createBlast = ({ world, r, from, aside, stands = null, high = 1.8, 
     const far = eye.length(), passes = burst ? b - (far - 1) / 1.35 : -9, rumble = s < 0 ? 0 : 0.12 * ease(WHEN.cracks, 8, now) * (burst ? 0 : 1); group.visible = s >= 0;
     Object.assign(told, { seconds: now, stage: s < 0 ? "waits" : burst ? (b > WHEN.over ? "over" : "burst") : now > WHEN.fires ? "fires" : "opens", crack: s < 0 ? 0 : ease(WHEN.cracks, WHEN.bursts - WHEN.cracks, now) ** 0.8, pool: 0.55 * gather * (0.4 + 0.6 * charge) + fires * (0.8 + 2.2 * kick), ring: now > WHEN.fires + 0.15 && !burst ? Math.min(1, ((now - WHEN.fires - 0.15) / 9.5) ** 0.9) : 0, cold: 0.7 * gather * charge + fires * (0.5 + (calm ? 0.4 : 1.6) * kick), gone: burst && b > 0.12, light: burst ? 5 * Math.exp(-b * 1.5) + 1.6 * Math.exp(-b * 0.13) : 0.25 * told.crack , shake: calm ? 0 : rumble + 0.05 * gather + 0.45 * kick * fires + (burst ? 0.35 * Math.exp(-b * 2) : 0) + (passes > 0 ? Math.exp(-passes * 1.1) * Math.min(1, 6 / far) : 0), left: burst ? 0.04 : 1 }); return told;
   };
-  return { group, weapon: weapon?.back || null, up, told, begin: (at = 0) => { s = at; }, wait: () => { s = -1; }, get running() { return s >= 0; }, set, dispose: () => { pieces.dispose(); strike.dispose(); weapon?.dispose(); for (const one of parts) { one.geometry.dispose(); one.material.dispose(); } all.block.value.dispose(); for (const one of Object.values(maps)) one.dispose(); } };
+  return { group, weapon: weapon?.back || null, up, told, begin: (at = 0) => { s = at; }, wait: () => { s = -1; }, get running() { return s >= 0; }, set, dispose: () => { pieces.dispose(); strike.dispose(); weapon?.dispose(); for (const one of parts) { one.geometry.dispose(); one.material.dispose(); } letGo(); for (const one of Object.values(maps)) one.dispose(); } };
 };

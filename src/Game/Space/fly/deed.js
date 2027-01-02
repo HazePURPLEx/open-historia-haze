@@ -3,7 +3,7 @@
 // Where that is done today it is seen at once: over a world the same as on the map (weapons/acts.js), but for the weapon itself, which is his own ship; at a star the Flare Hook's fire. What takes months only begins.
 import * as THREE from "three";
 import { createAct } from "../weapons/acts.js";
-import { createBeams, createFlashes, dropAll } from "../weapons/look/effects.js";
+import { createBeams, createFlashes, dropAll } from "../made/strikes/effects.js";
 import { HANGS } from "../weapons/onMap.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v) => Math.max(0, Math.min(1, v)), soft = (from, over, s) => { const t = clamp((s - from) / over); return t * t * (3 - 2 * t); };

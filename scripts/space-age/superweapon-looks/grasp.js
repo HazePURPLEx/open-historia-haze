@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { sameDice } from "../../../src/runtime/space/age/galaxyShape.js";
 import { nozzle } from "../../../src/Game/Space/weapons/look/nozzle.js";
 import { forge, IS, way } from "../../../src/Game/Space/made/ships/forge.js";
-import { crust, lump, plume } from "../../../src/Game/Space/weapons/look/rock.js";
+import { crust, lump, plume } from "../../../src/Game/Space/made/strikes/rock.js";
 import { many, NOISE, ADDED } from "../../../src/Game/Space/works/real/kit.js";
 import { CALM, LIMB, limbSides, line, PALE, round, sections, stand, TRENCH, TURN } from "./parts.js";
 

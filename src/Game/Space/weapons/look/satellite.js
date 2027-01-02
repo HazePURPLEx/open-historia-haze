@@ -7,7 +7,7 @@ import { BODIES } from "../bodies.js";
 import { cageShape, hullShapes, HULL_LONG } from "./dreadnought.js";
 import { armour } from "../../made/ships/armour.js";
 import { shadowed } from "../../made/ships/ownShade.js";
-import { createGather } from "./gather.js";
+import { createGather } from "../../made/strikes/gather.js";
 import { bases, ended } from "./plates.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), CORE = BODIES.sunderer.core[1], LIGHT = [0.12, 0.5, 1], BOW = 1.95;
