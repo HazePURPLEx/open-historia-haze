@@ -1,6 +1,6 @@
 # The joined game: Saturday's check
 
-**2 January 2027 · thread "Fix bugs and playtest the game" · `claude/project-thread-sp83l8`.** Played on `try/editor` from `20a75b3bf` up to `0ad96a1c2` (rivals in space). In Chromium without a graphics card, with a pretend AI.
+**2 January 2027 · thread "Fix bugs and playtest the game" · `claude/project-thread-sp83l8`.** Played on `try/editor` from `20a75b3bf` up to `9db5f64be` (rivals, battles, heirs, lanes: 0.0.77). In Chromium without a graphics card, with a pretend AI.
 
 ## For the owner
 
@@ -14,8 +14,10 @@
 5. Open Aliens and read how the peoples you have met are ruled.
 
 **Still wrong, each with the thread that can mend it**
-- In a skip of several years a rival can take your land before you are asked. Telling of it afterwards is mended; stopping the skip on that day is being mended.
-- On the main screen, "The Moon has grown up, and asks who will govern it" opens nothing while the map of space is open. China's card beside it does.
+- In a skip of several years a rival can take your land before you are asked. Since `9db5f64be` "What changed" says so first; the skip stops on the day of the demand with `390260dc1`, for 0.0.78 (tried ahead on its branch: it stops on 1 May 2043 and on 31 October, the day before the warships).
+- On the main screen, "The Moon has grown up, and asks who will govern it" opens nothing while the map of space is open. China's card beside it does. Mended in `390260dc1`, for 0.0.78.
+- After "Fight" against a rival's warships, "Your last order" reads only "Records changed", and the reason they give ends in "and it isn't done there", which one doesn't understand.
+- The fight for land on the Moon can't be flown: it is settled by strength on its day.
 - No page says what a people you have met wants, only how it is ruled.
 - In a game from 2016 the first rival reaches the Moon in 2028. Until then one notices nothing of them.
 
@@ -32,6 +34,8 @@
 | June 2016 to February 2017 in one skip and by months | same money. People's own small doings are many more by months: seen, not reported as a fault |
 | Five years with fourteen rivals, in skips of a year and of 31 days | the same galaxy, entry by entry, poor and rich |
 | Rivals who send warships, in long skips to 2044 | the United States took Shackleton and 4 Cruisers in one skip, unasked: reported |
+| The United States' warships, on the main screen | asked a day before; Pay, Bluff (28 in 100) and Fight each do what they say, and each can be taken back |
+| A battle at the pirates' base, 3 Cruisers and a Raptor | orders, marks and what is said are clear; the pirates run from a far stronger side; left to the fleet it was won and every credit arrived (547,425 cr); taken back |
 | Two colonies, three fleets, a ship | a fleet arrives, its order can be taken back; flying, map and back keep the day |
 | Numbers in two places | the bar, You, Money and the list of payments agree: £400,000 sold, £120,000 tax and the bills make the £274,556 that You shows |
 | The Liss's new ring, mirrors and portal with the switch closed | hidden on the map and in flight, also for somebody who has met them |
@@ -47,8 +51,8 @@
 - The two tests in `rules.test.js` and the one in `skipNights.test.js` have failed since 28 December because of the owner's own commits. Settled: nothing is rebuilt.
 
 ## Open
-- Fights: wait for the new battles. Then a fight for the land on the Moon, flown.
-- To be played again once joined: `711589fd4`, `f245917cc`, pull request 441, and the stop on a demand made during a skip.
+- Battles: one lost, one's own ship shot down, and large fleets haven't been played.
+- To be played again once joined: `f245917cc` (the £300), the Today cards and the stop on a demand (`390260dc1`).
 - Traits: the same company or colony under two different people, compared.
 - The full test suite wasn't run on this branch after the last merge; what touches the changes was.
 
