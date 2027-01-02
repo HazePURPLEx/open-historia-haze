@@ -22,6 +22,7 @@ State, 2 January 2027: a trial page. Nothing is in the game, and nothing of it j
 
 | What | File |
 | --- | --- |
+| ALL OF IT FOR ANY PLACE ONE WALKS: `createAfoot` | `src/Game/Space/made/powers/afoot.js` |
 | Whom a bolt leaps to, how one flies (pure, tested) | `src/Game/Space/made/powers/onFoot.js` |
 | The light round him when a shot is stopped | `createShieldLook` in `made/law/look.js`, new option `much` |
 | Nothing hurts him | `him.safe` in `made/law/watch.js`; it tells `"stopped"` |
@@ -30,6 +31,19 @@ State, 2 January 2027: a trial page. Nothing is in the game, and nothing of it j
 | The page, and the script that plays it | `scripts/space-age/powers-on-foot/` |
 
 The branch holds the first-person display of `claude/project-thread-w93320`, which waits for its own yes.
+
+## Using it in another place
+
+It is part of the Fate Engine; only the keys and the page are the trial's.
+
+```js
+const his = createAfoot({ made, walker, near, hurts, foe, open, loud, first: () => first });
+const first = createFirst({ /* as ever */ powers: { lightning: his.bolt } });
+his.shields(true); his.slows(held); his.walks(dt, held);   // walks instead of walker.step
+crowd.step(dt * his.pace, me); his.show(dt); // his.safe: nothing hurts him; his.stopped(from): a shot was kept off
+```
+
+`near(at, wide)` gives `[{ what, one, at }]`, `hurts(hit, harm, way)` does it. In a city both are `law`'s. On a planet with animals or in a boarded ship, the host gives its own.
 
 ## Checked
 
