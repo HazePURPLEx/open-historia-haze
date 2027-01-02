@@ -3,7 +3,7 @@
 // goes with where he is. It lies behind the date, the Advisor and the rest, as the maps of the Earth do, and comes up out of the Earth's own map and down
 // into it again. What it all hangs on is `at`: { level (0 the ground, 1 a world, 2 a star, 3 the near stars, 4 the galaxy), region, star, place, spot,
 // colony, page, pick }. Everything here is the game's own sums (runtime/space/): nothing is told to the AI, and each press has its Undo.
-import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDoing } from "../../runtime/useDoing.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { playerIsPerson } from "../../runtime/groups.js";
@@ -16,6 +16,7 @@ import { diffGameDays } from "../../runtime/gameDates.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
 import { heIsOn, worldOf } from "../../runtime/space/age/whereHe.js";
 import { daySaid } from "./spaceView.js";
+import { goodsShown, onGoods } from "./zoom/goodsShown.js";
 import { allKnown, sightOf, sightOfRegion } from "../../runtime/space/map/sight.js";
 import { weaponsIn } from "../../runtime/space/age/weapons.js";
 import { fieldNamed } from "../../runtime/space/age/fields.js";
@@ -462,12 +463,12 @@ const hereOf = (world, date) => { const on = heIsOn(world, date), now = on ? nul
 // The region in the middle of the picture, by its name once he knows of it.
 const overSaid = (world, n, date) => (sightOfRegion(world, n, date) === "dark" ? "Nobody of yours has seen what is here" : regionName(world, n));
 function useShows(world, player, date, at, ground, plan, sends) {
-  const colourOf = useOwnerColour(world?.polityOverrides, UNOWNED), flagOf = useOwnerFlag(world);
+  const goods = useSyncExternalStore(onGoods, goodsShown, goodsShown), colourOf = useOwnerColour(world?.polityOverrides, UNOWNED), flagOf = useOwnerFlag(world);
   const base = useMemo(() => {
     if (!world || !date) return {};
     const colonies = coloniesOf(world, date), stars = hisStars(world, date), green = ageOf(world).worlds, his = new Set([...colonies.map((one) => one.place), ...Object.keys(stars).filter((key) => stars[key].colonies.length)]);
     const bars = (place) => (green[place] ? barsNow(greenOn(world, place, date).bars) : START[place] ? barsNow(START[place]) : placeAt(place)?.bars ? barsNow(placeAt(place).bars) : null);
-    const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
+    const lines = (key) => { const row = goods ? barsAt(world, key, date) : null; return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
     const known = new Map(), lived = (place) => { if (!known.has(place)) known.set(place, Boolean(livedOn(world, place, date))); return known.get(place); };
@@ -477,7 +478,7 @@ function useShows(world, player, date, at, ground, plan, sends) {
     const inkOf = (one) => colourOfOther(world, one, colourOf), inks = new Map(), owners = (key) => { if (!inks.has(key)) inks.set(key, (placeAt(key) || key === "orbit" ? othersAt(world, key, date) : othersRound(world, key, date)).map(inkOf)); return inks.get(key); };
     const others = { date, stars: starsOfOthers(world, date).filter((star) => star !== "sun" && !his.has(star)).map((star) => ({ star, colours: owners(star) })), fleets: fleetsOfOthers(world, date).map((one) => ({ ...one, colour: inkOf({ party: one.party, name: one.owner }), title: one.name, far: (starOf(one.from) || "") !== (starOf(one.to) || ""), says: one.flying ? `To ${whereSaid(world, one.to)}, there on ${daySaid(one.due)}` : "" })) };
     return { date, bars, lines, his, spots, lived, sight, owners, others, here: hereOf(world, date), marks: galaxyMarks(world, date).filter(({ region }) => !region || lit(region)), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.filter(lit).map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date).filter((one) => sight.star(one.star || "sun") !== "dark") };
-  }, [world, date, colourOf, flagOf]);
+  }, [world, date, colourOf, flagOf, goods]);
   return useMemo(() => {
     const standsAt = (place, spot) => {
       const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null;
