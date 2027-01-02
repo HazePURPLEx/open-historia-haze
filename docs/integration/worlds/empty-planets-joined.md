@@ -23,7 +23,7 @@ Not asked for, so it stands first: lava, acid and brine are ground you can walk 
 - AI requests: nothing in this work writes to the AI. No request was captured.
 
 ## Players see
-Nothing yet. With the switch: a page of its own in the notice `2027-01-the-liss`, "Ground worth landing on". Pictures: `/mnt/project-files/space-age/empty-planets-in-the-game/`.
+Nothing yet. Opened (`madeOpen`, `runtime/space/madeSwitch.js`): a page of its own in the notice `2027-01-the-liss` (`notesLiss.js`), "Ground worth landing on". Pictures: `/mnt/project-files/space-age/empty-planets-in-the-game/`.
 
 ## Open
 - Not tried: a real graphics card, Windows, a flight all the way down in the built game, nights, saving after a landing.
@@ -33,4 +33,3 @@ Nothing yet. With the switch: a page of its own in the notice `2027-01-the-liss`
 - Today's fault, left alone: lakes on the cold moon at Epsilon Indi are white ice from space and blue water on the ground.
 - Some moons (struck, slate, patina) still show white patches from space that one doesn't find on the ground, and the furrowed moon is cream from space and browner below.
 - The notice's page was looked at in the built game, wide and at phone width.
-- The notice's page must go out only together with the switch.
