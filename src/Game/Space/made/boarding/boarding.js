@@ -6,7 +6,7 @@ import { inSteps } from "../../fly/pace.js";
 import { peopleIn } from "../join/peopleIn.js";
 import { createGun } from "../law/gun.js";
 import { createMade } from "../scene.js";
-import { deckOf } from "./deck.js";
+import { deckOf, dressed } from "./deck.js";
 import { CHAIR, ENTRY, KEEPS, POSTS, roomAt, ROOMS } from "./plan.js";
 import { createSquad, dressedAs } from "./squad.js";
 import { createWits } from "./wits.js";
@@ -21,7 +21,7 @@ export const crewOf = (names, { side = 0, dress = "service", from = "lock" } = {
 
 /** `look`: deck.js LOOKS; `rows`: everybody but him; `from`: "lock" or "bridge", where he begins; `arms`: [{ id, arm, look }], what he has with him; `tell(what, more)`: "hurt", "down", "gives", "beaten", "enters" ({ room }). */
 export const createBoarding = ({ canvas, look = "worn", rows, from = "lock", arms = [], worker, base = "/", skins, graphics = "medium", calm = false, rules, sky, tell = () => {} }) => {
-  const { say, shapes } = deckOf(look, { sky }), made = createMade({ canvas, say, shapes, base, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}) }); made.graphics(graphics); const stops = made.solid(), shots = made.shots(), begins = from === "lock" ? { x: ENTRY[0][0], z: ENTRY[0][1], turn: 0 } : { x: KEEPS[0][0], z: KEEPS[0][1], turn: Math.PI };
+  const { say, shapes } = deckOf(look, { sky }), made = createMade({ canvas, say, shapes, base, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}) }), bare = dressed(made, look); made.graphics(graphics); const stops = made.solid(), shots = made.shots(), begins = from === "lock" ? { x: ENTRY[0][0], z: ENTRY[0][1], turn: 0 } : { x: KEEPS[0][0], z: KEEPS[0][1], turn: Math.PI };
   const walker = createWalker({ ...begins, solid: stops, ground: stops.carries(made.ground) }), { me } = walker, folk = peopleIn(made, { base, assets: `${base}scene-maker/assets/`, dressed: dressedAs }); let squad = null, gone = false, room = "", fired = 0, tall = 900, seconds = 0;
   const bell = { x: 0, z: 0, when: -9 }; const pan = (at) => { const dx = at[0] - me.x, dz = at[2] - me.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(me.turn) + dz * Math.sin(me.turn)) / far)); };
   const wits = createWits({ rows, him: { side: 0 }, ...(rules ? { rules } : {}), first: shots.first, tell: (what, more) => {
@@ -49,7 +49,7 @@ export const createBoarding = ({ canvas, look = "worn", rows, from = "lock", arm
       const now = roomAt(me.x, me.z); if (now && now !== room) { room = now; tell("enters", { room, name: ROOMS[room].name }); } wits.step(Math.min(dt, 0.1), { x: me.x, y: me.y, z: me.z, v: Math.hypot(me.vx || 0, me.vz || 0) }); gun.step(dt, held, stands); held.load = false; made.all.seconds.value += dt;
     },
     size(w, h, ratio) { tall = h; made.size(w, h, ratio); }, render(dt) { view(); squad?.step(dt, wits.all, made.camera); gun.show(dt, { fov: FOV, tall }); for (const one of made.scene.children) if (one.userData.land) one.layers.set(LAND); /* (There is no ground under a ship.) */ made.shadows(); return made.render(); },
-    dispose() { gone = true; squad?.dispose(); gun.dispose(); folk.dispose(); made.dispose(); },
+    dispose() { gone = true; squad?.dispose(); gun.dispose(); folk.dispose(); bare(); made.dispose(); },
   };
   return api;
 };
