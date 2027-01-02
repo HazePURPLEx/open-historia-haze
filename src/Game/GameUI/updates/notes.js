@@ -53,6 +53,32 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // PoliticalMap/city/, PoliticalMap/places/HisCard.jsx
+  {
+    id: "2027-01-london-from-above",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "cityFromAbove",
+      title: "London, seen from above",
+      lead: "Zoom in on London on the map of the Earth and it becomes the city itself, with its streets, parks and buildings. Zoom out and you have the map back.",
+      sections: [
+        { icon: "map", heading: "Press a place and go", items: [
+          "Cafés, pubs, shops, banks, gyms and hotels stand on their own streets. Press one to see what you can do there.",
+          "Press Go there and you are there the same day. Have a drink, take out cash, shop, train or plan something for later.",
+        ] },
+        { icon: "star", heading: "Your home and your work", items: [
+          "Your home and your job are in the city as well. Press one to go there, go home or plan something.",
+          "If one has no place yet, press Not on the map yet and click the building it is in.",
+        ] },
+        { icon: "eye", heading: "Good to know", items: [
+          "London is the first city. Every other town looks as it did.",
+          "The streets come over the internet. Without it you keep the plain map.",
+        ] },
+      ],
+      button: "Close",
+    }],
+  },
   // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
   {
     id: "2027-01-one-screen",
