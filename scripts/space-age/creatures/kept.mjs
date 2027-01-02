@@ -1,38 +1,16 @@
-/*! Open Historia — the creatures kept for the first trial, and what is to be said of each © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `many`: how many of them go together on the page. `says`: what was seen when each was looked at; `best`: among the best.
-const row = (world, plan, seed, many, says = "", best = false) => ({ world, plan, seed, many, says, best });
-export const WORDS = { wader: "tall wader", giant: "heavy grazer", lurker: "low hunter", squat: "wide-mouthed squatter", slender: "slender prowler", strider: "two-legged hunter", crawler: "eight-legged climber", runner: "hoofed runner", tank: "armoured grazer", jelly: "hopping jelly" };
+/*! Open Historia — the creatures kept, world by world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Each was looked at on a sheet before it was kept (sheet.mjs); what was weak or too much like another is left out. `look`: how its page looks: [ground, band behind words, button, what is written on the button].
+export const WORDS = { wader: "tall wader", giant: "heavy grazer", lurker: "low hunter", squat: "wide-mouthed squatter", slender: "slender prowler", strider: "two-legged hunter", crawler: "eight-legged climber", runner: "hoofed runner", tank: "armoured grazer", hound: "pack hunter", bird: "two-legged pecker", hopper: "leaping grazer", longneck: "long neck", stilt: "six-legged stilt walker", ox: "humped grazer", jelly: "hopping jelly" };
+const WORLD = (world, place, look, line, kinds, big = ["giant", "longneck", "ox", "tank"]) => ({ place, look, line, kinds: Object.entries(kinds).flatMap(([plan, seeds]) => seeds.map((seed) => ({ world, plan, seed, many: plan === "jelly" || plan === "runner" || plan === "bird" ? 3 : big.includes(plan) ? 1 : 2 }))) });
 export const KEPT = {
-  swamp: { place: "p:delta-pavonis:3", line: "Wet skin, thin webs, rows of lights, and drops of light that hang like those under the mushrooms.", kinds: [
-    ["jelly", 1, 6, "New: squashes, hops and wobbles, in every size", true],
-    ["wader", 9, 3, "Best of the swamp: stripes, violet cheeks", true],
-    ["wader", 13, 3, "Good: three eyes a side, a sail on its back", true],
-    ["wader", 19, 2, "Good: paler than the rest, a trunk under its jaw", false],
-    ["giant", 11, 3, "Best: the biggest here, wet hide, drops of light", true],
-    ["giant", 18, 3, "Good by night, rather dark by day", false],
-    ["giant", 10, 2, "Good: wide bands, violet cheeks", true],
-    ["lurker", 12, 1, "Good: long jaws, violet frill", true],
-    ["lurker", 9, 1, "Good: much like the other long jaw, in blue", false],
-    ["squat", 10, 2, "Fair: simple body, plain legs", false],
-    ["slender", 20, 3, "Good: its frill opens like a fan", false],
-    ["slender", 11, 3, "Good: fins behind its cheeks, lights on feelers", false],
-    ["strider", 12, 2, "Best: strong head and a good walk", true],
-    ["strider", 16, 2, "Good: a crest at the back of its head", false],
-  ].map((one) => row("swamp", ...one)) },
-  red: { place: "p:alpha-centauri:4", line: "Dry scales, horn and plates, bands like those in the table mountains, and somewhere on most of them the blue of the sea.", kinds: [
-    ["jelly", 1, 6, "New: one sees the grit it has swallowed", true],
-    ["runner", 13, 4, "Best: long horns, blue mane, goes in herds", true],
-    ["runner", 10, 4, "Best: dappled like the rocks", true],
-    ["runner", 20, 3, "Good: short horns, heavier neck", false],
-    ["tank", 9, 2, "Best: cracked hide, plates like stones", true],
-    ["tank", 19, 3, "Good: a club at the end of its tail", true],
-    ["strider", 12, 2, "Best: opens a blue fan", true],
-    ["strider", 14, 2, "Good: long neck, closest to animals from Earth's past", false],
-    ["wader", 11, 3, "Good: curled horns, tall", false],
-    ["wader", 13, 2, "Good: horn on the nose, trunk from the chin", false],
-    ["lurker", 12, 1, "Good: plated, very flat", false],
-    ["lurker", 19, 1, "Best: blue jaws and a nose horn", true],
-    ["slender", 20, 3, "Good: small, with a fan on its neck", false],
-    ["slender", 14, 2, "Fair: its thorns stand in bunches", false],
-  ].map((one) => row("red", ...one)) },
+  swamp: WORLD("swamp", "p:delta-pavonis:3", ["#1a1236", "#100a1ec4", "#58e6e4", "#0d1526"], "Wet skin, thin webs, rows of lights, and drops of light that hang like those under the mushrooms.", { wader: [9, 13, 19, 22, 24], giant: [11, 18, 10, 23, 24], lurker: [12, 9, 21, 22], squat: [10, 22, 23, 24], slender: [20, 11, 22, 23], strider: [12, 16, 21, 23], stilt: [23, 22], longneck: [22, 21], bird: [22, 23], hound: [21, 23], jelly: [1, 2, 7, 8, 10, 13, 14, 19] }),
+  red: WORLD("red", "p:alpha-centauri:4", ["#3a170c", "#260d06c4", "#ffb066", "#260d06"], "Dry scales, horn and plates, bands like those in the table mountains, and somewhere on most of them the blue of the sea.", { runner: [13, 10, 20, 22, 23], tank: [9, 19, 21, 24], strider: [12, 14, 21, 23], wader: [11, 13, 21, 24], lurker: [12, 19, 21, 23], slender: [20, 14, 23, 21], hound: [22, 24], ox: [21, 24], hopper: [22, 23], bird: [21, 22], jelly: [1, 2, 4, 5, 6, 7, 11, 19] }),
+  coral: WORLD("coral", "p:tau-ceti:3", ["#4a1e1e", "#2e1010c4", "#ffb49c", "#30100c"], "Cream and coral red, grainy skin, antlers that branch like the corals and fans like the great ones.", { runner: [2, 3, 5], wader: [1, 3, 4], giant: [2, 4, 5], squat: [1, 2, 4], strider: [2, 3, 5], ox: [2, 3, 4, 6], hopper: [1, 4, 5], stilt: [2, 4], hound: [1, 4, 5] }),
+  light: WORLD("light", "p:eta-cassiopeiae:4", ["#0c1a10", "#061008d0", "#b4ff5a", "#0c1a10"], "Nearly black, and lit from within: lanterns on stalks, rows of lights along their sides, edges that glow.", { wader: [2, 3, 5], hound: [2, 5, 6], slender: [1, 4, 6], bird: [1, 4, 5], longneck: [2, 6, 5], ox: [1, 4, 5], squat: [1, 2, 6], stilt: [2, 4, 5], strider: [1, 3, 6] }),
+  lilies: WORLD("lilies", "p:trappist-1:4", ["#123a3a", "#082424c8", "#ffe08a", "#12302e"], "Teal like the stems, cream and yellow like the flowers. Many bear petals round the head or down the back.", { longneck: [1, 4, 6], wader: [1, 6], stilt: [1, 4, 5], lurker: [1, 2, 6], bird: [1, 2, 3], slender: [1, 2, 6], hopper: [1, 3, 6], giant: [1, 4, 6], runner: [1, 4, 5] }),
+  rose: WORLD("rose", "p:ross-154:3", ["#4a2440", "#2e1428c8", "#ffc4d6", "#3a1430"], "Pale as the salt and pink as the water, long in the leg, with plumes and fans.", { wader: [2, 4, 5], bird: [2, 3, 5], runner: [2, 5, 6], longneck: [2, 3, 5], stilt: [1, 4], hopper: [2, 3, 4], squat: [1, 2, 4], ox: [1, 3, 4], slender: [2, 4, 5], jelly: [1, 2, 3, 4, 5, 6, 7, 8] }),
+  basalt: WORLD("basalt", "p:61-cygni:2", ["#23282a", "#121617d0", "#d8a870", "#1c1e1e"], "Built like the columns: dark hide, blocks of stone down the back, short thick horns, and the colours of lichen.", { tank: [2, 3, 5, 6], ox: [1, 2, 4, 6], lurker: [3, 4, 5], hound: [1, 3, 5, 6], giant: [1, 2, 4, 5], squat: [1, 2, 4, 6], strider: [1, 4, 5], longneck: [1, 2, 5], runner: [1, 3, 4] }),
+  springs: WORLD("springs", "p:procyon:4", ["#0f4656", "#08303cc8", "#ffb070", "#1c2a30"], "White lime, turquoise water and the orange that grows at its edge: ringed like the pools.", { squat: [1, 5, 6], wader: [2, 5], lurker: [1, 2, 5], slender: [1, 2, 4], tank: [1, 2, 4, 5], bird: [1, 4, 5], strider: [1, 2, 5], runner: [1, 2, 3], stilt: [1, 3, 6] }),
+  eye: WORLD("eye", "p:teegardens-star:1", ["#2c4452", "#182a34c8", "#f4ece0", "#1c2c38"], "Thick, pale and made for cold water: webs and tail fins, or long white hair.", { giant: [2, 3, 4], ox: [2, 4, 5, 6], lurker: [1, 4, 5], squat: [1, 3, 4, 5], hound: [1, 4, 5], bird: [2, 5, 6], longneck: [2, 4, 6], slender: [2, 3, 6], runner: [1, 2] }),
+  aurora: WORLD("aurora", "p:ross-248:4", ["#0c2c30", "#061a1ed0", "#7cf8c0", "#08201e"], "Clear crystals stand on their backs, and their sails and hair bear the green and red of the sky.", { runner: [1, 2, 4], ox: [1, 4, 5, 6], hound: [1, 4, 6], wader: [2, 3], strider: [2, 5, 6], longneck: [3, 4], hopper: [2, 5], stilt: [1, 4, 6], slender: [2, 3, 5] }),
 };
