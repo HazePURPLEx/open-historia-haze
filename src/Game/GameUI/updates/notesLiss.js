@@ -3,7 +3,7 @@
 import { madeOpen } from "../../../runtime/space/madeSwitch.js";
 
 export const LISS_UPDATES = [
-  // Game/Space/made/; Game/Space/boat/; runtime/space/age/crimes.js, prison.js, cityGoods.js, cityHomes.js
+  // Game/Space/made/; Game/Space/boat/; runtime/space/age/crimes.js, prison.js, cityGoods.js, cityHomes.js; runtime/space/owners/wants.js, seat.js; Game/Space/rivals/LissWant.jsx
   {
     id: "2027-01-the-liss",
     kind: "major",
@@ -76,6 +76,11 @@ export const LISS_UPDATES = [
           { heading: "Their law", icon: "swords", items: [
             "Guards answer a crime in the city. Pay, give yourself up, fight or get away.",
             "Whoever has killed goes to a prison under the sea. Wait there, or find the way out.",
+          ] },
+          { heading: "What they want of you", icon: "people", items: [
+            "In a new game with rivals the Liss ask things of you: leave a young people alone, or pay whoever comes for your land and keep the peace.",
+            "Do it, and their seven Tidemothers may vote you a seat at their Long Table. Then warships of theirs stand beside yours.",
+            "Say no too often, and they shut their door for a few years.",
           ] },
         ],
         button: "To the Liss",
