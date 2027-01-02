@@ -190,6 +190,23 @@ Game/AI/gameplayPrompts.js|descriptionToAction|The GM Console|NATIVE_GAME_MASTER
 Game/AI/promptDedupe.js|simulationRules|How an answer is asked for
 runtime/politicalStructuralPressure.js|jumpForward|Politics
 Game/AI/lifeAdvisor.js|advisor|How it answers
+Game/AI/lifeWords.js|actions|A life, not a country|LIFE_SUGGESTIONS
+Game/AI/lifeWords.js|descriptionToAction|A life, not a country|LIFE_ORDER
+Game/AI/lifeWords.js|interactiveCreation|A life, not a country|LIFE_SCENE_BEGINS
+Game/AI/lifeWords.js|interactiveExecutor|A life, not a country|LIFE_SCENE_GOES_ON
+Game/AI/lifeWords.js|interactiveSummary|A life, not a country|LIFE_SCENE_SUMMED_UP
+Game/AI/lifeWords.js|placeFeed|A life, not a country|LIFE_FIRST_POSTS,LIFE_ROSTRA_MESSAGE,LIFE_PLACE_POSTS
+Game/AI/lifeWords.js|leader|A life, not a country|LIFE_WHO_SPEAKS,LIFE_TALK
+Game/AI/lifeWords.js|chatRules|A life, not a country|LIFE_TEXTS,LIFE_NEW_PERSON
+Game/AI/lifeWords.js|intimacyRules|What a scene is told|LIFE_SCENE_SCREEN
+Game/AI/lifeWords.js|eventConsolidator|A life, not a country|LIFE_HISTORY
+Game/AI/lifeWords.js|warRoom|A life, not a country|LIFE_WAR_ROOM
+Game/AI/lifeWords.js|pregameHistory|A life, not a country|LIFE_BEFORE
+Game/AI/lifeWords.js|jumpForward|Politics|LIFE_PARTIES
+Game/AI/lifeWords.js|jumpForward|A country's figures|LIFE_COUNTRY_FIGURES
+Game/AI/lifeWords.js|jumpForward|The check after a skip|LIFE_MAP
+Game/AI/lifeWords.js|jumpForward|His goal|LIFE_GOAL
+Game/AI/lifeWords.js|jumpForward|Projects
 Game/AI/lifeOrderLevers.js|jumpForward|What his Actions do
 Game/AI/lifeOrderWords.js|jumpForward|What his Actions do
 Game/AI/lifeSkipText.js|jumpForward|What a skip tells
