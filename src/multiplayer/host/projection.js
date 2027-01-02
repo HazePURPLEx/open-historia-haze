@@ -159,6 +159,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "projectFinance", "projectFinanceDebt", "nationalTreasury",
   // The host's household records (runtime/household.js): private to the one who keeps them.
   "household",
+  // Those he played before, each with what was theirs alone (runtime/heirs/succession.js).
+  "succession",
   // What everybody is like (runtime/nature/): it names his family, so it stays with the host as the household does.
   "nature",
   // And the host's character sheet (runtime/character.js).
