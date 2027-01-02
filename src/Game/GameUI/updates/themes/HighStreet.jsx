@@ -40,7 +40,7 @@ const HighStreet = ({ banner, update }) => {
         {banner.lead && <p style={{ color: "#44525b", lineHeight: 1.5, margin: 0, maxWidth: "62ch" }}>{banner.lead}</p>}
       </Reveal>
       <Rule colour={RED} />
-      <FeatureCards accent={RED} soft="#44525b" caps={false} delay={500} card={{ background: "#ffffff", border: "1px solid #d8d0bd", borderRadius: "8px" }} sections={banner.sections ?? []} />
+      <FeatureCards accent={RED} soft="#44525b" caps={false} delay={500} columns="repeat(auto-fit, minmax(19rem, 1fr))" card={{ background: "#ffffff", border: "1px solid #d8d0bd", borderRadius: "8px" }} sections={banner.sections ?? []} />
     </div>
   </Plate>;
 };
