@@ -1,8 +1,12 @@
-# Being with somebody
+# Roleplay screen: being with somebody
 
-**For:** whoever joins it. **Branch:** `claude/project-thread-6qq5v4`, on `try/editor` `0ad96a1c`. **State:** built and played with a pretend AI. The owner said yes to building it and to the AI's words on 2 January 2027, and sees it before it joins.
+**2 January 2027 · the thread "Create a better roleplay screen" · branch `claude/project-thread-6qq5v4`.** Built on `try/editor` `0ad96a1c`.
 
-The evening screen has become the screen for being with anybody he has met. There is no second one beside it.
+## For the owner
+
+You can be with anybody you have met, seen through your own eyes, and say or do anything you type. They answer with what they say, what they do and how they look. The card beside them shows how they are with you and what they will remember. It opens from the map of London, from a person's page and from a talk in space. Waiting on you: your look at it, and your yes before it joins.
+
+The evening screen has become this screen, so there is no second one beside it.
 
 ## Not asked for, or decided by us
 
@@ -15,20 +19,25 @@ The evening screen has become the screen for being with anybody he has met. Ther
 7. "Spend the evening" is now called "Be with them" everywhere.
 8. In the scene player (`player.js`), with Reduce motion on, the camera goes to its place before the people are posed, so that somebody who looks at the camera does.
 
-## How it works
+## What changed
 
 - `src/Game/GameUI/evening/Evening.jsx` is the picture, `WithThem.jsx` all that stands over it, `eveningMoves.js` `throughHisEyes` the view of one person from in front. A dance, a hug and a kiss show both of them.
 - `src/runtime/talk/told.js` has the words, `faces.js` the seven faces, `doHere.js` the buttons, `evening.js` the places.
 - The two new fields, `does` and `face`, are added to one request only (`faceToFaceTool`), when `here.does` is set. A text, a call and a talk in a street of a colony are asked as they were.
 
-## Checked
+## Tests
 
 - **The requests**, out of the real game with a pretend AI (`tools/ask.mjs`): a text, a call and a talk in a street are the same to the letter, before and after. Being with somebody differs by the approved words, the two fields and the two cuts of point 1.
 - **Played in Chromium:** a pub, at home, at work, the street; from somebody's page and from a bar on the map of London; said and done; a round paid; how they are with him changing; the end; Reduce motion; a window 700 pixels wide.
 - **Tests:** in `src/runtime/talk/evening.test.js`. The full suite: see below.
 
-## Not done
+## Players see
 
+The update notice `2027-01-be-with-them`.
+
+## Open
+
+- The pub shows the scene maker's café, as the evening did.
 - A gym, a shop and a street have no room in the scene maker: there he sees them before a plain wall.
 - Arm wrestling, a handshake and the like have no movement yet. One reads them and sees the face.
 - Small smiles hardly show on most heads. Laughing, surprised, worried and sad do.
