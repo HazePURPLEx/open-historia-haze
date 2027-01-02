@@ -30,8 +30,6 @@ export const housedIn = (world, country) => landIn(world).get(fold(country))?.pe
 export const housedWorth = (world, country) => { const each = ruleNumber(world, "l-housed"), people = housedIn(world, country); return people && each > 0 && Number.isFinite(each) ? Math.min(ruleNumber(world, "l-housed-most"), Math.round(people / (each * 100)) / 10) : 0; };
 /** The countries where he has homes that count for something. */
 export const housedCountries = (world) => [...landIn(world).values()].filter(({ country }) => housedWorth(world, country) > 0).map(({ country }) => country);
-/** Countries where he has finished land, and what: [{ country, offices, people }]. */
-export const landOfHis = (world) => [...landIn(world).values()];
 /** Which part of its staff each of these firms has in his offices: { "<id>": 0 to 1 }. `firms`: [{ id, staff, country }], all he has there that pay for desks. */
 export const deskShares = (world, firms) => {
   const all = new Map(); for (const { staff, country } of firms) all.set(fold(country), (all.get(fold(country)) || 0) + staff);

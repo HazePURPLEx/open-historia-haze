@@ -55,6 +55,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/links/firmsBuild.js, runtime/links/land.js
+  {
+    id: "2027-01-built-by-yours",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your companies build it, your land counts",
+      items: [
+        "Your construction, software, aerospace, robotics, energy and semiconductor companies make everything you build and send up in space 10% cheaper each, 25% at most.",
+        "They are paid for that work: 10% of what you pay goes to each of them.",
+        "Finished offices of yours hold the staff of your companies that work for clients. No rent is paid for them, and the offices still bring theirs.",
+        "People who live in your homes make life in that country better, and your grip on it grows with them.",
+        "Your companies, the Earth in space and the card of your plot each show what they do elsewhere. Every number is on the Rules & AI page.",
+      ],
+    }],
+  },
   // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
   {
     id: "2027-01-payday",

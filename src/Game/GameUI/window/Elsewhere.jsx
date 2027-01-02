@@ -9,7 +9,7 @@ import { goTo } from "./trail.js";
 
 const NONE = Object.freeze([]);
 // (Space is no screen of the one window: it opens on the map.)
-const show = (to) => { if (to.screen !== "space") { goTo(to); return; } window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "map" } })); openSpace({}); };
+const show = (to) => { if (to.screen !== "space") { goTo(to); return; } window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "map" } })); openSpace({ place: to.place || "" }); };
 export function Elsewhere({ world, part, date, player, country = "", beats = NONE, bare = false }) {
   const rows = useMemo(() => elsewhereOf(world, part, { date, player, country, beats }), [world, part, date, player, country, beats]); if (!rows.length) return null;
   return <section className={bare ? undefined : "ohc-card"} aria-label="What this does elsewhere">

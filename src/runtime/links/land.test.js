@@ -11,11 +11,12 @@ test("his offices hold his own staff, whose desks then cost nothing", () => {
   assert.equal(desksIn(half, UK), 500); assert.equal(Math.round(makes(half) - makes(none)), 200000); assert.equal(Math.round(makes(all) - makes(none)), 400000);
   assert.equal(makes(game([plot("o", "", { build: { use: "offices", floors: 5, cost: 1, days: 9, spent: 0, done: 0, began: day } })])), makes(none));
   assert.deepEqual(deskShares(all, [{ id: "x", staff: 10, country: "France" }]), {});
-  assert.match(elsewhereOf(half, "land", { date: day, country: UK })[0].does, /^500 staff in your offices, £200,000 a month less rent$/);
+  assert.match(elsewhereOf(half, "offices", { date: day, country: UK })[0].does, /^500 staff in your offices, £200,000 a month less rent$/);
 });
 test("those who live in his homes lift their country, and his grip on it", () => {
   const world = game([plot("h", "homes")], []), bare = game([], []); assert.equal(housedIn(world, UK), 80500); assert.equal(housedWorth(world, UK), 3.2); assert.deepEqual(housedCountries(world), [UK]);
   assert.equal(housedWorth(game([plot("h", "homes", { units: 9e6 })]), UK), 10); assert.equal(housedWorth(world, "France"), 0);
   assert.equal(gripOf(world, UK, { date: day }).value - gripOf(bare, UK, { date: day }).value, 3); assert.deepEqual(gripsWorth(world, [UK, "France"], { date: day }), [UK]);
+  assert.deepEqual(elsewhereOf(world, "homes", { date: day, country: UK }).map(({ does }) => does), ["Pay +3.2", "3 points"]); assert.deepEqual(elsewhereOf(world, "homes", { date: day, country: "France" }), []);
   const begun = sumsOf(withSumsBegun(world, UK, day), UK); if (begun) assert.equal(begun.yours.pay, 3.2);
 });

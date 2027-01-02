@@ -385,7 +385,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   return notes;
 };
 
-const characterNotes = (beforeRaw, afterRaw) => {
+const characterNotes = (beforeRaw, afterRaw, currency) => {
   const b = normalizeCharacter(beforeRaw);
   const a = normalizeCharacter(afterRaw);
   const notes = [];
@@ -431,6 +431,9 @@ const characterNotes = (beforeRaw, afterRaw) => {
         if (saw.length) notes.push(`Power seen: ${text(now.name, 60)}, by ${text(saw.join(", "), 120)}`);
         if (same(without(was, kept), without(now, kept))) continue;
       }
+      // (Only money into or out of its account: how much. So "Your last order" in space is what he built, not that his firm was paid for it.)
+      const purse = ["bank", "books", "taxable"];
+      if (key === "businesses" && now.bank !== was.bank && same(without(was, purse), without(now, purse))) { notes.push(`${text(now.name, 60)}: ${money(now.bank - was.bank, currency)}`); continue; }
       notes.push(key === "businesses" && was.status !== now.status ? `Business: ${text(now.name, 60)} ${was.status} → ${now.status}` : key === "powers" && was.secret && !now.secret ? `Power revealed: ${text(now.name, 60)}` : `${label} updated: ${text(now.name, 60)}`);
     }
   }
@@ -771,7 +774,7 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
   const row = personStatRow(after?.person, fortuneStat);
   const currency = row && (row.prefix || row.suffix) ? { prefix: row.prefix || "", suffix: row.suffix || "" } : undefined;
   const sheet = sections.includes("character") ? sheetNotes(before?.character, after?.character, currency) : [];
-  const notes = sections.flatMap((key) => [...NOTES_OF[key](sectionOf(before, key), sectionOf(after, key), ...(key === "hisSpace" ? [after] : [])), ...(key === "character" ? sheet : [])]);
+  const notes = sections.flatMap((key) => [...NOTES_OF[key](sectionOf(before, key), sectionOf(after, key), ...(key === "hisSpace" ? [after] : key === "character" ? [currency] : [])), ...(key === "character" ? sheet : [])]);
   return { notes: [...notes, ...statNotes(stats, fortuneStat, currency)].slice(0, NOTES_MOST), sections, stats, sheet };
 };
 

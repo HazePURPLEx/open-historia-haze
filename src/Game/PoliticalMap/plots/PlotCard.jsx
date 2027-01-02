@@ -92,7 +92,7 @@ function Own({ plot, world, date, player, round, onOwn }) {
       holder && ["Owner", holder],
       ["Land bought for", poundsOf(plot.paid)],
     ]} />
-    {use && !build && !open && <Elsewhere bare world={world} part="land" country={tableProvince(plot.place)?.from || ""} date={date} player={player} />}
+    {use && !build && !open && <div className="oh-flat-spend"><Elsewhere bare world={world} part={use} country={tableProvince(plot.place)?.from || ""} date={date} player={player} /></div>}
     {open && !build && <div className="oh-flat-spend">
       <div role="group" aria-label="What to build">{Object.entries(PLOT_USES).map(([key, { name }]) => <button type="button" key={key} aria-pressed={wanted === key} onClick={() => setWanted(key)}>{name}</button>)}</div>
       <label className="oh-plot-many"><span>Floors</span><input type="number" min="1" step="1" value={high} onChange={(event) => setHigh(event.target.value)} /></label>

@@ -14,7 +14,7 @@ import { behindHim } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
 import { channelsFor } from "./links/channels.js";
 import { buildersDo, buildersOf } from "./links/firmsBuild.js";
-import { housedWorth, landOfHis } from "./links/land.js";
+import { housedWorth } from "./links/land.js";
 import { leaving } from "./links/leaving.js";
 import { cityGround } from "./turf/ground.js";
 import { supplyBy } from "./firmKnown.js";
@@ -56,7 +56,7 @@ const PARTS = {
         ...(need?.got ? [{ name: `If you demand ${withThe(country)}`, does: `${points(need.got)} behind you`, to: on(country) }] : []),
       ];
     }), ...firms.flatMap((one) => { const at = landOf(one, home), causes = [...movementsOf(world).map((each) => ({ movement: each.name })), ...religionsOf(world).founded.map((each) => ({ religion: each.id }))], brings = Math.max(0, ...causes.flatMap((cause) => channelsFor(world, cause, at, about.date)).filter((each) => each.id === one.id).map((each) => each.brings)); return brings ? [{ name: one.name, does: `${brings.toLocaleString("en-GB")} more people each month it speaks for a movement or religion of yours`, to: on(at, "country") }] : []; }),
-    ...(buildersDo(world).off ? [{ name: "What you build in space", does: `${shortly(buildersDo(world).off)}% off`, to: { screen: "space" } }] : []),
+    ...(buildersDo(world).off ? [{ name: "What you build in space", does: `${shortly(buildersDo(world).off)}% off`, to: { screen: "space", place: "orbit" } }] : []),
     ...known(world, customersOf(world), "known:customers", "l-customers", "customers")];
   },
   streets: (world, about) => [...new Set(CITIES.map((city) => city.country))].flatMap((country) => {
@@ -82,14 +82,12 @@ const PARTS = {
       return [...(said ? [{ name: country, does: said.all.map(({ name, say }) => `${name}: ${say}`).join("; "), to: on(country, "country") }] : []), ...(behind > 0 ? [{ name: `If you demand ${withThe(country)}`, does: `${points(behind)} behind you`, to: on(country) }] : [])];
     }).concat(comes, buildersOf(world).length && buildersDo(world).paid ? [{ name: "Your companies that build it", does: `${buildersOf(world).map(({ name }) => name).join(", ")}: ${shortly(buildersDo(world).paid)}% of what you pay${buildersOf(world).length > 1 ? " each" : ""}`, to: { screen: "business", tab: "companies" } }] : []);
   },
-  // His finished plots on the Atlas in one country: whom his offices hold, and what those who live in his homes do for it.
-  land: (world, about) => landOfHis(world).filter(({ country }) => !about.country || country === about.country).flatMap(({ country }) => {
-    const { staff, saved } = desksSaved(world, country, about.player), by = housedWorth(world, country);
-    return [
-      ...(staff ? [{ name: "Your companies", does: `${staff.toLocaleString("en-GB")} staff in your offices, £${saved.toLocaleString("en-GB")} a month less rent`, to: { screen: "business", tab: "companies" } }] : []),
-      ...(by ? [{ name: country, does: `${PART_NAMES.pay} +${by}`, to: on(country, "country") }, { name: `Your grip on ${withThe(country)}`, does: points(by), to: on(country) }] : []),
-    ];
-  }),
+  // His finished plots on the Atlas in one country, all of a kind together: whom his offices hold, and what those who live in his homes do for it.
+  offices: (world, about) => { const { staff, saved } = desksSaved(world, about.country, about.player); return staff ? [{ name: "Your companies", does: `${staff.toLocaleString("en-GB")} staff in your offices, £${saved.toLocaleString("en-GB")} a month less rent`, to: { screen: "business", tab: "companies" } }] : []; },
+  homes: (world, about) => {
+    const { country } = about, by = housedWorth(world, country), grip = by ? gripOf(world, country, about).value - gripOf({ ...world, plots: [] }, country, about).value : 0;
+    return [...(by ? [{ name: country, does: `${PART_NAMES.pay} +${by}`, to: on(country, "country") }] : []), ...(grip > 0 ? [{ name: `Your grip on ${withThe(country)}`, does: points(grip), to: on(country) }] : [])];
+  },
   // Those of his who sit in power: his grip on their country, and what they are worth if he demands it.
   people: (world, about) => {
     const home = world?.person?.home, all = [...new Set([home, ...provincesOf(world).map((one) => one.country)])].filter((country) => country && castOf(country, about.date).length);
