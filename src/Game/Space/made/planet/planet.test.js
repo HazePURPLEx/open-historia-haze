@@ -18,7 +18,9 @@ test("the places of the Liss' world lie all over it, and nowhere in one heap", (
 });
 test("each of them is drawn from space, where it lies", () => {
   for (const [n, one] of PLACES.entries()) { assert.ok(!PLACES_HEAD.includes("undefined"), one.key); assert.ok(PLACES_HEAD.includes(`if(i==${n}){`), one.key); for (const v of pointOf(one)) assert.ok(PLACES_HEAD.includes(String(Number(v.toFixed(5)))), one.key); }
-  assert.ok(homeParts(15).head.includes(PLACES_HEAD)); assert.ok(homeParts(15).ground.includes("places_(wp"));
+  const open = homeParts(15, true), before = homeParts(15, false); assert.ok(open.head.includes(PLACES_HEAD)); assert.ok(open.ground.includes("places_(wp")); assert.equal(open.end, "");
+  // (Until they can be visited their home is drawn as it was, its ring of docks with it.)
+  assert.ok(!before.head.includes(PLACES_HEAD)); assert.ok(before.end.includes("The ring of docks"));
 });
 test("one chooses from all the others, and only what is built can be picked", () => {
   const rows = placesFrom("capital"); assert.equal(rows.length, 11); assert.ok(rows.every((one, n) => !n || one.km >= rows[n - 1].km)); assert.ok(built("capital")); assert.equal(placesFrom("seyara")[0].key, "capital");

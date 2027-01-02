@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: where the great portal and the works of the Liss stand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Plain data. Each in the turning frame of its world, whose middle is 0 and whose ground is 1 (`at`, `in`, `out`: in halves of the world's width; `KM`: how many kilometres of a ship's own scale that is, as large as the flight draws it).
 // For the ships that go about there: `in` and `out` are where they come and leave, `size` how far they keep off, `does`: "dock" (they lie there a while), "low" (they pass over it), "ground" (they go down there), "door" (they go through).
+import { lissOpen } from "../../../../runtime/space/madeSwitch.js";
 import { hash } from "../noise.js";
 
 const RAD = Math.PI / 180;
@@ -12,8 +13,8 @@ export const across = (up) => { const east = unit(cross([0, 1, 0], up)); return 
 const over = (up, high, east, north) => { const [e, n] = across(up); return plus(times(up, high), times(e, east), times(n, north)); };
 
 export const WORLDS = Object.freeze({ mirrors: "p:r165-3:1", yard: "p:r165-3:2", portal: "p:r165-3:3", towns: "p:r165-3:4", bells: "p:r165-3:5" });
-/** Whether anything of theirs hangs round a world. */
-export const hungAt = (place) => Object.values(WORLDS).includes(place);
+/** Whether anything of theirs hangs round a world. (`on`, here and below: whether the Liss can be visited in this game at all.) */
+export const hungAt = (place, on = lissOpen()) => on && Object.values(WORLDS).includes(place);
 export const KM = Object.freeze({ "p:r165-3:1": 8.32, "p:r165-3:2": 4.58, "p:r165-3:3": 7.1, "p:r165-3:4": 4.14, "p:r165-3:5": 14.2 });
 const km = (key) => 1 / KM[WORLDS[key]];
 
@@ -68,6 +69,6 @@ export const openAt = (seconds) => { const t = ((seconds % TURNS) + TURNS) % TUR
 export const giantStands = (middle, sun) => { const to = unit(plus(times(unit(middle), -1), times(unit(sun), 0.75))), east = unit(cross([0, 1, 0], to)), north = cross(to, east), [lng, lat] = HERD, [e, n] = across(wayTo(lng, lat)), up = wayTo(lng, lat); return [0, 1, 2].map((k) => plus(times(east, e[k]), times(north, n[k]), times(to, up[k]))); };
 /** How the worlds look that they settled, for whoever knows them: names of world/exotic.js HOME_LOOKS. (What a world is, what it is worth and what one finds on it stay as they are.) */
 const LOOKS = Object.freeze({ [WORLDS.towns]: "ismere" });
-export const settledLook = (place, by) => (by === "liss" && LOOKS[place]) || "";
+export const settledLook = (place, by, on = lissOpen()) => (on && by === "liss" && LOOKS[place]) || "";
 /** `homes` as zoom/zoomView.js has them, with these worlds beside them. */
-export const withSettled = (homes) => (homes?.[WORLDS.portal] === "liss" ? { ...LOOKS, ...homes } : homes);
+export const withSettled = (homes, on = lissOpen()) => (on && homes?.[WORLDS.portal] === "liss" ? { ...LOOKS, ...homes } : homes);

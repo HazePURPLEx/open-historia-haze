@@ -5,6 +5,7 @@ import React, { useDeferredValue, useEffect, useState } from "react";
 import { RULE, asShown, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
 import { COLONY_PEOPLE, FAMILY, NATURE, LEGEND_NUMBERS, LINKS, MOSTS, NUMBERS, PEOPLE_ALOFT, PLOT_NUMBERS, RELIGION, SPACE_BATTLES, SPACE_CLIMB, SPACE_EXOTIC, SPACE_GOODS, CITY_LAW, SPACE_JOBS, SPACE_OTHERS, SPACE_POWERS, SPACE_WAY, SHIP_CREW, STAND_NUMBERS, STATION_NUMBERS, STEP_IN, fitsRule, highestOf, mayPart } from "../../runtime/rules/numbers.js";
 import { alwaysAsTold } from "../../runtime/rules/alwaysOn.js";
+import { lissOpen } from "../../runtime/space/madeSwitch.js";
 import { uiString } from "../../runtime/translator.js";
 
 // What the game needs to be able to read an answer at all.
@@ -14,9 +15,13 @@ export const useBuiltInRules = () => {
   useEffect(() => { let here = true; loadCatalog().then((loaded) => here && setCatalog(loaded), () => {}); return () => { here = false; }; }, []);
   return catalog;
 };
+// What counts only where the Liss can be visited: the law and the prison of their city, and the toll of their portals. Until they are open nothing of it can happen, and nothing of it is shown.
+const OF_LISS = new Set(["b0cfb2d398", "8c6bfacaac", "s-portal-toll", ...CITY_LAW.map(({ id }) => id)]);
+const shownNow = (groups, open) => (open ? groups : groups.map((group) => ({ ...group, rules: group.rules.filter((rule) => !OF_LISS.has(rule[RULE.id])) })).filter((group) => group.rules.length));
 const asRule = (one) => [one.id, -1, one.text, 0, one];
 // The rules of one section, under their headings.
-export const rulesOfSection = (catalog, section) => {
+export const rulesOfSection = (catalog, section, open = lissOpen()) => shownNow(allOfSection(catalog, section), open);
+const allOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) if (!rule[RULE.fixed] || alwaysAsTold(rule[RULE.text])) at.get(rule[RULE.heading])?.rules.push(rule);
   const groups = [...at.values()].filter((group) => group.rules.length);
