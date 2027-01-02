@@ -340,6 +340,7 @@ const NEW_UPDATES = [
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
           "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
           "The Hurn may come for tribute once you have met them.",
+          "The page of each people you meet says what they want.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [
           "Borrow from them on their own page in space, once you have met them.",

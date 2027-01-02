@@ -10,6 +10,7 @@ import { placeName } from "../../../runtime/space/places.js";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { creditSaid, daySaid } from "../spaceView.js";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { Aim } from "./Aim.jsx";
 import { KessariLoan } from "../rivals/RivalCard.jsx";
 import { PowerLife } from "./PowerLife.jsx";
 import { Voice } from "./Voices.jsx";
@@ -48,6 +49,7 @@ export function GovernmentCard({ id, world, player, when, said, go }) {
       <FaceToFace id={id} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
+      <Aim id={id} />
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
       {now.reasons.map((row) => <div className="oh-space-line" key={row.kind}><span>{WHY[row.kind]}{row.till && <em className="oh-people-till">{`until ${daySaid(row.till)}`}</em>}</span><b data-no-translate="">{pointsSaid(row)}</b></div>)}
       <div className="oh-space-line"><span>Who rules</span><b>{now.who.name}</b></div>
