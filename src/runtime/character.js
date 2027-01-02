@@ -2630,7 +2630,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (monthly) lines.push("Payday: the game pays in the player's income and takes rent, bills, mortgage and income tax once a month, on the 1st. What is spent or earned in the story moves at once.");
   if (monthly && owedSaid(c).length) lines.push(`Bills the player couldn't pay and still owes: ${owedSaid(c).join("; ")}. The game takes them first on the next payday.`);
   // Tax, so the story knows it is paid (settleTaxes).
-  { const rates = taxRates(c); if (rates.company || rates.personal) lines.push(monthly ? `Tax (paid by the game on the 1st of each month): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.` : `Tax (paid by the game every time skip): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.`); }
+  { const rates = taxRates(c); if (rates.company || rates.personal) lines.push(monthly ? `Tax (paid by the game, his companies' every time skip and his own on the 1st of each month): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.` : `Tax (paid by the game every time skip): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.`); }
   if (secrets) {
     const worth = worthWith(netWorthOf(c, fortune), own);
     if (worth.businesses || worth.possessions) lines.push(`Worth in all: ${money(worth.total)} (bank ${money(worth.fortune)}, cash ${money(worth.cash)}, businesses ${money(worth.businesses)}${worth.accounts ? `, business accounts ${money(worth.accounts)}` : ""}, possessions ${money(worth.possessions)}).`);
