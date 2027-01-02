@@ -710,7 +710,7 @@ class Person {
     if (bottom?.mat.userData.u.deep && !bottom.data.meta.lined) bottom.mat.userData.u.deep.value = gown?.long ? .012 : .0035;   // (a hand on a long coat presses the trousers under it well in, or they came up through it)
     if (gown?.lap && gown.long) {
       const edge = gown.data.meta.laps !== undefined && gown.mesh.geometry.attributes.inner; if (edge) { if (this.lapped) edge.array.set(slitUnder(gown.data.pos, gown.data.V, this.figure.data.joints[this.figure.data.meta.bones.indexOf("upperleg01.L") * 6 + 2], gown.data.meta)); else edge.array.fill(0); edge.needsUpdate = true; }   // (sitting, the side that goes in under the other is drawn behind it)
-      const I = this.lib.light ? gown.data.L : gown.data.I, P = gown.data.pos, V = gown.data.V, mid = this.figure.data.joints[this.figure.data.meta.bones.indexOf("upperleg01.L") * 6 + 2], in_ = (v) => Math.abs(P[V[v] * 3]) < (gown.data.meta.split && P[V[v] * 3 + 1] < hip - .10 ? .19 : gown.data.meta.split ? .14 : .175) && P[V[v] * 3 + 1] < hip + (skirt.long ? .05 : .12) && P[V[v] * 3 + 2] < mid + .03, keep = (this.lapped || this.across) && skirt && !skirt.through ? I.filter((_, i) => { i -= i % 3; return !(in_(I[i]) && in_(I[i + 1]) && in_(I[i + 2])); }) : I;
+      const I = this.lib.light ? gown.data.L : gown.data.I, P = gown.data.pos, V = gown.data.V, mid = this.figure.data.joints[this.figure.data.meta.bones.indexOf("upperleg01.L") * 6 + 2], in_ = (v) => Math.abs(P[V[v] * 3]) < (gown.data.meta.split && P[V[v] * 3 + 1] < hip - .10 ? .19 : gown.data.meta.split ? .14 : .175) && P[V[v] * 3 + 1] < hip + (skirt.long ? .05 : .12) && P[V[v] * 3 + 2] < mid + .03, keep = (this.lapped || this.across) && this.bent && skirt && !skirt.through ? I.filter((_, i) => { i -= i % 3; return !(in_(I[i]) && in_(I[i + 1]) && in_(I[i + 2])); }) : I;
       if (keep.length !== gown.mesh.geometry.index.count) gown.mesh.geometry.setIndex(attr(Uint16Array.from(keep), 1));
     }
     const under = this.worn.under;
@@ -774,7 +774,8 @@ class Person {
     this.#lap();
     const skirt = this.worn.onepiece?.lap ?? this.worn.bottom?.lap ?? (this.worn.over?.long ? this.worn.over.lap : null), lapped = !!skirt && Math.max(skirt.value.x, skirt.value.y) > .22;
     const top = this.worn.top, over = this.worn.over, raised = (g) => Math.max(g.lap.value.x, g.lap.value.y) > .22, across = !!top && !!this.worn.bottom && (this.#lying() ? raised(top) : Boolean(over?.long && over.lap) && !this.worn.bottom.lap && raised(over));   // (a loose top's hem lies across the lap. And under a dressing gown or a long coat, which parts there, what is worn beneath is whole)
-    if (lapped !== !!this.lapped || across !== !!this.across) { this.lapped = lapped; this.across = across; this.#cover(); }
+    const bent = Boolean(over?.long && over.lap) && Math.max(...["L", "R"].map((q) => sits(this.bones.root.matrixWorld.elements, this.bones["upperleg02." + q].matrixWorld.elements))) * 1.28 - .08 > .22;   // (the back of a long coat or a dressing gown is left out only under somebody who really sits: lying on the side with straight legs, one saw a hole there)
+    if (lapped !== !!this.lapped || across !== !!this.across || bent !== !!this.bent) { this.lapped = lapped; this.across = across; this.bent = bent; this.#cover(); }
     const w = this.worn.hair; if (!w) return;
     const s = this.swing ??= { at: new Vector3(), v: new Vector3(), last: null, q: new Quaternion(), d: new Vector3(), p: new Vector3() }, h = this.bones.head; h.updateWorldMatrix(true, false);
     h.getWorldQuaternion(s.q); s.d.set(0, -1, 0).applyQuaternion(s.q); s.d.set(-s.d.x, -1 - s.d.y, -s.d.z).multiplyScalar(.16); s.p.setFromMatrixPosition(h.matrixWorld);
