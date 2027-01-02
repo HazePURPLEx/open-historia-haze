@@ -41,6 +41,7 @@
 Update notice `2027-01-lanes-between-the-stars`, a major one with a theme of its own. Pictures in `pictures/`, those that begin with `map-`.
 
 ## Open
+- Lanes are drawn, and fleets still fly straight from star to star. The owner wants them to follow the lanes: `wayBetween` in `runtime/space/map/lanes.js` has the ways, and trips then take longer.
 - The choice to pay, bluff or fight comes with the rivals ("Build rivals in space"); their fleets are then drawn here.
 - The last day of a job in space and his own arrival were tested, but not waited for in the running game.
 - If a find is argued over by two colonies and one of them is gone, its card has a fault and the page of space closes. Seen only in a game changed by hand; older than this work.
