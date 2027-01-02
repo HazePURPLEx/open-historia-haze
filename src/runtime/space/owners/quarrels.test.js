@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { addGameDays } from "../../gameDates.js";
+import { fortuneOf } from "../purse.js";
+import { settleSpace } from "../program.js";
+import { ageOf } from "../age/record.js";
+import { bookLands, holderOf, homesOn } from "../age/settled.js";
+import { closeBook, openBook, withOwners } from "./books.js";
+import { bluffWorks, quarrelOpen, quarrelsOf, sidesOf, withQuarrelAnswer } from "./quarrels.js";
+
+const HIM = "Rowan Vale", DAY = "2040-01-10", found = (names) => names.map((name) => ({ name, on: "2030-01-02" })), TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Domes", "Orbital Dock"];
+const site = { name: "Kourou", lng: -52.77, lat: 5.24, own: true }, colony = (id, name, land, people, good) => ({ id, name, place: "moon", land, good, site: name, spot: land === "shackleton" ? { lng: 69.9, lat: -80.6 } : { lng: -158.1, lat: 78.4 }, since: "2032-01-01", people, plots: [], next: [], calling: "" });
+// (He has the one land with ice, and China the other.)
+const game = ({ score = -40, his = 0, theirs = 4, fortune = 5e9, rivals = true } = {}) => {
+  const fleet = (id, many) => (many ? [{ id, name: "First Fleet", ships: { cruiser: many }, at: "earth", since: DAY }] : []);
+  const him = { person: { home: "United Kingdom", name: HIM, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } }, relations: [{ a: HIM, b: "China", score }], hisSpace: { on: DAY, site, craft: [], bases: [], age: { on: DAY, tree: { found: found(TECHS) }, colonies: [colony("colony-1", "Halley", "shackleton", 900, "ice")], fleets: fleet("fleet-1", his) } } };
+  const world = withOwners(him, { refs: ["country:China"], date: DAY, seed: "q", rivals }), open = openBook(world, "country:China");
+  return closeBook(world, "country:China", { ...open, hisSpace: { on: DAY, site, craft: [], bases: [], purse: 2e8, age: { on: DAY, tree: { found: found(TECHS) }, colonies: [colony("colony-1-cn", "Yutu", "peary", 1200, "ice")], fleets: fleet("fleet-1-cn", theirs) } } });
+};
+const run = (world, from, to) => settleSpace(world, HIM, from, to).world, asked = (more) => run(game(more), DAY, "2040-02-01"), press = (world, answer, date = "2040-02-03") => { const done = withQuarrelAnswer(world, HIM, quarrelOpen(world).id, answer, { date }); assert.ok(!done.problem, done.problem); return done.world; };
+const china = (world) => ageOf({ hisSpace: world.spaceOwners["country:China"].space });
+
+test("one that doesn't like him comes for the land it is after, says why and when, and its ships are its own", () => {
+  const world = asked(), one = quarrelOpen(world); assert.equal(one.by, "country:China"); assert.equal(one.how, "comes"); assert.equal(one.land, "shackleton"); assert.equal(one.why, "kind"); assert.equal(one.due, "2040-08-01"); assert.ok(one.leaves < one.due); assert.deepEqual(one.ships, { cruiser: 4 }); assert.ok(one.price > 0);
+  assert.match(ageOf(world).told.at(-1).says, /^China wants Shackleton on the Moon\. 4 Cruisers will be there on 1 August 2040, unless you pay £/);
+});
+test("one that likes him asks, and offers money; and nothing comes of a no", () => {
+  const world = asked({ score: 40 }), one = quarrelOpen(world); assert.equal(one.how, "asks");
+  const sold = press(world, "sell"); assert.equal(fortuneOf(sold, HIM) - fortuneOf(world, HIM), one.price); assert.equal(holderOf(sold, "moon", "shackleton", "2040-02-03").name, "China"); assert.equal(homesOn(sold, "moon").length, 0); assert.equal(china(sold).colonies.find(({ name }) => name === "Halley").people, ageOf(world).colonies[0].people);
+  const kept = press(world, "no"), later = run(kept, "2040-02-03", "2045-02-03"); assert.equal(holderOf(later, "moon", "shackleton", "2045-02-03").kind, "his"); assert.equal(quarrelsOf(later).length, 1);
+});
+test("paid, it has the money and turns round", () => {
+  const world = asked(), { price } = quarrelOpen(world), paid = press(world, "pay"); assert.equal(fortuneOf(world, HIM) - fortuneOf(paid, HIM), price); assert.equal(paid.spaceOwners["country:China"].space.purse - world.spaceOwners["country:China"].space.purse, price);
+  const then = run(paid, "2040-02-03", "2040-12-01"); assert.equal(holderOf(then, "moon", "shackleton", "2040-12-01").kind, "his"); assert.equal(quarrelOpen(then), null);
+  const poor = asked({ fortune: 10 }); assert.ok(withQuarrelAnswer(poor, HIM, quarrelOpen(poor).id, "pay", { date: "2040-02-03" }).problem);
+});
+test("a bluff is believed the more, the stronger he is, and can be tried once", () => {
+  const weak = asked(), strong = asked({ his: 8 }); assert.ok(bluffWorks(weak, quarrelOpen(weak), "2040-02-03") < bluffWorks(strong, quarrelOpen(strong), "2040-02-03"));
+  const ends = [0, 4, 8, 12].map((his) => { const world = asked({ his }); return press(world, "bluff"); }); for (const world of ends) { const one = quarrelsOf(world)[0]; if (one.over) assert.equal(one.end, "believed"); else { assert.ok(one.called); assert.ok(withQuarrelAnswer(world, HIM, one.id, "bluff", { date: "2040-02-04" }).problem); } }
+});
+test("fought and won he keeps it, and both lose ships till they are mended", () => {
+  const world = press(asked({ his: 9 }), "fight"), then = run(world, "2040-02-03", "2040-08-01"), [one] = quarrelsOf(then); assert.equal(one.end, "held"); assert.equal(holderOf(then, "moon", "shackleton", "2040-08-01").kind, "his");
+  assert.ok(one.lost.they.cruiser > 0); assert.ok(china(then).fleets.some(({ joining }) => joining?.some(({ ships }) => ships.cruiser)));
+});
+test("lost, or with nobody there, the land is theirs with all who live in it, and nobody is hurt", () => {
+  const before = asked(), people = ageOf(before).colonies[0].people, then = run(before, "2040-02-01", "2040-08-01"), [one] = quarrelsOf(then); assert.equal(one.end, "taken"); assert.equal(holderOf(then, "moon", "shackleton", "2040-08-01").name, "China"); assert.equal(ageOf(then).colonies.length, 0);
+  const there = china(then).colonies.find(({ name }) => name === "Halley"); assert.ok(there.people >= people); assert.match(there.id, /-cn$/); assert.equal(new Set(bookLands(then, "moon").map(({ land }) => land)).size, bookLands(then, "moon").length);
+  const on = run(then, "2040-08-01", "2042-08-01"); assert.ok(china(on).colonies.find(({ name }) => name === "Halley"));
+});
+test("in one skip and by the day it ends the same", () => {
+  const start = asked({ his: 3 }), one = run(start, "2040-02-01", "2040-09-10"); let days = start; for (let day = "2040-02-01"; day < "2040-09-10"; day = addGameDays(day, 1)) days = run(days, day, addGameDays(day, 1));
+  assert.deepEqual(JSON.parse(JSON.stringify(days.spaceShared)), JSON.parse(JSON.stringify(one.spaceShared))); assert.deepEqual(JSON.parse(JSON.stringify(days.spaceOwners)), JSON.parse(JSON.stringify(one.spaceOwners)));
+});
+test("nobody wants anything of his in a game that wasn't begun with it", () => { assert.equal(quarrelsOf(run(game({ rivals: false }), DAY, "2042-02-01")).length, 0); });
