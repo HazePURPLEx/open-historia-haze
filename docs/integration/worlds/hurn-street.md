@@ -10,7 +10,6 @@ The street is empty for now. Finished Hurn bodies are two leaders, one man and o
 
 ## Not asked for
 
-- Banners in yellow and green beside the picture's red, white and blue (the five houses' colours).
 - Standing lamps like three small horns holding a bowl of fire.
 - A closed gate across the street behind the start; rows of houses at the foot of the rock; tables under the arches.
 - Blades, a horned helm and bowls of glowing glass on the forge's counter.
@@ -18,8 +17,7 @@ The street is empty for now. Finished Hurn bodies are two leaders, one man and o
 
 ## Different from the picture
 
-- The Great Hold looks smaller and the sky wider; the near banners hide much of the left canyon wall.
-- The rock is smoother than the picture's, and there is no smoke over it yet.
+- The red banner over the tram hangs above the first view; one sees it on looking up. There is no smoke over the canyon yet.
 - The forge is seen from its side at the start; one has to walk up to it to see the fire.
 - The floor shows fish scales under its slabs, because the engine draws that pattern on every street.
 - No people, and no ship in the sky (the ships' work makes those).
@@ -27,7 +25,7 @@ The street is empty for now. Finished Hurn bodies are two leaders, one man and o
 ## What changed
 
 - `src/Game/Space/made/worlds/hurn-street.js`: the world and its three hours. `hurn-street-dusk.js`, `hurn-street-day.js`: the same at another hour. Night is the one to start with.
-- `public/space-age/made/street/hurn/<night, dusk, day>/street.bin`: the street with its light, about 8.3 MB each; only one is loaded at a time.
+- `public/space-age/made/street/hurn/<night, dusk, day>/street.bin`: the street with its light, about 10.5 MB each; only one is loaded at a time.
 - `scripts/space-age/made-worlds/hurn/`: `street.py` (shapes), `bake.py` (light), `walk.mjs` (walking test), `try.js` and `tryBuild.mjs` (trial page).
 
 ```bash
@@ -45,16 +43,16 @@ Needs `pip install bpy numpy scipy pillow`. With few samples the light comes out
 - Walking test, all three hours: every target reached, 8,010 m, 0 times out, 0 in the channel, 0 stuck.
 - All tests in `src/Game/Space/made` (410): 408 passed, 1 skipped, 1 failed while the computer was busy baking ("the search still ends", in `doings`, not this work) and passed when run by itself. That run was before the final light; `made.test.js` (89) and `noGradients.test.js` (2) passed on the final files. Lint passes. The full suite was not run: nothing in the game loads this yet.
 - Trial page's files in Chromium: opens, the places, hours and graphics switch, desktop and phone size, no errors. Looked at on Low there; the pictures are at Maximum.
-- Steadiness: six pictures 4 cm apart, how much of the picture jumps (over 30 of 255): 1.7 % here, 8.8 % in the Liss' street.
+- Steadiness: six pictures 4 cm apart, how much of the picture jumps (over 30 of 255): 2.0 % here, 8.8 % in the Liss' street.
 - AI requests: unchanged, nothing here talks to the AI.
 
 Counted at maximum, 1255 × 700, same machine, same program:
 
 | | draw calls | triangles | shader programs |
 | --- | --- | --- | --- |
-| Start, by the tram | 125 | 1.35 million | 16 |
-| The forge | 138 | 1.06 million | 16 |
-| Under the horns | 136 | 0.91 million | 16 |
+| Start, by the tram | 127 | 1.50 million | 16 |
+| The forge | 139 | 1.13 million | 16 |
+| Under the horns | 133 | 0.91 million | 16 |
 | Liss' street, its start, without people | 329 | 6.49 million | 18 |
 
 No lamps are drawn (the light is in the file), and the materials are the Liss' street's own.

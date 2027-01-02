@@ -322,14 +322,14 @@ def rock(n, s, y0, y1, nu, far_=False):
     """One side of the canyon: beds of red rock, one over the other, each broken into blocks; its rows of points follow the beds, so that every joint is sharp."""
     hs, bs = np.array([q[0] for q in LEDGES], float), np.array([q[1] for q in LEDGES], float); rng = np.random.default_rng(91 + int(s)); rows, z, bed = [], 0., 0   # rows: height, how far this row steps out, the bed, how dark the joint is
     while z < 90:
-        t = rng.uniform(.38, 1.5) * (1 + z / 45) * (1.9 if far_ else 1.); rows += [(z + t * q, o, bed, k) for q, o, k in (((.03, .0, .28), (.14, .30, .9), (.95, .30, 1.12)) if far_ else ((.03, .0, .28), (.11, .33, .9), (.20, .36, .98), (.84, .36, 1.06), (.95, .30, 1.14)))]; z += t; bed += 1
+        t = rng.uniform(.38, 1.5) * (1 + z / 45) * (1.9 if far_ else 1.); rows += [(z + t * q, o, bed, k) for q, o, k in (((.03, .0, .28), (.14, .30, .9), (.95, .30, 1.12)) if far_ else ((.03, .0, .28), (.11, .33, .9), (.20, .36, .98), *(((.41, .30, .92), (.62, .38, 1.08)) if z < 30 else ()), (.84, .36, 1.06), (.95, .30, 1.14)))]; z += t; bed += 1
     H, O, B, K = (np.array(q, float) for q in zip(*rows)); nv = len(H) - 1; at_ = lambda A, v: np.interp(np.clip(v, 0, 1) * nv, np.arange(nv + 1), A); of = lambda v: B[np.clip(np.rint(np.clip(v, 0, 1) * nv).astype(int), 0, nv)]
     def block(y, b): w = 2.6 + 6. * _h(b, 1., 5); q = y / w + _h(b, 2., 6) * 9; i = np.floor(q); f = q - i; return _h(i, b, 7), np.minimum(f, 1 - f) * w
     def at(u, v):
         y, h, b = mix(y0, y1, u), at_(H, v), of(v); back = np.interp(h, hs, bs); lift = 7 * (noise(y / 38., 1.7, 21 + s) - .5) * smooth(4, 16, h) + .5 * (noise(y / 9., 2.2, 23) - .5) * smooth(0, 4, h); k, e = block(y, b); towers = (np.abs(noise(y / 8.5, h / 46., 5) - .5) * 2) ** .7
-        out = back - at_(O, v) - .55 * (k - .5) - .7 * (_h(b, 3., 8) - .5) + .30 * smooth(.30, .0, e) + 3.4 * (towers - .5) * smooth(1, 7, h) + 1.3 * (fbm(y / 2.6, h / 7., 9) - .5); return foot(s, y) + s * out, y, h + lift - .4
+        out = back - at_(O, v) - .55 * (k - .5) - .7 * (_h(b, 3., 8) - .5) + .34 * smooth(.17, .0, e) + 3.4 * (towers - .5) * smooth(1, 7, h) + 1.3 * (fbm(y / 2.6, h / 7., 9) - .5) + (0. if far_ else 1.15 * (fbm(y / .9, h / .8, 51, 2) - .5) + .34 * np.exp(-(np.abs(noise(y / 1.3, h / 3.5, 52) - .5) / .06) ** 2)); return foot(s, y) + s * out, y, h + lift - .4
     def dye(u, v):
-        y, h, b = mix(y0, y1, u), at_(H, v), of(v); k, e = block(y, b); c = np.stack(ramp(np.clip(.75 * _h(b, 4., 9) + .25 * k, 0, 1), ROCKS), -1); q = at_(K, v) * (.72 + .28 * k + .5 * (fbm(y / 1.6, h / 1.1, 33) - .4)) * (1 - .55 * smooth(.30, .0, e)); return tuple(np.maximum(c[..., i] * q, .004) for i in range(3))
+        y, h, b = mix(y0, y1, u), at_(H, v), of(v); k, e = block(y, b); c = np.stack(ramp(np.clip(.75 * _h(b, 4., 9) + .25 * k, 0, 1), ROCKS), -1); q = at_(K, v) * (.55 + .30 * k + .45 * _h(b, 5., 10) + 2. * (fbm(y / .8, h / .5, 33) - .45)) * (1 - .6 * smooth(.20, .0, e)) * (1 - .5 * np.exp(-(np.abs(noise(y / 1.3, h / 3.5, 52) - .5) / .07) ** 2)); return tuple(np.maximum(c[..., i] * q, .004) for i in range(3))
     n.sheet(at, nu, nv, dye, ROCK, s > 0, .95)
 
 
@@ -340,7 +340,7 @@ def ledge(s, y, k):
 
 def canyon(n):
     for s in (-1, 1):
-        n.zone = 1; rock(n, s, -34, 72, 330); n.zone = 2; rock(n, s, 72, 330, 230, True)
+        n.zone = 1; rock(n, s, -34, 72, 600); n.zone = 2; rock(n, s, 72, 330, 230, True)
         turn = np.pi / 2 if s < 0 else -np.pi / 2
         for k in (1, 2, 3, 4):
             y = -22. + 5 * k + (3 if s > 0 else 0)
@@ -352,7 +352,7 @@ def canyon(n):
                     bar(n, (-w / 2 - 1.5, -1.3, -.15), (w / 2 + 1.5, -1.3, -.15), 2.4, .30, mix(IRON, COAL, .4), even=3.); light(n, (-w / 2 - 1.5, -2.52, -.22), (w / 2 + 1.5, -2.52, -.22), .05, 2.4); bar(n, (-w / 2 - 1.5, -2.42, .95), (w / 2 + 1.5, -2.42, .95), .07, .07, IRON2, even=6); [bar(n, (q, -2.42, 0), (q, -2.42, .95), .06, .06, IRON2, up=(0, 1, 0), even=3) for q in np.arange(-w / 2 - 1.2, w / 2 + 1.5, 1.6 if not far_ else 3.2)]; [horn(n, [(q, .4, -3.6), (q, -1.5, -2.6), (q, -2.3, -.4)], .26, COAL, 8, 5, .7, many=10) for q in (-w * .38, w * .38)]
                     if n.r.uniform() < .30: stack(n, n.r.uniform(-.3, .3) * w, 3., h, n.r.uniform(3.5, 7.), n.r.uniform(.45, .8))
                     n.pop(); c = -s; lamp((float(x) + c * 4.5, mid, float(z) + 2.2), 110. if not far_ else 420., .8, (1., .74, .50))
-                    if k < 3 and not far_ and n.r.uniform() < .45: n.push((float(x) + c * 1.35, mid, float(z) - .5), turn); [banner(n, (e, -1.3, 0), 1.4, 5., HOUSES[int(n.r.integers(0, 5))]) for e in (-1.1, 1.1)]; n.pop()
+                    if k < 3 and not far_ and n.r.uniform() < .45: n.push((float(x) + c * 1.35, mid, float(z) - .5), turn); [banner(n, (e, -1.3, 0), 1.4, 5., HOUSES[int(n.r.integers(0, 3))]) for e in (-1.1, 1.1)]; n.pop()
                 y += w + n.r.uniform(1.5, 6.)
     n.zone = 1
 
@@ -366,7 +366,7 @@ def crossing(n, y, z, s, long, arch=True):
 # ---------------------------------------------------------------- the Great Hold
 def hold(n, y=236.):
     """The hall of the throne: pipes of black rock that rise to its middle, two great horns, a sign of bronze, tall lit windows, a gate of fire over broad stairs."""
-    n.push((0, y, 0)); W = 33.; B = 7.
+    K = 1.4; n.push((0, y, 0), 0, K); W = 33.; B = 7.
     for i in range(14): bar(n, (-38 + i * .9, -38 + i * 2.1, .25 + i * .5), (38 - i * .9, -38 + i * 2.1, .25 + i * .5), 4.4, .5, mix(LAVAROCK, COAL, .3), CLAY, .7, even=5)
     for s in (-1, 1): n.push((s * 31, -6, 0)); front(n, 22, 11, 14, 3, 9, 1.5, False, False, 5 + s); n.pop(); [horn(n, [(s * 20, -30 + 7 * k, 0), (s * 21, -30 + 7 * k, 5), (s * 19, -30 + 7 * k, 10)], .9, COAL, 9, 8, .8, many=16) for k in range(3)]
     for row, (back, lift) in enumerate(((0, 0), (4.5, 5.), (9., 9.))):
@@ -385,7 +385,7 @@ def hold(n, y=236.):
         plate(n, *o(q((0, 22.5), (3.0, 25.5), (2.2, 31.), (0, 28.5))), .8, .35, SIGN, rough=.42, even=1.); plate(n, *o(q((3.0, 25.5), (15.5, 33.), (17.5, 37.5), (2.2, 31.))), .8, .35, SIGN, rough=.42, even=1.); plate(n, *o(q((0, 14.), (2.6, 9.), (2.4, 24.9), (0, 22.5))), .8, .35, SIGN, rough=.42, even=1.); plate(n, *o(q((2.6, 9.), (6.4, 7.), (5.0, 11.), (2.5, 15.))), .8, .3, SIGN, rough=.42, even=1.)
     a = np.linspace(0, np.pi, 30); n.tube(np.stack([-np.cos(a) * 4.0, 0 * a - 3.6, 7 + np.sin(a) ** .8 * 6.4], -1), .55, 9, BRONZE, STEEL, .3); n.sheet(lambda u, v: (-np.cos(u * np.pi) * 3.7, 0 * u - 3., 7 + v * np.sin(np.clip(u, .01, .99) * np.pi) ** .8 * 6.2), 22, 6, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (5.5 - 3 * v) for c in mix(FIRE, WHITEHOT, .7)))
     for x in np.linspace(-34, 34, 12): n.ball((x, -41, 3.2), .7, FIRE, GLOW, 5, glow=WHITEHOT * 8); horn(n, [(x, -41, 0), (x, -41, 1.5), (x, -41, 2.9)], .5, COAL, 8, 4, 1., many=8)
-    for x, yy, z, p in ((0, -26, 9, 4000), (-24, -34, 12, 11000), (24, -34, 12, 11000), (-38, -24, 14, 13000), (38, -24, 14, 13000), (-38, -18, 46, 20000), (38, -18, 46, 20000), (-22, -34, 42, 9000), (22, -34, 42, 9000), (0, -44, 7, 9000)): lamp((x, y + yy, z), p, 1.5, (1., .72, .46))
+    for x, yy, z, p in ((0, -26, 9, 4000), (-24, -34, 12, 11000), (24, -34, 12, 11000), (-38, -24, 14, 13000), (38, -24, 14, 13000), (-38, -18, 46, 20000), (38, -18, 46, 20000), (-22, -34, 42, 9000), (22, -34, 42, 9000), (0, -44, 7, 9000)): lamp((x * K, y + yy * K, z * K), p * K * K, 1.5 * K, (1., .72, .46))
     n.pop()
 
 
@@ -395,14 +395,14 @@ def street(seed=5):
     # The paving (for a look with Blender only: the game's own floor is laid by bake.py).
     for x0, x1, y0, y1, *_ in GROUNDS: n.sheet(lambda u, v: (mix(x0, x1, u), mix(y0, y1, v), 0 * u), 2, 2, lin("#3b3634"), STONE, False, .22)
     for x0, x1, y0, y1 in ((-60, -9.4, -40, 70), (9.4, 60, -40, 70), (-60, -34, 70, 340), (34, 60, 70, 340), (-34, 34, 214, 340), (-9.4, 9.4, -40, -9)): n.sheet(lambda u, v: (mix(x0, x1, u), mix(y0, y1, v), -.012 + 0 * u), max(3, int((x1 - x0) / 2)), max(3, int((y1 - y0) / 2)), lin("#2a2320"), CLAY, False, .5)
-    channel(n); n.zone = 2; n.sheet(lambda u, v: (float(middle(75)) + (u - .5) * .92, mix(70, 196, v), .02 + 0 * u), 2, 120, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (1.2 + 3. * fbm(u * 2, v * 90, 5)) for c in mix(FIRE, WHITEHOT, .15))); [bar(n, (float(middle(75)) + s * .62, 70, .06), (float(middle(75)) + s * .62, 196, .06), .30, .14, IRON2, even=3) for s in (-1, 1)]; [lamp((float(middle(75)), y, .5), 60., .5, (1., .36, .07)) for y in range(74, 190, 9)]
+    channel(n); n.zone = 2; n.sheet(lambda u, v: (float(middle(75)) + (u - .5) * .92, mix(70, 182, v), .02 + 0 * u), 2, 120, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (1.2 + 3. * fbm(u * 2, v * 90, 5)) for c in mix(FIRE, WHITEHOT, .15))); [bar(n, (float(middle(75)) + s * .62, 70, .06), (float(middle(75)) + s * .62, 182, .06), .30, .14, IRON2, even=3) for s in (-1, 1)]; [lamp((float(middle(75)), y, .5), 60., .5, (1., .36, .07)) for y in range(74, 180, 9)]
     n.zone = 0; tram(n, -4.75, 7.2); stop(n, (-7.0, -8.4, -7.0, LONG, .5), high=6.)
     forge(n, 6.0, 5.2, 17.6); n.zone = 1; arcade(n, 6.1, 27.6, 47.6); arcade(n, 6.1, 56.4, 68.4); n.zone = 0
     gate(n, 22.6); n.zone = 1; gate(n, 52.); n.zone = 2; gate(n, 84., 10.5, 15., 1.2); gate(n, 122., 15., 20., 1.6); gate(n, 166, 20, 26, 2.)
     # Over the tram: masts with the houses' colours, and behind it a row of houses at the foot of the rock.
     n.zone = 0
-    for y, c, l in ((9.4, 0, 5.), (14.6, 1, 5.), (19.8, 2, 4.6)): mast(n, -7.3, y, 10.8, 2.3, [HOUSES[c]], l, 1.55)
-    n.zone = 1; [mast(n, -7.3, y, 10.4, 2.3, [HOUSES[c]], 4.6, 1.5) for y, c in ((29.5, 3), (34.7, 4), (40.0, 0), (46., 1), (58., 2), (63.2, 3))]
+    for y, c, l in ((9.4, 0, 3.7), (14.6, 1, 3.7), (19.8, 2, 3.7)): mast(n, -7.5, y, 12.6, 1.5, [HOUSES[c]], l, 1.1)
+    n.zone = 1; [mast(n, -7.5, y, 12., 1.5, [HOUSES[c]], 3.6, 1.1) for y, c in ((34.7, 0), (40., 1), (58., 2))]
     for k, y in enumerate((-6, 3.5, 13., 22.5, 32., 41.5, 51., 60.5)): n.push((-9.3, y + 4.5, 0), np.pi / 2); front(n, 9.0, 3.9 + .5 * (k % 3), 3., 1, 6, 1.1, k % 2 == 0, True, 40 + k); n.pop(); lamp((-8.2, y + 4.5, 3.2), 26., .3)
     n.push((9.2, 21.6, 0), -np.pi / 2); front(n, 7.6, 7.2, 5., 2, 5, 1.2, True, True, 71); n.pop(); n.push((9.2, 2., 0), -np.pi / 2); front(n, 6.0, 6.0, 5., 2, 4, 1.1, True, True, 72); n.pop(); lamp((7.6, 20., 3.), 30, .3); lamp((7.6, 1.6, 3.), 24, .3); stop(n, (8.9, -9, 8.9, 5.2, .5), (8.9, 17.6, 8.9, 27.6, .5), (8.6, 47.6, 8.6, 56.4, .5)); n.push((9.2, 52, 0), -np.pi / 2); front(n, 8.4, 7., 5., 2, 5, 1.2, True, True, 73); n.pop()
     for x, y in ((-6.35, 3.5), (4.7, 2.2), (4.7, 19.2), (-2.3, 41.5), (4.7, 33.6), (4.7, 48.9), (-2.3, 53.), (4.7, 61.)): brazier(n, x, y)
