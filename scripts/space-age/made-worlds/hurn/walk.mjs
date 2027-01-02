@@ -1,0 +1,15 @@
+/*! Open Historia — made worlds: walks through the Hurn's street © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// node walk.mjs <street.bin>      With the game's own walker: along the street, over the gratings, into the forge and back, then many aimless walks. Nobody may get out, into the channel or into a thing.
+import fs from "node:fs";
+import zlib from "node:zlib";
+import { createStops } from "../../../../src/Game/Space/made/stops.js";
+import { createWalker } from "../../../../src/Game/Space/walk/walker.js";
+
+const file = zlib.gunzipSync(fs.readFileSync(process.argv[2])), say = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0)).toString()), middle = (y) => 2.15 + 0.42 * Math.cos((y + 4) / 12) * (1 - ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (y - 40) / 35)))), GRATES = [8.5, 23.5, 38.5, 53.5];
+const stops = createStops({ besides: () => -9, height: () => -14, towns: {} }, () => 0); stops.fixed(say.stops.map(([x, z, r, y, high]) => ({ x, z, r, y, high: y + high })));
+const wrongAt = ({ x, z, y }) => (x < -7.2 || x > 15 || z > 9 || z < -65 ? "out" : Math.abs(x - middle(-z)) < 0.45 && !GRATES.some((g) => Math.abs(-z - g) < 1.3) ? "in the channel" : y > 2.5 ? "on top of something" : ""), from = (x, z) => createWalker({ x, z, solid: stops, ground: () => 0, sea: -1.2 }), bad = {};
+const goes = (me, [tx, ty], seconds = 40) => { for (let n = 0; n < seconds * 30; n += 1) { me.me.turn = Math.atan2(tx - me.me.x, ty + me.me.z); if (Math.hypot(tx - me.me.x, ty + me.me.z) < 0.5) return true; me.step(1 / 30, { ahead: true }); const w = wrongAt(me.me); if (w) { bad[w] = (bad[w] || 0) + 1; return false; } } return false; };
+const one = from(0, 0); let missed = 0; for (const at of [[0, 8.5], [4.6, 8.5], [5.1, 15.8], [7.2, 16.6], [5.1, 15.8], [4.6, 8.5], [0, 8.5], [0, 23.5], [4.6, 23.5], [4.6, 31], [4.6, 38.5], [0, 38.5], [0, 53.5], [4.4, 53.5], [0, 53.5], [0, 62], [0, 0]]) { const came = goes(one, at); if (!came) missed += 1; console.log(came ? "came to" : `DIDN'T COME TO`, at.join(", "), came ? "" : `stands at ${one.me.x.toFixed(1)}, ${(-one.me.z).toFixed(1)}`); }
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; let far = 0, stuck = 0;
+for (let n = 0; n < 120; n += 1) { const it = from(-0.5, -1 - rnd() * 60); let still = 0; for (let t = 0; t < 45 * 30; t += 1) { if (t % 50 === 0) it.me.turn += (rnd() - 0.5) * 3; const { x, z } = it.me; it.step(1 / 30, { ahead: true, fast: rnd() < 0.5, jump: rnd() < 0.01 }); const d = Math.hypot(it.me.x - x, it.me.z - z); far += d; still = d < 1e-4 ? still + 1 : 0; if (still === 400) { stuck += 1; console.log("stuck at", it.me.x.toFixed(1), (-it.me.z).toFixed(1)); break; } const w = wrongAt(it.me); if (w) { bad[w] = (bad[w] || 0) + 1; console.log(w, it.me.x.toFixed(2), (-it.me.z).toFixed(2), it.me.y.toFixed(2)); break; } } }
+console.log(`${Math.round(far)} m walked, wrong: ${JSON.stringify(bad)}, ${stuck} times stuck`); process.exitCode = missed || stuck || Object.keys(bad).length ? 1 : 0;

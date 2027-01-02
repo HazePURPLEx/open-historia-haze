@@ -8,6 +8,8 @@ const skyOver = ({ top, rim, warm, stars }) => { const v = (c) => `vec3(${c.map(
 
 export const HOURS = {
   night: { sky: { top: [0.022, 0.045, 0.125], rim: [0.050, 0.090, 0.210], warm: [0.08, 0.09, 0.16], stars: 1.6 }, light: { colour: "#8fb0ff", strong: 0.5, dim: 0.2, from: [48, 205] }, lamps: 1, far: 2600, film: { bright: 0.95, shine: 0.17 }, rim: "#22345c", shade: ["#5a6c94", "#4a3226", 0.35] },
+  dusk: { sky: { top: [0.03, 0.06, 0.165], rim: [0.3, 0.17, 0.16], warm: [1.15, 0.48, 0.18], stars: 0.35 }, light: { colour: "#ff9a5c", strong: 1.1, dim: 0.35, from: [16, 20] }, lamps: 1, far: 2400, film: { bright: 0.95, shine: 0.15 }, rim: "#8a5548", shade: ["#8a7488", "#5a3a2c", 0.45] },
+  day: { sky: { top: [0.13, 0.27, 0.6], rim: [0.62, 0.56, 0.48], warm: [1.2, 1, 0.75], stars: 0 }, light: { colour: "#ffe8c8", strong: 3, dim: 0.9, from: [52, 150] }, lamps: 0, far: 2600, film: { bright: 0.95, shine: 0.1 }, rim: "#c2b09a", shade: ["#a8b4cc", "#7a5644", 0.6] },
 };
 /** The street at one of its hours. */
 export const streetAt = (hour) => {

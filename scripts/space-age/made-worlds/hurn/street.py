@@ -10,10 +10,10 @@ LAVA = -.30                     # how high the iron stands in its channel
 GAP = (.9, 3.4)                 # the floor is open here; the kerbs close it up to the channel
 GROUNDS = [(-9.4, GAP[0], -9., 70., 250, 1970), (GAP[1], 9.4, -9., 70., 146, 1970), (-34., 34., 70., 214., 340, 720)]
 
-IRON, IRON2, COAL, BRONZE, GOLDEN = lin("#4c4744"), lin("#5f5853"), lin("#282321"), lin("#8a6a3d"), lin("#c08a3e")
-LAVAROCK, LEATHER, ROCKS = lin("#5a4136"), lin("#8a2016"), [lin(h) for h in ("#5a2a20", "#83432f", "#6e3527", "#95573d", "#633024", "#874a36")]
+IRON, IRON2, COAL, BRONZE, GOLDEN = lin("#363230"), lin("#48423e"), lin("#201c1a"), lin("#705433"), lin("#b07c36")
+LAVAROCK, LEATHER, ROCKS = lin("#5a4136"), lin("#671a14"), [lin(h) for h in ("#5c3026", "#7d4636", "#6b392d", "#8c5746", "#623429", "#7f4a3b")]
 FIRE, WARM, WHITEHOT = np.array([1., .40, .085]), np.array([1., .60, .23]), np.array([1., .74, .36])
-HOUSES = [lin("#8e1f16"), lin("#d9c9a4"), lin("#1f4f78"), lin("#c08a2c"), lin("#2f6a45")]   # the five houses: Dhorn, Ovrane, Keld, Varr, Durrow
+HOUSES = [lin("#7a1a14"), lin("#b8a988"), lin("#1c4466"), lin("#a87624"), lin("#285a3b")]   # the five houses: Dhorn, Ovrane, Keld, Varr, Durrow
 
 
 # ---------------------------------------------------------------- noise, the same every time
@@ -92,7 +92,7 @@ def channel(n):
         for d in (-.4, .4): bar(n, (m - HALF - .2, y + d, .04), (m + HALF + .2, y + d, .04), .05, .05, IRON, rough=.34)
     last = -9.
     for y in (*GRATES, 72.):
-        ys = np.arange(last, y - 1.15, .42); [stop(n, (float(middle(q)), float(q), .44), high=.55) for q in ys]; last = y + 1.2
+        ys = np.arange(last, y - 1.15, .42); [stop(n, (float(middle(q)), float(q), .44)) for q in ys]; last = y + 1.2
     for y in np.arange(-8, 69, 2.1): lamp((float(middle(y)), y, .10), 5.2, .35, (1., .36, .07))
 
 
@@ -118,7 +118,7 @@ def car(n, long, doors, front=False, back=False, inside=True):
                     z0, z1 = P[2][1] + .03, P[3][1] - .04   # (the window in its frame)
                     f = lambda y, z, o=0.: (s * (np.interp(z, P[:, 1][:5], P[:, 0][:5]) + o), y, z); q = [f(a, z0), f(b, z0), f(b, z1), f(a, z1)]; fr = .075
                     for c0, c1 in (((a, z0), (b, z0)), ((a, z1), (b, z1)), ((a, z0), (a, z1)), ((b, z0), (b, z1))): bar(n, f(*c0), f(*c1), .07, .07, IRON, rough=.3, even=.5)
-                    if not inside or s < 0 and False: plate(n, *order(q), .0, .01, COAL, CLAY, .3, glow=WARM * .5)
+                    if not inside: plate(n, *order(q), .0, .01, COAL, CLAY, .3, glow=WARM * .5)
                     else: n.sheet(lambda u, v: (s * (np.interp(mix(z0, z1, v), P[:, 1][:5], P[:, 0][:5]) - .01), mix(a + fr, b - fr, u), mix(z0, z1, v)), 3, 2, COAL, GLASS, s < 0, .03)
                 plate(n, *order([put(3, a), put(3, b), put(4, b), put(4, a)]), .05, .03, mix(IRON, COAL, n.r.uniform(0, .6)), rough=n.r.uniform(.28, .42), even=.25)
                 for k in (4, 5, 6): plate(n, *order([put(k, a), put(k, b), put(k + 1, b), put(k + 1, a)]), .03, .03, mix(IRON, COAL, .5), rough=.45, even=.4)
@@ -142,8 +142,8 @@ def car(n, long, doors, front=False, back=False, inside=True):
             for y in np.arange(.5, long - .9, .95):
                 if s > 0 and any(d - .75 < y < d + 1.75 for d in doors): continue
                 x = s * 1.02; n.box((x, y + .4, .80), (.62, .80, .14), .06, RED, CLAY, 3, .42, even=.3); n.box((s * 1.34, y + .4, 1.20), (.13, .80, .74), .06, RED, CLAY, 3, .42, even=.3); [bar(n, (x, y + e, .37), (x, y + e, .74), .05, .5, IRON, up=(0, 1, 0)) for e in (.06, .74)]
-            n.tube([(s * .72, .3, 2.42), (s * .72, long / 2, 2.42), (s * .72, long - .3, 2.42)], .018, 7, GOLDEN, GOLD, .2)
-            for y in np.arange(.8, long - .5, .62): n.tube([(s * .72, y, 2.42), (s * .72, y, 2.24)], .012, 5, RED, CLAY, .5); w = np.linspace(0, TAU, 13); n.tube(np.stack([0 * w + s * .72, y + .075 * np.sin(w), 2.17 + .08 * np.cos(w)], -1), .010, 5, GOLDEN, GOLD, .25, shut=False)
+            n.tube([(s * .72, .3, 2.42), (s * .72, long / 2, 2.42), (s * .72, long - .3, 2.42)], .024, 7, GOLDEN, CLAY, .9)   # (Dull: a thin polished bar glitters in the game.)
+            for y in np.arange(.8, long - .5, .62): n.tube([(s * .72, y, 2.42), (s * .72, y, 2.24)], .012, 5, RED, CLAY, .5); w = np.linspace(0, TAU, 13); n.tube(np.stack([0 * w + s * .72, y + .075 * np.sin(w), 2.17 + .08 * np.cos(w)], -1), .015, 5, GOLDEN, CLAY, .9, shut=False)
         for y in np.arange(2.4, long, 3.4): n.tube([(0, y, .36), (0, y, 1.6), (0, y, 3.05)], .022, 8, GOLDEN, GOLD, .2)
     # Under it: what it glides on, and the ends.
     plate(n, (1.42, .2, .10), (1.42, long - .2, .10), (1.42, long - .2, .36), (1.42, .2, .36), .0, .02, COAL); light(n, (1.30, .3, .12), (1.30, long - .3, .12), .02, 1.6, FIRE)
@@ -159,8 +159,9 @@ def nose(n):
         a = (u - .5) * np.pi; z = mix(.34, 3.30, v); w = np.interp(z, P[:, 1][:7], P[:, 0][:7]); lean = 1.75 * smooth(.12, 1., v); k = 3.4; c, s = np.cos(a), np.sin(a); rr = (np.abs(c) ** k + np.abs(s) ** k) ** (-1 / k); return s * rr * w, -c * rr * (L - lean), z
     f = lambda u, v, o=0.: np.array([float(q) for q in at(np.array(u), np.array(v))]) * [1 + o, 1 + o * .6, 1]
     bands = [(0, .15, COAL), (.15, .33, IRON), (.33, .44, IRON2), (.78, .88, IRON), (.88, 1., mix(IRON, COAL, .5))]; us = np.linspace(.0, 1., 13)
-    for v0, v1, dye in bands:
-        for a, b in zip(us, us[1:]): plate(n, f(a + .003, v0 + .004), f(b - .003, v0 + .004), f(b - .003, v1 - .004), f(a + .003, v1 - .004), .045, .03, mix(dye, LAVAROCK, n.r.uniform(0, .35)), rough=n.r.uniform(.26, .42), even=.2)
+    for k, (v0, v1, dye) in enumerate(bands):
+        for a, b in zip(us[::4], us[4::4]): a, b = a + .004, b - .004; n.sheet(lambda u, v: at(mix(a, b, u), mix(v0 + .005, v1 - .005, v)), 12, 4, mix(dye, COAL, .45), STEEL, False, .42 + .05 * (k % 2))
+    n.sheet(lambda u, v: tuple(c * q for c, q in zip(at(u, v), (.975, .975, 1.))), 24, 8, COAL * .4, CLAY, False, .8)   # (What one sees in the seams.)
     for a, b in zip(us[::3], us[3::3]): w = np.linspace(a + .004, b - .004, 2); n.sheet(lambda u, v: at(mix(w[0], w[1], u), mix(.445, .775, v)), 14, 10, lin("#0c0b0d"), STEEL, False, .05)   # (Panes so dark that one sees only what they mirror.)
     for u in us[1:-1:3]: n.tube([f(u, .44, .01), f(u, .61, .01), f(u, .78, .01)], .035, 6, IRON, STEEL, .3)
     for a, b in ((.60, .97), (.40, .03)):
@@ -168,15 +169,15 @@ def nose(n):
     for k in range(6):   # gills
         for a, b in ((.86, .96), (.14, .04)): n.tube(np.stack([f(u, .17 + .022 * k + .03 * w, .03) for u, w in zip(np.linspace(a, b, 5), np.linspace(0, 1, 5))]), .020, 5, COAL, STEEL, .3)
     # The horn: it springs from over the door, runs forward along the roof's edge and bends down and out past the pane.
-    for s in (1, -1): horn(n, [(s * 1.05, 2.9, 3.42), (s * 1.34, 1.3, 3.30), (s * 1.56, -.6, 3.16), (s * 1.66, -2.0, 2.94), (s * 1.50, -3.2, 2.90), (s * 1.18, -4.1, 3.10)], .40, mix(IRON, BRONZE, .16), rings=22, flat=.50, ridge=.06, many=110)
-    lamp((.9, -3.3, 1.5), 16., .3); stop(n, (-1.4, -2.0, 1.4, -2.0, .55), (0, -1., 1.1))
+    for s in (1, -1): horn(n, [(s * 1.05, 2.9, 3.42), (s * 1.34, 1.3, 3.30), (s * 1.56, -.6, 3.16), (s * 1.66, -2.0, 2.94), (s * 1.50, -3.2, 2.90), (s * 1.18, -4.1, 3.10)], .40, mix(IRON, COAL, .2), rings=30, flat=.50, ridge=.018, many=110)
+    lamp((1.3, -4.2, 1.2), 7., .4); stop(n, (-1.4, -2.0, 1.4, -2.0, .55), (0, -1., 1.1))
 
 
 def tram(n, x, y):
     """Three wagons at the kerb. x: its street side stands 1.6 to the right of its middle."""
     n.push((x, y, .0)); nose(n); z = n.zone
     for k, (at, long, doors) in enumerate(((0., 11.4, (1.7, 7.6)), (11.9, 11.4, (2.2, 7.6)), (23.8, 11.4, (2.2, 7.6)))): n.push((0, at, 0)); n.zone = min(z + (k > 0), 2); car(n, long, doors, front=k == 0); stop(n, *[(1.35, a + .2, 1.35, b - .2, .30) for a, b in zip((0, *[d + 1.7 for d in doors]), (*doors, long)) if b - a > .5], (-1.45, 0, -1.45, long, .25), *[(1.02 * s, q, 1.02 * s, r, .30) for s, q, r in ((-1, .6, long - .5),)], (-1.3, .0, 1.3, .0, .2), (-1.3, long, 1.3, long, .2)); n.pop()
-    for at in (11.65, 23.55): n.lathe([(0, 1.3), (.1, 1.38), (.25, 1.28), (.4, 1.38), (.5, 1.3)], 24, COAL, CLAY, (0, 0, 0), .7) if False else n.box((0, at, 1.75), (2.6, .55, 2.7), .2, COAL, CLAY, 3, .7, even=.6)
+    for at in (11.65, 23.55): n.box((0, at, 1.75), (2.6, .55, 2.7), .2, COAL, CLAY, 3, .7, even=.6)
     n.zone = z; n.pop()
 
 
@@ -184,13 +185,13 @@ def tram(n, x, y):
 def gate(n, y, half=8.6, high=12.5, k=1.):
     """Two giant horns, one from each side, with small lamps along their inner edge."""
     for s in (-1, 1):
-        rows = [(s * (half + .2), y, -.5), (s * (half + .7), y, high * .28), (s * (half + .1), y, high * .55), (s * (half - 2.1), y, high * .80), (s * (half - 5.0), y, high)]; p, r = horn(n, rows, 1.15 * k, mix(IRON, COAL, .3), 24, 30, .60, .045, 150, .03)
+        rows = [(s * (half + .2), y, -.5), (s * (half + .7), y, high * .28), (s * (half + .1), y, high * .55), (s * (half - 2.1), y, high * .80), (s * (half - 5.0), y, high)]; p, r = horn(n, rows, 1.15 * k * 1.3, mix(IRON, COAL, .3), 24, 30, .60, .014, 150, .03)
         d = unit(np.gradient(p, axis=0)); inner = np.cross(d, np.array([0, 1., 0])) * -s; inner = unit(inner)
         for q in np.linspace(.10, .80, 13): i = int(q * 149); c = p[i] + np.array([0, -.62 * r[i], 0]); e = d[i] * .26; w = n.fine; plate(n, c - e - inner[i] * .07 + [0, .01, 0], c - e + inner[i] * .07 + [0, .01, 0], c + e + inner[i] * .07 + [0, .01, 0], c + e - inner[i] * .07 + [0, .01, 0], .03, .01, WHITEHOT, GLOW, glow=WHITEHOT * 6.) if s > 0 else plate(n, c - e + inner[i] * .07 + [0, .01, 0], c - e - inner[i] * .07 + [0, .01, 0], c + e - inner[i] * .07 + [0, .01, 0], c + e + inner[i] * .07 + [0, .01, 0], .03, .01, WHITEHOT, GLOW, glow=WHITEHOT * 6.)
         # (Its foot: a ring of plates, riveted.)
-        x = s * (half + .25)
-        for a in range(10): w0, w1 = a / 10 * TAU, (a + 1) / 10 * TAU; g = lambda w, q, z: (x + np.cos(w) * q, y + np.sin(w) * q * .9, z); plate(n, g(w0 + .03, 1.75, 0), g(w1 - .03, 1.75, 0), g(w1 - .03, 1.40, 1.25), g(w0 + .03, 1.40, 1.25), .07, .05, mix(IRON, BRONZE, .10 + .12 * (a % 2)), rough=.36, even=.3); plate(n, g(w0 + .03, 1.40, 1.25), g(w1 - .03, 1.40, 1.25), g(w1 - .03, .8, 1.5), g(w0 + .03, .8, 1.5), .04, .03, COAL, rough=.4)
-        stop(n, (x, y, 1.75)); lamp((x - s * 1.9, y - 1.6, 1.0), 20, .3); lamp((s * (half - 3.), y - .9, high * .80), 12, .3)
+        x, K = s * (half + .25), 1.3 * k
+        for a in range(10): w0, w1 = a / 10 * TAU, (a + 1) / 10 * TAU; g = lambda w, q, z: (x + np.cos(w) * q, y + np.sin(w) * q * .9, z); plate(n, g(w0 + .03, 1.75 * K, 0), g(w1 - .03, 1.75 * K, 0), g(w1 - .03, 1.40 * K, 1.25), g(w0 + .03, 1.40 * K, 1.25), .07, .05, mix(IRON, BRONZE, .10 + .12 * (a % 2)), rough=.36, even=.3); plate(n, g(w0 + .03, 1.40 * K, 1.25), g(w1 - .03, 1.40 * K, 1.25), g(w1 - .03, .8 * K, 1.5), g(w0 + .03, .8 * K, 1.5), .04, .03, COAL, rough=.4)
+        stop(n, (x, y, 1.75 * K)); lamp((x - s * 1.9, y - 1.6, 1.0), 20, .3); lamp((s * (half - 3.), y - .9, high * .80), 12, .3)
 
 
 def banner(n, at, wide, long, colour, turn=0., swallow=True):
@@ -209,7 +210,7 @@ def mast(n, x, y, high, arm, colours, long=4.2, wide=1.25):
     light(n, (x + np.sign(arm) * .23, y - .2, .8), (x + np.sign(arm) * .19, y - .2, high * .38), .014, 2.2); stop(n, (x, y, .34))
 
 
-def brazier(n, x, y, high=2.5, power=26.):
+def brazier(n, x, y, high=2.5, power=19.):
     """A lamp of the street: three small horns that hold a bowl of fire."""
     for k in range(3): a = k / 3 * TAU + .5; c, s = np.cos(a), np.sin(a); horn(n, [(x + c * .30, y + s * .30, 0), (x + c * .12, y + s * .12, high * .5), (x + c * .20, y + s * .20, high * .86), (x + c * .42, y + s * .42, high * 1.10)], .075, mix(IRON, BRONZE, .2), 8, 14, 1., many=34)
     n.lathe([(0, .44), (.10, .44), (.16, .34), (.18, 0)], 12, IRON2, STEEL, (x, y, 0), .36); n.lathe([(high * .80, 0), (high * .82, .14), (high * .90, .27), (high * .96, .31), (high * .95, .26), (high * .92, .0)], 18, BRONZE, STEEL, (x, y, 0), .3)
@@ -228,7 +229,7 @@ def front(n, w, h, d=3., floors=2, bays=None, glow=1., horns=True, near=False, s
     for f in range(floors):
         z = f * fh; bar(n, (-w / 2, -.16, z + fh), (w / 2, -.16, z + fh), .34, .22, mix(IRON, BRONZE, .18), rough=.36, even=ev)
         for i in range(bays):
-            x, k = -w / 2 + (i + .5) * b, _h(i + seed * 3.1, f, 5); on = k > .28; c = mix(FIRE, WHITEHOT, .35 + .6 * _h(i, f, seed + 9)); g = glow * (.28 if near else 1.) * (1.1 + 1.9 * _h(i, f + seed, 7)) if on else .03; ww, z0, z1 = b - .52, z + fh * .22, z + fh * .86
+            x, k = -w / 2 + (i + .5) * b, _h(i + seed * 3.1, f, 5); on = k > .28; c = mix(FIRE, WHITEHOT, (.08 if near else .35) + (.3 if near else .6) * _h(i, f, seed + 9)); g = glow * (.17 if near else 1.) * (1.1 + 1.9 * _h(i, f + seed, 7)) if on else .03; ww, z0, z1 = b - .52, z + fh * .22, z + fh * .86
             if ww < .15: continue
             n.sheet(lambda u, v: (x + (u - .5) * ww, -.03 + 0 * u, mix(z0, z1, v)), 2, 4 if near else 2, COAL, GLOW, False, .4, glow=lambda u, v: tuple(q * g * (.35 + .9 * v) for q in c))
             if near: [bar(n, (x + e * ww / 6, -.06, z0), (x + e * ww / 6, -.06, z1), .03, .04, COAL, up=(0, 1, 0), even=2) for e in (-1, 1)]; [bar(n, (x - ww / 2, -.06, mix(z0, z1, q)), (x + ww / 2, -.06, mix(z0, z1, q)), .035, .05, IRON, even=2) for q in (.22, .48, .74)]; [n.tube(bend((x + e * ww * .5, -.08, mix(z0, z1, .74)), (x + e * ww * .22, -.09, mix(z0, z1, .80)), (x, -.08, z1), many=7), .022, 5, BRONZE, STEEL, .35) for e in (-1, 1)]; plate(n, (x - ww / 2 - .05, -.20, z0 - .10), (x + ww / 2 + .05, -.20, z0 - .10), (x + ww / 2 + .05, -.02, z0), (x - ww / 2 - .05, -.02, z0), .02, .02, BRONZE, rough=.35)
@@ -294,8 +295,8 @@ def forge(n, x, y0, y1, deep=8., high=6.2):
         p0, z0 = arc(.27); light(n, (X0, p0 - .05, z0 - .07), (X1, p0 - .05, z0 - .07), .022, 3.2)
     for flip in (False, True): n.sheet(lambda u, v: (0 * u + (0. if flip else .03), arc(u * .97)[0], arc(u * .97)[1] * v), 24, 8, lin("#6d5040"), CLAY, flip, .6)   # (Shut at its far end only: whoever comes up the street looks in.)
     # The furnace: a great mouth of fire in the back wall, with teeth.
-    F = w * .34; n.sheet(lambda u, v: (F + (u - .5) * 2.6, deep - .08 + 0 * u, .7 + v * 1.9 * np.sin(np.clip(u, .02, .98) * np.pi) ** .4), 24, 10, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (2.2 + 7 * (1 - v) * fbm(u * 6, v * 5, 3)) for c in mix(FIRE, WHITEHOT, .3))); a = np.linspace(0, np.pi, 24); n.tube(np.stack([F - np.cos(a) * 1.45, 0 * a + deep - .15, .6 + 2.15 * np.sin(a) ** .6], -1), .22, 10, LAVAROCK, CLAY, .8); bar(n, (F - 1.6, deep - .3, .55), (F + 1.6, deep - .3, .55), .7, .35, IRON); [horn(n, [(F + e, deep - .2, 2.7), (F + e, deep - .32, 2.25), (F + e * .94, deep - .30, 1.95)], .12, LAVAROCK, 8, 5, 1., many=14) for e in np.linspace(-.85, .85, 6)]; lamp((F, deep - 1.3, 1.7), 520., .5, (1., .44, .13)); [lamp((X, 4.2, 4.3), 170., .4, (1., .66, .36)) for X in (w * .22, w * .80)]
-    for e in (-1.9, 1.9): stack(n, F + e, deep - .35, 0, high * 1.25, .30) if False else n.lathe([(0, .42), (.3, .42), (.34, .30), (4.4, .30), (4.5, .38), (4.7, .38)], 16, IRON2, STEEL, (F + e, deep - .4, 0), .4)
+    F = w * .34; n.sheet(lambda u, v: (F + (u - .5) * 2.6, deep - .08 + 0 * u, .7 + v * 1.9 * np.sin(np.clip(u, .02, .98) * np.pi) ** .4), 24, 10, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (2.2 + 7 * (1 - v) * fbm(u * 6, v * 5, 3)) for c in mix(FIRE, WHITEHOT, .3))); a = np.linspace(0, np.pi, 24); n.tube(np.stack([F - np.cos(a) * 1.45, 0 * a + deep - .15, .6 + 2.15 * np.sin(a) ** .6], -1), .22, 10, LAVAROCK, CLAY, .8); bar(n, (F - 1.6, deep - .3, .55), (F + 1.6, deep - .3, .55), .7, .35, IRON); [horn(n, [(F + e, deep - .2, 2.7), (F + e, deep - .32, 2.25), (F + e * .94, deep - .30, 1.95)], .12, LAVAROCK, 8, 5, 1., many=14) for e in np.linspace(-.85, .85, 6)]; lamp((F, deep - 1.3, 1.7), 520., .5, (1., .44, .13)); [lamp((X, 5.6, 3.1), 190., .4, (1., .66, .36)) for X in (w * .22, w * .80)]
+    for e in (-1.9, 1.9): n.lathe([(0, .42), (.3, .42), (.34, .30), (4.4, .30), (4.5, .38), (4.7, .38)], 16, IRON2, STEEL, (F + e, deep - .4, 0), .4)
     # The crane, the crucible and the iron that runs from it.
     C, D = w * .60, 3.3; bar(n, (.2, D, 5.0), (w - .2, D, 5.0), .30, .42, IRON2, even=.6); n.box((C, D, 4.72), (.9, .6, .34), .05, mix(IRON, BRONZE, .25), STEEL, 2, .35, even=.4); [n.tube([(C + e, D, 4.6), (C + e, D, 3.75)], .035, 6, BRONZE, STEEL, .3) for e in (-.55, .55)]
     n.push((C, D, 3.45), 0, 1., -.30); n.lathe([(-.72, 0), (-.72, .46), (-.60, .60), (.30, .74), (.34, .82), (.48, .82), (.48, .66), (.34, .62)], 24, mix(IRON, LAVAROCK, .5), STEEL, (0, 0, 0), .5); [n.lathe([(z, .66 + .11 * (z + .6)), (z + .02, .73 + .11 * (z + .6)), (z + .11, .73 + .11 * (z + .6)), (z + .13, .66 + .11 * (z + .6))], 24, BRONZE, STEEL, rough=.35) for z in (-.45, .05)]; n.sheet(lambda u, v: (np.cos(u * TAU) * .64 * v, np.sin(u * TAU) * .64 * v, .36 + 0 * u), 20, 4, FIRE, GLOW, False, glow=WHITEHOT * 9, shut=True); n.sheet(lambda u, v: (mix(.55, 1.05, u), (v - .5) * .34 * (1 - .4 * u), .46 - .06 * np.sin(v * np.pi) + .02 * u), 6, 6, IRON2, STEEL, False, .4); n.pop()
@@ -317,16 +318,21 @@ def forge(n, x, y0, y1, deep=8., high=6.2):
 # ---------------------------------------------------------------- the canyon
 LEDGES = [(0, 0), (11, 1.2), (11.6, 5.8), (24, 7.6), (24.6, 13.), (39, 15.5), (39.8, 21.), (56, 24.), (57, 29.), (78, 34.), (90, 46.)]   # height, and how far back the rock has gone by there
 def foot(s, y): y = np.asarray(y, float); return s * (mix(12.5 if s < 0 else 15.5, 52., smooth(66, 190, y)) + 2.6 * (noise(y / 17., s * 3.3, 11) - .5) * smooth(-30, 30, y))
-def rock(n, s, y0, y1, nu, nv, top=86.):
-    hs, bs = np.array([q[0] for q in LEDGES], float), np.array([q[1] for q in LEDGES], float); d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(hs), np.diff(bs)))]); d = d / d[-1]
-    low = 1.45 if nv > 150 else 1.
+def rock(n, s, y0, y1, nu, far_=False):
+    """One side of the canyon: beds of red rock, one over the other, each broken into blocks; its rows of points follow the beds, so that every joint is sharp."""
+    hs, bs = np.array([q[0] for q in LEDGES], float), np.array([q[1] for q in LEDGES], float); rng = np.random.default_rng(91 + int(s)); rows, z, bed = [], 0., 0   # rows: height, how far this row steps out, the bed, how dark the joint is
+    while z < 90:
+        t = rng.uniform(.38, 1.5) * (1 + z / 45) * (1.9 if far_ else 1.); rows += [(z + t * q, o, bed, k) for q, o, k in (((.03, .0, .28), (.14, .30, .9), (.95, .30, 1.12)) if far_ else ((.03, .0, .28), (.11, .33, .9), (.20, .36, .98), (.84, .36, 1.06), (.95, .30, 1.14)))]; z += t; bed += 1
+    H, O, B, K = (np.array(q, float) for q in zip(*rows)); nv = len(H) - 1; at_ = lambda A, v: np.interp(np.clip(v, 0, 1) * nv, np.arange(nv + 1), A); of = lambda v: B[np.clip(np.rint(np.clip(v, 0, 1) * nv).astype(int), 0, nv)]
+    def block(y, b): w = 2.6 + 6. * _h(b, 1., 5); q = y / w + _h(b, 2., 6) * 9; i = np.floor(q); f = q - i; return _h(i, b, 7), np.minimum(f, 1 - f) * w
     def at(u, v):
-        v = np.clip(v, 0, 1) ** low; y = mix(y0, y1, u); h = np.interp(v, d, hs); back = np.interp(v, d, bs); lift = 7 * (noise(y / 38., 1.7, 21 + s) - .5) * smooth(4, 16, h); flat = np.exp(-((h - np.round(h)) / 9.) ** 2) * 0
-        beds = (noise(h * .9 + 2.2 * noise(y / 21., h / 30., 4), 3.1, 7) - .5) * 1.0 + (noise(h * 2.7, y / 60., 8) - .5) * .45; towers = (np.abs(noise(y / 8.5, h / 46., 5) - .5) * 2) ** .7; crack = np.exp(-(np.abs(noise(y / 3.4, h / 24., 6) - .5) / .045) ** 2)
-        w = h + .9 * (noise(y / 13., h / 40., 17) - .5); f = (w / 2.1) % 1; f2 = (w / .7 + .3) % 1; steps = .75 * smooth(.0, .72, f) * smooth(1., .80, f) + .26 * smooth(0, .7, f2) * smooth(1., .8, f2); out = back - beds * 1.1 - steps + 2.6 * (towers - .5) * smooth(1, 7, h) + .9 * crack + 1.5 * (fbm(y / 4., h / 4., 9) - .5) + .45 * (fbm(y / .9, h / .7, 14, 3) - .5); return foot(s, y) + s * out, y, h + lift - .4
+        y, h, b = mix(y0, y1, u), at_(H, v), of(v); back = np.interp(h, hs, bs); lift = 7 * (noise(y / 38., 1.7, 21 + s) - .5) * smooth(4, 16, h) + .5 * (noise(y / 9., 2.2, 23) - .5) * smooth(0, 4, h); k, e = block(y, b); towers = (np.abs(noise(y / 8.5, h / 46., 5) - .5) * 2) ** .7
+        out = back - at_(O, v) - .55 * (k - .5) - .7 * (_h(b, 3., 8) - .5) + .30 * smooth(.30, .0, e) + 3.4 * (towers - .5) * smooth(1, 7, h) + 1.3 * (fbm(y / 2.6, h / 7., 9) - .5); return foot(s, y) + s * out, y, h + lift - .4
     def dye(u, v):
-        v = v ** low; y, h = mix(y0, y1, u), np.interp(v, d, hs); bed = noise(h * 1.1 + 2. * noise(y / 21., h / 30., 4), 1.3, 31) * .7 + noise(h * 3.1, y / 50., 32) * .3; c = np.stack(ramp(np.clip(bed * 1.3 - .15, 0, 1), ROCKS), -1); k = .70 + .5 * fbm(y / 2.2, h / 1.4, 33) - .45 * np.exp(-(np.abs(noise(y / 3.4, h / 24., 6) - .5) / .05) ** 2); w = h + .9 * (noise(y / 13., h / 40., 17) - .5); k = k * (1 - .50 * np.exp(-(((w / 2.1) % 1 - .02) / .07) ** 2)) * (1 - .30 * np.exp(-(((w / .7 + .3) % 1 - .04) / .12) ** 2)); return tuple(np.maximum(c[..., i] * k, .004) for i in range(3))
+        y, h, b = mix(y0, y1, u), at_(H, v), of(v); k, e = block(y, b); c = np.stack(ramp(np.clip(.75 * _h(b, 4., 9) + .25 * k, 0, 1), ROCKS), -1); q = at_(K, v) * (.72 + .28 * k + .5 * (fbm(y / 1.6, h / 1.1, 33) - .4)) * (1 - .55 * smooth(.30, .0, e)); return tuple(np.maximum(c[..., i] * q, .004) for i in range(3))
     n.sheet(at, nu, nv, dye, ROCK, s > 0, .95)
+
+
 def ledge(s, y, k):
     """A place on the k-th terrace: x of its edge and its height."""
     h, b = LEDGES[2 * k]; return foot(s, y) + s * (b - 3.6), h + 7 * (noise(np.array(y / 38.), 1.7, 21 + s) - .5) - .6
@@ -334,7 +340,7 @@ def ledge(s, y, k):
 
 def canyon(n):
     for s in (-1, 1):
-        n.zone = 1; rock(n, s, -34, 72, 330, 250); n.zone = 2; rock(n, s, 72, 330, 230, 130)
+        n.zone = 1; rock(n, s, -34, 72, 330); n.zone = 2; rock(n, s, 72, 330, 230, True)
         turn = np.pi / 2 if s < 0 else -np.pi / 2
         for k in (1, 2, 3, 4):
             y = -22. + 5 * k + (3 if s > 0 else 0)
@@ -345,7 +351,7 @@ def canyon(n):
                     # (The walk before it, on brackets, with a rail and its lights.)
                     bar(n, (-w / 2 - 1.5, -1.3, -.15), (w / 2 + 1.5, -1.3, -.15), 2.4, .30, mix(IRON, COAL, .4), even=3.); light(n, (-w / 2 - 1.5, -2.52, -.22), (w / 2 + 1.5, -2.52, -.22), .05, 2.4); bar(n, (-w / 2 - 1.5, -2.42, .95), (w / 2 + 1.5, -2.42, .95), .07, .07, IRON2, even=6); [bar(n, (q, -2.42, 0), (q, -2.42, .95), .06, .06, IRON2, up=(0, 1, 0), even=3) for q in np.arange(-w / 2 - 1.2, w / 2 + 1.5, 1.6 if not far_ else 3.2)]; [horn(n, [(q, .4, -3.6), (q, -1.5, -2.6), (q, -2.3, -.4)], .26, COAL, 8, 5, .7, many=10) for q in (-w * .38, w * .38)]
                     if n.r.uniform() < .30: stack(n, n.r.uniform(-.3, .3) * w, 3., h, n.r.uniform(3.5, 7.), n.r.uniform(.45, .8))
-                    n.pop(); c = -s; lamp((float(x) + c * 4.5, mid, float(z) + 2.2), 260. if not far_ else 800., .8, (1., .70, .42))
+                    n.pop(); c = -s; lamp((float(x) + c * 4.5, mid, float(z) + 2.2), 110. if not far_ else 420., .8, (1., .74, .50))
                     if k < 3 and not far_ and n.r.uniform() < .45: n.push((float(x) + c * 1.35, mid, float(z) - .5), turn); [banner(n, (e, -1.3, 0), 1.4, 5., HOUSES[int(n.r.integers(0, 5))]) for e in (-1.1, 1.1)]; n.pop()
                 y += w + n.r.uniform(1.5, 6.)
     n.zone = 1
@@ -369,7 +375,7 @@ def hold(n, y=236.):
             if row == 0 and abs(k) < .12: continue
             r = 1.25 + .25 * _h(i, row, 8); n.lathe([(0, r * 1.35), (B, r * 1.3), (B + .4, r), *[(z, r * (1 - .14 * z / h)) for z in np.linspace(B + 3, h - 3, 9)], (h - .5, r * .86), (h - .1, r * .74), (h, 0)], 7, mix(COAL, IRON, .1 + .5 * _h(i, row, 2)), STEEL, (x, yy, 0), .6)
     for s in (-1, 1):
-        horn(n, [(s * 27, 8, 33), (s * 39, 6, 41), (s * 46, 4, 56), (s * 43, 2, 72), (s * 34, 0, 88)], 6.0, mix(IRON, COAL, .25), 26, 26, .8, .05, 130, .02)
+        horn(n, [(s * 22, 8, 33), (s * 32, 6, 41), (s * 37, 4, 55), (s * 35, 2, 71), (s * 27, 0, 88)], 6.0, mix(IRON, COAL, .25), 26, 26, .8, .012, 130, .02)
         # (Its windows, each of panes between bars.)
         for a in range(3):
             for b in range(15): z = 10.5 + b * 1.28; n.sheet(lambda u, v: (s * 12.3 + (a - 1) * 1.45 + (u - .5) * 1.2, -2.1 + 0 * u, z + v * 1.0), 1, 1, FIRE, GLOW, False, glow=mix(FIRE, WHITEHOT, .55) * (2.4 + 2.2 * _h(a, b, s)))
@@ -399,10 +405,10 @@ def street(seed=5):
     n.zone = 1; [mast(n, -7.3, y, 10.4, 2.3, [HOUSES[c]], 4.6, 1.5) for y, c in ((29.5, 3), (34.7, 4), (40.0, 0), (46., 1), (58., 2), (63.2, 3))]
     for k, y in enumerate((-6, 3.5, 13., 22.5, 32., 41.5, 51., 60.5)): n.push((-9.3, y + 4.5, 0), np.pi / 2); front(n, 9.0, 3.9 + .5 * (k % 3), 3., 1, 6, 1.1, k % 2 == 0, True, 40 + k); n.pop(); lamp((-8.2, y + 4.5, 3.2), 26., .3)
     n.push((9.2, 21.6, 0), -np.pi / 2); front(n, 7.6, 7.2, 5., 2, 5, 1.2, True, True, 71); n.pop(); n.push((9.2, 2., 0), -np.pi / 2); front(n, 6.0, 6.0, 5., 2, 4, 1.1, True, True, 72); n.pop(); lamp((7.6, 20., 3.), 30, .3); lamp((7.6, 1.6, 3.), 24, .3); stop(n, (8.9, -9, 8.9, 5.2, .5), (8.9, 17.6, 8.9, 27.6, .5), (8.6, 47.6, 8.6, 56.4, .5)); n.push((9.2, 52, 0), -np.pi / 2); front(n, 8.4, 7., 5., 2, 5, 1.2, True, True, 73); n.pop()
-    for x, y in ((4.7, 2.2), (4.7, 19.2), (-2.3, 41.5), (4.7, 33.6), (4.7, 48.9), (-2.3, 53.), (4.7, 61.)): brazier(n, x, y)
+    for x, y in ((-6.35, 3.5), (4.7, 2.2), (4.7, 19.2), (-2.3, 41.5), (4.7, 33.6), (4.7, 48.9), (-2.3, 53.), (4.7, 61.)): brazier(n, x, y)
     # Where it begins: a closed gate across the street, behind him.
     n.push((0, -8.8, 0), np.pi); front(n, 19., 8.4, 3., 2, 11, 1., True, True, 90); n.pop(); [lamp((x, -7.4, 3.4), 26., .3) for x in (-5, 1, 6)]; stop(n, (-9, -8.2, 9, -8.2, .5), (-7, LONG, 9, LONG, .5), high=6.)
-    for y in np.arange(-4, 70, 9.): lamp((-5.6, y, 9.6), 190., .8, (1., .78, .56)); lamp((7.4, y, 11.5), 190., .8, (1., .78, .56))
+    for y in np.arange(-4, 70, 9.): lamp((0., y, 21.), 620., 2., (1., .86, .74))
     canyon(n); n.zone = 2; crossing(n, 92, 22, -1, 13); crossing(n, 128, 30, 1, 17); crossing(n, 160, 24, -1, 20); hold(n); return n
 
 
