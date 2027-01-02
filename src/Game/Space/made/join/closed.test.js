@@ -1,6 +1,7 @@
 // While the Liss wait (runtime/space/madeSwitch.js) a player who has met them finds nothing of what is new; opened, all of it is there. `on` is given by hand here, for the tests run without a build.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { placeAt } from "../../../../runtime/space/places.js";
 import { withKnown } from "../../../../runtime/space/age/others.js";
 import { NOTICE_UPDATES } from "../../../GameUI/updates/notes.js";
 import { LISS_UPDATES } from "../../../GameUI/updates/notesLiss.js";
@@ -17,4 +18,8 @@ test("closed, nothing of theirs is there", () => {
 });
 test("opened, it is", () => {
   for (const place of Object.values(WORLDS)) assert.ok(hungAt(place, true)); assert.equal(settledLook(WORLDS.towns, "liss", true), "ismere"); assert.equal(withSettled(homes, true)[WORLDS.towns], "ismere"); assert.equal(townOn(world, WORLDS.towns, DAY, true).name, "Ismere");
+});
+test("closed, no planet or moon is drawn from a description, and nothing tells of it; opened, they are", () => {
+  for (const place of ["mars", "venus", "ceres", "p:trappist-1:3"]) { const bars = Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, (placeAt(place).bars?.[n] ?? 0) / 100])); assert.equal(madeOn(place, bars), null, place); assert.ok(madeOn(place, bars, true), place); }
+  for (const list of [NOTICE_UPDATES, LISS_UPDATES]) assert.ok(!list.some(({ banners }) => banners?.some(({ title }) => title === "Ground worth landing on")));
 });
