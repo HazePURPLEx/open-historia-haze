@@ -75,6 +75,21 @@ const NEW_UPDATES = [
   },
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // runtime/space/map/lanes.js routeOf, runtime/space/age/roads.js, Space/zoom/alongLanes.js
+  {
+    id: "2027-01-fleets-along-the-lanes",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Fleets follow the lanes",
+      items: [
+        "Everybody's fleets now fly from star to star along the lanes, and their line on the map shows the way.",
+        "Most trips between stars take longer than before. You see the day they arrive before you send them.",
+        "Your own ship still flies straight.",
+        "You can turn this off on the Rules & AI page.",
+      ],
+    }],
+  },
   // runtime/space/owners, Space/rivals
   {
     id: "2027-01-rivals-in-space",

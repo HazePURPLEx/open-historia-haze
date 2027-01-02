@@ -57,3 +57,14 @@ What `runtime/space/owners/quarrels.js` and `loans.js` keep is now on the map of
 - `dueStops.js` stops a skip and running time on those days, under the one rule `n-due`, whose words now say so. Running time and a skip in space also stop on the day somebody says that they come.
 - Not done: an ordinary skip of more than half a year can begin before a rival has said anything and end after it was there. The stop is worked out from what is known as the skip begins.
 - The Hurn and Ruzhan set out on the day they speak and are there on the day the record has, whatever their engines would take.
+
+## Fleets along the lanes (2 January 2027)
+
+The owner chose it: the real way, and the real time.
+
+- `roadOn` (`runtime/space/age/roads.js`) is where every trip's days are worked out, for the player, other owners and trade. Between two stars it now takes the length of `routeOf(from, to)` (`runtime/space/map/lanes.js`) instead of the straight distance. Gates and the Far Door still take no time.
+- His own ship flies straight (`free: true`, from `him.js`, `helm.js` and `send/ownShip.js`).
+- The switch is the row `n-lanes` on the Rules & AI page.
+- Of the 40 near stars 8 take as long as before, the middle one 1.32 times, the worst 2.4 times. The great peoples' homes take 1.2 to 1.55 times.
+- A fleet already on its way keeps the day it had. The great peoples' war fleets are drawn along the lanes and keep their times.
+- `greatHomes.js` and `throws.js` were taken out of `homes.js` and `rule.js`, which still hand them on, to break an import cycle.
