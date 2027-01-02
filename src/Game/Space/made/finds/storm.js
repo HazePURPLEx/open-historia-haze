@@ -1,12 +1,12 @@
 /*! Open Historia — a dust storm on a made world, and lights that are seen through it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The world is drawn by shared numbers, and `air` has them go over to those of a storm and back: that of a picture of made/scene.js is here (`airOf`), the game's own is in inGame.js. Added are the walls of dust that run over the ground (runtime/space/age/weather.js), a veil before the sky, sand that flies past, and lights.
-import { AdditiveBlending, BackSide, BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from "three";
+import { BackSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from "three";
 import { BOW } from "../../../../runtime/space/age/weather.js";
 import { AIR } from "../look.js";
+import { createGlows, END, quad } from "./glows.js";
 import { hash, mix, rgb } from "../noise.js";
 
-const vec = (c) => new Vector3(...c), END = "\n#include <colorspace_fragment>\n}";
-const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+const vec = (c) => new Vector3(...c);
 /** How far one sees while it blows, in metres; how many walls are drawn at once, and in how many skins each. */
 const SEES = 24, WALLS = 8, LAYERS = 3, SAND = 1300, HIGH = "480.";
 /** How strong the storm's own colours are in what it hides: over him, along the horizon, round the sun. */
@@ -53,13 +53,7 @@ float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1
     vertexShader: "attribute vec4 seed;uniform vec3 eye;uniform vec2 goes_;uniform float drift;varying vec2 vOn;varying float vMuch;void main(){vec3 room=vec3(30.,9.,30.);float own=.6+.8*seed.w;vec3 v_=vec3(goes_.x,-.05+.1*(seed.y-.5),goes_.y);vec3 p=seed.xyz*room+v_*drift*own+vec3(0.,sin(drift*.2+seed.w*40.)*.5,0.);p=mod(p-eye+room*.5,room)-room*.5;float off=length(p);vMuch=smoothstep(.5,.38,max(abs(p.x)/room.x,max(abs(p.y)/room.y,abs(p.z)/room.z)))*smoothstep(.6,2.,off)*(.3+.7*seed.w);p+=eye;vec3 v=normalize(p-eye),along=normalize(v_-v*dot(v_,v)+vec3(0.,1e-4,0.)),side=normalize(cross(along,v));float s=mix(.004,.013,seed.w)*(1.+off*.07);p+=side*position.x*s+along*position.y*s*mix(22.,50.,seed.x);vOn=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
     fragmentShader: `precision highp float;varying vec2 vOn;varying float vMuch;uniform float much;uniform vec3 dust_;${AIR}void main(){float a=smoothstep(1.,0.,abs(vOn.x))*smoothstep(1.,.2,abs(vOn.y))*vMuch*much*.55;if(a<.004)discard;gl_FragColor=vec4(shown(dust_*1.15),a);${END}`,
   }), 9);
-  // Lights: [x, y, z, wide, r, g, b, how high (0: round), how far the dust lets it through], as many as are told.
-  const lamp = quad(), spot = new InstancedBufferAttribute(new Float32Array(glows * 4), 4), tone = new InstancedBufferAttribute(new Float32Array(glows * 4), 4), reach = new InstancedBufferAttribute(new Float32Array(glows), 1); for (const one of [spot, tone, reach]) one.setUsage(DynamicDrawUsage); lamp.setAttribute("spot", spot); lamp.setAttribute("tone", tone); lamp.setAttribute("reach", reach); lamp.instanceCount = 0;
-  const lamps = put(lamp, new ShaderMaterial({
-    transparent: true, depthWrite: false, side: 2, blending: AdditiveBlending, uniforms,
-    vertexShader: "attribute vec4 spot,tone;attribute float reach;uniform vec3 eye;uniform float much;varying vec2 vOn;varying vec3 vTone;varying float vTall;void main(){vec3 v=spot.xyz-eye;float off=length(v);v/=max(off,.001);vec3 side=normalize(vec3(-v.z,0.,v.x)),up=tone.w>0.?vec3(0.,1.,0.):cross(side,v);vec3 p=spot.xyz+side*position.x*spot.w+up*position.y*(tone.w>0.?tone.w:spot.w)-v*(tone.w>0.?0.:min(3.,off*.3));vOn=position.xy;vTall=step(.001,tone.w);vTone=tone.rgb*mix(1.,exp(-off/reach),much)*(tone.w>0.?smoothstep(1.,9.,off):smoothstep(.3,3.,off/spot.w));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
-    fragmentShader: `precision highp float;varying vec2 vOn;varying vec3 vTone;varying float vTall;${AIR}void main(){float d=length(vOn);float r=max(0.,1.-d);float round_=r*r*r*(.3+.7*r*r)+smoothstep(.16,.02,d)*.9,x=abs(vOn.x),tall=(exp(-x*x*9.)*.45+smoothstep(.16,0.,x))*smoothstep(1.,.35,abs(vOn.x))*smoothstep(1.,-.9,vOn.y)*smoothstep(-1.,-.975,vOn.y);float k=mix(round_,tall,vTall);if(k<.003)discard;gl_FragColor=vec4(shown(vTone*k),1.);${END}`,
-  }), 12);
+  const shine = createGlows({ made, glows, air, uniforms }), { mesh: lamps } = shine;
   let clock = 0, flash = 0, next = 9, struck = false;
   return {
     /** `strength`: how hard it blows here, 0 to 1; `walls`: outside.js's, the nearest first, each with `y`, how high the ground lies there; `wind`: { x, z }, which way it blows here; `still`: lightning is only heard; gives whether lightning has just struck. */
@@ -70,9 +64,9 @@ float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1
       { let at = 0; const shown = walls.slice(0, WALLS).reverse(); for (const one of shown) for (let n = LAYERS - 1; n >= 0; n -= 1) { where.array.set([one.x, one.z, one.wx, one.wz], at * 4); sized.array.set([one.half, one.deep, 300 + Math.min(420, one.half * 0.07), one.strong], at * 4); own_.array.set([n, one.own], at * 2); ground.array[at] = one.y; at += 1; } rows.instanceCount = at; wall.visible = at > 0 && strength < 0.995; for (const one of [where, sized, own_, ground]) one.needsUpdate = true; }
       veil.visible = sand.visible = s > 0.004; return struck;
     },
-    lights(list) { const many = Math.min(glows, list.length); for (let n = 0; n < many; n += 1) { const [x, y, z, wide, r, g_, b, tall = 0, through = 45] = list[n]; spot.array.set([x, y, z, wide], n * 4); tone.array.set([r, g_, b, tall], n * 4); reach.array[n] = through; } lamp.instanceCount = many; lamps.visible = many > 0; for (const one of [spot, tone, reach]) one.needsUpdate = true; },
+    lights: (list) => shine.put(list),
     /** (After `graphics` the sun's light is another.) */ again: () => air.again(), meshes: [wall, veil, sand, lamps],
-    dispose() { for (const mesh of [wall, veil, sand, lamps]) mesh.removeFromParent(); for (const one of held) one.dispose(); sheet.dispose(); },
+    dispose() { shine.dispose(); for (const mesh of [wall, veil, sand]) mesh.removeFromParent(); for (const one of held) one.dispose(); sheet.dispose(); },
   };
 };
 export { SEES };

@@ -1,0 +1,33 @@
+/*! Open Historia — plays the page of an ice planet's finds in Chromium and photographs it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// node scripts/space-age/made-worlds/icePlay.mjs <folder of the page> <folder for pictures> [names of pictures, as a pattern]     GRAPHICS=low|medium|maximum SCALE=1|2 DICE=word
+import fs from "node:fs";
+import path from "node:path";
+import { browse } from "./shoot.mjs";
+
+const [, , from, out, names = "."] = process.argv, wanted = new RegExp(names), started = Date.now(); fs.mkdirSync(out, { recursive: true });
+const browser = await browse(), page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: Number(process.env.SCALE || 1) }), errors = []; page.setDefaultTimeout(400000); page.on("pageerror", (e) => { errors.push(e.message); console.log("ERROR", e.stack.slice(0, 900)); }); page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/GPU stall|ReadPixels/.test(m.text())) console.log(m.text().slice(0, 1500)); });
+await page.goto(`file://${path.resolve(from, "index.html")}?graphics=${process.env.GRAPHICS || "low"}&dice=${process.env.DICE || "one"}`); await page.evaluate(() => { window.trial.hold(true); }); await page.evaluate(() => window.trial.begin());
+await page.evaluate(() => {
+  const t = window.trial, { me } = t.walker; window.tools = {
+    by(place, d, a, up = 0.05, aim = place, low = false) { document.getElementById("card").hidden = true; const x = place.x + Math.sin(a) * d, z = place.z - Math.cos(a) * d; Object.assign(me, { x, z, y: low ? t.it.ground(x, z) : t.finds.ground(t.it.ground(x, z), x, z, 1e9), vx: 0, vz: 0, vy: 0, air: false, up, turn: Math.atan2(aim.x - x, -(aim.z - z)) }); t.run(0.1); },
+    runs(place, near = 2, most = 60) { let s = 0; const to = () => { me.turn = Math.atan2(place.x - me.x, -(place.z - me.z)); Object.assign(t.held, { ahead: true, fast: true }); }; for (; s < most && Math.hypot(place.x - me.x, place.z - me.z) > near; s += 0.2) t.run(0.2, to); Object.assign(t.held, { ahead: false, fast: false }); t.run(0.5); return Math.round(s * 10) / 10; },
+    /** Time goes on to so many seconds before the n-th geyser breaks out. */ till(n, before = 0) { const { until } = t.finds.states[n]; t.hours += Math.max(0, until - before / 60); t.run(0.1); return until * 60; },
+    told: () => ({ ...t.finds.it, ice: t.finds.ice, down: t.finds.down, geysers: t.finds.states.map(({ blows, until }) => [blows, Math.round(until * 60)]), aim: document.getElementById("aim").textContent, told: document.getElementById("told").textContent, use: document.getElementById("use").textContent, me: [me.x, me.y, me.z].map((v) => Math.round(v * 10) / 10), air: me.air }),
+  };
+});
+const say = (name, v) => console.log(`${((Date.now() - started) / 1000).toFixed(0)} s`, name, JSON.stringify(v)), shoot = async (name) => { if (!wanted.test(name)) return; const { triangles, calls } = await page.evaluate(() => window.trial.picture()); await page.evaluate(() => { document.getElementById("card").hidden = true; }); await page.screenshot({ path: path.join(out, `${name}.jpg`), type: "jpeg", quality: 90 }); say(name, { triangles, calls, ...(await page.evaluate(() => window.tools.told())) }); };
+const does = (f, ...a) => page.evaluate(f, a), { hole, hall, recorder, mouths, bones } = await page.evaluate(() => window.trial.finds.places); say("places", { hole, hall, mouths, recorder, start: await page.evaluate(() => window.SAY.start) });
+await shoot("01-landed");
+await does(([h]) => { window.tools.till(0, 1); window.tools.by(h, 300, 0.2, 0.12); window.trial.run(6); }, hole); await shoot("02-geyser-far");
+await does(([r]) => { window.tools.by(r, 7, 2.6, -0.05); }, recorder); await shoot("03-camp"); await does(([r]) => { window.tools.by(r, 2.4, 2.6); window.trial.press(); window.trial.run(0.3); }, recorder); await shoot("04-recorder");
+await does(([h]) => { window.tools.till(0, 12); window.tools.by(h, 38, 0.3, -0.3); }, hole); await shoot("05-ice-whole"); await does(([h, l]) => { window.tools.by(h, 20, 0.3, -0.62, l); }, hole, hall); await shoot("06-through-the-ice");
+await does(([h]) => { window.tools.by(h, 75, 0.3, 0.15); window.tools.till(0, 0.3); window.trial.run(1.3); }, hole); await shoot("07-it-bursts"); await does(() => window.trial.run(5)); await shoot("08-it-blows");
+await does(([h]) => { window.trial.run(30); while (window.trial.finds.states[0].blows) window.trial.run(1); window.trial.run(10); window.tools.by(h, 44, 0.3, -0.35); }, hole); await shoot("09-open");
+say("jumps in", await does(([h]) => { const s = window.tools.runs(h, 24, 20); window.trial.run(5); return [s, window.tools.told()]; }, hole)); await shoot("10-down");
+say("to the hall", await does(([h]) => { const s = window.tools.runs(h, 2.2, 30); window.trial.run(0.5); return [s, window.tools.told()]; }, hall)); await shoot("11-lamp"); await does(() => { window.trial.press(); window.trial.walker.me.up = 0.5; window.trial.run(6); }); await shoot("12-stars");
+await does(([b]) => { window.tools.by(b, 11, 1.2, -0.08, b, true); window.trial.run(0.3); }, bones); await shoot("13-bones"); await does(([b]) => { window.tools.by(b, 5, 1.2, 0, b, true); window.trial.press(); }, bones);
+say("closes", await does(() => { let s = 0; while (window.trial.finds.ice.whole < 1 && s < 90) { window.trial.run(1); s += 1; } return [s, window.tools.told()]; })); await does(([m, h]) => { window.tools.by(m, 9, 2, 0.5, h, true); }, mouths[0], hole); await shoot("14-under-closed-ice");
+say("thrown out", await does(([m]) => { window.tools.by(m, 1, 0.3, 0.3, m, true); window.tools.till(0, 0.2); window.trial.run(3); return window.tools.told(); }, mouths[0])); await shoot("15-thrown"); say("lands", await does(([h]) => { window.trial.run(8); const { me } = window.trial.walker; return [Math.hypot(me.x - h.x, me.z - h.z), window.tools.told()]; }, hole));
+say("home", await does(() => { const { ride, walker } = window.trial, [x, , z] = ride.spotOf(-1.9, 0, 0); Object.assign(walker.me, { x, z, y: window.trial.it.ground(x, z) }); window.trial.run(0.2); window.trial.press(); window.trial.run(0.3); return window.tools.told(); }));
+say("the rover on a geyser", await does(([m]) => { const { ride } = window.trial; window.tools.till(1, 0.5); ride.put({ x: m.x, z: m.z }); let high = 0; for (let k = 0; k < 60; k += 1) { window.trial.run(0.1); high = Math.max(high, ride.car.y - m.y); } const { car } = ride; window.trial.run(5); return [high, Math.hypot(car.x - m.x, car.z - m.z), car.y - m.y, window.tools.told()]; }, mouths[1]));
+await page.waitForTimeout(2800); say("end shown", await does(() => !document.getElementById("end").hidden)); console.log(errors.length ? `${errors.length} errors` : "no errors"); await browser.close();

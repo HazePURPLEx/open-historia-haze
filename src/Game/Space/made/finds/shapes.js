@@ -71,6 +71,15 @@ const clock = (fine) => {
   const hand = (a, l, w, z) => { const c = Math.cos(a), s = Math.sin(a); for (const d of [-1, 1]) n.sheet((u, v) => { const r = mix(-0.03, l, v), b = (u - 0.5) * 2 * w * (v < 0.15 ? 0.6 : 1 - v * 0.8); return [c * r - s * b, y + s * r + c * b, d * z]; }, 2, 3, GOLD, OF.light); }; hand(2.2, 0.135, 0.008, 0.013); hand(0.75, 0.195, 0.005, 0.016); n.bar([0, y, -0.022], [0, y, 0.022], 0.016, 0.016, less(18, fine, 8), hue); for (const z of [-0.022, 0.022]) n.sheet((u, v) => { const a = u * TURN; return [Math.cos(a) * 0.016 * v, y + Math.sin(a) * 0.016 * v, z * (1.25 - 0.25 * v)]; }, less(18, fine, 8), 1, hue);
   n.lathe([[0, 0.17], [0.012, 0.172], [0.022, 0.165], [0.026, 0.14], [0.040, 0.13], [0.046, 0.10], [0.050, 0.045], [0.062, 0.03], [0.075, 0.028]], S, hue); n.lathe([[0.001, 0.01], [0.001, 0.17]], S, hue); for (const s of [-1, 1]) tube(n, (t) => [s * mix(0.055, 0.118, Math.sin(t * 1.571)), mix(0.04, y - 0.245 * Math.cos(0.5), t), 0], (t) => 0.013 - 0.004 * t, less(10, fine, 4), less(10, fine, 5), hue); return n.done();
 };
+/** A lamp with eleven bars round a stone that shines by itself. */
+const lamp = (fine) => {
+  const n = net(), hue = even(BRASS), S = less(66, fine, 18), R = 0.17; n.of("brass", { dust: 0 }); n.lathe([[0, 0.001], [0, 0.19], [0.02, 0.20], [0.035, 0.19], [0.045, 0.17], [0.05, 0.10], [0.05, 0.001]], S, hue); n.lathe([[0.43, 0.001], [0.43, 0.15], [0.44, 0.175], [0.455, 0.18], [0.47, 0.165], [0.49, 0.10], [0.53, 0.055], [0.55, 0.03], [0.555, 0.001]], S, hue);
+  for (let k = 0; k < 11; k += 1) { const a = (k / 11) * TURN; tube(n, (t) => { const r = R * (0.93 + 0.28 * Math.sin(t * Math.PI)); return [Math.cos(a) * r, mix(0.04, 0.44, t), Math.sin(a) * r]; }, () => 0.0065, less(16, fine, 5), less(8, fine, 4), hue); }
+  for (const y of [0.16, 0.32]) n.sheet((u, v) => { const a = u * TURN, b = v * TURN, q = R * 1.14 + Math.cos(b) * 0.006; return [Math.cos(a) * q, y + Math.sin(b) * 0.006, Math.sin(a) * q]; }, S, less(8, fine, 4), hue, OF.plain, { flip: true });
+  tube(n, (t) => { const a = Math.PI * t; return [Math.cos(a) * 0.075, 0.53 + Math.sin(a) * 0.10, 0]; }, () => 0.008, less(20, fine, 6), less(8, fine, 4), hue);
+  // (The stone: a few flat sides, like something split and not cut.)
+  const split = [[0.07, 0.02], [0.12, 0.072], [0.25, 0.092], [0.34, 0.06], [0.41, 0.004]]; n.sheet((u, v) => { const t = v * 4, i = Math.min(3, Math.floor(t)), k = t - i, r = mix(split[i][1], split[i + 1][1], k), a = (Math.floor(u * 7 + 1e-6) / 7) * TURN + i * 0.25; return [Math.cos(a) * r, mix(split[i][0], split[i + 1][0], k), Math.sin(a) * r]; }, 7, 4, "#ffc27a", OF.light); return n.done();
+};
 /** What a ship tells last: a pressed steel box in orange paint, guards on its corners, its beacon on one end. */
 const recorder = (fine) => {
   const n = net(), W = 0.72, H = 0.40, D = 0.44, y = 0.30; n.of("paint", { dust: 0.7 }); box(n, [0, y, 0], [W, H, D], 0.035, ORANGE); for (const s of [-1, 1]) { n.of("paint", { cut: "label", dust: 0.35, shift: s * 0.3, cutAt: s > 0 ? null : (u, v) => [u, v] }); n.sheet((u, v) => [s * (u - 0.5) * (W - 0.09), y + (v - 0.5) * (H - 0.07), s * (D / 2 + 0.002)], 1, 1, ORANGE); }
@@ -139,7 +148,7 @@ const bell = (fine) => { const n = net(), hue = blend([[0, "#4a423c"], [0.5, "#8
 /** { name: [make, how far each fineness is seen, whether it throws a shadow, what is solid] } */
 export const SHAPES = Object.freeze({
   findPillar: [pillar, near(60, 260, 1600), true, 0], findHall: [hall, near(70, 300, 3000), true, 0], findSkirt: [skirt, near(90, 400, 1400), false, 0], findClock: [clock, near(12, 50, 160), true, 0],
-  findRecorder: [recorder, near(25, 90, 260), true, 0], findStar0: [star(3), near(30, 120, 700), true, 0], findStar1: [star(8), near(30, 120, 500), true, 0], findBones: [bones, near(45, 180, 900), true, 0],
+  findLamp: [lamp, near(12, 50, 200), true, 0], findRecorder: [recorder, near(25, 90, 260), true, 0], findStar0: [star(3), near(30, 120, 700), true, 0], findStar1: [star(8), near(30, 120, 500), true, 0], findBones: [bones, near(45, 180, 900), true, 0],
   findWreck: [wreck, near(70, 300, 3000), true, 0], findBox0: [box_(1, "#c9c4b6"), near(30, 120, 500), true, 0], findBox1: [box_(2, ORANGE), near(30, 120, 500), true, 0], findMast: [mast, near(60, 240, 2600), true, 0], findSheet0: [sheet(4), near(40, 140, 600), true, 0], findSheet1: [sheet(5), near(40, 140, 600), true, 0], findBell: [bell, near(50, 200, 1200), true, 0],
 });
 /** What the engine draws itself, with the ground's own surface. */

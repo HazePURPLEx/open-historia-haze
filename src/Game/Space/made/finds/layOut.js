@@ -1,11 +1,16 @@
 /*! Open Historia — where the finds of an empty planet lie © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure: the same land gives the same places. Level ground is looked for outwards from where he lands, and nothing is put where a wall of rock stands.
 const TAU = Math.PI * 2, /* (shapes.js: where the fallen star is broken.) */ STAR = Math.atan2(0.66, 0.62);
-/** `land`: { height(x, z), sea, free(x, z): whether nothing of his stands there }; `start`: { x, z, turn }. Gives { hall, pillars: [3], wreck, recorder, crates, mast, star, bones }, each { x, z, y, turn }; or null where the land is too rough. A step at a time: on a whole world it takes a while. */
-export const layOutSlowly = function* (land, start) {
+/** How places are looked for on a land: `uneven(x, z, r)`: how uneven it is so far round; `best`: the most level place from so far to so far round another, a step at a time, `wants(x, z, a)`: what else counts against it; `at`: a place as all here gives them. */
+export const finderOn = (land) => {
   const uneven = (x, z, r, rings = [0.5, 1]) => { const h = land.height(x, z); let most = 0; for (let a = 0; a < TAU; a += TAU / 10) for (const k of rings) most = Math.max(most, Math.abs(land.height(x + Math.cos(a) * r * k, z + Math.sin(a) * r * k) - h)); return most; }, dry = (x, z) => land.height(x, z) > land.sea + 1.5 && (!land.free || land.free(x, z));
   const best = function* (cx, cz, from, to, r, wants = () => 0) { let it = null, n = 0; for (let d = from; d <= to; d += 13) for (let a = 0; a < TAU; a += 14 / Math.max(14, d)) { if ((n += 1) % 12 === 0) yield; const x = cx + Math.sin(a) * d, z = cz - Math.cos(a) * d, own = wants(x, z, a); if ((it && own >= it.score) || !dry(x, z)) continue; const score = own + uneven(x, z, r); if (!it || score < it.score) it = { x, z, score }; } return it; };
   const at = (one, turn = 0) => ({ x: one.x, z: one.z, y: land.height(one.x, one.z), turn }), off = (a, b) => Math.abs(((((a - b) % TAU) + TAU * 1.5) % TAU) - Math.PI);
+  return { uneven, best, at, off };
+};
+/** `land`: { height(x, z), sea, free(x, z): whether nothing of his stands there }; `start`: { x, z, turn }. Gives { hall, pillars: [3], wreck, recorder, crates, mast, star, bones }, each { x, z, y, turn }; or null where the land is too rough. A step at a time: on a whole world it takes a while. */
+export const layOutSlowly = function* (land, start) {
+  const { uneven, best, at, off } = finderOn(land);
   const spot = yield* best(start.x, start.z, 520, 900, 18, (x, z, a) => off(a, start.turn) * 1.6 + uneven(x, z, 85, [1]) * 0.35); if (!spot || uneven(spot.x, spot.z, 18) > 4) return null; const hall = at(spot);
   const first = Math.atan2(start.x - hall.x, -(start.z - hall.z)), pillars = []; for (let n = 0; n < 3; n += 1) { const a = first + 0.5 + (n * TAU) / 3, it = yield* best(hall.x + Math.sin(a) * 52, hall.z - Math.cos(a) * 52, 0, 12, 2); if (!it) return null; pillars.push(at(it, a)); }
   const half = { x: (start.x + hall.x) / 2, z: (start.z + hall.z) / 2 }, crash = yield* best(half.x, half.z, 0, 190, 15, (x, z) => Math.hypot(x - half.x, z - half.z) * 0.006); if (!crash) return null; const hull = at(crash, first + 0.9);

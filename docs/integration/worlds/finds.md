@@ -49,6 +49,25 @@ Sums: 0.1 ms for all walls near a place, up to 6 ms to look a week ahead (every 
 | Acid clouds | Rain that eats the suit | It washes the rock off old metal |
 | Great swamp | Animals (a thread of its own makes this) | |
 
+## The ice planet, Ross 154 IV (a trial page; not in the game yet)
+
+A hall stands in a cavern under clear ice, and its light shows through. A geyser under the ice breaks it from below, and one can jump in after it until it has grown over again. Inside are a lamp that never went out, a map of the stars, and the bones of something that swam. The way out is the same geyser: whoever stands where it comes up is thrown out. Four more geysers blow round about and throw whoever stands in them, or drives into them.
+
+The rules, in words that wait for the owner (they aren't on the Rules & AI page yet, as it isn't in the game):
+
+1. On an ice planet geysers break out by themselves. Each one blows again after about 2 and a half hours, and for about 40 minutes. On foot or flying, an hour there takes one minute.
+2. A geyser under the ice breaks it open. About 35 minutes after it stops, the ice has grown over again.
+3. A geyser throws whoever stands or drives where it comes up high into the air. You land unhurt.
+
+Not asked for: the lamp, the bones, the camp and what its recorder tells. Where the lamp's map of the stars leads isn't said, as nothing lies anywhere else yet.
+
+- `src/runtime/space/age/geysers.js`: when they blow, from planet, dice and hour alone, like the weather. Nothing runs or is kept.
+- `finds/iceLay.js` (where things lie), `iceOuting.js` (what there is to do), `ice.js` (the words), `onIce.js` (joins them, throws him), `geyser.js` and `plates.js` (spray and ice), `glows.js` (lights, now also the storm's).
+- In the engine: `pit` in a planet's `land`, a hole with steep walls, and where one may paint it (`where: [n, "pit"]`).
+- `public/space-age/finds/ice.webp`: ambientCG Ice003 and Ice004, CC0.
+- `node scripts/space-age/made-worlds/findsBuild.mjs <folder> "" ice` builds the page, `icePlay.mjs` plays it.
+- Open: into the game (the hole has to be dug in the round ground of `land/scene.js`, and its place fixed by `fixedPlaces.js`), the rules on the Rules & AI page, its notice. If the rover is left in the hole it waits there until a geyser throws it out or he drives it into one.
+
 ## How it is built
 
 `src/Game/Space/made/finds/`, on the Fate Engine:
