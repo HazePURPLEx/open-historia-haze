@@ -81,7 +81,7 @@ export const skipInSpace = async ({ step = 0, days = 0, onProgress, signal } = {
   const campaignId = activeCampaignId(), bundle = await readyGame(), way = stoppedOf(bundle.world) && (days ? { to: addGameDays(bundle.game.gameDate, days) } : stepsAhead(bundle.world, bundle.game.gameDate)[step]);
   if (!way) throw new Error("The Earth isn't stopped.");
   // (No further than a day on which something of his up there falls due: runtime/dueStops.js.)
-  const { hisSpace, builtInRules } = bundle.world, due = dueStop({ hisSpace, builtInRules }, { from: bundle.game.gameDate, to: way.to });
+  const { hisSpace, spaceOwners, spaceShared, builtInRules } = bundle.world, due = dueStop({ hisSpace, spaceOwners, spaceShared, builtInRules }, { from: bundle.game.gameDate, to: way.to });
   return busy(() => skipTo(bundle, due?.date || way.to, { onProgress, signal, campaignId }));
 };
 

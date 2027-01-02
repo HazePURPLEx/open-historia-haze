@@ -47,6 +47,10 @@ export const LISS_UPDATES = [
             "Rivers of fire, salt flats, copper hills, sulphur, blue glaciers, warm seas with islands and many more: 27 kinds of planets.",
             "Moons come in amber, scorched, struck, furrowed and dyed stone, with their giant over the horizon.",
           ] },
+          { heading: "Eighteen worlds of their own", icon: "map", items: [
+            "Each is found in one place only. Five stand alone: a warm eye of sea in a world of ice, an aurora over fjords, fields of diamond, a world broken in pieces and a red twin with a giant in its sky.",
+            "Thirteen more have one theme each: towers of blue glass, rose lakes, hot springs in steps, a coral land, forests of giant mushrooms, a sea of lilies and a yard of cranes that somebody left.",
+          ] },
           { heading: "Good to know", icon: "eye", items: [
             "Lava, acid and brine are ground you can walk on. They don't hurt you.",
           ] },
