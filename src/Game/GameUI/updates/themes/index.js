@@ -66,6 +66,7 @@ import { ONE_SCREEN_CHROME } from "./oneScreenChrome.js";
 import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
 import { HARD_POINTS_CHROME } from "./hardPointsChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
+import { BATTLE_LINES_CHROME } from "./battleLinesChrome.js";
 import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
 import { THE_LISS_CHROME } from "./theLissChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
@@ -83,6 +84,7 @@ const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6
 export const THEMES = Object.freeze({
   oneScreen: { Page: lazy(() => import("./OneScreen.jsx")), chrome: ONE_SCREEN_CHROME },
   clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },
+  battleLines: { Page: lazy(() => import("./BattleLines.jsx")), chrome: BATTLE_LINES_CHROME },
   spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
   hardPoints: { Page: lazy(() => import("./HardPoints.jsx")), chrome: HARD_POINTS_CHROME },
   sixWeapons: { Page: lazy(() => import("./SixWeapons.jsx")), chrome: SIX_WEAPONS_CHROME },

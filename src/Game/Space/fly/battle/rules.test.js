@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { ACES, FIGHT, KINDS, PARTS, ROLES, WILL } from "../../../../runtime/space/battleKinds.js";
+import { battleRules } from "../../../../runtime/space/age/battles.js";
+import { ACES, FIGHT, KINDS, LAW, PARTS, ROLES, WILL } from "../../../../runtime/space/battleKinds.js";
 import { SHIPS } from "../flight.js";
 import { aceOf } from "./aces.js";
-import { createBattle, frontOf, leave, playOut, stepBattle, there } from "./battle.js";
+import { createBattle, foughtOn, frontOf, leave, playOut, stepBattle, there } from "./battle.js";
 import { goes, gunWorks, partAt, partsOf, wear, works } from "./parts.js";
 import { givesUp, lost } from "./will.js";
 
@@ -59,6 +60,14 @@ test("what is shot out of his own ship is mended by his crew after a while", () 
 test("he leaves, and the battle is fought to its end without him: the same for the same start, every ship accounted for", () => {
   const go = () => playOut(run(make([side("you", { cruiser: 2, fighter: 8 }, { mends: true }), side("b", { warship: 3, raider: 8 })], { you: "kestrel", seed: 11 }), 10)), one = go(); assert.deepEqual(one, go()); assert.ok(one.won === "you" || one.won === "b"); assert.equal(one.hit.hard, 0);
   one.sides.forEach((its) => { const sent = Object.values(its.ships).reduce((a, b) => a + b, 0), down = Object.values(its.downed).reduce((a, b) => a + (b || 0), 0); assert.ok(down + its.fled <= sent); });
+});
+test("with his own ship down his side fights on to the end: he is beaten, and whoever is left has won", () => {
+  const go = (ours) => { const state = run(make([side("you", ours, { mends: true }), side("b", { raider: 2 })], { you: "kestrel", seed: 11 }), 5); state.you.down = state.seconds; run(state, 5); assert.equal(state.over.how, "beaten"); assert.equal(state.over.won, ""); return foughtOn(state); };
+  const helped = go({ cruiser: 3, fighter: 8 }); assert.equal(helped.how, "beaten"); assert.equal(helped.won, "you"); assert.ok((helped.sides[1].downed.raider || 0) + helped.sides[1].fled === 2); assert.equal(helped.left, undefined); assert.equal(go({}).won, "");
+});
+test("what the page of rules says is what a battle goes by, and a change there changes the battle", () => {
+  const usual = battleRules({}); for (const [key, value] of Object.entries(LAW)) assert.ok(Math.abs(usual[key] - value) < 1e-9, `${key}: ${usual[key]}, ${value}`); for (const key of ["line", "his", "lance", "mendsAfter", "waits"]) assert.ok(Math.abs(usual[key] - FIGHT[key]) < 1e-9, key);
+  const rules = battleRules({ builtInRules: { "b-gives": "", "b-at-once": "5" } }), state = make([side("a", { warship: 2, raider: 20 }), side("b", { warship: 2, raider: 20 })], { rules }); state.down.ships[0] = { warship: 2, raider: 15 }; assert.equal(givesUp(state, 0), false); assert.equal(state.ships.filter((one) => one.side === 0 && one.kind === "raider" && !one.aboard).length, 5);
 });
 test("of two equal sides neither is favoured by standing first", () => {
   let first = 0; for (let seed = 1; seed <= 40; seed += 1) if (playOut(make([side("a", { raider: 8 }), side("b", { raider: 8 })], { seed })).won === "a") first += 1; assert.ok(first >= 10 && first <= 30, `${first} of 40`);

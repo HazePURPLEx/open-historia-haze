@@ -158,5 +158,8 @@ export const MIX = Object.freeze(["pulse", "rail"]);
 export const SHIELD = Object.freeze({ whole: 2, mends: 0.01, back: 16, falls: 600, rests: 40, stays: 0.3, draws: 2.2, line: 0.3 });
 // Small guns shoot at missiles that come near before anything else, and each such shot brings one down so often. His own always get through.
 export const POINT = Object.freeze({ downs: 0.03 });
+// (What a player can change of all this, by the names battle.js `rules` and age/battles.js battleRules have for it: LAW, at the end.)
 // What becomes of a large ship: below `burns` of its hull it burns and pieces come off; below `cripples` it goes and shoots so much slower (`slow`), and then it breaks up.
 export const STAGES = Object.freeze({ burns: 0.55, cripples: 0.25, slow: 0.5 });
+// What of PARTS, WILL, PLANS, SHIELD and STAGES stands on the Rules & AI page, as it is where nobody has changed it. Every ship of a battle has what holds in it as its `law`.
+export const LAW = Object.freeze({ gives: WILL.gives, leads: WILL.leads, weaker: WILL.weaker, hopeless: WILL.hopeless, outnumbers: WILL.rules, atOnce: WILL.atOnce, back: SHIELD.back, grows: SHIELD.mends, bare: SHIELD.line, cripples: STAGES.cripples, slows: PARTS.slows, hisPart: PARTS.his, crewMends: PARTS.mends, plans: PLANS.least });

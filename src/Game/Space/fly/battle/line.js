@@ -17,7 +17,7 @@ export const cellOf = (n, wall) => wall[n];
 const lined = (state, n) => state.ships.filter((one) => one.side === n && one.cell !== undefined);
 /** What a side sets out to do: "" where it has no line to speak of, or nobody large to fight. Those who go round the others' side are marked with the side they go (`flank`: 1 or -1). */
 export const planOf = (state, n) => {
-  const line = lined(state, n), foes = state.sides[n].against.some((k) => lined(state, k).length); if (line.length < PLANS.least || !foes) return "";
+  const line = lined(state, n), foes = state.sides[n].against.some((k) => lined(state, k).length); if (line.length < state.rules.plans || !foes) return "";
   const can = ["hold", "flank", "focus", ...(state.ships.some((one) => one.side === n && one.k.bays) ? ["screen"] : [])], plan = can[Math.floor(state.dice() * can.length)];
   if (plan === "flank") { const to = state.dice() < 0.5 ? 1 : -1, across = a.copy(state.sides[n].face).cross(state.frame.up), lead = state.sides[n].lead; line.filter((one) => one.kind !== lead).sort((x, y) => to * (y.at.dot(across) - x.at.dot(across))).slice(0, Math.max(1, Math.round(line.length * PLANS.flank))).forEach((one, k) => { one.flank = to; one.flankAt = k; }); state.sides[n].round = to; }
   if (plan === "screen") for (const one of state.ships) if (one.side === n && one.squad !== undefined && one.squad % 2) one.role = "guard";

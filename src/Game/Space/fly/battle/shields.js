@@ -2,7 +2,7 @@
 // For battle.js: sums only. A large ship's shield has four sides, ahead, astern, right and left, each holding by itself (`sides`: how much of each is left, 0 to 1). Once a side is broken whatever comes from there
 // meets the bare hull, and that is what the heavy guns are for. Small ships and his own have one shield all round. Numbers: battleKinds.js SHIELD, weapons.js.
 import * as THREE from "three";
-import { SHIELD } from "../../../../runtime/space/battleKinds.js";
+import { LAW, SHIELD } from "../../../../runtime/space/battleKinds.js";
 import { WEAPONS } from "../../../../runtime/space/weapons.js";
 
 const at_ = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -21,6 +21,6 @@ export const wearSide = (one, at, much, now) => {
   const left = Math.max(0, much - holds); one.sides[side] = left > 0 ? 0 : (holds - much) / (one.full / 4); if (one.sides[side] < 1e-6) one.sides[side] = 0; sum(one); return { left, side, broke: one.sides[side] === 0, held: true };
 };
 /** Each side grows again once it has been let alone: a broken one only after longer. */
-export const mendSides = (one, now, dt, after) => { if (!one.full) return; if (one.shield <= 0) one.sides.fill(0); let grew = false; for (let n = 0; n < 4; n += 1) if (one.sides[n] < 1 && now - one.sideHit[n] > (one.sides[n] > 0 ? after : SHIELD.back)) { one.sides[n] = Math.min(1, one.sides[n] + SHIELD.mends * dt); grew = true; } if (grew) sum(one); };
+export const mendSides = (one, now, dt, after) => { if (!one.full) return; if (one.shield <= 0) one.sides.fill(0); let grew = false; for (let n = 0; n < 4; n += 1) if (one.sides[n] < 1 && now - one.sideHit[n] > (one.sides[n] > 0 ? after : (one.law || LAW).back)) { one.sides[n] = Math.min(1, one.sides[n] + (one.law || LAW).grows * dt); grew = true; } if (grew) sum(one); };
 /** How much more or less a weapon does, to a shield and to a hull. (What he fires himself is never weaker than it was.) */
 export const against = (arm, hull, his) => { const much = WEAPONS[arm]?.[hull ? "hull" : "shield"] ?? 1; return his ? Math.max(1, much) : much; };
