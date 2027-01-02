@@ -26,8 +26,8 @@ float T=l.w*(.22+1.15*k)-r*.28;vec3 fire=mix(vec3(.75,.06,.006),vec3(3.6,.95,.10
   const mix = (a, c, t) => a.map((v, k) => v + (c[k] - v) * t), puff = (row) => { if (clouds.length >= PUFFS) clouds.shift(); clouds.push({ drag: 2, rise: 0, heat: 0, cool: 1, wait: 0, alpha: 0.9, age: 0, luck: Math.random(), turn: Math.random() * 6.28, spin: wild(0.25), plane: [0, 1, 0, -999], ...row }); };
   const floorAt = (x, y, z) => { const g = ground(x, z); return y - g < 6 ? [0, 1, 0, g] : [0, 1, 0, -999]; };
   return {
-    /** It bursts at a point of something that faces `n`; `wide`: how far it hits, 6 for a rocket. */
-    burst([x, y, z], n = [0, 1, 0], wide = 6) {
+    /** It bursts at a point of something that faces `n`; `wide`: how far it hits, 6 for a rocket; `bits`: whether pieces of what it hit fly off (not where that breaks by itself: made/breaks). */
+    burst([x, y, z], n = [0, 1, 0], wide = 6, { bits: throws = true } = {}) {
       const s = Math.sqrt(wide / 6), flat = n[1] > 0.6, plane = flat ? floorAt(x, y, z) : [...n, x * n[0] + y * n[1] + z * n[2]], low = y - ground(x, z), o = [x + n[0] * 0.35, y + n[1] * 0.35, z + n[2] * 0.35];
       const out = (v, lean = 0.75) => { const a = Math.random() * 6.2832, h = wild(), r = Math.sqrt(1 - h * h), d = [Math.cos(a) * r, h, Math.sin(a) * r], in_ = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; return d.map((one, k) => (one - (in_ < 0 ? 1.7 * in_ * n[k] : 0) + n[k] * lean) * v); }, go = ([vx, vy, vz]) => ({ x: o[0] + vx * 0.02, y: o[1] + vy * 0.02, z: o[2] + vz * 0.02, vx, vy, vz });
       // Smoke that is left standing, dust along the ground, dust thrown up, then the fire over them.
@@ -38,7 +38,7 @@ float T=l.w*(.22+1.15*k)-r*.28;vec3 fire=mix(vec3(.75,.06,.006),vec3(3.6,.95,.10
       // The first moment: ragged spikes of light. Then splinters.
       for (let k = 0; k < 26; k += 1) { const v = out(some(26, 75) * s, 0.4); sparks.push({ x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], life: some(0.05, 0.11), long: 0.045, wide: some(0.05, 0.16) * s, tint: [8, 5, 1.9], drag: 3, fall: 0 }); }
       for (let k = 0; k < 74; k += 1) { const v = out(some(6, 27) * s, 0.7); sparks.push({ x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], life: some(0.35, 1.5), long: 0.028, wide: some(0.006, 0.014), tint: [7, 2.6, 0.5], drag: 0.9, fall: FALL }); } while (sparks.length > STREAKS) sparks.shift();
-      for (let k = 0; k < 42; k += 1) { const v = out(some(3, 13) * s, 0.9); if (lying.length >= BITS) lying.shift(); lying.push({ x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1] + 1.5, vz: v[2], a: Math.random() * 6, spin: some(6, 24), axis: [wild(), wild(), wild()], size: 0.9 + Math.random() ** 3 * 5.5, life: some(9, 14) }); }
+      if (throws) for (let k = 0; k < 42; k += 1) { const v = out(some(3, 13) * s, 0.9); if (lying.length >= BITS) lying.shift(); lying.push({ x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1] + 1.5, vz: v[2], a: Math.random() * 6, spin: some(6, 24), axis: [wild(), wild(), wild()], size: 0.9 + Math.random() ** 3 * 5.5, life: some(9, 14) }); }
     },
     /** What stands over the place where a nuclear warhead burst: a cap of fire and smoke that rolls over itself as it climbs, on a stem. About `high` metres in the end. */
     mushroom([x, , z], high = 34) {
@@ -50,6 +50,8 @@ float T=l.w*(.22+1.15*k)-r*.28;vec3 fire=mix(vec3(.75,.06,.006),vec3(3.6,.95,.10
       for (let k = 0; k < 60; k += 1) { const a = ((k + Math.random()) / 60) * 6.2832, v = some(34, 52); puff({ x: x + Math.cos(a) * 2, y: g + 0.8, z: z + Math.sin(a) * 2, vx: Math.cos(a) * v, vy: some(0.3, 1.4), vz: Math.sin(a) * v, plane: [0, 1, 0, g], wait: some(0, 0.12), life: some(4, 8), from: 1, to: some(3.4, 5.4), tint: dust, drag: 1.7, rise: 0.25, alpha: 0.62 }); }
     },
     /** What a rocket leaves in the air behind it. */
+    /** Dust of something that breaks or falls: `many` puffs of its own colour. `speed`: how fast they fly off, `size`: how large they are in the end, `spread`: from how far round; `up`: how much more they go up than to the side. */
+    dusts([x, y, z], count, { tint = dust, speed = 3, size = 1.6, spread = 0.5, up = 0.5, life = 4, alpha = 0.6 } = {}) { const g = ground(x, z); for (let k = 0; k < count; k += 1) { const a = Math.random() * 6.2832, v = some(0.3, 1) * speed; puff({ x: x + Math.cos(a) * spread * Math.random(), y: Math.max(y, g + 0.1) + wild(spread * 0.5), z: z + Math.sin(a) * spread * Math.random(), vx: Math.cos(a) * v, vy: some(0.1, 1) * speed * up, vz: Math.sin(a) * v, plane: [0, 1, 0, g], life: life * some(0.6, 1.3), from: size * 0.22, to: size * some(0.7, 1.3), tint: mix(tint, PALE, Math.random() * 0.25), drag: 2.4, rise: -0.05, alpha: alpha * some(0.6, 1) }); } },
     trail([x, y, z], way) { puff({ x, y, z, vx: wild(0.5) - way[0] * 5, vy: wild(0.4) - way[1] * 5, vz: wild(0.5) - way[2] * 5, life: some(1.8, 3.2), from: 0.13, to: some(0.45, 0.85), tint: PALE, heat: 0.9, cool: 0.045, drag: 3.2, rise: 0.12, alpha: 0.62 }); },
     /** It leaves the tube: a jet of fire and smoke out of its back, and some that rolls forwards round its mouth. */
     launch(back, tip, way) {
