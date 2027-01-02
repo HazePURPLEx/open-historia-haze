@@ -53,7 +53,9 @@ const seatOf = (id, weapon, kind) => { const one = () => (weapon ? weaponsIn(tod
 // It stands with its bow to the world, as high as a Sunderer hangs over one (arms.js bowOver).
 const facesIt = (made, room) => { const { r } = made.system ? made.system.drive.anchor || {} : made.balls[0]; if (!r || !made.begin.at) return made; const at = made.begin.at, far = Math.hypot(...at), out = at.map((v) => v / far), side = Math.abs(out[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], along = side.reduce((sum, v, n) => sum + v * out[n], 0), up = side.map((v, n) => v - along * out[n]); Object.assign(made.begin, { at: out.map((v) => v * (r * bowOver(r) + room)), ahead: out.map((v, n) => -v + 0.28 * up[n]), level: up }); return made; };
 // `fleet`: its id; `kind`: which of its ships he sits in; `seen`: where the map shows it on its way, { from, to, share }, where its trip takes no time and the save has it there already; `said`, `bars`: as Flight.jsx has them; `onEnd()`: he has let go of it.
-export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null, said, bars, onEnd }) {
+// (Another ship than the one he sat in gets a picture of its own: that of the last is given back for good.)
+export default function FleetFlight(props) { return <Steered key={`${props.weapon || props.fleet}:${props.kind || ""}`} {...props} />; }
+function Steered({ fleet = "", weapon = "", kind, seen = null, said, bars, onEnd }) {
   const id = weapon || fleet, its_ = useMemo(() => seatOf(id, Boolean(weapon), kind), [id, weapon, kind]), [target, setTarget] = useState(null);
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), /* (Round another star there is nowhere for the hyperdrive to take it.) */ [drives, setDrives] = useState(true);
   useDoing("flying a fleet"); useDoing(stage === "wait" ? "opening it" : "");
