@@ -48,7 +48,10 @@ The words of the 14 cards: `src/runtime/lifeCards/texts.js`, from `firstFloor` t
 The main screen's thread changes other lines of `Today.jsx`: expect a small merge there.
 
 ## Tests
-@@TESTS@@
+- New: 8 tests of the cards, deliveries and jobs; `src/runtime/lifeCards` and `workAndStudy.test.js` all pass.
+- The whole suite, in parts: see the pull request for the result. The 26 known failures of `try/editor` stay.
+- AI requests: `scripts/demo/nativeEvents.sh`, and a life with two jobs, a delivery and open cards against the same life without them, two skips of 7 days: identical, letter for letter. (Somebody met at work is one of his people and is told like any other.)
+- Played in the built game with a pretend AI: the old version's first month, then the new one's: parts packer on 1 January, the crate on the 11th (time stopped for it), driven there, the satellite up on the 25th, engine test hand on 1 February. The late delivery ("Still behind the glass") was only tested, not played. The last mend (what came of a delivery stays after a change of job) was tested, not built again.
 
 ## Players see
 Notice `2027-01-from-nothing` (small). Pictures in `pictures/`.
