@@ -78,14 +78,18 @@ export const moodOfOwner = (world, ref, date, player = "") => { const row = owne
 // Warships at a star that aren't on their way anywhere.
 const readyIn = (world, date, star = "sun") => fleetsOf(world).filter((one) => !flying(one, date) && one.at && starAt(one.at) === star && Object.keys(warshipsIn(one.ships)).length);
 const sum = (fleets) => fleets.reduce((all, { ships }) => { for (const [kind, many] of Object.entries(warshipsIn(ships))) all[kind] = (all[kind] || 0) + many; return all; }, {});
+/** Somebody's warships at a star, as a side of a battle. */
+export const sideAt = (open, party, name, date, star) => { const fleets = readyIn(open, date, star), force = forceOf(open, fleets, date); return { party, name, ids: fleets.map(({ id }) => id), mends: true, lead: sum(fleets).flagship ? "flagship" : "cruiser", ...force, worth: worthOf(force) }; };
 /** The two sides as they stand on a day: { yours, theirs }, each { party, name, ids, ships, worth, … } as battles.js has a side. */
 export const sidesOf = (world, one, date) => {
-  const side = (open, party, name) => { const fleets = readyIn(open, date, starAt(one.place || "earth")), force = forceOf(open, fleets, date); return { party, name, ids: fleets.map(({ id }) => id), mends: true, lead: sum(fleets).flagship ? "flagship" : "cruiser", ...force, worth: worthOf(force) }; };
-  if (one.how === "tribute") { const force = { ships: one.ships, guns: 1, shield: 1 }; return { yours: side(world, YOU, "You"), theirs: { party: one.by, name: houseName(one), ids: [], mends: false, lead: "cruiser", ...force, worth: worthOf(force) } }; }
-  return { yours: side(world, YOU, "You"), theirs: side(openBook(world, one.by), one.by, ownerRow(one.by).name) };
+  const star = starAt(one.place || "earth");
+  if (one.how === "tribute") { const force = { ships: one.ships, guns: 1, shield: 1 }; return { yours: sideAt(world, YOU, "You", date, star), theirs: { party: one.by, name: houseName(one), ids: [], mends: false, lead: "cruiser", ...force, worth: worthOf(force) } }; }
+  return { yours: sideAt(world, YOU, "You", date, star), theirs: sideAt(openBook(world, one.by), one.by, ownerRow(one.by).name, date, star) };
 };
-/** How often of a hundred he would be believed. */
-export const bluffWorks = (world, one, date) => { const { yours, theirs } = sidesOf(world, one, date), share = theirs.worth ? yours.worth / theirs.worth : 2; return Math.max(5, Math.min(90, Math.round(n(world, "q-bluff") * (0.5 + share / 2)))); };
+/** What the Kessari have lent, to whom (loans.js). */
+export const loansOf = (world) => world?.spaceShared?.loans || [];
+/** How often of a hundred he would be believed: never while he is late with the Kessari. */
+export const bluffWorks = (world, one, date) => { if (loansOf(world).some(({ of, over, comes }) => of === YOU && !over && comes)) return 0; const { yours, theirs } = sidesOf(world, one, date), share = theirs.worth ? yours.worth / theirs.worth : 2; return Math.max(5, Math.min(90, Math.round(n(world, "q-bluff") * (0.5 + share / 2)))); };
 
 // --- It begins ------------------------------------------------------------------------------------------------------------------------------------------------------
 // What the land brings in so many years, and never less than two bases there.
@@ -136,7 +140,9 @@ export const withWanted = (start, date, player) => {
 export const whySaid = ({ why, good, place, by, how }) => (how === "tribute" ? "Whoever has worlds among the stars pays them, or shows that they needn't" : why === "kind" ? `There is no land with ${GOODS[good].says} left on ${placeSaid(place)}, and ${ownerRow(by).aim.replace(/^To /, "it means to ")}` : `There is no free land left on ${placeSaid(place)}, and it isn't done there`);
 /** What it is about, in a line. */
 export const quarrelSaid = (one) => { if (one.how === "tribute") return `${houseName(one)} of the Hurn names a price for leaving your worlds alone: ${wholeSaid(one.price)}. ${forceSaid(one.ships)} come for it at ${one.name} on ${dayIn(one.due)}`; const land = landAt(one.place, one.land)?.name || one.name, on = placeSaid(one.place); return one.how === "asks" ? `${nameOf(one.by)} would like to have ${land} on ${on}, and offers ${wholeSaid(one.price)} for it` : `${nameOf(one.by)} wants ${land} on ${on}. ${forceSaid(one.ships)} will be there on ${dayIn(one.due)}, unless you pay ${wholeSaid(one.price)}`; };
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], dayIn = (date) => { const [year, month, day] = date.split("-").map(Number); return `${day} ${MONTHS[month - 1]} ${year}`; };
+/** "1 August 2040" */
+export const dayIn = (date) => dayOf(date);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], dayOf = (date) => { const [year, month, day] = date.split("-").map(Number); return `${day} ${MONTHS[month - 1]} ${year}`; };
 
 // --- Whose it is from then on -------------------------------------------------------------------------------------------------------------------------------------------
 /** A land with all that stands in it, from the player to one of them. Nobody has to leave: those who live there live on, under somebody else. */

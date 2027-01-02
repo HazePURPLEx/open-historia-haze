@@ -17,6 +17,7 @@ import { bookLands, claimKey, homesOn } from "../age/settled.js";
 import { throwOf } from "../age/rule.js";
 import { bookOn, closeBook, hasOwners, openBook, ownersOf } from "./books.js";
 import { decide } from "./decide.js";
+import { withLoanDay } from "./loans.js";
 import { withQuarrelDay, withWanted } from "./quarrels.js";
 
 const firstAfter = (date) => `${addGameDays(`${date.slice(0, -2)}01`, 32).slice(0, -2)}01`;
@@ -49,7 +50,7 @@ const withMonth = (start, date, player) => {
   const happened = ownersOf(world).flatMap(({ ref, name, kind }) => WORLDS.flatMap((place) => { const [one] = bookLands(world, place).filter(({ party }) => party === ref).sort((a, b) => (a.from < b.from ? -1 : 1)); return one && one.from > was && one.from <= date ? [{ on: one.from, what: "owner", id: `${ref}:${place}`, place, says: `${kind === "country" ? withThe(name).replace(/^the /, "The ") : name} has people living on ${placeSaid(place)}: ${one.name}` }] : []; }));
   // (Whoever wants something of his: only in a game begun with that.)
   world = withChoices(world, date); if (!world.spaceShared.rivals) return { world, happened };
-  const due = withQuarrelDay(world, date, player), wants = withWanted(due.world, date, player); return { world: wants.world, happened: [...happened, ...due.happened, ...wants.happened] };
+  const due = withQuarrelDay(world, date, player), owed = withLoanDay(due.world, date, player), wants = withWanted(owed.world, date, player); return { world: wants.world, happened: [...happened, ...due.happened, ...owed.happened, ...wants.happened] };
 };
 const bookOnAll = (world) => world.spaceShared.on;
 /** Every first of a month up to a day that the others haven't had yet: { world, happened }. */

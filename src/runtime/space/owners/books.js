@@ -8,7 +8,7 @@
 //                         on       the first of the month up to which everybody has had their turn (months.js)
 //                         seed     the dice of this galaxy, from the day it began
 //                         claims   { "moon:<land>": { by, on } }: who asked for a land first, and when. It is theirs from the day somebody of theirs works there, as long as nobody was quicker
-//                         rivals   true where they may want what is the player's (quarrels.js), and `quarrels`, what came of it
+//                         rivals   true where they may want what is the player's (quarrels.js), and `quarrels`, what came of it, and `loans`, what the Kessari lent to whom (loans.js)
 //                         lands    { "moon:<land>": { by, on } }: whose a land became by a war, whoever was there first
 //                         powers, gone, were, craters, holes, swept, eaten: as in `age` (age/record.js SHARED), which reads and writes them here
 //
