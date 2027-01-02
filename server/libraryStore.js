@@ -10,7 +10,7 @@ import {seedScenarioStatBaselines,assertScenarioBaselineDefinition,assertScenari
 import { assertTreasuryIntakeReview } from "./treasuryIntakeReview.js";
 import { assertExpectedRuntimeWorldGame } from "./runtimeWorldWriteGuard.js";
 import { actorTransitionSidecars, assertActorTransitionRequest, assertRuntimeActorWrite, assertControlSession, assertUnchangedControl, assertTransitionBase, TRANSITION_BASE_KEYS } from "./runtimeActorTransition.js";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { scenarioRecordSeed } from "./scenarioRecords.js";
 import { applyUnitOrderCommit, isUnitOrderCommit, validateUnitOrderJournal } from "./runtimeUnitOrder.js";
 import { standInOf } from "./sharedGameStandIn.js";
@@ -53,6 +53,7 @@ import {
   pickHubProvenance,
 } from "./hubProvenance.js";
 import { isAsShipped } from "./bundledScenarios.js";
+import { FATE_START_FEATURES, fateMap } from "./fateStart.js";
 import { movedCampaign } from "./campaignMove.js";
 import { planRestorePointSlots, publicRestorePointIndex } from "./restorePoints.js";
 import { scenarioMusicField } from "./scenarioMusic.js";
@@ -2405,6 +2406,8 @@ const createScenario = ({
   countryNameOverrides,
   description,
   eyebrow,
+  // Made from nothing with "Create Scenario": it begins on Fate's map, as one person (fateStart.js).
+  fate = false,
   features,
   heroSubtitle,
   heroTitle,
@@ -2468,13 +2471,21 @@ const createScenario = ({
         getScenarioUploadPath(scenarioId, assetKey),
       );
     }
+    const map = fate ? fateMap() : null;
+    if (map) {
+      const worldPath = getScenarioJsonPath(scenarioId, "world"), gamePath = getScenarioJsonPath(scenarioId, "game");
+      writeJsonFile(worldPath, { ...readJsonFile(worldPath, {}), ...map.world });
+      writeJsonFile(gamePath, { ...readJsonFile(gamePath, {}), country: "" });
+      writeJsonFile(getScenarioJsonPath(scenarioId, "colors"), map.colors);
+      for (const [assetKey, file] of Object.entries(map.files)) copyFileIfPresent(file, getScenarioUploadPath(scenarioId, assetKey));
+    }
   }
 
   const createdAt = new Date().toISOString();
   writeJsonFile(getScenarioMetaPath(scenarioId), {
     accentColor: accentOrDefault(accentColor, DEFAULT_SCENARIO_META.accentColor),
                 coverImageContentType: sourceScenario?.coverImageContentType ?? null,
-                features: normalizeFeatureSettings(features ?? sourceScenario?.features),
+                features: normalizeFeatureSettings(features ?? sourceScenario?.features ?? (fate ? FATE_START_FEATURES : undefined)),
                 countryNameOverrides:
                 countryNameOverrides && typeof countryNameOverrides === "object"
                 ? countryNameOverrides
@@ -2603,7 +2614,8 @@ const createGame = ({
     const statsDefinition = readJsonFile(getGameJsonPath(resolvedGameId, "stats"), null);
     const openingWorld = seedScenarioStatBaselines(freshWorld, readJsonFile(getScenarioJsonPath(nextScenarioId, "world"), JSON_ASSET_DEFAULTS.world), statsDefinition);
     const growthSeed = seedCustomStatGrowth(openingWorld, statsDefinition);
-    if (growthSeed !== freshWorld) writeJsonFile(getGameJsonPath(resolvedGameId, "world"), growthSeed);
+    // The game's own number, which what everybody in it is like is worked out from (src/runtime/nature/index.js). Made here and never later.
+    writeJsonFile(getGameJsonPath(resolvedGameId, "world"), { ...growthSeed, nature: { ...growthSeed.nature, seed: randomUUID() } });
     // The scenario's claim alone is not consent to run a cash-settling game.
     // Check the new-game request against its CURRENT authored source.
     assertTreasuryIntakeReview(

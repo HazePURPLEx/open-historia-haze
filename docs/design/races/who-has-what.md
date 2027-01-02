@@ -3,6 +3,8 @@
 
 **SETTLED since 23:25. New finds after that: `NEW-FINDS.md`, just as final, with what has to change on each.** The owner, 23:14: get all this into the game. These owners are final and may be built with. Keep the owner of each thing in ONE LINE of data all the same: The owner may find more later, and then a line changes here. The owner's last three models (hive hunter, hive worker, Kessari trader) are in it.
 
+**How the ships of a people look, since 31 December: [ships/](ships/README.md),** the owner's own designs. The list below still says who owns which found model.
+
 Changes to a find that are part of the deal are in brackets behind it: base off, lettering off, other light, own head. A find goes in only with its change done. The graphics go past Claude E first.
 
 Fixed, because the owner chose it: Orionis (own ship) and Raptor (to buy), Orbital Ring Citadel and Aegis Orbital Citadel (the Wheel and the Twin wheel the player builds, 21:32), the two Hurn bodies, Ilvane's face, the three Ordin robots, Vesper (the ship's computer).

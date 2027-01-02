@@ -96,5 +96,5 @@
 | 7 | **Thinking Star** | Machines round the Sun that do nothing but think. Everything on this tree goes three times faster. | Bending Space, Sun Swarm |
 | 8 | **First Wormhole** | A hole the size of a coin between two worlds of yours: news and goods go through at once. | Fast Talk, Sun Swarm |
 | 9 | **Star Gates** | A ring at each end, and whole fleets step through. A ship has to carry the second ring there first. | First Wormhole, World Factories, Warp Two |
-| 10 | **The Far Door** | A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region. | Star Gates, Warp Three, Star Harvest |
+| 10 | **The Far Door** | A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any free region. | Star Gates, Warp Three, Star Harvest |
 | 10 | **A Thousand Doors** | Doors that open doors. A door to any region costs you half of what it did. | The Far Door, Seed Ships |

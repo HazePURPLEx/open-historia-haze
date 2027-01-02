@@ -24,6 +24,7 @@ import { diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techAtWork, withTechOnStat } from "./techAtWork.js";
 import { formBonus, formBonusOver } from "./lust.js";
+import { growsFaster } from "./nature/asked.js";
 import { ruleNumber } from "./rules/numbers.js";
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -225,7 +226,7 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   for (const [key, amount] of Object.entries(builds)) {
     const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
     if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
-    const done = moved(next, key, lustGain(world, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * (back.includes(key) && !herself ? HERS_BUILDS : 1)), { date }), { date, why });
+    const done = moved(next, key, lustGain(world, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * growsFaster(world, key) * (back.includes(key) && !herself ? HERS_BUILDS : 1)), { date }), { date, why });
     next = done.world;
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }

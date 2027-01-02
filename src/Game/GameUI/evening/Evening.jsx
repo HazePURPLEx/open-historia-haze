@@ -46,7 +46,7 @@ export function Evening({ name, role = "", drawn: known = "her", at: from = "bar
   useEffect(() => { holdTime(); document.body.dataset.talking = ""; return () => { delete document.body.dataset.talking; goOn(); }; }, []);
   const people = useMemo(() => {
     if (!world || real || !drawn) return null; const ages = looksHere(world, player, date), him = ownLook(made, player, ages);
-    return { him, other: drawn === "her" ? looksOf(made, [name], null, ages)[0] : newcomer("him", name, { age: ages(name), from: ages.from(name) }) };
+    return { him, other: drawn === "her" ? looksOf(made, [name], null, ages)[0] : ages.born(made, "him", name) || newcomer("him", name, { age: ages(name), from: ages.from(name) }) };
   }, [world, made, player, date, name, drawn, real]);
   const looks = JSON.stringify(people), move = useMemo(() => (people && room ? eveningMove({ doing, room, drawn, ...JSON.parse(looks) }) : null), [doing, room?.place, drawn, looks]); // eslint-disable-line react-hooks/exhaustive-deps -- the looks are compared by what is in them
   const leave = async () => {

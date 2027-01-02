@@ -9,7 +9,7 @@ import { createDoor } from "./door.js";
 import { createBeams, createMany, createPaint } from "./draw.js";
 import { createClouds, createIce } from "./skins.js";
 import { PIECE, shapesOf } from "./shapes.js";
-import { across, BELLS, CITIES, KM, LENS, MIRRORS, openAt, PORTAL, ROADS, TOWNS, WORLDS, YARD } from "./stands.js";
+import { across, BELLS, CITIES, KM, LENS, MIRRORS, openAt, PORTALS, ROADS, TOWNS, WORLDS, YARD } from "./stands.js";
 import { berthsOn } from "./works.js";
 import { createWorksSolid } from "./worksSolid.js";
 
@@ -37,15 +37,15 @@ const LAY = {
       for (let k = 0; k < 7; k += 1) for (const s of [-1, 1]) if (hash(n * 9 + k, s) > 0.45) { const e = V(x + s * 0.105, y + s * 0.10, z + ((k + 0.5) / 7 - 0.5) * 1.29), to = V(x + s * 0.035, y + 0.03 * hash(k, n), e.z + 0.06 * (hash(n, k) - 0.5)); lines.push([e.applyMatrix4(base).toArray(), to.applyMatrix4(base).toArray(), 0.016 * YARD.size * mil, 1.3]); } }
     beams.lay(lines); return { all, spots: [[at(YARD.at), 4 * YARD.size * mil]] };
   },
-  portal({ mil, beams, paint, group }) {
-    const s = PORTAL.size, base = facing(at(PORTAL.at), PORTAL.forward.map((v) => -v), [0, 1, 0], s * mil), on = (m) => base.clone().multiply(m), about = (a) => new Quaternion().setFromAxisAngle(V(0, 0, 1), a), { spires, gardens, piers } = standsOn(), all = [["ring", base, 8 * s]], LOW = 0.72, door = createDoor(paint, rowsIn(base), WIDE.door + 0.05);
+  portal({ mil, beams, paint, group, place }) {
+    const PORTAL = PORTALS[place], s = PORTAL.size, base = facing(at(PORTAL.at), PORTAL.forward.map((v) => -v), [0, 1, 0], s * mil), on = (m) => base.clone().multiply(m), about = (a) => new Quaternion().setFromAxisAngle(V(0, 0, 1), a), { spires, gardens, piers } = standsOn(), all = [["ring", base, 8 * s]], LOW = 0.72, door = createDoor(paint, rowsIn(base), WIDE.door + 0.05);
     for (const { kind, a, z, long, wide, turn } of spires) { const r = WIDE.ring + WIDE.out - 0.05, k = long * 0.62 * wide + 0.12; all.push([`spire${kind}`, on(new Matrix4().compose(V(Math.cos(a) * r, Math.sin(a) * r, z), about(a).multiply(new Quaternion().setFromAxisAngle(V(1, 0, 0), turn)), V(long, k, k))), 1.6 * s]); }
     for (const a of gardens) all.push(["garden", on(new Matrix4().makeRotationZ(a)), 2 * s]); for (const a of piers) all.push(["pier", on(new Matrix4().compose(V(Math.cos(a) * WIDE.ring, Math.sin(a) * WIDE.ring, -WIDE.deep * 0.98), about(a), IS)), 0.5 * s]);
     for (let n = 0; n < MANY; n += 1) all.push(["shell", on(new Matrix4().makeRotationZ(wayOf(n))), 6 * s], ["low", on(new Matrix4().makeRotationZ(wayOf(n) + TURN / MANY / 2).multiply(new Matrix4().compose(V(WIDE.ring + 0.04 - HINGE[0] * LOW, 0, 0.30 - HINGE[1] * LOW), new Quaternion(), V(LOW, LOW, LOW)))), 5 * s]);
     // (Pearls of light mark the way in, in two rows that draw together.)
     for (let k = 0; k < 8; k += 1) for (const e of [-1, 1]) all.push(["buoy", on(new Matrix4().compose(V(e * (2.7 + k * 0.34), -0.6 - k * 0.12, 3.4 + k * 1.9), new Quaternion(), V(2.2, 2.2, 2.2))), 0.3 * s]);
     group.add(door.mesh); let was = -1, beyond = null;
-    return { all, spots: [[at(PORTAL.at), 7.6 * s * mil]], sky: (renderer) => { beyond = beyondOf(renderer); door.own.beyond.value = beyond.texture; }, dispose() { door.dispose(); beyond?.dispose(); }, moves({ open }) {
+    return { all, spots: [[at(PORTAL.at), 7.6 * s * mil]], /* (For whoever flies through it: fly/gate.) */ gate: { group, base, r: WIDE.door, uniforms: door.own, door: door.mesh, get open() { return Math.max(0, was); } }, sky: (renderer) => { beyond = beyondOf(renderer); door.own.beyond.value ||= beyond.texture; door.own.usual = beyond.texture; }, dispose() { door.dispose(); beyond?.dispose(); }, moves({ open }) {
       if (Math.abs(open - was) < 1e-4) return false; was = open; const step = stepsOf(open), holds = smooth(0.9, 1, open), lines = []; paint.all.fold.value = step.shells; paint.all.awake.value = step.awake; door.set(step.door);
       // (The crystals' beams meet in the middle; once the door stands they only hold it, from the ring beside them.)
       for (let n = 0; n < MANY; n += 1) { const [x, y, z] = heartOf(step.shells), h = V(x, y, z).applyMatrix4(base.clone().multiply(new Matrix4().makeRotationZ(wayOf(n)))).toArray(); if (step.reach > 0 && holds < 1) lines.push([h, at(PORTAL.at), 0.30 * s * mil, (1 - holds) * (0.6 + 0.4 * step.reach)]); if (holds > 0) for (const e of [-1, 1]) { const a = wayOf(n) + (e * TURN) / MANY / 2; lines.push([h, V(Math.cos(a) * WIDE.door, Math.sin(a) * WIDE.door, 0.16).applyMatrix4(base).toArray(), 0.10 * s * mil, 0.34 * holds]); } }
@@ -71,11 +71,11 @@ const LAY = {
 const GROUND = { mirrors: [0.30, 0.09, 0.03], yard: [0.13, 0.11, 0.09], portal: [0.05, 0.20, 0.22], towns: [0.30, 0.36, 0.42], bells: [0.34, 0.34, 0.28] }, FOLDS = new Set(["shell", "low"]);
 export const keyOf = (place) => Object.keys(WORLDS).find((key) => WORLDS[key] === place) || "";
 
-/** Fetches the shapes, then gives what makes the works of a world: `size`: from its middle to its ground in the scene's own lengths; `light`: a lighter picture for a slower computer; `openWhen(seconds)`: how far open the portal has to be (0 to 1), if anybody says. */
-export const worksOf = async (place) => {
-  const key = keyOf(place), shapes = await shapesOf(key);
+/** `key`: what of it, where that isn't the works its people have there: "portal", the great portal that stands at every world of theirs. Fetches the shapes, then gives what makes the works of a world: `size`: from its middle to its ground in the scene's own lengths; `light`: a lighter picture for a slower computer; `openWhen(seconds)`: how far open the portal has to be (0 to 1), if anybody says. */
+export const worksOf = async (place, key = keyOf(place)) => {
+  const shapes = await shapesOf(key);
   return ({ size = BALL, light = false, openWhen = openAt, metres = 0 } = {}) => {
-    const mil = BALL / KM[place], paint = createPaint({ km: 1 / mil, ground: GROUND[key] }), beams = createBeams(paint), group = new Group(), laid = LAY[key]({ mil, beams, paint, group }), kinds = {}, still = new Camera(), view = new Matrix4(), back = new Matrix4(), sees = new Matrix4(), eye = V(), ahead = V(), side = V(), up = V(), middle = V(); let target = null, was = null, cone = null, coarse = 1, begun = false;
+    const mil = BALL / KM[place], paint = createPaint({ km: 1 / mil, ground: GROUND[key] }), beams = createBeams(paint), group = new Group(), laid = LAY[key]({ mil, beams, paint, group, place }), kinds = {}, still = new Camera(), view = new Matrix4(), back = new Matrix4(), sees = new Matrix4(), eye = V(), ahead = V(), side = V(), up = V(), middle = V(); let target = null, was = null, cone = null, coarse = 1, begun = false;
     for (const [name] of laid.all) if (!kinds[name]) { const wide = laid.all.find(([one]) => one === name)[2] * mil; kinds[name] = createMany(paint, shapes[name], laid.all.filter(([one]) => one === name).length, wide, { opens: FOLDS.has(name), glass: name === "pane" }); group.add(kinds[name].group); }
     group.add(beams.mesh); group.scale.setScalar(size / BALL); let rows = null;
     // How far off a thing is; -1 where it isn't in the picture. (What the world hides is still drawn: that is little.)
@@ -92,7 +92,7 @@ export const worksOf = async (place) => {
     };
     laid.moves?.({ sun: V(1, 0, 0), open: 0 });
     return {
-      group, still, paint, /** What of it one can't fly through, for whoever flies among it (`metres`: how many one length is). */ solid: metres ? createWorksSolid({ key, laid, shapes, mil: (size * metres) / BALL, foldAt: () => paint.all.fold?.value || 0 }) : null,
+      group, still, paint, gate: laid.gate || null, /** What of it one can't fly through, for whoever flies among it (`metres`: how many one length is). */ solid: metres ? createWorksSolid({ key, laid, shapes, mil: (size * metres) / BALL, foldAt: () => paint.all.fold?.value || 0 }) : null,
       /** As the ring's (planet/ring/ring.js set): `camera`: who looks; `sun`: which way the suns are, in the scene; `tall`: how many points the picture is high; or `flat`: { whole: from mil to the picture, eye, point }. */
       set({ renderer, camera, sun, seconds = 0, tall = 1080, flat = null }) {
         const { all } = paint; group.updateMatrixWorld(true); back.copy(group.matrixWorld).invert(); all.sun.value.copy(sun).transformDirection(back); all.seconds.value = seconds % 3600;
@@ -108,5 +108,5 @@ export const worksOf = async (place) => {
 export const together = (makers) => (how) => {
   const all = makers.map((make) => make(how)), group = new Group(), solids = all.map((one) => one.solid).filter(Boolean); for (const one of all) group.add(one.group);
   const solid = solids.length ? { half: Math.max(...solids.map((one) => one.half)), get ready() { return solids.every(({ ready }) => ready); }, work: (ms) => { const next = solids.find(({ ready }) => !ready); if (next) next.work(ms); return !next; }, off: (x, y, z) => solids.reduce((best, one) => Math.min(best, one.off(x, y, z)), Infinity) } : null;
-  return { group, all, solid, ships: all.find((one) => one.ships)?.ships || null, set: (now) => { for (const one of all) one.set(now); }, dispose: () => { for (const one of all) one.dispose(); } };
+  return { group, all, solid, gate: all.find((one) => one.gate)?.gate || null, ships: all.find((one) => one.ships)?.ships || null, set: (now) => { for (const one of all) one.set(now); }, dispose: () => { for (const one of all) one.dispose(); } };
 };

@@ -1,6 +1,7 @@
 """Makes fine shapes light and paints them: python3 bake.py <what the thing is made round: him.json, or -> <folder of its shapes> <out.glb> [size of the pictures, 2048] [the thing: suit.py, or a file like ../vehicles/runabout.py]
 The thing says: PARTS, MANY, HIDES, `painter` (look and coat), and if it has them COPIES (where a part stands more than once: [side, x, y, z]), `aside(part)` (what throws no shade on it), SOFT, and for what hangs on bones B and `hangs`.
 Out comes one shape with everything on it, which bones it hangs on, and three pictures beside it: -skin (colour), -bumps (which way it faces in red and green; in blue where dust lies, up to 0.45, and what glows, from 0.55), -rough (shade, how dull, how much metal).
+Then run far.py on it: the shape for far off made here has colours at its points only and is not drawn; far.py makes the one that is.
 Needs node with meshoptimizer, numpy, scipy, scikit-image, opencv-python-headless, xatlas, trimesh and embreex."""
 import importlib, json, os, struct, subprocess, sys, tempfile, time
 import cv2, trimesh, xatlas

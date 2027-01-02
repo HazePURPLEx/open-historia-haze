@@ -13,4 +13,4 @@ One switch for the device: Settings, AI, "Play without AI" (`src/runtime/aiSwitc
 The setup window when a key is missing, and under a time skip the AI couldn't answer ("Go on without AI").
 
 ## Next, not built
-Events with choices written beforehand, texts and talks by choice. The same limits on money and things with and without AI are for the owner to decide.
+Texts and talks by choice. (Events with choices written beforehand: [life-cards.md](life-cards.md).) The same limits on money and things with and without AI are for the owner to decide.

@@ -54,3 +54,8 @@ test("a second press carries him higher on every world, once for each jump, and 
   for (const pull of [1.62, 3.71, 9.81, 22]) { const plain = fly(pull, 0), more = fly(pull, 4); assert.equal(plain.burns, 0); assert.equal(more.burns, 1); assert.ok(more.top > plain.top + 2.5, `${pull}: ${plain.top} and ${more.top}`); assert.ok(!more.air); }
   const held = createWalker({ x: 0, z: 0, solid: createSolid(), boost: 4 }); let burns = 0; for (let n = 0; n < 20; n += 1) { held.step(1 / 60, { jump: true }); if (held.me.burn) burns += 1; } assert.equal(burns, 0, "holding the key is one press");
 });
+test("he is put back where he stood, looking the same way, but never into a wall, into water or beyond the edge", () => {
+  const solid = solidOf(YOUNG), air = airIn(YOUNG), start = free(YOUNG, solid), one = createWalker({ ...start, solid, air }); for (let n = 0; n < 60; n += 1) one.step(1 / 30, { ahead: true }); one.look(0.4, 0.2); const at = one.where();
+  const two = createWalker({ ...start, solid, air }); assert.equal(two.stands(at), true); assert.deepEqual(two.where(), at); assert.equal(two.stands(null), false); assert.equal(two.stands({ x: 1 }), false); assert.deepEqual(two.where(), at);
+  const shore = createWalker({ x: 0, z: 0, solid: createSolid(), ground: (x) => -x, sea: 0, edge: 50 }); assert.equal(shore.stands({ x: 5, y: -5, z: 0, turn: 0, up: 0 }), false); assert.equal(shore.stands({ x: -60, y: 60, z: 0, turn: 0, up: 0 }), false); assert.equal(shore.stands({ x: -5, y: 5, z: 0, turn: 1, up: 0 }), true);
+});

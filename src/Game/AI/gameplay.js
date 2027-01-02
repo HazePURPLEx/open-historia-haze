@@ -25,7 +25,9 @@ import { FALLBACK_SUGGESTION_TOPICS, fallbackTurnText } from "../../runtime/fall
 import { describePuppetBriefing, puppetBriefingFor } from "../../runtime/puppets.js";
 import { regionTypeRules, regionTypesHaveRules, waterTypeIds } from "../../runtime/regionTypes.js";
 import { answerableDemandOf, demandCheckContext, demandCheckPrompt, interpretDemandCheck, openDemandOf } from "../../runtime/demandCheck.js";
-import { NATIVE_GAME_MASTER_PROMPT, guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { GAMEPLAY_PROMPT_DEFAULTS, NATIVE_GAME_MASTER_PROMPT, guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { personFundsOf } from "../../runtime/personFunds.js";
+import { LIFE_FIGURES, hisMeansLines, lifePlanRequest, lifePlanRules, lifePlanSuffix, lifePlanTool, lifeTemplate } from "./lifeWords.js";
 import { notePromptsOverLimit } from "../../runtime/promptLimitNotice.js";
 import {
   normalizePrehistoryEvent,
@@ -375,6 +377,7 @@ import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
+import { landLifeCards } from "../../runtime/lifeCards/deal.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
@@ -4132,6 +4135,8 @@ const PLAYER_GROUP_TASKS = new Set([
   "actions", "chatActions", "descriptionToAction", "interactiveCreation", "interactiveExecutor",
   "interactiveSummary", "idleDiplomacy", "gameMaster", "warRoom",
 ]);
+// And, where the player is one person, these two, which were told nothing of it (lifeWords.js).
+const LIFE_TASKS = new Set(["projectPlan", "goalProgress"]);
 
 // The statistics a task's prompt and its output function are built with: the
 // scenario's own sheet or indices where it has them. Read by
@@ -4228,13 +4233,21 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
 // skip can weigh what it adds to it before the prompt is built (fitSkipRiders).
 const jumpToolSent = async (taskKey, variables) => taskToolFor(taskKey, await loadTaskStatContract(taskKey), variables);
 
+const playsOnePerson = async (variables) => {
+  if (typeof variables?.playerIsPerson === "boolean") return variables.playerIsPerson;
+  const bundle = await readGameStateBundle().catch(() => null);
+  return Boolean(bundle) && playerIsPerson(bundle.world, bundle.game?.country);
+};
 const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, reminders = true, promptPack = null } = {}) => {
   const prompts = promptPack ?? await loadPromptCatalog();
   const { statSheetDefinition, customFullStatSheet, customStatRows, customStatKeys, statIndexRows, statIndexKeys, customStatIndices } = await loadTaskStatContract(taskKey, variables?.nativeBackendCalibration);
   // The GM operational contract is native behaviour: a campaign's frozen
   // gameMaster prompt would silently roll the transaction semantics back.
   // Groups switched off for this game: the contract without its groups rule.
-  const promptTemplate = withoutEspionageWords(taskKey === "gameMaster"
+  // One person's life is told as one (lifeWords.js), whichever of a task's texts is sent and whoever put its variables together.
+  const life = await playsOnePerson(variables);
+  const inLife = (template) => (life ? lifeTemplate(taskKey, template, GAMEPLAY_PROMPT_DEFAULTS[taskKey]) : template);
+  const promptTemplate = withoutEspionageWords(inLife(taskKey === "gameMaster"
     ? (isActiveFeatureEnabled("groups") ? NATIVE_GAME_MASTER_PROMPT : gameMasterPromptWithoutGroups())
     : taskKey === "countryStatSheet" && variables?.nativeBackendCalibration === NATIVE_BACKEND_CALIBRATION
       ? "You are the statistics bureau of an alternate-history strategy game. Current date: ${ORIGIN_ROUND_DATE}. Language: ${language}. Propose a native territorial population and GDP baseline for explicit player review. The required standard response envelope is transport only: no independent custom readings, fiscal rates, politics or other indicators will be replaced. Use the native calibration contract below. Simulation rules: ${HISTORICAL_PRESET_SIMULATION_RULES}"
@@ -4242,7 +4255,7 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
       ? "You are the statistics bureau of an alternate-history strategy game. Current date: ${ORIGIN_ROUND_DATE}. Language: ${language}. Assess only changed national readings supported by the fresh evidence. The established territorial ledger and elapsed native progression are authoritative. Return the scoped patch tool, including an empty patch if no change is justified. Simulation rules: ${HISTORICAL_PRESET_SIMULATION_RULES}"
     : taskKey === "countryStatSheet" && customFullStatSheet && variables?.statsCustomAssessment
       ? "You are the statistics bureau of an alternate-history strategy game. Current date: ${ORIGIN_ROUND_DATE}. Language: ${language}. Treat campaign evidence as canon. Use the scoped assessment tool; never invent a full modern sheet. Simulation rules: ${HISTORICAL_PRESET_SIMULATION_RULES}"
-      : guardPromptTemplate(taskKey, prompts.tasks[taskKey], prompts.bypassLengthLimit === true));
+      : guardPromptTemplate(taskKey, prompts.tasks[taskKey], prompts.bypassLengthLimit === true)));
   // A time skip's live records go INTO its template, at ${JUMP_LIVE_STATE}.
   const jumpTask = JUMP_TASK_KEYS.has(taskKey);
   if (jumpTask) {
@@ -4308,7 +4321,7 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
   // The player leads a group rather than a country (runtime/groups.js): every
   // task about the player's side is told what it is; a time skip has it in its
   // live records.
-  if (!jumpTask && PLAYER_GROUP_TASKS.has(taskKey) && normalizeString(variables.playerGroupContext)) {
+  if (!jumpTask && (PLAYER_GROUP_TASKS.has(taskKey) || (life && LIFE_TASKS.has(taskKey))) && normalizeString(variables.playerGroupContext)) {
     systemPrompt = `${systemPrompt}\n\n${variables.playerGroupContext}`;
   }
 
@@ -4552,7 +4565,8 @@ Judge whether the selected government has a genuine reason to speak at this mome
   }
 
   if (["actions", "interactiveCreation", "interactiveExecutor"].includes(taskKey)) {
-    const reputationContext = normalizeString(variables.playerPolityReputationContext);
+    // (Suggestions for one person leave out a state's standing and its army: lifeWords.js.)
+    const reputationContext = life && taskKey === "actions" ? "" : normalizeString(variables.playerPolityReputationContext);
     if (reputationContext) {
       systemPrompt = `${systemPrompt}\n\n[International Reputation]\n${reputationContext}\nLow international reputation should reduce trade, trust, and coalition support, and should make nearby rivals more likely to sanction, isolate, or form balancing alliances. High reputation should improve access, trust, and coalition-building. When events this turn change how the world regards a polity, record the new value by including a "reputation" field (an integer 0-100) on that polity's impacts.polityChanges entry: aggression, broken treaties, and atrocities lower it; cooperation, aid, and honored commitments raise it. Only include reputation when it actually changes.`;
     }
@@ -4569,7 +4583,7 @@ Judge whether the selected government has a genuine reason to speak at this mome
 
   // How each fights a war (runtime/militaryStanding.js): an order is judged against it, and what it delivers moves it.
   if (["actions", "interactiveCreation", "interactiveExecutor"].includes(taskKey)) {
-    const militaryContext = normalizeString(variables.playerPolityMilitaryContext);
+    const militaryContext = life && taskKey === "actions" ? "" : normalizeString(variables.playerPolityMilitaryContext);
     if (militaryContext) systemPrompt = `${systemPrompt}\n\n[Military Strength]\n${militaryContext}\n${MILITARY_CHANGE_RULE}`;
   }
 
@@ -11950,6 +11964,12 @@ const applySimulationResult = async ({
   } catch (error) {
     logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
   }
+  // The cards of a life without the AI (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI.
+  try {
+    if (aiOff() && nativeEventsSwitchOn() && !away) worldWithImpacts = landLifeCards(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
+  } catch (error) {
+    logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
+  }
 
   let nextWorld = worldWithImpacts;
 
@@ -16169,15 +16189,22 @@ const projectMeansText = (world, owner, statDefinition) => {
   const lines = [`${owner}.`];
   const gdp = Number(sheet?.economy?.gdp);
   const currency = normalizeString(sheet?.economy?.currency);
-  if (currency) lines.push(`Domestic currency: ${currency}; not the accounting unit for GDP or Project costs.`);
-  if (means.mode === "nonmonetary") {
-    lines.push("This scenario uses non-monetary Project funding; set monthlyCost to 0. Work consumes time and capacity, with no recorded cash payments.");
-  } else if (gdp > 0) {
-    lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
+  const person = playerIsPerson(world, owner);
+  // (A person whose scenario keeps no Fortune is paid for as a country is, if at all: personFunds.js.)
+  if (person && means.mode !== "nonmonetary" && (personFundsOf(world, owner) !== undefined || !(means.budget > 0))) {
+    lines.splice(0, 1, ...hisMeansLines(world, owner, means));
   } else {
-    lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
+    if (person) lines.splice(0, 1, `${owner}, one person, not a country.`);
+    if (currency) lines.push(`Domestic currency: ${currency}; not the accounting unit for GDP or Project costs.`);
+    if (means.mode === "nonmonetary") {
+      lines.push("This scenario uses non-monetary Project funding; set monthlyCost to 0. Work consumes time and capacity, with no recorded cash payments.");
+    } else if (gdp > 0) {
+      lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
+    } else {
+      lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
+    }
+    lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   }
-  lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   const figures = [];
   if (Number.isFinite(Number(sheet?.stability))) figures.push(`stability ${sheet.stability}`);
   for (const [key, value] of Object.entries(sheet?.indices ?? {})) figures.push(`indices.${key} ${value}`);
@@ -16190,6 +16217,7 @@ const projectMeansText = (world, owner, statDefinition) => {
     if (typeof value==="number" && (!independent || independent.has(key))) figures.push(`customStats.${key} ${value}`);
   }
   const targets = describeProjectStatTargets(statDefinition);
+  if (person && (targets || figures.length)) lines.push(LIFE_FIGURES);
   if (targets) lines.push(`Scenario Project metric targets: ${targets}. Native bindings are one canonical source, not additional custom effects.`);
   lines.push(figures.length ? `Its figures now: ${figures.join(", ")}.` : "Its sheet has no figures yet: a stat effect on it changes nothing.");
   const types = normalizeArray(world.unitTypes).map((type) => normalizeString(type?.name)).filter(Boolean);
@@ -16246,14 +16274,18 @@ export const planProject = async ({ name = "", goal = "", previousDraft = null, 
   const owner = projectsHost(bundle.game);
   const statDefinition = await loadStatSheetDefinition();
   const variables = await buildTemplateVariables(bundle, { taskKey: "projectPlan" });
+  const person = playerIsPerson(world, owner);
+  const request = buildProjectPlanRequest({ name: wanted, goal, previousDraft, revision, monthlyCeilingMinor });
+  const suffix = "Prioritize the government's requested objective and the relevant assessed scenario metrics. Do not pad the plan with unrelated gains. Describe the undertaking and any unmet objective honestly; the effect rows, not numerical promises in prose, specify the mechanical benefits. If an exact target is unrealistic or unsupported, explain the limitation instead of promising it. Use annual GDP growth points for native growth, not a duplicate monthly display (annual rate = ((1 + monthly rate/100)^12 - 1) * 100). On revision preserve unaffected objectives and follow the newest requested change.";
   assertScope();
   const { payload } = await runJsonTask("projectPlan", {
     signal,
-    userMessage: buildProjectPlanRequest({ name: wanted, goal, previousDraft, revision, monthlyCeilingMinor }),
-    systemPromptSuffix: "Prioritize the government's requested objective and the relevant assessed scenario metrics. Do not pad the plan with unrelated gains. Describe the undertaking and any unmet objective honestly; the effect rows, not numerical promises in prose, specify the mechanical benefits. If an exact target is unrealistic or unsupported, explain the limitation instead of promising it. Use annual GDP growth points for native growth, not a duplicate monthly display (annual rate = ((1 + monthly rate/100)^12 - 1) * 100). On revision preserve unaffected objectives and follow the newest requested change.",
+    userMessage: person ? lifePlanRequest(request) : request,
+    systemPromptSuffix: person ? lifePlanSuffix(suffix) : suffix,
+    ...(person ? { toolTransform: lifePlanTool } : {}),
     variables: {
       ...variables,
-      projectPlanRules: PROJECT_PLAN_RULES,
+      projectPlanRules: person ? lifePlanRules(PROJECT_PLAN_RULES) : PROJECT_PLAN_RULES,
       projectMeans: projectMeansText(world, owner, statDefinition),
       projectsSummary: buildProjectsSummaryText(world, bundle.game, { compact: true }),
     },
@@ -23115,10 +23147,14 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   });
 
   // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
-  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+  // (In a life, only what will be kept of them: a war of the story's own without an Action of his is left out as the turn is written, and was told of here all the same. BUGS.md B-599.)
+  const kept = state.life?.tally && !byTheGame(state.generation)
+    ? withLifeOrderLevers({ warUpdates: merged.warUpdates, events: builtEvents }, playerActionsFor(normalizeActions(bundle.actions), bundle.game, bundle.world).filter((action) => action.status === "planned").map((action) => action.id)).result
+    : { warUpdates: merged.warUpdates, events: builtEvents };
+  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(kept.warUpdates).length || merged.loop.given.wars.length)) {
     const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
-    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
-    const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
+    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(kept.warUpdates), events: kept.events, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
+    const { ops } = warOpsOf(bundle.world, asTold, { events: kept.events, to: days.to });
     if (ops.length || merged.loop.given.wars.length) {
       const story = (await runDaysSlowly(bundle.world, days, BESIDE)).world, passed = (await runDaysSlowly(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }, BESIDE)).world;
       builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));

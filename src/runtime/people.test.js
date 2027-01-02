@@ -275,3 +275,10 @@ test("somebody renamed keeps what was planned with them, and nobody new by the o
   assert.equal(withRenamed(world, "Nobody Here", "Somebody Else").schedule, world.schedule);
   assert.equal("schedule" in withRenamed({ circle: world.circle }, "Casey Dale", "Casey Stone"), false);
 });
+
+test("Somebody renamed stays the one another person is with, and a new card under the old name takes nobody's partner", () => {
+  const circle = { people: [{ id: "n", name: "Nora Hill", group: "people", stage: "friend", partner: "Chris Green, married" }, { id: "c", name: "Chris Green", group: "people", stage: "friend" }] };
+  const after = withRenamed({ circle }, "Chris Green", "Chris Taylor").circle.people;
+  assert.equal(after[0].partner, "Chris Taylor, married"); assert.equal(after[1].partner, undefined);
+  assert.equal(withRenamed({ circle }, "Chris", "Kit").circle.people, circle.people);
+});
