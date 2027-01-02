@@ -28,7 +28,7 @@ import { STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, profileOf, recordOf } from "
 import { RecordForm, RecordList, Together, toYou } from "../household.jsx";
 import { PersonalLife } from "../PersonalLife.jsx";
 import { lookFor } from "../../../runtime/lookAlone.js";
-import { kindOf } from "../../../runtime/talk/where.js";
+import { closeness } from "../../../runtime/talk/evening.js";
 import { EditLook } from "../editLook.jsx";
 import { openPlanWith, openTextsWith } from "../personOpen.js";
 import { askForEvening } from "../evening/eveningOpen.js";
@@ -137,8 +137,8 @@ export function PersonPage({ one, world, date, player, people, commands, texting
       </div>
       {more && <div className="oh-person-press">
         {!locked && look.shown && <EditLook name={card?.name || name} you={player} hers={romance || Boolean(record || kept.lover || herSentence(world, name))} ready={look.ready} why={look.why} world={world} date={date} born={look.born} origin={look.origin} portrait={look.portrait} />}
-        {/* An evening with them, for a grown-up friend or somebody he is seeing, once he has met them (runtime/talk/evening.js checks again before it starts). */}
-        {!locked && !young && one.stage !== "enemy" && (card ? !neverMet(card) && Boolean(kindOf(card) !== "known" || romance || recordOf(household, name) || kept.lover || kept.log) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForEvening({ with: name })}>Spend the evening</button>}
+        {/* Being with them, for anybody grown up he has met, a rival and a colleague too: one he isn't close to he meets in the street (runtime/talk/evening.js checks again before it starts). */}
+        {!locked && !young && (card ? !neverMet(card) : Boolean(record || kept.lover || kept.log)) && <button type="button" onClick={() => askForEvening({ with: name, at: closeness(world, name) < 2 ? "street" : "" })}>Be with them</button>}
         {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
         {commands.filter((command) => !texting || command.label !== "Message").map((command) => <button type="button" key={command.label} title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))}>{command.label}</button>)}
       </div>}</>}

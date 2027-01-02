@@ -48,10 +48,22 @@ const alone = (pose, him) => ({ ...pose, him, links: pose.links.filter((one) => 
 // (Only the first pose of sitting: in the others he has a hand of hers.)
 const twoMen = (move, middle) => ({ ...move, poses: move.poses.slice(0, 1).map((pose) => { const { both, him, her, links, act } = alone(copy(pose), turned(pose.him, middle)); return { ...alone(pose, pose.him), more: { 2: { both, him, her, links, act } } }; }) });
 
-/** The move of an evening, for sceneStage.jsx: { key, name, shown }. `doing`: "stand", "sit", "dance", "hug" or "kiss"; `room`: runtime/talk/evening.js roomOf; `him`, `other`: how the two look; `drawn`: "her" or "him". */
-export const eveningMove = ({ doing, room, him, other, drawn }) => {
+// Through his own eyes: how high the camera looks at somebody of 167 cm, from how far, and how far they are turned to it, sitting in a bar, on a sofa, and standing. `taller`: how much of what they are taller goes into that.
+const EYES = Object.freeze({ cafe: { y: 1.07, far: 1.7, yaw: 8, pitch: 1, taller: 0.5 }, living: { y: 1.08, far: 1.75, yaw: 5, pitch: 1, taller: 0.5 }, stand: { y: 1.5, far: 1.7, yaw: 0, pitch: 0, taller: 1 } }), USUAL = Object.freeze({ her: 167, him: 180 });
+/** Whoever he is with as he sees them, standing or sitting: only they are in the picture, looking at him. `face`: one of runtime/talk/faces.js, or "" for how they are by themselves; `talks`: they are saying something. */
+export const throughHisEyes = ({ doing, room, him, other, drawn, face = "", talks = false }) => {
+  // (A man is the man of the move, so that he sits and stands as one.)
+  const who = drawn === "her" ? "her" : "him", sits = doing === "sit", { shown } = eveningMove({ doing, room, him: who === "him" ? other : him, other: who === "him" ? him : other, drawn: "her" }), from = (sits && EYES[room.place]) || (sits ? EYES.living : EYES.stand);
+  const pose = copy(shown.poses[0]), one = pose[who]; turnBody(one, from.yaw - one.hips.yaw); Object.assign(one.chest, { turn: 0 }); Object.assign(one.head, { look: "camera", turn: 0, nod: 5 }); one.face = { key: face || "calm", much: 1 };
+  const poses = [{ ...pose, links: pose.links.filter((link) => link.who === who && link.key.startsWith("own")), act: talks ? { key: "talk", who, hands: 0.35, mood: 0.3 } : null }];
+  return { key: `${doing}:${room.place}:${face}:${talks ? "talks" : ""}`, name: "They are in front of you", alone: true, shown: { ...shown, poses, view: [[pose.both.x + one.hips.x, from.y + from.taller * ((other?.shape?.height || USUAL[who]) - USUAL.her) / 100, pose.both.z + one.hips.z], from.far, from.yaw, from.pitch], people: { him: who === "him" ? other : NOBODY, her: who === "her" ? other : NOBODY } } };
+};
+
+/** The move of an evening, for sceneStage.jsx: { key, name, shown }. `doing`: "stand", "sit", "dance", "hug" or "kiss"; `room`: runtime/talk/evening.js roomOf; `him`, `other`: how the two look; `drawn`: "her" or "him"; `still`: for Reduce motion, where only the first picture is seen: a hug or a kiss is then seen and not how they come to it. */
+export const eveningMove = ({ doing, room, him, other, drawn, still = false }) => {
   const made = STARTS.find((one) => one.key === READY[doing]).make(), seat = doing === "sit" ? SEAT[room.place] : null, men = drawn !== "her", dressed = doing === "sit" && !men && skirted(other) ? { ...made, poses: made.poses.map(kneesDown) } : made, sits = doing === "stand" ? standing(made) : doing === "sit" ? { ...dressed, poses: dressed.poses.map(handDown) } : doing === "hug" ? { ...made, poses: made.poses.map(held) } : dressed, move = men ? twoMen(sits, MIDDLE[doing]) : sits;
   if (seat) for (const pose of move.poses) for (const both of [pose.both, pose.more?.[2]?.both]) if (both) { both.x += seat.x; both.z += seat.z; }
+  if (still && ["hug", "kiss"].includes(doing) && move.poses.length > 1) move.poses.shift();
   const me = him || { shape: {}, look: {} };
   return { key: `${doing}:${room.place}`, name: SAID[doing], shown: { ...move, ...room, others: [], people: { him: me, her: men ? NOBODY : other }, ...(men ? { on: "1", more: { 2: { people: { him: other, her: NOBODY } } } } : {}) } };
 };

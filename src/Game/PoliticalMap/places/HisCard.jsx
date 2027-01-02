@@ -18,11 +18,11 @@ import { Company, GoThere, PlanIt, whoMayCome } from "./SpotCard.jsx";
 export function HisCard({ row, town, him, world, date, player, round, onClose }) {
   const said = useSaid({ player, date, round, source: "You (The map)" }), [open, setOpen] = useState(""), [done, setDone] = useState("");
   const work = row.kind === "job", lives = !work && livesIn(world, row.id), job = work ? normalizeCharacter(world.character).jobs.find((one) => one.id === row.id) : null;
-  const { here, back } = atHis(world, { ...row, lives }, town, him, date), where = placeSaid(row, town), people = useMemo(() => (lives ? whoMayCome(world, date) : []), [lives, world, date]);
+  const { here, back } = atHis(world, { ...row, lives }, town, him, date), where = placeSaid(row, town), people = useMemo(() => (lives ? whoMayCome(world, date) : work ? whoMayCome(world, date, { against: true }) : []), [lives, work, world, date]);
   const turn = (key) => { setDone(""); said.setError(""); setOpen((was) => (was === key ? "" : key)); }, finish = (key) => () => { setOpen(""); setDone(key); };
   const go = () => void said.write((was) => (lives && back ? withHimBack(was) : withHimAt(was, row, { town, stay: 1 }, { date })));
   const does = [
-    lives && { key: "evening", needs: true, paths: DO_LOOKS.people, title: "Spend the evening with someone", sub: "Pick who comes", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: "home", place: where })} /> },
+    (lives || work) && { key: "evening", needs: true, paths: DO_LOOKS.people, title: "Be here with someone", sub: "Talk, or do something together", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: work ? "work" : "home", place: where })} /> },
     { key: "plan", paths: DO_LOOKS.plan, title: here ? "Plan something here" : "Plan something there", sub: done === "plan" ? "It's in your week" : "Pick a day and who with. It goes in your week", form: <PlanIt kind={row.kind} date={date} people={whoMayCome(world, date)} said={said} where={where} onDone={finish("plan")} /> },
     { key: "page", paths: LIFE_ICONS[row.kind].paths, title: work ? "Open your work" : "Open your property", sub: work ? "Your jobs, and the ones going near you" : "What it is worth, who lives there and what you can change", press: () => openLife(row) },
     { key: "move", paths: DO_LOOKS.marker, title: "Move it on the map", sub: "Then press where it is", press: () => { onClose(); (work ? placeWork : placeProperty)({ id: row.id }); } },
