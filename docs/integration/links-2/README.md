@@ -1,8 +1,8 @@
 # Links 3, 4, 5, 9 and 10: what one builds works together
 
-**2 January 2027 · links role ("Connect the game's systems") · `claude/project-thread-5sex27`.** Built on `try/editor` `d647f47c4` and on the AI's words (`76c65b661`), which join first.
+**2 January 2027 · links role ("Connect the game's systems") · `claude/project-thread-5sex27`.** Now on `try/editor` `629b77459`, without the AI's words: it can join before them.
 
-**Links 4, 5, 9 and 10 wait for the owner's yes to the numbers** (one page and one card, shown on 2 January). Everything under "The ways between Earth and space" only shows and leads: no number, no limit, no word to the AI. It can join alone.
+**The owner said yes to the numbers of links 4, 5, 9 and 10** on 2 January, 15:49. Everything under "The ways between Earth and space" only shows and leads: no number, no limit, no word to the AI. It can join alone.
 
 ## For the owner
 The people of your colonies and your finished superweapons count when you demand a country. When life is bad in the country your rockets fly from, more people ask to move to your colonies, and taking them costs less. Your channels can speak for your movements and religions, and in a vote once a month. Rostra has posts the game writes itself about big moments. Every number is on the Rules & AI page.
@@ -19,7 +19,7 @@ The people of your colonies and your finished superweapons count when you demand
 - **A trip and its money** (`links/trips.js`, `window/ShipsBehind.jsx`): the line "What your ships found" stays as it is, and under it stands each ship with its own sum. A press shows the ship, and the ship's card leads to the money. Where the sums don't come out exactly, nothing is shown.
 - **From a find back to the world** (`links/theWay.js`, `Space/FromHere.jsx`): the card of Life Support, Living off the Land or Long Voyages says what is still in the way on the world one came from, and leads back to it.
 - **The journey and the plans**: one's days in space stand under "Coming up" too; "See the journey" and "See these days in your plans". Before one goes, the card says that one is away from home oneself. A ship sent leaves the plans alone (tested).
-- Still to come, with BASE READY: the same sentence where a ship is sent, on a place's card (`WorldCard.jsx`).
+- Where a ship is sent, on a place's card (`WorldCard.jsx`), it says that it goes without one and the plans stay as they are.
 
 ## Also
 - Mended on the way: a launch site on Shetland counted as Norway.
@@ -43,7 +43,7 @@ The people of your colonies and your finished superweapons count when you demand
 The ways between Earth and space, played in the new main screen on the same rich save: the vote and the country's card, a week's skip in which two ships arrived (£3m and £2.25m, in the Bank's line of £5.25m), there and back each way. Found by opening it and mended: a wrong import that kept the whole game from starting, and "See the journey" on all seven days.
 
 ## Players see
-The notice `2027-01-works-together` (minor). Pictures of everything in `pictures/`.
+The notices `2027-01-works-together` and `2027-01-there-and-back` (both minor). Pictures of everything in `pictures/`.
 
 ## Open
 - Not looked at on screen: the new rows on the Rules & AI page, phone width, a superweapon in a demand (tests only).

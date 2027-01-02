@@ -31,6 +31,7 @@ import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
+import { townOn } from "./made/join/cities.js";
 import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
 import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 import { SeeWay } from "./SeeWay.jsx";
@@ -98,15 +99,15 @@ function SunWorld({ pick, form, ...shared }) {
 // A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
 // what there is to find on it, and its lands, only the ship.
 function StarWorld({ pick, form, ...shared }) {
-  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = homeWorldOf(world, place, date);
+  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = homeWorldOf(world, place, date), town = isHollow(world, place) ? null : townOn(world, place, date)?.card;
   return <>
     <article>
-      {isHollow(world, place) ? <p className="oh-space-says">{HOLLOW}</p> : <><p className="oh-space-says">{lived ? lived.says : it.says}</p><p>{it.about}</p></>}
+      {isHollow(world, place) ? <p className="oh-space-says">{HOLLOW}</p> : <><p className="oh-space-says">{lived ? lived.says : town?.says || it.says}</p><p>{it.about}</p></>}
       {lived && <div className="oh-space-line"><span>Whose home</span><b data-no-translate="">The {lived.name}</b></div>}
       {/* (What is found on a world of its kind doesn't hold where a people has made it their own.) */}
-      {seen && !lived && <p className="oh-space-under">{(typeOf(it).finds || it.finds).join(" ")}</p>}
-      <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
-      {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
+      {seen && !lived && !town && <p className="oh-space-under">{(typeOf(it).finds || it.finds).join(" ")}</p>}
+      <div className="oh-space-line"><span>What it is</span><b>{town?.is || kindSaid(it)}</b></div>
+      {seen && <div className="oh-space-line"><span>Ships land</span><b>{town?.lands || it.lands}</b></div>}
       {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
     <StationsHere first {...shared} pick={pick} />
@@ -148,6 +149,7 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
         {!engines && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
         {ways.length > 1 && !engines && <div className="oh-space-line"><span>With a</span><button type="button" className="oh-win-quiet" aria-expanded={false} onClick={() => setEngines(true)}>{ENGINES[way.engine].label}</button></div>}
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
+        <p className="oh-space-under">{crew ? "They go without you" : "It goes without you"}, and your plans stay as they are.</p>
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}
         {!near && <SeeWay map={map} plan={roadFor(place, way)} />}

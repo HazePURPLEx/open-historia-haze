@@ -13,8 +13,10 @@ import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { PLACES, placeAt, placeName } from "../places.js";
 import { canHeal, hisCrew, withCrewHealed } from "./crewed.js";
 import { isGone } from "./gone.js";
+import { heldOn } from "./held.js";
 import { himOn, spotsOn, whoCanCome, withArrived, withHisDays } from "./him.js";
 import { NOVA } from "./novaWorld.js";
+import { withEscape } from "./prison.js";
 import { ageOf, told, withAgeOn } from "./record.js";
 import { shipWithHim, withShipAlong, withShipLeft } from "./shipStays.js";
 import { coloniesOf } from "./standing.js";
@@ -39,7 +41,8 @@ export const cantTeleport = (world, to, date, player = "") => {
 // (Whoever wrote down today that he was somewhere on the Earth: he isn't.)
 const notAway = (world, date) => { const today = normalizeSchedule(world.schedule).away.filter((one) => one.date === date); return today.length ? { ...world, schedule: today.reduce((schedule, one) => withoutAwayDay(schedule, one.id), world.schedule) } : world; };
 /** The player is there: { world } or { world, problem }. `along`: the ids of whoever comes, or null for whoever is with them. */
-export const withTeleport = (world, { to = "", along = null } = {}, when, player = "") => {
+export const withTeleport = (world, how, when, player = "") => { const got = taken(world, how, when, player); return got.problem || !heldOn(world, when.date) ? got : { ...got, world: withEscape(got.world, { way: "power" }, when).world }; }; // (Out of a prison as well: then they look for the player.)
+const taken = (world, { to = "", along = null } = {}, when, player) => {
   const { date } = when, problem = cantTeleport(world, to, date, player); if (problem) return { world, problem };
   const now = himOn(world, date), was = shipWas(world, now, date), goal = to === EARTH ? EARTH : worldOf(world, to, date), near = now ? now.with.map(({ id }) => id) : [], with_ = along ? [...new Set(along)] : near;
   if (!with_.every((id) => near.includes(id) || whoCanCome(world, date).some((one) => one.id === id))) return { world, problem: "Not everybody you chose can come." };

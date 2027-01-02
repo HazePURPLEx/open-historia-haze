@@ -163,6 +163,7 @@ runtime/sinceLastSkip.js|jumpForward|What the last skip did
 runtime/skipForecast.js|jumpForward|What a skip tells|researchForecastText
 runtime/space/age/homecoming.js|jumpForward|Coming home from space|homecomingBlock
 runtime/space/age/spaceLine.js|simulationRules|Space
+runtime/space/age/prisonTold.js|simulationRules|Space|prisonLine
 runtime/space/age/together.js|chatRules|Texts and calls
 runtime/laterYears.js|simulationRules|Real history
 runtime/laterBritain.js|jumpForward|Elections|britishText
