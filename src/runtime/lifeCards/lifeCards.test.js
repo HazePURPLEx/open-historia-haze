@@ -342,6 +342,9 @@ test("a card with a rocket to catch stops running time on its day, and a skip br
   const to = addGameDays(at, 31), skipped = landLifeCards(world, { player: HIM, from: at, to, seed: "g" }).world, crate = lifeCardsOf(skipped).open.find((one) => one.card === "crate");
   assert.ok(diffGameDays(crate.on, to) <= 2); const sent = chooseLifeCard(skipped, { id: crate.id, option: "drive" }, { player: HIM, date: to }).world;
   assert.equal(orderOf(settleFreight(sent, addGameDays(to, 10)), crate.facts.order).state, "flown");
+  // What came of it stays his to answer in another job too.
+  const up = live(world, at, 25, { pick: { firstSpace: "nice", crate: "drive" } }).world, flew = lifeCardsOf(up).open.find((one) => one.card === "flew"), moved = withJobLeft(up, flew.facts.job, addGameDays(at, 25)).world;
+  assert.ok(lifeCardsShown(moved, { player: HIM, date: addGameDays(at, 25) }).some((one) => one.occurrenceId === flew.id));
   assert.ok(!landLifeCards(world, { player: HIM, from: at, to: addGameDays(at, 365), seed: "g" }).came.includes("crate"));
 });
 test("whoever one meets at work comes back for a drink, without the AI; who leaves the job hears no more of it", () => {

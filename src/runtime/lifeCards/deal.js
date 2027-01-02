@@ -45,7 +45,7 @@ export const lifeCardsOf = (world) => { const kept = cardsRead(world?.lifeCards)
 const keepsFor = (card) => (card.follows ? KEEPS_LONG : card.keeps || KEEPS);
 const modern = (date) => { const { year } = parseGameDate(date); return year >= FROM && year <= UNTIL; };
 // Whether what a card is about is still his: the home and the job it came of, and a delivery nobody has sent yet (`facts`; `came`: it is over).
-const stillSo = (world, { facts = {} }) => { const c = facts.home || facts.job ? normalizeCharacter(world?.character) : null; return !(facts.home && livingHomeOf(c)?.id !== facts.home) && !(facts.job && !c.jobs.some((one) => one.id === facts.job && one.status === "working")) && !(facts.order && !facts.came && orderOf(world, facts.order)?.state !== "ordered"); };
+const stillSo = (world, { facts = {} }) => { const c = facts.home || facts.job ? normalizeCharacter(world?.character) : null; return !(facts.home && livingHomeOf(c)?.id !== facts.home) && !(facts.job && !facts.came && !c.jobs.some((one) => one.id === facts.job && one.status === "working")) && !(facts.order && !facts.came && orderOf(world, facts.order)?.state !== "ordered"); };
 const openTo = (card, given, date) => !given.some((one) => one.card === card.key && (card.once || diffGameDays(one.on, date) < AGAIN));
 
 // What something without a day of its own has been so since: the home he lives in.
