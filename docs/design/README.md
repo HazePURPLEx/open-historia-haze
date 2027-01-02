@@ -7,9 +7,9 @@ These are designs. They say what was planned, and **a page can be older than the
 ## How to read them
 
 - They are copies with the text as it was. Only private notes and chat quotes were taken out. "The owner" is the owner of the game.
-- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md) and the ship designs in [races/ships/](races/ships/README.md) and those of the [opening scene](opening-scene/README.md) and the [alien maker](alien-maker/README.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
+- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md) and the ship designs in [races/ships/](races/ships/README.md) and those of the [opening scene](opening-scene/README.md), the [alien maker](alien-maker/README.md) and the [main screen](whole-game/main-screen.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
 - Capital names inside the pages are the old file names: `THE-RACES.md` is [the-races.md](races/the-races.md), `WHO-HAS-WHAT.md` is [who-has-what.md](races/who-has-what.md), `THE-LOOP.md` is [next-space-age-how-parts-meet.md](space/next-space-age-how-parts-meet.md), and so on.
-- All dates are December 2026.
+- All dates are December 2026, unless January (2027) is written beside them.
 
 ## Which one wins where two differ
 
@@ -68,6 +68,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | [Space stations](space/space-stations.md) | Docking and walking inside | 28 |
 | [Weapons you carry](space/weapons-you-carry.md) | Hand weapons, domes losing air | 28 |
 | [38 superweapons](space/superweapons.md) | The Sunderer, the Errant Moon and 36 more | 27 |
+| [Owners in space](space/owners-in-space.md) | A book for each owner, so that nations and companies own things up there too. Ten pieces, files, checks. Stage 3 of the order of work | 1 Jan |
 | [Your Fate powers in space](space/fate-powers-in-space.md) | How each power works up there | 29 |
 | [Life on your colonies](space/life-on-your-colonies.md) | Walking in your city, a home, a partner, people born there | 28 |
 | [Talking in a colony](space/talking-in-a-colony.md) | The words the AI is given | 28 |
@@ -101,6 +102,7 @@ Already in the repository: [your story so far](../integration/story-so-far/repor
 | [Joining up the game](whole-game/joining-up-the-game.md) | Ten links between the systems | 28 |
 | [Links 1 to 3, the numbers](whole-game/links-1-to-3-numbers.md) | The first three links in figures | 28 |
 | [The one game](whole-game/the-one-game.md) | Where each thing is kept, keys, places, sizes | 28 to 29 |
+| [The one main screen](whole-game/main-screen.md) | The new interface, the same on Earth and among the stars, with six drawings. Built, out since Windows 0.0.73 and 0.0.76 | 1 Jan |
 | [Engine and scenario](whole-game/engine-and-scenario.md) | Where the engine still assumes Fate | 28 |
 
 ## Trials you can try
