@@ -22,7 +22,7 @@ A kind: `{ id, name, world, seed, plan, size: { long, high }, pace: { walk, run 
 ## To look at
 
 - `node scripts/space-age/creatures/sheet.mjs out.jpg swamp 1-12`: many at once, before grey.
-- `node scripts/space-age/creatures/tryBuild.mjs page.html [pictures]`: the page with the ten worlds. `kept.mjs` names what was kept. The page opens a world with 12 kinds; any other comes when its name is pressed, and past 16 kinds the herd farthest away goes.
+- `node scripts/space-age/creatures/tryBuild.mjs page.html [pictures]`: the page with the ten worlds. `src/Game/Space/made/creatures/kept.js` names what was kept (`keptOn(world)`), for the game as for the page. The page opens a world with 12 kinds; any other comes when its name is pressed, and past 16 kinds the herd farthest away goes.
 - `node scripts/space-age/creatures/snap.mjs page.html folder 0 0,3,5`: pictures on the worlds (`NEAR=1` close by).
 
 ## Known

@@ -27,3 +27,8 @@ test("a jelly is grown like the rest, makes its way only in the air, and never b
     assert.ok(highest > 0.1 && highest < 1.3, `leaps ${highest}`); assert.ok(stood > 300, `stands ${stood}`); assert.ok(went > 14 && went < 26, `went ${went} in 20 s at 1 m/s`); one.dispose(); }
   assert.equal(seen.size, SHAPES.length);
 });
+
+test("every kind that was kept grows out of its world, and no two have one name", async () => {
+  const { KEPT, WORDS, keptOn } = await import("./kept.js"), all = Object.keys(KEPT).flatMap(keptOn).map((one) => kindOf(one.world, one.seed, one.plan));
+  assert.equal(all.length, 309); assert.equal(new Set(all.map((one) => one.name)).size, all.length); for (const one of all) assert.ok(WORDS[one.plan] && one.body);
+});
