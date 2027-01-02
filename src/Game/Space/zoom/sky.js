@@ -19,7 +19,7 @@ import { createOddSuns, ODD_SUNS } from "./oddSuns.js";
 import { createRocks } from "./rocks.js";
 import { createCoat, WORN } from "./sunCoat.js";
 import { COLOURS, skinNumbers } from "./sunSkin.js";
-import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
+import { C, HALF_LENS, S, SLANT, STAR, STEEPEST, clamp, ln, smooth } from "./levels.js";
 
 export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1], dead: [0.72, 0.85, 1], giant: [1, 0.4, 0.16], ...Object.fromEntries(Object.entries(ODD_SUNS).map(([key, { tint }]) => [key, tint])) });
 // (Light is added to what lies under this picture.)
@@ -56,7 +56,9 @@ const MOST = 1500, WIDES = [48, 192, 768], FEW = 420, GRID = 7;
 
 export const createStars = (canvas) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" }); renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.02, 60), own = [], keep = (one) => { own.push(one); return one; }; camera.position.set(0, -S, C); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.02, 60), own = [], keep = (one) => { own.push(one); return one; }, stand = () => { camera.position.set(0, -S, C); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); }; stand();
+  // (A world keeps its face to him however far the ground is leant back: from straight above he would only see the top of each, and its hoops as a flat ring.)
+  const faced = new THREE.Quaternion(), ACROSS = new THREE.Vector3(1, 0, 0);
   let width = 1, height = 1, ratio = 1;
   const add = (one, order) => { one.renderOrder = order; one.frustumCulled = false; scene.add(one); return one; };
 
@@ -87,7 +89,7 @@ export const createStars = (canvas) => {
   })();
   // The star he is at, never less than a dot; and the Ring round it, half of it behind and half before (works/real/ring.js), made the first time there is one.
   const fire = fireOf(), mate = fireOf(); own.push(fire, mate); add(fire.mesh, 4); add(mate.mesh, 4);
-  const oddSuns = keep(createOddSuns(4)); scene.add(oddSuns.group);
+  const oddSuns = keep(createOddSuns(4, () => SLANT)); scene.add(oddSuns.group);
   // Black holes; the comets and asteroids of the star he is at.
   const holes = keep(createHoles(renderer)), comets = keep(createComets(3.2)), rocks = keep(createRocks(3.4)); scene.add(holes.group, comets.group, rocks.group); holes.order(2.5);
   const exotics = keep(createExotics()); scene.add(exotics.group);
@@ -140,9 +142,9 @@ export const createStars = (canvas) => {
       const blows = windNumbers(), m = ballLook({ skin: { value: blank }, sun: { value: new THREE.Vector3(0, 0, 1) }, rim: { value: new THREE.Color(...(one.rim || [0, 0, 0])) }, plain: { value: new THREE.Color(...one.plain) }, tone: { value: new THREE.Color(...(one.tone || [1, 1, 1])) }, ...blows.uniforms, seconds: { value: 0 }, worn: { value: 0 }, much: { value: 1 }, gas: { value: 0 }, wide: { value: 1 }, ringed: { value: one.rings ? 1 : 0 }, seed: { value: one.ringSeed || 0 }, hoop: { value: new THREE.Vector3(...(one.hoop || [1.34, 2.3, 1])) } });
       const group = new THREE.Group(), mesh = new THREE.Mesh(ball, m); mesh.renderOrder = 5; mesh.frustumCulled = false; group.add(mesh); const lightning = withLightning(mesh, (more) => ballLook(m.uniforms, more)); let hoop = null;
       if (one.rings) { hoop = new THREE.Mesh(one.vast ? vastBands : bands, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tint: { value: new THREE.Color(...one.rings) }, much: { value: 1 }, sun: m.uniforms.sun, seed: m.uniforms.seed, hoop: m.uniforms.hoop }, vertexShader: "uniform vec3 sun; attribute float far; varying float r; varying vec2 q; varying vec3 from; void main() { r = far; q = position.xy; from = normalize(transpose(mat3(modelViewMatrix)) * sun); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `uniform vec3 tint; uniform float much; varying float r; varying vec2 q; varying vec3 from; ${BANDS} void main() { float a = band(r) * much; if (a < .003) discard; float along = dot(vec3(q, 0.), from), off = length(vec3(q, 0.) - from * along), lit = along < 0. ? smoothstep(.94, 1.04, off) : 1.; vec3 own = hoop.y > 3. ? mix(tint * (.72 + .5 * w1(r * 7.)), mix(vec3(.66, .70, .72), vec3(.66, .42, .28), smoothstep(.55, .8, w1(r * 2.3 + 11.))), smoothstep(2.2, 4.6, r)) : tint; gl_FragColor = vec4(own * a * (.75 + .25 * w1(r * 60.)) * mix(.05, 1., lit), a); }` })); hoop.renderOrder = 6; hoop.frustumCulled = false; group.add(hoop); }
-      const lean = one.lean || 0; group.rotation.set(lean, lean * 0.4, 0); scene.add(group); let line = null;
+      const lean = one.lean || 0; const lies = new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, lean * 0.4, 0)); scene.add(group); let line = null;
       if (one.out && !one.field && !one.ship) { line = new THREE.LineLoop(ring, new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { much: { value: 0.2 }, tint: { value: new THREE.Color(0.62, 0.68, 0.76) } }, vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform float much; uniform vec3 tint; void main() { gl_FragColor = vec4(tint * much, 1.); }" })); line.renderOrder = 3; line.frustumCulled = false; scene.add(line); }
-      let texture = null; return { one, group, mesh, hoop, m, line, wear: (skin) => { texture?.gone(); texture = cloudTexture(skin, 8); m.uniforms.skin.value = texture.map; m.uniforms.worn.value = 1; blows.wear(skin); }, gone: () => { texture?.gone(); blows.gone(); lightning.gone(); m.dispose(); hoop?.material.dispose(); } };
+      let texture = null; return { one, group, lies, mesh, hoop, m, line, wear: (skin) => { texture?.gone(); texture = cloudTexture(skin, 8); m.uniforms.skin.value = texture.map; m.uniforms.worn.value = 1; blows.wear(skin); }, gone: () => { texture?.gone(); blows.gone(); lightning.gone(); m.dispose(); hoop?.material.dispose(); } };
     });
     return round;
   };
@@ -154,12 +156,12 @@ export const createStars = (canvas) => {
   // (No two stars have the same spots.)
   const ownOf = ({ x, y }) => Math.abs(x * 7.13 + y * 3.71) % 17;
   const lightOf = (star, round_) => (seconds) => { if (!star?.pair) return { x: 0, y: 0 }; const its = mateAt(star, round_, seconds); return { x: its.x / 2, y: its.y / 2 }; };
-  const point = new THREE.Vector3(), LEANS = new THREE.Euler(-0.42, 0.16, 0);
+  const point = new THREE.Vector3(), LEANS = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.42, 0.16, 0)), leans = new THREE.Euler(), lying = new THREE.Quaternion();
   // (`about`: how far round the black hole he is at he has gone, { turn, tilt }, and `much` of the sky's own turning with it: twice its width for once round.)
   const STILL = { turn: 0, tilt: 0, much: 0 };
   // `view`: { x, y, far }. `stars`: rows for `dots`. `star`: the one he is at, { x, y, tint, much }. `places`: where each of its worlds is, { x, y, much, sun, spin }.
   const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [], seconds = 0, home, homeMuch = 0, gap = 16, loose = 0, ball: near = null, few = 1, weapons = null, about = STILL }) => {
-    lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky * (1 + about.much); const go = back.uniforms.go.value.set((-about.turn / Math.PI) * about.much, about.tilt * 0.28 * about.much); if (!baked) { gas.bake(); baked = true; }
+    stand(); faced.setFromAxisAngle(ACROSS, SLANT - STEEPEST); leans.setFromQuaternion(lying.copy(faced).multiply(LEANS)); lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky * (1 + about.much); const go = back.uniforms.go.value.set((-about.turn / Math.PI) * about.much, about.tilt * 0.28 * about.much); if (!baked) { gas.bake(); baked = true; }
     // (A star with another beside it is two dots; a black hole is none.)
     const seen = []; for (const row of stars) { if (row.one.hole) continue; seen.push(row); if (row.one.pair) { const k = ((row.size * 0.2) / row.at.k); seen.push({ ...row, rx: row.rx + k, ry: row.ry - k * 0.5, size: row.size * 0.62, tint: LIGHT[row.one.pair] }); } } dots.show(seen);
     holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, at: row.at, size: row.size, much: row.seen * holeSeen(row.size), ...(row.one.key === home?.key ? { turn: about.turn, tilt: about.tilt } : null) })).filter(({ much }) => much > 0), width, height, seconds, ratio);
@@ -171,11 +173,11 @@ export const createStars = (canvas) => {
     if (fire.mesh.visible) { fire.mesh.position.set((star.x - x) / far, (star.y - y) / far, 0); fire.size(Math.max(2.1, ((star.size || STAR) / far / HALF_LENS) * height / 2), width, height); fire.m.uniforms.tint.value.setRGB(...star.tint); fire.m.uniforms.much.value = star.much; fire.wear(star.look, ownOf(star)); fire.m.uniforms.seconds.value = seconds; }
     // (The other of a pair goes round it: before it for half of the way, and behind it for the other half.)
     const { pair } = star; mate.mesh.visible = Boolean(pair) && fire.mesh.visible; if (mate.mesh.visible) { const its = mateAt(star, round_, seconds); mate.mesh.position.set((star.x + its.x - x) / far, (star.y + its.y - y) / far, 0); mate.mesh.renderOrder = its.y > 0 ? 3.99 : 4.01; mate.size(Math.max(1.6, (pair.size / far / HALF_LENS) * height / 2), width, height); mate.m.uniforms.tint.value.setRGB(...pair.tint); mate.m.uniforms.much.value = star.much; mate.m.uniforms.solid.value = 1; mate.wear(pair.look, ownOf(star) + 5.3); mate.m.uniforms.seconds.value = seconds; }
-    fire.m.uniforms.solid.value = 1; if (round_) ringHere(round_.fine).set({ x: (star.x - x) / far, y: (star.y - y) / far, size: round_.size / far, lean: LEANS, eye: camera.position, tint: star.tint, built: round_.built, seconds: round_.seconds, much: round_.much }); else if (greatRing) greatRing.back.visible = greatRing.front.visible = false;
+    fire.m.uniforms.solid.value = 1; if (round_) ringHere(round_.fine).set({ x: (star.x - x) / far, y: (star.y - y) / far, size: round_.size / far, lean: leans, eye: camera.position, tint: star.tint, built: round_.built, seconds: round_.seconds, much: round_.much }); else if (greatRing) greatRing.back.visible = greatRing.front.visible = false;
     drawWorks(works, star, view);
-    round.forEach(({ one, group, mesh, hoop, m, line }, n) => {
+    round.forEach(({ one, group, lies, mesh, hoop, m, line }, n) => {
       const at = places[n]; group.visible = at.much > 0.003; if (line) { line.visible = lines > 0.003; if (line.visible) { line.position.set((star.x - x) / far, (star.y - y) / far, 0); line.scale.setScalar(one.out / far); line.material.uniforms.much.value = lines * (at.near ? 0.62 : 0.26); } }
-      if (!group.visible) return; group.position.set((at.x - x) / far, (at.y - y) / far, 0); group.scale.setScalar(Math.max(one.size / far, (1.5 / height) * 2 * HALF_LENS)); mesh.rotation.z = at.spin; mesh.visible = !at.hidden; mesh.geometry = (one.size / far / HALF_LENS) * height / 2 * ratio < 11 ? dotBall : ball; m.uniforms.much.value = at.much; m.uniforms.wide.value = (one.size / far / HALF_LENS) * height / 2 * ratio; m.uniforms.gas.value = one.solid ? 0 : smooth(26, 110, (one.size / far / HALF_LENS) * height / 2); m.uniforms.seconds.value = seconds; m.uniforms.sun.value.set(...at.sun); if (hoop) hoop.material.uniforms.much.value = at.much * (at.rings ?? 1);
+      if (!group.visible) return; group.position.set((at.x - x) / far, (at.y - y) / far, 0); group.quaternion.copy(faced).multiply(lies); group.scale.setScalar(Math.max(one.size / far, (1.5 / height) * 2 * HALF_LENS)); mesh.rotation.z = at.spin; mesh.visible = !at.hidden; mesh.geometry = (one.size / far / HALF_LENS) * height / 2 * ratio < 11 ? dotBall : ball; m.uniforms.much.value = at.much; m.uniforms.wide.value = (one.size / far / HALF_LENS) * height / 2 * ratio; m.uniforms.gas.value = one.solid ? 0 : smooth(26, 110, (one.size / far / HALF_LENS) * height / 2); m.uniforms.seconds.value = seconds; m.uniforms.sun.value.set(...at.sun); if (hoop) hoop.material.uniforms.much.value = at.much * (at.rings ?? 1);
     });
     // (What stands round the exotic ones. A tail is blown straight away from the light.)
     exotics.draw(round.flatMap(({ one }, n) => {

@@ -10,6 +10,8 @@ import { readLeft } from "../../PoliticalMap/whereLeft.js";
 import { findHim } from "../../Space/findHim.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../../Space/openSpace.js";
 import { keptFor, onKept } from "../../Space/seat/kept.js";
+import { goodsShown, onGoods, switchGoods } from "../../Space/zoom/goodsShown.js";
+import { isLeant, onLean, switchLean } from "../../Space/zoom/lean.js";
 import { Icon } from "../menu/icons.jsx";
 import { useOffers } from "../menu/offers.js";
 import { HOME_ZOOM } from "./useHomeFirst.js";
@@ -20,10 +22,11 @@ const levelNow = () => keptFor(gameNow()).at?.level ?? 2, starNow = () => keptFo
 // Whether the map of the Earth shows the country round him, and not the world: as near as Home brings it, or nearly, with him still on it.
 const BESIDE = { lng: 14, lat: 9 }, NEAR_K = 0.6 * scaleOfZoom(HOME_ZOOM), LOOK_MS = 500;
 const atHome = (him) => { const at = him && flatSpot(), k = at && readLeft(gameNow()).view?.k; return Boolean(at && k >= NEAR_K && Math.abs(at.lng - him.lng) < BESIDE.lng && Math.abs(at.lat - him.lat) < BESIDE.lat); };
+const hasWorlds = () => Boolean(getRuntimeValue("world")?.hisSpace?.age?.colonies?.length);
 const dayNow = () => String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10);
 
 export function Strip({ activePanel, onTogglePanel, settingsOpen, onSettings }) {
-  const { maps = [] } = useOffers(), up = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown), level = useSyncExternalStore(onKept, levelNow, levelNow), star = useSyncExternalStore(onKept, starNow, starNow), him = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
+  const { maps = [] } = useOffers(), up = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown), level = useSyncExternalStore(onKept, levelNow, levelNow), star = useSyncExternalStore(onKept, starNow, starNow), leant = useSyncExternalStore(onLean, isLeant, isLeant), goods = useSyncExternalStore(onGoods, goodsShown, goodsShown), him = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
   const [near, setNear] = useState(false);
   useEffect(() => { if (up) return undefined; const look = () => setNear(atHome(him)), timer = setInterval(look, LOOK_MS); look(); return () => clearInterval(timer); }, [up, him]);
   // (The row of colours of the Political map, the Globe and the Atlas comes at a press: it stood over the map all the time.)
@@ -42,6 +45,7 @@ export function Strip({ activePanel, onTogglePanel, settingsOpen, onSettings }) 
   return <nav className="oh-main-box oh-main-strip oh-along" aria-label="Map">
     {!up && views.length > 1 && <div role="group" aria-label="The world as">{views.map(({ key, label, icon, on: is, press }) => <button type="button" key={key} title={label} aria-label={label} aria-pressed={is} onClick={first(press)}><Icon name={icon} /></button>)}</div>}
     {!up && !maps.find(({ key }) => key === "net")?.on && <button type="button" className="oh-main-colours" aria-pressed={colours} onClick={() => setColours(!colours)}><Icon name="shapes" /><span>Colours</span></button>}
+    {up && level >= 2 && <div role="group" aria-label="The map shows" className="oh-main-ways">{hasWorlds() && <button type="button" aria-pressed={goods} title="Food, metal, fuel and power under the names of your worlds: green is more than they need, red is too little" onClick={switchGoods}><span>Goods</span></button>}<button type="button" title="Or drag the map with the middle mouse button" onClick={switchLean}><span>{leant ? "Flat" : "Tilt"}</span></button></div>}
     {steps.map(([key, label, icon, press]) => <button type="button" key={key} aria-current={on === key ? "true" : undefined} onClick={first(press)}><Icon name={icon} /><span>{label}</span>{key === "sun" && space?.count > 0 && <i data-no-translate="" aria-label={`${space.count} new`}>{space.count > 9 ? "9+" : space.count}</i>}</button>)}
   </nav>;
 }
