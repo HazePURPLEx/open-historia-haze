@@ -9,8 +9,8 @@ import { bookLands, homesOn } from "../../../../src/runtime/space/age/settled.js
 import { landAt, landsOn } from "../../../../src/runtime/space/age/lands.js";
 import { fleetsOf } from "../../../../src/runtime/space/age/aloft.js";
 import { closeBook, openBook, ownersOf, withOwners } from "../../../../src/runtime/space/owners/books.js";
-import { ANSWERS, bluffWorks, moodOfOwner, QUARREL_NUMBERS, quarrelOpen, quarrelSaid, quarrelsOf, sidesOf, whySaid, withQuarrelAnswer } from "../../../../src/runtime/space/owners/quarrels.js";
-import { canBorrow, collectorSides, LOAN_NUMBERS, loanAnswers, loanOpen, withLoan, withLoanAnswer } from "../../../../src/runtime/space/owners/loans.js";
+import { ANSWERS, bluffWorks, moodOfOwner, quarrelOpen, quarrelSaid, quarrelsOf, sidesOf, whySaid, withQuarrelAnswer } from "../../../../src/runtime/space/owners/quarrels.js";
+import { canBorrow, collectorSides, loanAnswers, loanOpen, withLoan, withLoanAnswer } from "../../../../src/runtime/space/owners/loans.js";
 import { OWNER_ROWS, PEOPLE_ROWS, ownerRow } from "../../../../src/runtime/space/owners/rows.js";
 
 const NAME = "You", FAR = "p:tau-ceti:1", found = (names) => names.map((name) => ({ name, on: "2029-01-02" })), TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Domes", "Orbital Dock"], site = { name: "Kourou", lng: -52.77, lat: 5.24, own: true };
@@ -50,9 +50,9 @@ export const quarrel = (world, date) => { const one = quarrelOpen(world); return
 export const last = (world) => quarrelsOf(world).filter(({ over }) => over).at(-1);
 export const mood = (world, ref, date) => moodOfOwner(world, ref, date, NAME);
 export const withNumber = (world, id, value) => ({ ...world, builtInRules: withRule(world, id, value) });
-export const loan = (world, date) => { const one = loanOpen(world); return one && { ...one, answers: loanAnswers(one), owes: wholeSaid(one.back), sides: one.comes ? collectorSides(world, one, date) : null }; };
+export const loan = (world, date) => { const one = loanOpen(world); return one && { ...one, answers: loanAnswers(world, one), owes: wholeSaid(one.back), sides: one.comes ? collectorSides(world, one, date) : null }; };
 export const lends = (world, date) => canBorrow(world, date);
 export const borrow = (world, sum, date) => withLoan(world, NAME, sum, { date });
 export const loanAnswer = (world, what, date) => withLoanAnswer(world, NAME, what, { date });
-export const NUMBERS = [...QUARREL_NUMBERS, ...LOAN_NUMBERS];
+export { SPACE_RIVALS as NUMBERS } from "../../../../src/runtime/rules/numbers.js";
 export { wholeSaid, OWNER_ROWS, ownersOf, ownerRow, PEOPLE_ROWS, monthsOn };

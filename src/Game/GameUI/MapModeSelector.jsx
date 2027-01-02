@@ -20,6 +20,7 @@ import { firstWaiting } from "../Space/firstWaiting.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
+import { rivalsWaiting } from "../../runtime/space/owners/waits.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 
@@ -173,7 +174,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const { can: flat } = useFlatMap();
   const player = useRuntimeState("game", selectCountry) || "";
   // How many things up there wait for his answer: what countries ask, and what he is to decide.
-  const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
+  const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0) + rivalsWaiting(world).length) || 0;
   // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);

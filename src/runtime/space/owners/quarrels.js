@@ -16,10 +16,10 @@
 //       house     which of the five houses; `place` the star's world he holds there          ships     its warships that come          leaves, due     the day they leave the Earth, and the day they are there          called   the bluff that wasn't believed
 //       over      the day it ended          end   "sold" | "kept" | "paid" | "believed" | "held" | "taken" | "robbed"          lost   { you, they }: the warships each side is without until they are mended
 //
-// WAITS FOR THE OWNER OF THE GAME: nobody begins a quarrel unless the game was begun with them (`withOwners … rivals: true`). The numbers below go to the Rules & AI page with that yes. Nothing here is told to the AI. Pure.
+// Only in a game that began with rivals (begin.js). Every number is on the Rules & AI page, in the words the owner of the game approved (rules/numbers.js SPACE_RIVALS). Nothing here is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
-import { changesOf } from "../../rules/builtIn.js";
+import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { normalizeSpace } from "../atWork.js";
 import { wholeSaid } from "../coins.js";
 import { placeSaid } from "../places.js";
@@ -29,7 +29,7 @@ import { bySum, forceOf, forceSaid, starAt, warshipsIn, withDropped, worthOf } f
 import { colonyOn } from "../age/colony.js";
 import { fleetsOf, flying } from "../age/aloft.js";
 import { landAt } from "../age/lands.js";
-import { hasMet, monthsOn, withMark } from "../age/others.js";
+import { hasMet, monthsOn as onFirst, withMark } from "../age/others.js";
 import { partShips, withPartShips } from "../age/powers.js";
 import { partyThinks, YOU } from "../age/parties.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "../age/record.js";
@@ -44,22 +44,9 @@ import { emptied } from "../age/weapons.js";
 import { closeBook, openBook, ownersOf } from "./books.js";
 import { ownerRow } from "./rows.js";
 
-/** What the Rules & AI page would say, and what each is worth there. */
-export const QUARREL_NUMBERS = Object.freeze([
-  { id: "q-friend", usual: 50, text: "A nation or company that thinks {n} or more of 100 of you asks for your land and offers money. One that thinks less sends its warships. France, the United Kingdom, Canada, Italy and Castellane Lines only ever ask." },
-  { id: "q-months", usual: 6, text: "Whoever comes for your land says so {n} months before they are there. Win the battle and you keep it. Lose, or have no warship there, and it is theirs, with everybody who lives there safe and sound." },
-  { id: "q-years", usual: 3, text: "To be left alone you pay what the land brings in {n} years, and at least twice what a base there costs. That is also what a friend offers you for it." },
-  { id: "q-again", usual: 10, text: "Whoever wanted land of yours leaves you alone for {n} years." },
-  { id: "q-between", usual: 3, text: "At least {n} years lie between two who want something of yours." },
-  { id: "q-bluff", usual: 30, text: "A bluff is believed {n} times in 100 by somebody as strong as you, more the stronger you are, and never more than 90 times or less than 5." },
-  { id: "q-hurn-first", usual: 5, text: "{n} years after your first colony among the stars, a house of the Hurn may name its price." },
-  { id: "q-hurn-warns", usual: 12, text: "It is named {n} months before they come for it. They never come to the Sun, take a world or harm whoever lives there." },
-  { id: "q-hurn-price", usual: 2, text: "The price is what your colonies among the stars bring in {n} years, and at least £1,000,000,000. If you lose the battle they take it twice over." },
-  { id: "q-hurn-again", usual: 10, text: "A house that was paid, or beaten, leaves you alone for {n} years." },
-  { id: "q-hurn-part", usual: 25, text: "A house sends {n} of every 100 of its warships." },
-  { id: "q-hurn-won", usual: 15, text: "Beat them, and the Hurn think {n} points of 100 better of you for ten years." },
-]);
-const n = (world, id) => { const set = changesOf(world)[id], { usual } = QUARREL_NUMBERS.find((one) => one.id === id); return Number.isFinite(Number(set)) && set !== undefined && set !== "" ? Number(set) : usual; };
+const n = ruleNumber;
+/** The first of the month so many months on, of a number that may have a part of one. */
+export const monthsOn = (date, many) => onFirst(date, Math.round(many));
 
 const shared = (world, change) => ({ ...world, spaceShared: { ...world.spaceShared, ...change } });
 export const quarrelsOf = (world) => world?.spaceShared?.quarrels || [];
@@ -109,7 +96,7 @@ const wantedBy = (world, ref, date) => {
 };
 // A house names its price: to whoever has had a colony among the stars for some years, and has met them.
 const tributeOf = (world, date) => {
-  if (!hasMet(world, "hurn", date)) return null;
+  if (!hasMet(world, "hurn", date) || !ruleHolds(world, "q-hurn-first")) return null;
   const out = coloniesOf(world, date).filter((one) => starAt(one.place) !== "sun"); if (!out.some(({ since }) => since <= monthsOn(date, -12 * n(world, "q-hurn-first")))) return null;
   const seed = world.spaceShared.seed, all = quarrelsOf(world), free = HOUSES.filter(({ id }) => !all.some(({ house, over }) => house === id && over > monthsOn(date, -12 * n(world, "q-hurn-again")))); if (!free.length) return null;
   const house = free[Math.floor(throwOf(seed, "house", date) * free.length)], best = [...out].sort((a, b) => b.people - a.people || (a.id < b.id ? -1 : 1))[0], many = Math.floor((partShips(world, "hurn", house.id, date) * n(world, "q-hurn-part")) / 100); if (many < 1) return null;
@@ -120,6 +107,7 @@ const tributeOf = (world, date) => {
 export const withWanted = (start, date, player) => {
   const all = quarrelsOf(start), since = (years) => monthsOn(date, -12 * years); if (quarrelOpen(start) || all.some(({ over }) => over > since(n(start, "q-between")))) return { world: start, happened: [] };
   const price = tributeOf(start, date); if (price) { const row = { on: date, what: "owner", id: price.id, place: price.place, says: quarrelSaid(price) }; return { world: withAge(shared(start, { quarrels: [...all, price] }), (age) => told(age, row)), happened: [row] }; }
+  if (!ruleHolds(start, "q-friend")) return { world: start, happened: [] };
   for (const { ref } of ownersOf(start).sort((a, b) => throwOf(start.spaceShared.seed, "wants", date, a.ref) - throwOf(start.spaceShared.seed, "wants", date, b.ref))) {
     if (all.some(({ by, over }) => by === ref && over > since(n(start, "q-again")))) continue;
     const wants = wantedBy(start, ref, date); if (!wants) continue;

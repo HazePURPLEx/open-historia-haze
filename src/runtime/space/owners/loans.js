@@ -13,36 +13,28 @@
 //       back     what is owed now          due    the day it is to be paid by          comes, place, ships   when Ruzhan is there, where, and with what ("" until he has said so)
 //       more     the day more time was asked for          over, end    when and how it ended: "paid" | "beaten"
 //
-// The other owners borrow when they have less than a base costs, pay when it is due, and owe more a year later if they can't. Only in a game begun with rivals, like the rest of quarrels.js, and waiting for
-// the same yes of the owner of the game. Nothing here is told to the AI. Pure.
-import { changesOf } from "../../rules/builtIn.js";
+// The other owners borrow when they have less than a base costs, pay when it is due, and owe more a year later if they can't. Only in a game that began with
+// rivals (begin.js). Every number is on the Rules & AI page, in the words the owner of the game approved (rules/numbers.js SPACE_RIVALS). Nothing here is told to the AI. Pure.
+import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { withThe } from "../../withThe.js";
 import { wholeSaid } from "../coins.js";
 import { pay, priceOf } from "../program.js";
 import { fortuneOf, withMoneyIn } from "../purse.js";
 import { bySum, forceSaid, starAt, warshipsIn, withDropped, worthOf } from "../age/battles.js";
 import { colonyOn } from "../age/colony.js";
-import { hasMet, monthsOn, withMark } from "../age/others.js";
+import { hasMet, withMark } from "../age/others.js";
 import { partShips, withPartShips } from "../age/powers.js";
 import { YOU } from "../age/parties.js";
 import { told, withAge, withAgeOn } from "../age/record.js";
 import { coloniesOf } from "../age/standing.js";
 import { closeBook, openBook, ownersOf } from "./books.js";
-import { dayIn, loansOf, sideAt } from "./quarrels.js";
+import { dayIn, loansOf, monthsOn, sideAt } from "./quarrels.js";
 import { ownerRow } from "./rows.js";
 
-/** What the Rules & AI page would say, and what each is worth there. */
-export const LOAN_NUMBERS = Object.freeze([
-  { id: "k-lends", usual: 5, text: "Once you have met the Kessari they lend you as much as your colonies bring in {n} years, and always up to £100,000,000. One loan at a time. They lend to your rivals as well." },
-  { id: "k-top", usual: 20, text: "They want {n} of every 100 on top." },
-  { id: "k-years", usual: 5, text: "You have {n} years to pay it back. You can pay sooner. Nothing is taken by itself." },
-  { id: "k-warns", usual: 6, text: "If you haven't paid by then, Ruzhan says so and comes for it {n} months later. Until that is settled nobody believes a bluff of yours." },
-  { id: "k-more", usual: 12, text: "Once for each loan you can ask for {n} months more, for the same part on top again." },
-  { id: "k-part", usual: 5, text: "Ruzhan brings {n} of every 100 of their warships. Lose, and he takes what you owe out of your money. What isn't there stays owed for another year. He never takes land or harms anybody." },
-  { id: "k-grudge", usual: 20, text: "Beat him, and you owe nothing. The Kessari think {n} points of 100 worse of you for ten years, and lend you nothing in that time." },
-]);
-const n = (world, id) => { const set = changesOf(world)[id], { usual } = LOAN_NUMBERS.find((one) => one.id === id); return Number.isFinite(Number(set)) && set !== undefined && set !== "" ? Number(set) : usual; };
-const LEAST = 1e8, KESSARI = "kessari";
+const n = ruleNumber;
+/** The day of a loan that is never late, where he deleted how long he has. */
+export const LOAN_NEVER = "9999-01-01";
+const NEVER = LOAN_NEVER, LEAST = 1e8, KESSARI = "kessari";
 
 const shared = (world, loans) => ({ ...world, spaceShared: { ...world.spaceShared, loans } }), put = (world, id, change) => shared(world, loansOf(world).map((one) => (one.id === id ? { ...one, ...change } : one)));
 const say = (world, date, id, says) => { const row = { on: date, what: "owner", id, says }; return { world: withAge(world, (age) => told(age, row)), row }; };
@@ -53,22 +45,22 @@ export const loanOpen = (world, of = YOU) => loansOf(world).find((one) => one.of
 const lendsTo = (world, date) => Math.max(LEAST, roundly(coloniesOf(world, date).reduce((sum, one) => { const now = colonyOn(world, one, date); return sum + now.made - now.costs; }, 0) * 12 * n(world, "k-lends")));
 /** How much they would lend him on a day, 0 for nothing. */
 export const canBorrow = (world, date) => {
-  if (!world?.spaceShared?.rivals || !hasMet(world, KESSARI, date) || loanOpen(world) || loansOf(world).some(({ of, end, over }) => of === YOU && end === "beaten" && over > monthsOn(date, -120))) return 0;
+  if (!world?.spaceShared?.rivals || !hasMet(world, KESSARI, date) || !ruleHolds(world, "k-lends") || loanOpen(world) || loansOf(world).some(({ of, end, over }) => of === YOU && end === "beaten" && over > monthsOn(date, -120))) return 0;
   return lendsTo(world, date);
 };
-const lent = (world, of, sum, date) => { const all = loansOf(world); return shared(world, [...all, { id: `loan-${all.length + 1}`, of, sum, back: withTop(world, sum), since: date, due: monthsOn(date, 12 * n(world, "k-years")) }]); };
+const lent = (world, of, sum, date) => { const all = loansOf(world); return shared(world, [...all, { id: `loan-${all.length + 1}`, of, sum, back: withTop(world, sum), since: date, due: ruleHolds(world, "k-years") ? monthsOn(date, 12 * n(world, "k-years")) : NEVER }]); };
 /** He borrows: { world, says } or { world, problem }. */
 export const withLoan = (world, player, sum, { date }) => {
   const most = canBorrow(world, date), amount = Math.round(Number(sum)); if (!most) return { world, problem: loanOpen(world) ? "You owe them already." : "They won't lend you anything now." };
   if (!(amount > 0) || amount > most) return { world, problem: `They lend you up to ${wholeSaid(most)}.` };
-  const next = lent(withMoneyIn(world, player, { amount, text: "Lent by the Kessari", date }).world, YOU, amount, date), one = loanOpen(next), says = `The Kessari lent you ${wholeSaid(amount)}. They want ${wholeSaid(one.back)} back by ${dayIn(one.due)}`;
+  const next = lent(withMoneyIn(world, player, { amount, text: "Lent by the Kessari", date }).world, YOU, amount, date), one = loanOpen(next), says = `The Kessari lent you ${wholeSaid(amount)}. They want ${wholeSaid(one.back)} back${one.due === NEVER ? "" : ` by ${dayIn(one.due)}`}`;
   return { world: withAgeOn(next, date, () => ({})), says };
 };
 /** What he can do about it on a day. */
-export const loanAnswers = (one) => ["pay", ...(one.more ? [] : ["more"]), ...(one.comes ? ["fight"] : [])];
+export const loanAnswers = (world, one) => ["pay", ...(one.more || one.due === NEVER || !ruleHolds(world, "k-more") ? [] : ["more"]), ...(one.comes ? ["fight"] : [])];
 /** { world, says } or { world, problem }. */
 export const withLoanAnswer = (world, player, answer, { date }) => {
-  const one = loanOpen(world); if (!one) return { world, problem: "You owe them nothing." }; if (!loanAnswers(one).includes(answer)) return { world, problem: "You can't do that now." };
+  const one = loanOpen(world); if (!one) return { world, problem: "You owe them nothing." }; if (!loanAnswers(world, one).includes(answer)) return { world, problem: "You can't do that now." };
   const done = (next, says) => ({ world: withAgeOn(next, date, () => ({})), says });
   if (answer === "pay") { const paid = pay(world, player, one.back, "The Kessari, paid back", date); return paid.problem ? { world, problem: paid.problem } : done(say(put(paid.world, one.id, { over: date, end: "paid" }), date, one.id, `You paid the Kessari ${wholeSaid(one.back)}, and owe them nothing`).world, `You paid ${wholeSaid(one.back)}, and owe them nothing`); }
   if (answer === "more") { const from = one.due > date ? one.due : date; return done(put(world, one.id, { more: date, back: withTop(world, one.back), due: monthsOn(from, n(world, "k-more")), comes: "", place: "", ships: {}, answer: "" }), "They gave you more time, for more money"); }
@@ -80,6 +72,7 @@ export const collectorSides = (world, one, date) => { const force = { ships: one
 const withHis = (start, date, player) => {
   const one = loanOpen(start); if (!one || one.due > date) return { world: start, happened: [] };
   if (!one.comes) {
+    if (!ruleHolds(start, "k-warns")) return { world: start, happened: [] };
     const best = [...coloniesOf(start, date)].sort((a, b) => b.people - a.people || (a.id < b.id ? -1 : 1))[0], many = Math.max(1, Math.floor((partShips(start, KESSARI, KESSARI, date) * n(start, "k-part")) / 100)), ships = { cruiser: many }, comes = monthsOn(date, Math.max(1, n(start, "k-warns")));
     const { world, row } = say(put(start, one.id, { comes, place: best?.place || "earth", ships }), date, one.id, `You owe the Kessari ${wholeSaid(one.back)}, and are late. Ruzhan comes for it${best ? ` to ${best.name}` : ""} with ${forceSaid(ships)}, and is there on ${dayIn(comes)}`); return { world, happened: [row] };
   }
@@ -105,7 +98,7 @@ const withTheirs = (start, date) => {
       if (holds < one.back) { world = put(world, one.id, { back: withTop(world, one.back), due: monthsOn(date, 12) }); continue; }
       world = put(closeBook(world, ref, pay(open, row.name, one.back, "The Kessari, paid back", date).world), one.id, { over: date, end: "paid" }); continue;
     }
-    if (date < row.ready || holds >= priceOf.base(open, row.goes[0], 6, date) || loansOf(world).some(({ of, over }) => of === ref && over > monthsOn(date, -120))) continue;
+    if (!ruleHolds(world, "k-lends") || date < row.ready || holds >= priceOf.base(open, row.goes[0], 6, date) || loansOf(world).some(({ of, over }) => of === ref && over > monthsOn(date, -120))) continue;
     const sum = lendsTo(open, date), done = say(lent(closeBook(world, ref, withMoneyIn(open, row.name, { amount: sum, text: "Lent by the Kessari", date }).world), ref, sum, date), date, `loan:${ref}`, `${whom({ of: ref })} borrowed ${wholeSaid(sum)} from the Kessari`); world = done.world; happened.push(done.row);
   }
   return { world, happened };
