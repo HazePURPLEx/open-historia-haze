@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Space battle test</title>
-<meta name="claude:search" content="A space battle to fly in the browser: pick one of four ships and the size of the fight, then lead your fleet against pirates near Saturn with mouse and keyboard. Realistic 3D ships, shields, explosions, a view from above for orders, and a summary at the end. A test page for a game.">
+<meta name="claude:search" content="A space battle to fly in the browser: pick one of six ships and a fight, from a duel with one strong pilot to a fleet battle, near Saturn, with mouse and keyboard. Realistic 3D ships, shields, explosions, a view from above for orders, and a summary at the end. A test page for a game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /*! Open Historia — the test page for battles in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
@@ -41,6 +41,7 @@ p { margin: 0; }
 .keys b { color: var(--ink); font-weight: 600; }
 #flight { position: fixed; inset: 0; pointer-events: none; }
 #flight > * { position: absolute; }
+#flight > :first-child { max-width: calc(100% - 240px); }
 #names { top: 16px; left: 16px; display: grid; gap: 2px; }
 #names b { font-size: 17px; }
 #names span, #right span { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -59,7 +60,7 @@ p { margin: 0; }
 #orders li { padding: 1px 8px; border-radius: 6px; border: 1px solid transparent; }
 #orders li b { display: inline-block; width: 22px; }
 #orders li.on { border-color: var(--gold); background: #2b2517; }
-#call { top: 84px; left: 50%; transform: translateX(-50%); font-size: 19px; font-weight: 600; text-align: center; }
+#call { top: 128px; left: 50%; transform: translateX(-50%); font-size: 19px; font-weight: 600; text-align: center; }
 #plan { bottom: 16px; left: 352px; right: 302px; width: fit-content; max-width: 620px; margin: 0 auto; text-align: center; }
 #end { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgb(0 0 0 / 45%); }
 #end > div { width: min(560px, 100%); display: grid; gap: 14px; }
@@ -75,17 +76,17 @@ p { margin: 0; }
 <canvas id="space" aria-label="The battle"></canvas>
 <canvas id="over" aria-hidden="true"></canvas>
 <div id="pick" hidden>
-  <div class="panel" style="align-self: flex-start"><h1>Space battle</h1><p class="said">You and your fleet against pirates near Saturn. Bring down their flagship and the rest lose heart and run. This is a test page, not part of the game yet.</p></div>
+  <div class="panel" style="align-self: flex-start"><h1>Space battle</h1><p class="said">Begin with a duel. Each pilot has a habit, and a moment when you can get them. Gold points on a ship are parts you can shoot out once its shield is down. A fleet carrier launches fighters as others fall: shoot out its hangar bays, or bring it down with them still aboard. This is a test page, not part of the game yet.</p></div>
   <div class="low">
     <div class="row" id="ships" role="group" aria-label="Your ship"></div>
     <div class="row" id="sizes" role="group" aria-label="How large a battle"></div>
     <div class="go panel"><button id="fly" class="gold" type="button">Into battle</button>
-      <ul class="keys"><li><b>Mouse</b> turn and aim</li><li><b>W A S D</b> fly</li><li><b>Shift</b> with W: faster</li><li><b>Left button</b> shoot</li><li><b>Q E R</b> power to guns, shield or engine</li><li><b>1 to 4</b> orders to your fleet</li><li><b>Space</b> freeze and see it from above</li></ul></div>
+      <ul class="keys"><li><b>Mouse</b> turn and aim</li><li><b>W A S D</b> fly</li><li><b>Shift</b> with W: faster</li><li><b>Left button</b> shoot</li><li><b>Q E R</b> power to guns, shield or engine</li><li><b>C</b> dodge, to the side you hold</li><li><b>T</b> next target</li><li><b>1 to 4</b> orders to your fleet</li><li><b>Space</b> freeze and see it from above</li></ul></div>
   </div>
 </div>
 <div id="flight" hidden>
   <div id="names" class="panel"><b id="title"></b><span id="ours"></span><span id="theirs"></span></div>
-  <div id="right"><button id="back" type="button">Leave</button><button id="sound" type="button" aria-pressed="true">Sound on</button><span id="quick" class="panel" hidden></span></div>
+  <div id="right"><button id="leave" type="button" hidden>Leave it to the fleet</button><button id="back" type="button">Stop</button><button id="sound" type="button" aria-pressed="true">Sound on</button><span id="quick" class="panel" hidden></span></div>
   <div id="yours" class="panel"><h2 id="ship"></h2>
     <div class="bar"><span>Shield</span><i id="shield" style="--tint: var(--blue)"></i></div><div class="bar"><span>Hull</span><i id="hull" style="--tint: #dde3e8"></i></div>
     <div id="power"><div data-to="guns"><b>Q</b> Guns</div><div data-to="shield"><b>E</b> Shield</div><div data-to="engine"><b>R</b> Engine</div></div></div>

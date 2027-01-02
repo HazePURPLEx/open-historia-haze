@@ -142,3 +142,12 @@ Fifth part, branch `worlds/clothes-refined-5`:
 - A hoodie's hem had a step on each side, where it changed from one bone to the next.
 
 Still to do: a nick of about 3 mm below the armhole of the waistcoat on a stout man; his hem of a long coat is a little uneven between the knees when he sits; a loose top over the belted briefs stands out like a bell on full hips; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).
+
+## Lying down, 2 January 2027
+
+The back of a long coat or a dressing gown was missing on somebody who lay on the side, because level thighs were taken for sitting.
+
+- `sits` (`layers.js`) says how far a thigh is really bent from the hips. `#lap` uses it for coats and jackets; skirts, dresses and the dressing gown keep falling onto the legs as before.
+- The back of a long coat or gown is left out in `#cover` only while the thighs are bent (`bent`, set in `update`). Test: `lying-coat.test.js`.
+- Looked at: on the side, on the back, on the sofa, kneeling, before and after, her and him in the usual build. Sitting and kneeling are drawn exactly as before.
+- Left: the lower corner of a long coat sticks up a little in front of whoever lies on the side.

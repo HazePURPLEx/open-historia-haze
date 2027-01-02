@@ -2398,9 +2398,16 @@ export const secretGirlfriendText = (g) => {
 export const SECRET_GIRLFRIEND_RULE = "A SECRET girlfriend is never public: no event about the two of them is marked public, and no headline, press story, post or public figure tells of it. Those it is kept from do not know, and nobody outside it learns of it, until the story shows them find out. Close calls (a sighting, a message seen, a friend guessing) raise her suspicion: girlfriend update | name: <her> | suspicion: <0-100>. When someone finds out: girlfriend update | name: <her> | found out: <date> | found by: <who, how>; going public or ending the secret: girlfriend update | name: <her> | secret: no.";
 
 // Those who come after his children, for whoever is told of his children: the nearest to him first, and no more than a few of a long line.
-const LATER = "His grandchildren and those after them", LATER_TOLD = 12;
-const laterLines = (h) => (h.family || []).filter((row) => row.name && !row.died).map((row) => `${row.name} (${row.adopted ? "adopted by " : ""}${row.parents.join(" and ")}${row.born ? `, born ${row.born}` : ""})`);
-const laterText = (h) => { const rows = laterLines(h); return rows.length ? [`${LATER} (${rows.length}): ${rows.slice(0, LATER_TOLD).join("; ")}${rows.length > LATER_TOLD ? `; and ${rows.length - LATER_TOLD} more` : ""}`] : []; };
+// (Once somebody of his family has gone on for him, heirs/succession.js, brothers, sisters and their children stand among them too: those are told apart.)
+const LATER = "His grandchildren and those after them", KIN = "Others of his family", LATER_TOLD = 12;
+/** Who of household.family comes after his own children, by whose child each is. */
+export const comeAfterHim = (h) => {
+  const from = new Set((h.children || []).map((row) => foldName(row.name)).filter(Boolean)), after = new Set(), rows = h.family || [];
+  for (let more = true; more;) { more = false; for (const row of rows) if (!after.has(row) && (row.parents || []).some((name) => from.has(foldName(name)))) { after.add(row); if (row.name) from.add(foldName(row.name)); more = true; } }
+  return after;
+};
+const laterLines = (h, kin = false) => { const after = comeAfterHim(h); return (h.family || []).filter((row) => row.name && !row.died && after.has(row) !== kin).map((row) => `${row.name} (${row.adopted ? "adopted by " : ""}${row.parents.join(" and ")}${row.born ? `, born ${row.born}` : ""})`); };
+const laterText = (h) => [[LATER, laterLines(h)], [KIN, laterLines(h, true)]].filter(([, rows]) => rows.length).map(([title, rows]) => `${title} (${rows.length}): ${rows.slice(0, LATER_TOLD).join("; ")}${rows.length > LATER_TOLD ? `; and ${rows.length - LATER_TOLD} more` : ""}`);
 
 // What a time skip is told of his household, so the period carries it on and never contradicts it (FIXES.md 6, the
 // review of 2026-12-12): who is pregnant and when each is due, the children with any secret's keeper and suspicion,
@@ -2423,6 +2430,7 @@ export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) =
   section("Pregnant", inRoom(carrying, SKIP_ROOM), 12);
   section("Children", h.children.map((c) => join([c.name || `${c.mother}'s ${saidSex(c.life?.sex, "daughter, unnamed", "son, unnamed", "child, not yet named")}`, c.born ? `born ${c.born}` : "", c.died ? `died ${c.died}` : "", c.mother && c.name ? `mother ${c.mother}` : "", c.secret ? `SECRET, raised by ${c.raisedBy || "the family"} (${thoughtSaid(c, "who knows", "who isn't sure", `suspicion ${c.suspicion}/100`)})` : ""])), 20);
   section(LATER, laterLines(h), LATER_TOLD);
+  section(KIN, laterLines(h, true), LATER_TOLD);
   section("Brides", h.brides.map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
   section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40), secretGirlfriendText(g)])), 12);
   // His lovers on the side are his affairs, told in full beside this (runtime/affairs.js affairsBlock).

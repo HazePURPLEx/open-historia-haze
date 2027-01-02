@@ -37,6 +37,7 @@ import { HOMES_CHROME } from "./homesChrome.js";
 import { MOSAIC_CHROME } from "./mosaicChrome.js";
 import { WONDERS_CHROME } from "./wondersChrome.js";
 import { YOUR_SHIP_CHROME } from "./yourShipChrome.js";
+import { RIVAL_FLAGS_CHROME } from "./rivalFlagsChrome.js";
 import { THE_CREW_CHROME } from "./theCrewChrome.js";
 import { HER_TURN_CHROME } from "./herTurnChrome.js";
 import { THE_NIGHT_CHROME } from "./theNightChrome.js";
@@ -68,6 +69,7 @@ import { STAR_LANES_CHROME } from "./starLanesChrome.js";
 import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
 import { HARD_POINTS_CHROME } from "./hardPointsChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
+import { BATTLE_LINES_CHROME } from "./battleLinesChrome.js";
 import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
 import { THE_LISS_CHROME } from "./theLissChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
@@ -87,6 +89,7 @@ export const THEMES = Object.freeze({
   cityFromAbove: { Page: lazy(() => import("./CityFromAbove.jsx")), chrome: CITY_FROM_ABOVE_CHROME },
   oneScreen: { Page: lazy(() => import("./OneScreen.jsx")), chrome: ONE_SCREEN_CHROME },
   clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },
+  battleLines: { Page: lazy(() => import("./BattleLines.jsx")), chrome: BATTLE_LINES_CHROME },
   spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
   hardPoints: { Page: lazy(() => import("./HardPoints.jsx")), chrome: HARD_POINTS_CHROME },
   sixWeapons: { Page: lazy(() => import("./SixWeapons.jsx")), chrome: SIX_WEAPONS_CHROME },
@@ -112,6 +115,7 @@ export const THEMES = Object.freeze({
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },
   wonders: { Page: lazy(() => import("./Wonders.jsx")), chrome: WONDERS_CHROME },
   yourShip: { Page: lazy(() => import("./YourShip.jsx")), chrome: YOUR_SHIP_CHROME },
+  rivalFlags: { Page: lazy(() => import("./RivalFlags.jsx")), chrome: RIVAL_FLAGS_CHROME },
   theCrew: { Page: lazy(() => import("./TheCrew.jsx")), chrome: THE_CREW_CHROME },
   bornWith: { Page: lazy(() => import("./BornWith.jsx")), chrome: BORN_CHROME },
   mosaic: { Page: lazy(() => import("./Mosaic.jsx")), chrome: MOSAIC_CHROME },
