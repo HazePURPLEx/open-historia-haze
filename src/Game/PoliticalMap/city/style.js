@@ -30,7 +30,7 @@ export const cityStyle = () => ({
     { id: "city-water", type: "fill", source: TILES, "source-layer": "water", filter: ["all", AREA, ["!=", ["get", "brunnel"], "tunnel"]], paint: { "fill-color": WATER } },
     { id: "city-rail", type: "line", source: TILES, "source-layer": "transportation", minzoom: 12.5, filter: ["all", LINE, ["!=", ["get", "brunnel"], "tunnel"], has(["rail"])], paint: { "line-color": "#9da4ab", "line-width": ramp(12, 0.8, 16, 4) } },
     { id: "city-streets", type: "line", source: TILES, "source-layer": "transportation", filter: ["all", LINE, ["!=", ["get", "brunnel"], "tunnel"], has(["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "busway", "path"])], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": STREET, "line-width": WIDTH, "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, ["match", KIND, ["service", "path"], 0, 1], 13.5, 1] } },
-    { id: "city-plot", type: "fill", source: PLOT, paint: { "fill-color": GOLD, "fill-opacity": ["match", ["get", "is"], "open", 0.55, 0.35] } },
+    { id: "city-plot", type: "fill", source: PLOT, paint: { "fill-color": ["match", ["get", "is"], "over", "#ffffff", GOLD], "fill-opacity": ["match", ["get", "is"], "open", 0.55, 0.35] } },
     { id: BUILDINGS, type: "fill-extrusion", source: TILES, "source-layer": "building", minzoom: 12.6, filter: ["!=", ["get", "hide_3d"], true],
       paint: {
         "fill-extrusion-color": ["interpolate", ["linear"], HIGH, 0, "#b4bac0", 25, "#a9b1b9", 70, "#9aa6b1", 200, "#8b9aa8"],
@@ -38,7 +38,7 @@ export const cityStyle = () => ({
         "fill-extrusion-height": ramp(12.6, 0, 13.6, HIGH), "fill-extrusion-base": ramp(12.6, 0, 13.6, ["to-number", ["get", "render_min_height"], 0]),
         "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true,
       } },
-    { id: "city-plot-line", type: "line", source: PLOT, paint: { "line-color": ["match", ["get", "is"], "open", "#ffffff", GOLD], "line-width": 3 } },
+    { id: "city-plot-line", type: "line", source: PLOT, paint: { "line-color": ["match", ["get", "is"], "own", GOLD, "#ffffff"], "line-width": ["match", ["get", "is"], "over", 1.5, 3] } },
     { id: PLACES, type: "symbol", source: PLACES, minzoom: 13.4, layout: {
       "icon-image": ["concat", "place-", ["get", "kind"], ["case", ["boolean", ["get", "open"], false], "-open", ""]], "icon-padding": ramp(13.4, 16, 15, 9, 16.5, 3), "symbol-sort-key": ["get", "after"], "icon-anchor": "bottom",
       "text-field": ["step", ["zoom"], "", 15.2, ["get", "name"]], "text-font": ["Figtree"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.15], "text-optional": true, "text-max-width": 9,

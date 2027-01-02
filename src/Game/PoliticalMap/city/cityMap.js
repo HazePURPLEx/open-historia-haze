@@ -69,7 +69,8 @@ export const createCity = (box, { start, still = () => false, room = () => [0, 0
   map.on("error", ({ sourceId, error }) => { if (sourceId && sourceId !== TILES) return; fails += 1; if (!ready && fails >= FAILS) onFail(error); });
   map.on("move", () => { if (!open) return; onView(viewNow()); if (map.getZoom() < OUT_ZOOM) { open = false; onOut(); } });
   map.on("moveend", () => { if (ready) look(); });
-  map.once("idle", () => { if (gone || !map.isSourceLoaded(TILES)) return; ready = true; draw(); look(); onReady(); });
+  // (Shown once there are streets: without the internet it comes to rest as well, with nothing on it.)
+  map.on("idle", () => { if (gone || ready || !map.getSource(TILES)?.tiles || !map.querySourceFeatures(TILES, { sourceLayer: "transportation" }).length) return; ready = true; draw(); look(); onReady(); });
 
   const tip = () => { const from = performance.now(), by = still() ? 1 : OPEN_MS, step = (now) => { const t = Math.max(0, Math.min(1, (now - from) / by)); lean = 1 - (1 - t) ** 3; if (!map.isMoving()) map.jumpTo({}); leaning = t < 1 && !gone ? requestAnimationFrame(step) : 0; }; leaning = requestAnimationFrame(step); };
   return {
