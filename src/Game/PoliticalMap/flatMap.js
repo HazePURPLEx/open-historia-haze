@@ -101,7 +101,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (ground !== grounded) { grounded = ground; globalThis.document?.documentElement?.classList?.toggle("oh-flat-ground", ground); }
     if (ground) putGround(view);
     if (shown.net) {
-      lives = []; squads = []; pins = []; spots.clear(); turns = [view]; view.homeAt = view.named = view.netAt = null;
+      lives = []; squads = []; pins = []; spots.clear(); turns = [view]; view.homeAt = view.named = view.netAt = view.lifeAt = null;
       (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, seen: shown.seen, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
       drawMen();
       onDraw?.(performance.now() - from);
@@ -115,6 +115,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     // (Each of his things and squads knows which turn it is on: he points at one of them, and not at the same one a world away.)
     const each = (list) => turns.flatMap((one) => list(one).map((mark) => ({ ...mark, turn: one.turn })));
     lives = shown.life?.length ? each((one) => lifeAt(one, { life: shown.life, land: shown.land, him: shown.him, off: off(), far: shown.far })) : [];
+    view.lifeAt = lifeBoxes(lives);
     squads = shown.robots?.size && lifeClose(view) ? each((one) => squadsAt(model, one, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] })) : [];
     if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.turn === squadOn.turn && one.label === squadOn.label && one.rows[0].name === squadOn.name));
     if (lives.length) paintLife(g, lives, view, lifeOn && lives.find((one) => one.turn === lifeOn.turn && one.rows.length === lifeOn.many && one.rows[0].name === lifeOn.name));

@@ -76,7 +76,9 @@ const wideOf = (kinds) => 12 + kinds.reduce((sum, [, many]) => sum + ICON + (man
 const kindsOf = (rows) => {
   const by = new Map();
   for (const row of rows) by.set(lookOf(row), (by.get(lookOf(row)) || 0) + (row.count || 1));
-  return [...by].sort((a, b) => b[1] - a[1]).slice(0, KINDS);
+  // (His businesses are never the ones left out.)
+  const business = new Set(rows.filter((row) => row.kind === "business").map(lookOf));
+  return [...by].sort((a, b) => business.has(b[0]) - business.has(a[0]) || b[1] - a[1]).slice(0, KINDS);
 };
 // (Under the foot of a face that stands there.)
 const STANDS = 15, GATHER = 46;

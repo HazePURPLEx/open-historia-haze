@@ -57,6 +57,8 @@ export const createAlive = (canvas, { view: viewNow, photo, still }) => {
       const lit = shown.date >= LIGHTS_FROM;
       if (lit && !asked) { asked = true; const one = new Image(); one.onload = () => { lamps = lampsOf(one, canvas.ownerDocument); draw(); }; one.onerror = () => console.warn("[the living map] the towns' lights could not be read"); one.src = LAMPS_URL; }
       if (shown.date) night(g, view, sunOf(shown.date, (HOUR + (moved / NIGHT_MS) * 24) % 24), lit ? lamps : null);
+      // (What is his stays as bright by night.)
+      for (const [left, top, right, bottom] of view.lifeAt || []) { g.save(); g.beginPath(); g.roundRect(left - 1, top - 1, right - left + 2, bottom - top + 2, 11); g.clip(); g.clearRect(left - 1, top - 1, right - left + 2, bottom - top + 2); g.restore(); }
       if (!still()) {
         // (From far off a few of them; the rest as he goes nearer.)
         const near = view.k > MORE_FROM, list = (ways, kind, ms, step, many) => ways.flatMap((way, n) => (!near && n % step ? [] : Array.from({ length: many }, (_, other) => ({ way, kind, t: (moved / ms + n * 0.377 + other / many) % 1 }))));
