@@ -48,7 +48,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   const spots = createPlaceMarks();
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, goal = null, raise = 0, glide = 0, gone = false, grounded = false;
   // The Globe (onBall.js): the ball itself, and what it wears, the countries painted flat on a canvas of their own. `stale`: what is on the map has changed, and not only the view.
-  let ball = null, cloth = null, clothes = null, stale = true, settling = 0;
+  let held = null, ball = null, cloth = null, clothes = null, stale = true, settling = 0;
   // The turns of the world on the screen, as it was last drawn (round.js): what can be pressed is there on each of them.
   let turns = [view];
   const phone = () => view.width <= 760;
@@ -93,7 +93,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   };
   const drawNow = () => {
     waiting = 0;
-    if (!model || gone) return;
+    if (!model || gone || held) return;
     turnedBall();
     const from = onDraw ? performance.now() : 0, ground = groundOn();
     // (The page's own look changes in the same picture: no blink of a map with nothing under it.)
@@ -163,7 +163,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   };
   const halt = () => { cancelAnimationFrame(flight); cancelAnimationFrame(glide); flight = glide = 0; goal = null; };
   const go = (to) => {
-    halt();
+    halt(); held?.();
     // (The short way round.)
     goal = to = kept({ ...to, x: nearTo(to.x, view.x) });
     const from = { ...view }, a = size(from), b = size(to), start = performance.now(), long = still() ? 0 : FLY_MS;
@@ -177,7 +177,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
       onView(view);
       draw(true);
       flight = t < 1 ? requestAnimationFrame(step) : 0;
-      if (!flight) goal = null;
+      if (!flight) { goal = null; onView(view); }
     };
     flight = requestAnimationFrame(step);
   };
@@ -185,6 +185,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   // map has to move, and as near as it is. (From wherever it is on its way to.) `seen`: only what is on the screen, so that a place he has moved
   // away from is not gone back to. No box: the place alone.
   const clear = (place, spot = null, { seen = false } = {}) => {
+    if (held) return;
     // (On the turn of the world he pressed it on, or the nearest.)
     const from = goal || view, box = place && boxNear(place, spot ? nearTo(spot[0], from.x) : from.x), at = spot && [nearTo(spot[0], box ? (box[0] + box[2]) / 2 : from.x), spot[1]];
     // (On the Globe a place round the back is turned to.)
@@ -285,6 +286,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   };
   const onUp = (event) => {
     if (!fingers.delete(event.pointerId) || fingers.size) return;
+    if (moved >= CLICK_PX) onView(view);
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), turns, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
     if (moved < CLICK_PX) { const [x, y] = at(event), finger = event.pointerType !== "mouse"; if (shown.placing) { const spot = spotOn(view, x, y); if (Math.abs(spot[1]) < 1e8) onPut(spot); return; } const own = markerUnder(pins, [x, y], finger ? 8 : 2); if (own) { onMarker(own, [x, y]); return; } const mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const place = spots.under([x, y], finger ? 9 : 2); if (place) { onSpot(place, [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot({ ...plot, at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, viewAt(view, ...spotOn(view, x, y))), at: spotOn(view, x, y) }); return; }
@@ -292,7 +294,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;
     let [vx, vy] = last.reduce(([x, y], [dx, dy]) => [x + dx, y + dy], [0, 0]).map((sum) => sum / Math.max(16, now - last[0][2]) * 16);
-    const run = () => { vx *= 0.92; vy *= 0.92; if (Math.hypot(vx, vy) < 0.3) { glide = 0; return; } moveBy(vx, vy); glide = requestAnimationFrame(run); };
+    const run = () => { vx *= 0.92; vy *= 0.92; if (Math.hypot(vx, vy) < 0.3) { glide = 0; onView(view); return; } moveBy(vx, vy); glide = requestAnimationFrame(run); };
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
@@ -355,7 +357,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     goHome: () => go(home()),
     // Come down on it out of space: over a place at once, so near, and a little nearer still.
     // (`k` as a globe has it whose edge is so far from its middle: of the Globe the middle is nearer than that.)
-    land: ([x, y], k) => { landed = carried = performance.now(); halt(); Object.assign(view, { x, y, k }); settle(); onView(view); draw(true); go({ x, y, k: k * 1.3 }); },
+    land: ([x, y], k) => { landed = carried = performance.now(); halt(); held?.(); Object.assign(view, { x, y, k }); settle(); onView(view); draw(true); go({ x, y, k: k * 1.3 }); },
     // Where it is, or is on its way to.
     place: () => { const { x, y, k } = goal || view; return { x: wrapped(x), y, k }; },
     // `width` and `height` in the page's pixels. The first time it is where he left it, or the whole world; after that it stays where it is.
@@ -370,6 +372,12 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
       cancelAnimationFrame(waiting);
       drawNow();
     },
+    // A city seen from above lies over the map (city/CityView.jsx) and has his hand: nothing is drawn here meanwhile, and the view goes where he is in the city (`follow`), so that
+    // whoever asks where he is hears it. Something that flies the map away calls `moved`, which shuts the city. `null`: the map is the map again.
+    hold: (moved) => { halt(); held = moved; if (!held) { settle(); draw(); } },
+    // (While he drags it, or it is on its way somewhere, it stays the map.)
+    busy: () => Boolean(flight || glide || fingers.size),
+    follow: ({ x, y, k }) => { Object.assign(view, { x: wrapped(x), y, k }); onView(view); },
     destroy: () => {
       plots.destroy();
       gone = true;
