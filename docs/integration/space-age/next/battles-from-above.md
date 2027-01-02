@@ -3,6 +3,16 @@
 **2 January 2027 · "Build 2D space battles" · `claude/project-thread-pylt2f`, on `5c39430c3` (battles and Fate powers). A TRIAL: nothing joins before the owner has played it and said yes.**
 
 ## For the owner
+**Second version, 2 January 2027, 19:22: one battle that works in both views** (jj: battles should be changeable at any moment, and 3D has flaws with depth). V goes between above and 3D in the middle of the fight. Waits for jj's word.
+- Large ships never leave the level. Small ships rise and dive up to 205 m, 290 m/s at most.
+- What lies under the pointer is led and its height seen to, by the large guns, the sweeping beam (it tilts) and his small ship. The giant shell takes small ships along at any of those heights.
+- In 3D: a grid with 500 m between lines, a line with a foot from each small ship to the level, and the distance to what he points at (or pointed at last).
+- His own small ship, key 5, a Kestrel: 125 lengths (800 m) a second, twice the Kestrel's hull and shield (220 each), guns 2.2 times a fighter's. In 3D it goes up and down to where he points, from above by itself.
+
+Not asked for, for jj to see: the small ship waits aboard until he takes it, and flies back aboard when he leaves it; at most two small ships start going for it while it has that many after it already; a gravity well drags it but doesn't stall it. Without these it was down within 20 seconds.
+
+Built as `made/battle/depth.js` (grid and lines, for any view), `kit.pointed`, `createKit({ own: true })`. The 3D battles in the game are unchanged: two fights without a kit came out the same to the last digit.
+
 It is the same fight as in 3D: same ships, shields, parts, engine and way of giving up. Height and long distances are solved like this: everything flies on one level, the sides start 4 km apart instead of up to 9.6, and large ships go and turn quicker. V changes between above and behind the ship in the same battle.
 
 ## Not asked for

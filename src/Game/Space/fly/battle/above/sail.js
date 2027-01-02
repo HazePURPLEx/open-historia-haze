@@ -1,5 +1,5 @@
 /*! Open Historia — a battle on one level: how the large ships sail, by hand and by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sums only. Everything lies on the plane through the middle of the battle (`state.frame`). Small ships think as they do in every battle (battle.js flySmall, wits.js) and are only kept on that plane.
+// Sums only. The large ships lie on the plane through the middle of the battle (`state.frame`), always, so that the fight is the same from above and from behind. Small ships think as they do in every battle (battle.js flySmall, wits.js) and may rise over that plane and dive under it a little (ABOVE.rises).
 import * as THREE from "three";
 import { goes, turns } from "../parts.js";
 import { ABOVE } from "./numbers.js";
@@ -21,6 +21,25 @@ const steer = (state, one, rate, go, dt) => {
 /** The ship he flies. `turn`: 1 left to -1 right, `go`: 1 ahead to -1 back. */
 export const sailByHand = (state, one, { turn = 0, go = 0 }, dt) => steer(state, one, turn * turnOf(one), go > 0 ? go : go * 0.4, dt);
 
+/** How high over the level it is (less than nothing: under it). */
+export const highOf = (state, one) => a.copy(one.at).sub(state.frame.at).dot(state.frame.up);
+/** His own small ship. `rise`: { to: the height it goes to } or { by: how steeply it points up, 1 straight up }. */
+export const sailSmall = (state, one, { turn = 0, go = 0, rise = null }, dt) => {
+  const { up } = state.frame, { speed, turn: turns_, grip } = ABOVE.own, ahead = flat(state, one.front); if (ahead.lengthSq() < 1e-6) ahead.copy(state.sides[one.side].face); ahead.normalize();
+  one.rate = (one.rate || 0) + (turn * turns_ - (one.rate || 0)) * ease(7, dt); ahead.applyAxisAngle(up, one.rate * dt); const quick = (go > 0 ? go : go * 0.4) * speed, high = highOf(state, one), climb = clamp(rise?.to !== undefined ? (rise.to - high) * 1.6 : (rise?.by || 0) * Math.max(0, quick), -ABOVE.climbs, ABOVE.climbs);
+  one.way.lerp(b.copy(ahead).multiplyScalar(quick).addScaledVector(up, climb), ease(grip, dt)); one.speed = one.way.length(); one.push = go; one.front.addScaledVector(up, one.way.dot(up) / Math.max(60, Math.abs(quick))).normalize();
+  one.lean = (one.lean || 0) + (clamp(-one.rate * 0.45, -0.9, 0.9) - (one.lean || 0)) * ease(5, dt); one.up.copy(up).applyAxisAngle(one.front, one.lean);
+};
+/** (One that is jammed and only drifts is kept there as well.) */
+export const within = (state, one) => { const high = highOf(state, one); if (Math.abs(high) > ABOVE.rises) one.at.addScaledVector(state.frame.up, Math.sign(high) * ABOVE.rises - high); };
+// A small one is drawn back to the level, his own only slows down as it nears the most it may rise or dive; and none points steeply up or down.
+const band = (state, one, dt) => {
+  within(state, one); const { up } = state.frame, most = ABOVE.rises, high = highOf(state, one), quick = one.way.dot(up); if (!one.own) { one.at.addScaledVector(up, (-quick * 0.7 - high * 0.6) * dt); return lessSteep(state, one); } if (quick * high > 0) one.way.addScaledVector(up, -quick * clamp((Math.abs(high) / most - 0.5) * 2, 0, 1));
+  lessSteep(state, one);
+};
+const lessSteep = (state, one) => {
+  const { up } = state.frame, steep = one.front.dot(up); if (Math.abs(steep) > 0.5) { one.front.addScaledVector(up, -steep); if (one.front.lengthSq() < 1e-6) one.front.copy(state.sides[one.side].face); one.front.normalize().addScaledVector(up, Math.sign(steep) * 0.55); } one.front.normalize();
+};
 /** One that nobody flies. `order`: as battle.js giveOrder has it; `led`: the ship he flies, or null. */
 export const sailItself = (state, one, { order, goal, led }, dt) => {
   const side = state.sides[one.side]; let go = 1, to = null; want.set(0, 0, 0);
@@ -39,11 +58,11 @@ export const sailItself = (state, one, { order, goal, led }, dt) => {
   const off = Math.atan2(a.copy(one.front).cross(want).dot(state.frame.up), one.front.dot(want)); steer(state, one, clamp(off * 1.8, -1, 1) * turnOf(one), go * Math.max(0.35, one.front.dot(want)), dt);
 };
 
-/** What throws it aside comes on top of how it sails, and dies down; and it stays on the plane. */
+/** What throws it aside comes on top of how it sails, and dies down; and a large one stays on the plane, a small one near it. */
 export const settle = (state, one, dt) => {
   if (one.shove) { one.at.addScaledVector(one.shove, dt); one.shove.multiplyScalar(Math.exp(-ABOVE.slows * dt)); if (one.shove.lengthSq() < 0.04) one.shove = null; }
   if (one.twist) { one.front.applyAxisAngle(state.frame.up, one.twist * dt); one.twist *= Math.exp(-1.5 * dt); if (Math.abs(one.twist) < 0.004) one.twist = 0; }
-  if (!state.kit.flat) { one.front.normalize(); return; } level(state, one.at); flat(state, one.front); if (one.front.lengthSq() < 1e-6) one.front.copy(state.sides[one.side].face); one.front.normalize(); flat(state, one.way);
+  if (!state.kit.flat) { one.front.normalize(); return; } if (!one.k.big) band(state, one, dt); else { level(state, one.at); flat(state, one.front); if (one.front.lengthSq() < 1e-6) one.front.copy(state.sides[one.side].face); one.front.normalize(); flat(state, one.way); }
   a.copy(one.at).sub(state.frame.at); const out = a.length(); if (out > ABOVE.field && !one.leaves) one.at.addScaledVector(a, -((out - ABOVE.field) / out) * ease(1.6, dt));
 };
 /** Something throws it: `way` times what it is, at most so quick. `at`: where it was hit, or nothing: then it isn't turned. */
