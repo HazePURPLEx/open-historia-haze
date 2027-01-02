@@ -5,8 +5,10 @@ import { BLADES, PLAIN_SWORD } from "./blades.js";
 import { CUTTER } from "./cutter.js";
 import { EDGES } from "./edges.js";
 import { builder, KIND, oblong, soft } from "./kit.js";
+import { LASER } from "./laser.js";
 import { LAUNCHER } from "./launcher.js";
 import { madeArm, madeNow } from "./made.js";
+import { NUKE } from "./nuke.js";
 import { bore, dotSight, GLOW, gripOf, guardOf, screws, triggerOf } from "./pieces.js";
 import { PLAIN } from "./rifles/plain.js";
 import { AZURE } from "./rifles/azure.js";
@@ -105,11 +107,11 @@ const BEAM = () => {
   const mid = dotSight(b, glass, 60, 71, "slate");
   return { body: b, parts: { trigger: triggerOf(4), pack }, glass, muzzle: [459, Y], sight: [mid, -52], dot: "#ff5a24", eject: null, down: null, hold: "under", fore: [222, -11] };
 };
-const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, blade: PLAIN_SWORD });
+const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, nuke: NUKE, blade: PLAIN_SWORD });
 // What he holds that is no weapon.
 const TOOLS = Object.freeze({ cutter: CUTTER });
 // The looks that are built here, like our own makes, and not read from a file.
-const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES });
+const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES, laser: LASER });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 
@@ -122,5 +124,5 @@ export const createArm = (kind, { stuff, pane = null, look = "" }) => {
   if (pane) for (const [f, y, w, h, r = 3] of made.glass || []) { const b = builder(); b.of("glass").along(soft(oblong(-w, w, y - h, y + h), r, r > 3 ? 9 : 3), f, f + 0.4, { b: 0 }); const shape = b.done(), mesh = new Mesh(shape, pane); own.push(shape); mesh.frustumCulled = false; mesh.renderOrder = 8; (ready ? parts.slide : group).add(mesh); parts.pane = mesh; }
   const m = (p) => p && p.map((v) => v / 1000), [mf, my] = made.muzzle, [sy, sf] = made.sight, [ff, fy] = made.fore;
   const lamps = [...(made.lamps || []), ...own.flatMap((one) => one.userData?.lamps || [])];
-  return { kind, look: ready || isBuilt(look) ? look : "", lamps, rounds: made.rounds || null, shines: made.shines || null, group, parts, muzzle: { x: 0, y: my / 1000, z: -mf / 1000 }, sight: { y: sy / 1000, z: -sf / 1000 }, scope: Boolean(made.scope), dot: made.dot || "", /** How big its flash and its beam are, 1 for most. */ heavy: made.heavy || 1, glass: (made.glass || []).map(m)[0] || null, eject: made.eject ? { x: made.eject[0] / 1000, y: made.eject[1] / 1000, z: -made.eject[2] / 1000 } : null, down: made.down, hold: made.hold, fore: { y: fy / 1000, z: -ff / 1000 }, port: m(made.port) || null, dispose() { for (const one of own) one.dispose(); group.removeFromParent(); } };
+  return { kind, look: ready || isBuilt(look) ? look : "", lamps, rounds: made.rounds || null, shines: made.shines || null, group, parts, muzzle: { x: 0, y: my / 1000, z: -mf / 1000 }, sight: { y: sy / 1000, z: -sf / 1000 }, scope: Boolean(made.scope), dot: made.dot || "", /** How big its flash and its beam are, 1 for most. */ heavy: made.heavy || 1, glass: (made.glass || []).map(m)[0] || null, eject: made.eject ? { x: made.eject[0] / 1000, y: made.eject[1] / 1000, z: -made.eject[2] / 1000 } : null, down: made.down, hold: made.hold, /** Which way its next round comes in, where it is not from behind. */ loads: made.loads || null, fore: { y: fy / 1000, z: -ff / 1000 }, port: m(made.port) || null, dispose() { for (const one of own) one.dispose(); group.removeFromParent(); } };
 };

@@ -40,7 +40,7 @@ export const BLACK_MARKET = Object.freeze([
   ...[["Pistol", 1500], ["Shotgun", 1800], ["Rifle", 4500], ["Long rifle", 9000]].map(([name, price], n) => ({ ...item("rest", "Weapons", "right-hand")([`${name} with no papers`, price]), arm: ["pistol", "shotgun", "rifle", "long"][n], ...(n ? {} : { armLook: "hazard" }), secret: true })),
 ].map(Object.freeze));
 // What the armoury of a garrison in a colony of his sells him (Garrison in ColonyCard.jsx), from his bank and with nothing to hide: every kind (carriedArms.js).
-const ARMOURY_PRICES = { pistol: 600, shotgun: 900, rifle: 2000, long: 6000, coil: 25000, beam: 60000, launcher: 18000, blade: 1200 };
+const ARMOURY_PRICES = { pistol: 600, shotgun: 900, rifle: 2000, long: 6000, coil: 25000, beam: 60000, launcher: 18000, nuke: 250000, blade: 1200 };
 export const ARMOURY = Object.freeze(Object.values(ARMS).map((arm) => Object.freeze({ ...item("armoury", "Weapons", "right-hand")([arm.name, ARMOURY_PRICES[arm.id]]), id: `armoury-${arm.id}`, arm: arm.id })));
 // What it costs him: the black market takes less from a name it knows (his Street name, yourStats.js), from one with a woman of his in crime where he is
 // (moneyDoors.js), and from one who knows how to stay hidden
