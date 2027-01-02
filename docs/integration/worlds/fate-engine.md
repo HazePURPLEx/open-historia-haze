@@ -55,6 +55,7 @@ So that all of it looks and sounds as if it came from one game:
 | `made/street/street.js` | A street whose light was worked out beforehand, with a floor that mirrors | `createStreet`, through a world with `street` | Build the Hurn street | in |
 | `made/street/real.js` | Sixteen photographed surfaces: forged, bronze, cliff, concrete, wool … | `surfaces: { real: [names] }` of a street, or `createReal` in any shader | the same | in with step 1 |
 | `made/street/ordin.js` | The Ordin's street, its people, wet stone, glass and the tree of light | `openOrdin` | Build the Ordin street | in with step 1, not connected |
+| `made/street/ordinCorner.js`, `ordinSoldiers.js` | A street corner in full detail with its light worked out in Blender (`scripts/space-age/ordin/corner/`), and the black Steel Sentinel with its walk | through `openOrdin` | Build the Ordin street | waits for jj's look |
 | `made/street/drifters.js` | Large figures that float, stop, turn to one and give way | `createDrifters({ made, kinds, rows })` | Build the Ouranth street | in with step 1, not connected |
 | `made/crowd/`, `made/doings/`, `made/law/` | Crowds, shops, rides, homes, the police | `createCrowd`, `createGun` … | Get the Liss city playable | in, switched off |
 | `made/boarding/` | A ship's deck and rooms, those who fight there, docking | `createBoarding`, `docksAt`; rooms from `kitSteel.js`, `kitRooms.js`, `kitThings.js`, `kitBridge.js` | Board and capture enemy ships | waits |

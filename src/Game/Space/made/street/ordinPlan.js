@@ -16,7 +16,7 @@ export const ROOFS = Object.freeze([
   [-60, SQUARE.z0, -SQUARE.gallery + 0.9, SQUARE.z1, SQUARE.deck - 0.1], [SQUARE.gallery - 0.9, SQUARE.z0, 60, SQUARE.z1, SQUARE.deck - 0.1], ...BRIDGES.slice(0, 3).map(([z, y]) => [STREET.west, z - 1.9, STREET.east, z + 1.9, y - 0.2]),
 ]);
 /** Where one stands best: [x, z, which way he looks (0 north), how far up]. */
-export const PLACES = Object.freeze({ street: Object.freeze({ x: -1.9, z: 1.1, turn: 0.10, up: 0.045 }), tree: Object.freeze({ x: 0.4, z: 9.5, turn: Math.PI, up: 0.13 }), back: Object.freeze({ x: 0.4, z: -54, turn: Math.PI, up: 0.05 }) });
+export const PLACES = Object.freeze({ counter: Object.freeze({ x: 2.6, z: -5.2, turn: 0.42, up: 0.0 }), street: Object.freeze({ x: -1.9, z: 1.1, turn: 0.10, up: 0.045 }), tree: Object.freeze({ x: 0.4, z: 9.5, turn: Math.PI, up: 0.13 }), back: Object.freeze({ x: 0.4, z: -54, turn: Math.PI, up: 0.05 }) });
 /** The way the soldiers go, over and over: out of the haze, round the tree, and back into it. */
 export const ROUND = Object.freeze([[1.05, -175], [1.05, -120], [1.05, -60], [1.05, -20], [1.05, 4], [9, 20], [19, 34], [20.5, 48], [14, 63], [0, 67], [-14, 63], [-20.5, 48], [-19, 34], [-9, 20], [-1.1, 4], [-1.1, -20], [-1.1, -60], [-1.1, -120], [-1.1, -175]]);
 const TREEWARD = (x, z) => Math.atan2(TREE.x - x, TREE.z - z);
@@ -29,7 +29,7 @@ export const STANDING = Object.freeze([
   // On the bridges.
   ...BRIDGES.slice(0, 3).flatMap(([z, y, half], k) => [["keeper", -0.62, 0.1], ["host", -0.52, -0.2], ["keeper", 0.05, 0.3], ["keeper", 0.42, -0.1], ["host", 0.53, 0.2]].map(([who, at, turn]) => [who, (STREET.west + STREET.east) / 2 + at * half * (k ? 0.55 : 0.9), z + 1.42, turn, y])),
   // In the tram, and behind the counter.
-  ["keeper", TRAM.x + 0.92, TRAM.z - 2.75, -2.6, 0.006], ["host", TRAM.x - 0.02, TRAM.z - 8.35, 1.2, 0.006], ["keeper", TRAM.x + 0.1, TRAM.z - 16.1, -1.9, 0.006], ["host", TRAM.x + 0.65, TRAM.z - 22.6, 2.9, 0.006], ["keeper", TRAM.x, TRAM.z - 30.2, 0.4, 0.006], ["clerk", STREET.east - 0.66, (ARMOURY.counter[0] + ARMOURY.counter[1]) / 2 - 1.45, -Math.PI / 2, 0],
+  ["keeper", TRAM.x + 0.92, TRAM.z - 2.75, -2.6, 0.006], ["host", TRAM.x - 0.02, TRAM.z - 8.35, 1.2, 0.006], ["keeper", TRAM.x + 0.1, TRAM.z - 16.1, -1.9, 0.006], ["host", TRAM.x + 0.65, TRAM.z - 22.6, 2.9, 0.006], ["keeper", TRAM.x, TRAM.z - 30.2, 0.4, 0.006],
 ]);
 /** The ways of those who walk, over and over: [way, [[body, where on it (0 to 1)], …]]. Far apart, and nobody hurries. */
 export const WALKS = Object.freeze([
