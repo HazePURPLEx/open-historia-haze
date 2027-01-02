@@ -14,6 +14,7 @@ import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { STANDINGS, normalizeCircle, withPerson } from "./circle.js";
 import { normalizeSchedule, timeOf, withPlan, withoutPlan } from "./schedule.js";
 import { textThreadWith, textsToFold, withText, withThreadKept } from "./phoneTexts.js";
+import { TALK_FACES } from "./talk/faces.js";
 
 export const PLAN_DAYS_MOST = 400;
 export const MORE_TEXTS_MOST = 2;
@@ -65,6 +66,9 @@ export const readTextAnswer = (payload) => {
   return {
     texts,
     photo: clean(said.photo, 300),
+    // (Face to face: what they do, and how they look.)
+    does: clean(said.does, 400),
+    face: TALK_FACES.includes(fold(said.face)) ? fold(said.face) : "",
     endsCall: said.endsCall === true,
     style: clean(said.style, 160),
     memory: clean(said.memory, 1200),
@@ -105,15 +109,17 @@ export const withTextAnswer = (world, person, payload, { date = "", round = 0, c
   const answer = readTextAnswer(payload);
   const author = person.author;
   const did = [];
-  if (!answer.texts.length) return { world, texts: [], did };
+  // (What somebody in front of him does comes before what they say, and may be all there is.)
+  const lines = [...(here && answer.does ? [{ text: answer.does, done: true }] : []), ...answer.texts.map((text) => ({ text }))];
+  if (!lines.length) return { world, texts: [], did };
   const circle = normalizeCircle(world?.circle);
   const card = circle.people.find((entry) => fold(entry.name) === fold(author)) || null;
   const before = textThreadWith(world?.phone, author);
   const settled = settledPlan(world?.schedule, author, answer.plan, { date, kind: ["dating", "girlfriend", "wife"].includes(card?.stage) ? "date" : "social" });
   if (settled.did) did.push(settled.did);
   let phone = world?.phone;
-  answer.texts.forEach((text, index) => {
-    phone = withText(phone, person, { from: "them", text, date, round, ...(call ? { call } : {}), ...(here ? { here } : {}), ...(index ? { more: true } : {}), ...(settled.id && index === answer.texts.length - 1 ? { plan: settled.id } : {}) });
+  lines.forEach((line, index) => {
+    phone = withText(phone, person, { from: "them", ...line, date, round, ...(call ? { call } : {}), ...(here ? { here } : {}), ...(index ? { more: true } : {}), ...(settled.id && index === lines.length - 1 ? { plan: settled.id } : {}) });
   });
   if (answer.photo && !call) phone = withText(phone, person, { from: "them", text: answer.photo, date, round, photo: true, more: true });
   const kept = {};

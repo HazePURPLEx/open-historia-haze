@@ -9,7 +9,7 @@ import { speakOnPhone } from "./phoneText.js";
 import { ACCENT, Avatar, EDGE, FONT, INK, INK_FAINT, LINE, ON_ACCENT, WASH } from "./phoneKit.jsx";
 
 const Said = ({ message }) => (
-  <div data-no-translate style={{ alignSelf: message.from === "player" ? "flex-end" : "flex-start", background: message.from === "player" ? ACCENT : WASH, borderRadius: "14px", color: message.from === "player" ? ON_ACCENT : INK, fontSize: "0.82rem", lineHeight: 1.45, maxWidth: "85%", padding: "0.45rem 0.75rem", whiteSpace: "pre-wrap" }}>{message.text}</div>
+  <div data-no-translate style={{ alignSelf: message.from === "player" ? "flex-end" : "flex-start", background: message.from === "player" ? ACCENT : WASH, borderRadius: "14px", color: message.from === "player" ? ON_ACCENT : INK, fontSize: "0.82rem", fontStyle: message.done ? "italic" : "normal", lineHeight: 1.45, maxWidth: "85%", padding: "0.45rem 0.75rem", whiteSpace: "pre-wrap" }}>{message.text}</div>
 );
 export const CallScreen = ({ person, phone, onEnd }) => {
   const [call] = useState(() => `call-${Date.now().toString(36)}`);

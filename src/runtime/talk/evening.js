@@ -17,16 +17,18 @@ const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerC
 const list = (value) => (Array.isArray(value) ? value : []);
 const together = (world, name, card) => { const home = normalizeHousehold(world?.household), her = (one) => fold(one?.name) === fold(name); return ["dating", "girlfriend", "wife"].includes(card?.stage) || home.brides.some(her) || home.girlfriends.some(her) || home.lovers.some((one) => her(one) && one.status === "ongoing"); };
 
+// Where he can be with somebody besides an evening in a bar or at home: a place on the map (GameUI, PoliticalMap/places), by day as well. None has a room of its own but work.
+const OUT = Object.freeze({ gym: "withgym", shop: "withshop", work: "withwork", street: "withstreet" });
 /** Where an evening is, and what they are doing there, as talk/told.js spotTold knows it. */
-export const spotOf = (at, doing) => (at === "park" ? "walk" : at === "mess" ? "messtable" : `${doing === "dance" ? "dance" : ""}${at === "home" ? "sofa" : "table"}`);
+export const spotOf = (at, doing) => (OUT[at] ? OUT[at] : at === "pub" && doing !== "dance" ? "pub" : at === "park" ? "walk" : at === "mess" ? "messtable" : `${doing === "dance" ? "dance" : ""}${at === "home" ? "sofa" : "table"}`);
 /** Which of the scene maker's rooms it is played in; "" on a walk, which is where he walks already. Aboard it is the lounge of the ship and no other. */
-export const roomOf = (at) => ({ bar: { place: "cafe" }, home: { place: "living" }, mess: { place: "lounge", stay: true } })[at] || null;
+export const roomOf = (at) => ({ bar: { place: "cafe" }, pub: { place: "cafe" }, work: { place: "office" }, gym: { place: "plain" }, shop: { place: "plain" }, street: { place: "plain" }, home: { place: "living" }, mess: { place: "lounge", stay: true } })[at] || null;
 /** Where it begins when nothing says so: at home with his wife, else out. */
 export const beginsAt = (world, name) => { const card = findPerson(world?.circle, name, { loose: false }), her = (one) => fold(one?.name) === fold(name); return card?.stage === "wife" || normalizeHousehold(world?.household).brides.some(her) ? "home" : "bar"; };
 /** The town it is in, for what they are told: where he is up there, else his home. */
 export const townOf = (world, date) => upThere(world, date)?.where || homeOf(world) || "town";
-/** An evening is an evening: by day the hour of it is seven. */
-export const hourOf = (hour) => (partOfDay(hour) === "day" ? 19 : hour);
+/** An evening is an evening: by day the hour of it is seven. Anywhere else it is what the clock says. */
+export const hourOf = (hour, at = "") => (partOfDay(hour) === "day" && !OUT[at] ? 19 : hour);
 
 // How close they are: 0 they can't stand him, 1 they know him, 2 a friend or fond of him, 3 together with him, or as good as.
 export const closeness = (world, name) => {
@@ -50,7 +52,7 @@ export const mayMeet = (world, name, date, { there: with_ = false } = {}) => {
 };
 /** The things there are to do. `drawn`: "her" or "him", as they are drawn. Nobody dances, hugs or kisses on the walk itself, nor where the two can't be shown doing it; nobody who truly lives is drawn at all. */
 export const stepsFor = (world, name, { date, at, drawn }) => {
-  if (trulyLives(world, name)) return [];
+  if (OUT[at] || trulyLives(world, name)) return [];
   if (at === "park" || drawn !== "her") return ["sit"];
   return ["sit", "dance", "hug", ...(!sceneGate(world, [name], { date }).ok ? [] : ["kiss"])];
 };

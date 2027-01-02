@@ -26,8 +26,10 @@ import { Close, Line } from "./PlaceParts.jsx";
 const NIGHTS = STAYS.filter(([key]) => key !== "lives"), PARTS = [["", "Any time"], ["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["night", "Night"]];
 // What he would do there, as his plan begins: his to change.
 const FIRST = { bar: "Drinks", food: "A meal", bank: "The bank", shop: "Shopping", hotel: "A night at the hotel", gym: "Training", out: "A night out", home: "", job: "Work" }, OF_KIND = { gym: "training", job: "work" };
-// Whoever could come: grown up, met, and not against him (talk/evening.js looks once more before it begins).
-export const whoMayCome = (world, date) => reachablePeople(world).filter(({ name }) => { const card = findPerson(world.circle, name, { loose: false }), may = mayMeet(world, name, date); return card && !neverMet(card) && closeness(world, name) > 0 && (may.ok || may.needsAge.length > 0); }).map(({ name }) => name);
+// Where he can be with somebody (talk/evening.js), by the kind of place.
+const WITH = { bar: "bar", food: "bar", out: "bar", gym: "gym", shop: "shop" }, withAt = ({ kind, one }) => (kind === "bar" && one === "Pub" ? "pub" : WITH[kind]);
+// Whoever could come: grown up, met, and not against him (talk/evening.js looks once more before it begins). `against`: somebody against him too, who is at work with him whether they like it or not.
+export const whoMayCome = (world, date, { against = false } = {}) => reachablePeople(world).filter(({ name }) => { const card = findPerson(world.circle, name, { loose: false }), may = mayMeet(world, name, date); return card && !neverMet(card) && (against || closeness(world, name) > 0) && (may.ok || may.needsAge.length > 0); }).map(({ name }) => name);
 
 function Cash({ purse, fmt, back, said, onDone, change }) {
   const [amount, setAmount] = useState(""), has = Number(back ? purse.cash : purse.bank) || 0;
@@ -52,7 +54,7 @@ export function Company({ people, onPick }) {
   if (!people.length) return <p className="oh-spot-note">You know nobody yet who could come.</p>;
   return <form className="oh-spot-form" onSubmit={(event) => { event.preventDefault(); onPick(who); }}>
     <label><span>Who</span><select value={who} onChange={(event) => setWho(event.target.value)}>{people.map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label>
-    <button type="submit">Begin the evening</button>
+    <button type="submit">Be with them</button>
   </form>;
 }
 
@@ -90,8 +92,8 @@ export function SpotCard({ spot, town, world, date, player, round, how = {}, onM
   // (Only what he does there himself needs him there: `needs`.)
   const does = [
     night && { key: "drink", needs: true, kind: "bar", title: "Have a drink", sub: drinks ? <><span data-no-translate="">{drinks}</span> <span>{felt ? "today, and people can tell" : "today. After three, people can tell"}</span></> : "After three, people can tell", right: fmt(cost, { pence: true }), press: () => void said.write((was) => withDrink(was, player, where, { date })) },
-    ...out.map(({ name }) => ({ key: `out-${name}`, needs: true, paths: DO_LOOKS.people, title: name, own: true, sub: club ? "Is here tonight. Spend the evening and dance" : "Is here tonight. Spend the evening together", press: () => askForEvening({ with: name, at: "bar", place: where }) })),
-    (spot.kind === "food" || night) && { key: "evening", needs: true, paths: DO_LOOKS.people, title: club ? "Go dancing with someone" : "Spend the evening with someone", sub: "Pick who comes", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: "bar", place: where })} /> },
+    ...out.map(({ name }) => ({ key: `out-${name}`, needs: true, paths: DO_LOOKS.people, title: name, own: true, sub: club ? "Is here tonight. Spend the evening and dance" : "Is here tonight. Spend the evening together", press: () => askForEvening({ with: name, at: withAt(spot), place: where }) })),
+    WITH[spot.kind] && { key: "evening", needs: true, paths: DO_LOOKS.people, title: club ? "Go dancing with someone" : "Be here with someone", sub: club ? "Pick who comes" : "Talk, or do something together", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: withAt(spot), place: where })} /> },
     night && { key: "new", needs: true, paths: DO_LOOKS.people, title: "Meet somebody new", sub: "Opens People. Say who you hope to meet", press: () => goTo({ screen: "people", tab: "new", find: `Somebody I meet at ${where}` }) },
     spot.kind === "food" && { key: "takeaway", needs: true, kind: "shop", title: "Get food to take with you", sub: "Opens the Shop, and it goes with your things", press: () => shop(["food"]) },
     spot.kind === "bank" && { key: "take", needs: true, kind: "bank", title: "Take out cash", sub: done === "take" ? "It's in your pocket" : "From your bank to your pocket", form: <Cash purse={purse} fmt={fmt} said={said} onDone={finish("take")} change={(amount) => (was) => takeOutCash(was, player, { amount, date })} /> },
