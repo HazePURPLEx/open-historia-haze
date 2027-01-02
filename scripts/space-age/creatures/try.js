@@ -5,6 +5,7 @@ import { fitted } from "../../../src/Game/Space/made/look.js";
 import { kitOf } from "../../../src/Game/Space/made/special/index.js";
 import { withOver } from "../../../src/Game/Space/made/special/overhead.js";
 import { createBody, createKind, FINE } from "../../../src/Game/Space/made/creatures/body.js";
+import { giveLayers } from "../../../src/Game/Space/made/creatures/coat.js";
 import { kindOf } from "../../../src/Game/Space/made/creatures/kinds.js";
 import { inSteps } from "../../../src/Game/Space/fly/pace.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
@@ -14,6 +15,7 @@ const skins = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.SKINS), 
 const LEVELS = { maximum: "low", medium: "maximum", low: "medium" }; let graphics = "maximum", hour = "day", it = null, walker = null, herds = [], frame = 0, before = 0, busy = false, now_ = null, pictures = 0; const took = [], grown = new Map();
 // Each kind is grown once, by three workers side by side.
 const growers = Array.from({ length: 3 }, from_(window.GROWER)), asked = new Map(); let next = 0; for (const one of growers) one.onmessage = ({ data }) => { const back = asked.get(data.id); asked.delete(data.id); if (data.error) back.no(new Error(data.error)); else back.ok(data.made); };
+const skinDrawn = new Promise((ok, no) => { const id = (next += 1); asked.set(id, { ok, no }); growers[id % 3].postMessage({ id, layers: true }); }).then(giveLayers);
 const grownOf = (kind) => { if (!grown.has(kind.id)) grown.set(kind.id, new Promise((ok, no) => { const id = (next += 1); asked.set(id, { ok, no }); growers[id % 3].postMessage({ id, body: kind.body, fine: FINE }); })); return grown.get(kind.id); };
 
 /** A herd of one kind round a spot: each goes a little, stands, looks up, and goes on. */
@@ -23,7 +25,7 @@ const herdOf = (kind, made, [hx, hz], many, seed) => {
   return { kind, of, all, step(dt, me) {
     for (const a of all) {
       const far = Math.hypot(a.x - me.x, a.z - me.z); if (far > 260) { a.one.object.visible = false; continue; } a.one.object.visible = true; let want = 0, spin = 0;
-      if (a.to) { const dx = a.to[0] - a.x, dz = a.to[1] - a.z, left = Math.hypot(dx, dz), off = round(Math.atan2(dx, dz) - a.way); spin = Math.max(-1, Math.min(1, off * 1.6)) * kind.turns * 0.45; want = kind.pace.walk * Math.max(0.25, 1 - Math.abs(off)); a.waits -= dt; if (left < big * 0.8 + 0.4 || a.waits < -25) { a.to = null; a.waits = 4 + dice() * 9; } }
+      if (a.to) { const dx = a.to[0] - a.x, dz = a.to[1] - a.z, left = Math.hypot(dx, dz), off = round(Math.atan2(dx, dz) - a.way); spin = Math.max(-1, Math.min(1, off * 1.6)) * kind.turns * 0.45; want = kind.pace.walk * Math.max(0.25, 1 - Math.abs(off)); a.waits -= dt; if (left < big * 0.8 + 0.4 || a.waits < -25) { a.to = null; a.waits = kind.plan === "jelly" ? 1 + dice() * 4 : 4 + dice() * 9; } }
       else { a.waits -= dt; if (a.waits < 0 && !a.held) for (let k = 0; k < 8; k += 1) { const x = hx + (dice() - 0.5) * room * 2, z = hz + (dice() - 0.5) * room * 2; if (floor(x, z) > dry && Math.hypot(x - me.x, z - me.z) > big + 2 && all.every((b) => b === a || Math.hypot(b.x - x, b.z - z) > big * 1.6)) { a.to = [x, z]; break; } } }
       a.speed += (want - a.speed) * (1 - Math.exp(-2.2 * dt)); a.turn += (spin - a.turn) * (1 - Math.exp(-3 * dt)); a.way += a.turn * dt; const go_ = a.speed * (a.one.moves?.() ?? 1) * dt; let x = a.x + Math.sin(a.way) * go_, z = a.z + Math.cos(a.way) * go_; for (const b of all) if (b !== a) { const d = Math.hypot(b.x - x, b.z - z), least = big * 1.1; if (d < least && d > 0.01) { x += ((x - b.x) / d) * (least - d) * dt; z += ((z - b.z) / d) * (least - d) * dt; } } const free = solid.clear(x, z, big * 0.45, floor(x, z)); if (floor(free.x, free.z) > dry - 0.15) { a.x = free.x; a.z = free.z; } else a.to = null;
       // (Whoever stands near is looked at.)

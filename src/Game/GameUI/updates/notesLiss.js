@@ -51,6 +51,13 @@ export const LISS_UPDATES = [
             "Each is found in one place only. Five stand alone: a warm eye of sea in a world of ice, an aurora over fjords, fields of diamond, a world broken in pieces and a red twin with a giant in its sky.",
             "Thirteen more have one theme each: towers of blue glass, rose lakes, hot springs in steps, a coral land, forests of giant mushrooms, a sea of lilies and a yard of cranes that somebody left.",
           ] },
+          // Game/Space/made/beasts/
+          { heading: "Life in the great swamp", icon: "leaf", items: [
+            "Herds of tall reedwalkers graze in the shallows of Delta Pavonis III. Walk slowly and you get close. Run or shoot, and they are gone.",
+            "Mirelurks hunt. By day they keep to the water, by night they come on land in pairs. Jaws open means a bite is coming, so step back.",
+            "Little lampkins follow you about. When one puts out its light, a hunter is near.",
+            "A bite wears out your suit, and it mends by itself when nothing bites you. If it gives out, you wake where you landed and lose nothing.",
+          ] },
           { heading: "Good to know", icon: "eye", items: [
             "Lava, acid and brine are ground you can walk on. They don't hurt you.",
           ] },

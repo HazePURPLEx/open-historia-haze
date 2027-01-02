@@ -51,3 +51,21 @@ test("each stands on the ground, goes, falls, and a shot meets it where it is dr
     minds.wounds(one, 999, { x: 0, z: 0 }); for (let n = 0; n < 90; n += 1) { minds.step(STEP, null); it.step(STEP); } sound("lies"); it.dispose();
   }
 });
+
+test("night falls and lifts while he is there: hunters come and go out of his sight, and go for him only by what the hour allows", () => {
+  const minds = createMinds({ ground: land.height, sea: say.sea.at, start: say.start, dice: diced() }), him = { x: say.start.x, z: say.start.z, speed: 0, vx: 0, vz: 0, safe: true }, many = () => minds.all.filter((one) => one.kind === "lurker").length, by = (n) => { for (let k = 0; k < n / STEP; k += 1) { const had = new Map(minds.all.map((one) => [one, 1])); minds.step(STEP, him); for (const one of minds.all) if (!had.has(one) && k) assert.ok(Math.hypot(one.x - him.x, one.z - him.z) > 50, "one came before his eyes"); } };
+  const day = many(); assert.ok(day >= 2); by(3); minds.hour(true); assert.equal(minds.night, true); by(30); assert.ok(many() > day, `${many()} by night`); minds.hour(false); by(60); assert.ok(many() <= 3, `${many()} by day`);
+});
+test("whoever lands by night has fewer hunters round him after dawn", () => {
+  const minds = createMinds({ ground: land.height, sea: say.sea.at, start: say.start, night: true, dice: diced(2) }), many = () => minds.all.filter((one) => one.kind === "lurker").length, was = many(); minds.hour(false); for (let k = 0; k < 60 / STEP; k += 1) minds.step(STEP, null); assert.ok(was > 3 && many() <= 3, `${was} by night, ${many()} by day`);
+});
+test("at a wheel or in a talk nothing bites him", () => {
+  const minds = createMinds({ ground: land.height, sea: say.sea.at, start: say.start, night: true, dice: diced(3) }), one = minds.all.find(({ kind }) => kind === "lurker"); let bites = 0; for (let k = 0; k < 30 / STEP; k += 1) bites += minds.step(STEP, { x: one.x + 2, z: one.z, speed: 0, vx: 0, vz: 0, safe: true }).length; assert.equal(bites, 0);
+});
+test("counted from another place, each is where it was and looks the way it did", () => {
+  const minds = createMinds({ ground: land.height, sea: say.sea.at, start: say.start, dice: diced() }), was = minds.all.map(({ x, z, turn }) => ({ x, z, turn })), a = 0.3, at = ({ x, z }) => ({ x: x * Math.cos(a) - z * Math.sin(a) + 900, z: x * Math.sin(a) + z * Math.cos(a) - 400 }); minds.moved(at, a);
+  minds.all.forEach((one, n) => { const to = at(was[n]); assert.ok(Math.hypot(one.x - to.x, one.z - to.z) < 1e-9); const ahead = at({ x: was[n].x + Math.sin(was[n].turn), z: was[n].z - Math.cos(was[n].turn) }); assert.ok(Math.hypot(to.x + Math.sin(one.turn) - ahead.x, to.z - Math.cos(one.turn) - ahead.z) < 1e-9, "its way"); });
+});
+test("they stay out of his towns", () => {
+  const { x, z } = say.start, may = (a, b) => Math.hypot(a - x, b - z) > 120, minds = createMinds({ ground: land.height, sea: say.sea.at, start: say.start, night: true, may, dice: diced(5) }); for (let k = 0; k < 60 / STEP; k += 1) { minds.step(STEP, { x, z, speed: 4, vx: 0, vz: 0 }); for (const one of minds.all) assert.ok(may(one.x, one.z), one.kind); } assert.ok(minds.all.length > 3);
+});
