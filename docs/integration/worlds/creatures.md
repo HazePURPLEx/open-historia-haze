@@ -28,4 +28,4 @@ A kind: `{ id, name, world, seed, plan, size: { long, high }, pace: { walk, run 
 - Squatters are the plainest plan. Long thorns in bunches look stuck on.
 - With Windows' own shader compiler the coat takes about 0.3 to 0.45 s, a jelly's two walls 0.13 and 0.15 s. 36 to 38 animals add about 0.6 to 0.7 million triangles a picture (shadows with them) and 1.4 to 2.1 ms of steps. Pictures a second on the owner's PC were not measured.
 - A jelly goes through leaves: plants aren't solid here. What floats in it is drawn without bending the light.
-- The jellies' numbers (how high they leap, 0.5 to 1.35 times their size, herds of 3 to 7) are this thread's picks.
+- The jellies' numbers (they leap 0.4 to 0.7 m, hop on the spot too while they stay, 0.5 to 1.35 times their size, herds of 3 to 7) are this thread's picks.
