@@ -3,7 +3,7 @@
 // down and where the pointer is, and gives back what to mark and write. createBattleScene(canvas, { place, sides, craft, calm }).
 import * as THREE from "three";
 import { createBeside } from "../beside.js";
-import { createEyes } from "../firstPerson.js";
+import { boltSeen, createEyes } from "../firstPerson.js";
 import { createEarth, createSky } from "../earth.js";
 import { METRES } from "../../../../runtime/space/shipSizes.js";
 import { EARTH, nearest } from "../flight.js";
@@ -169,7 +169,7 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
         spot.copy(one.way).divideScalar(quick); side_.copy(one.at).addScaledVector(spot, -0.95); let all_ = side_.distanceTo(trace.at(-1).at); for (let n = trace.length - 1; n > 0; n -= 1) all_ += trace[n].at.distanceTo(trace[n - 1].at); let gone = 0, last = side_; for (let n = trace.length - 1; n >= 0 && all_ > 0.01; n -= 1) { const long = last.distanceTo(trace[n].at); if (long > 0.001) plumes.show(trace[n].at, last, 0.62 * Math.max(1, off / 160), TRAIL, { tint: [1, 0.6, 0.28], seed: (one.seed ??= dice()), s0: 1 - (gone + long) / all_, s1: 1 - gone / all_, bright: 1 }); gone += long; last = trace[n].at; }
         if (off < 190) { turn.setFromUnitVectors(headUp.set(0, 0, -1), spot); m.compose(one.at, turn, one1); hulls.put("rocket", m, { close: off < 40, seed: 0.4 }); } sparks.show(side_, 0.34 * near, [1, 0.72, 0.42]); continue;
       }
-      const heavy = one.kind === "slug", long = trailOf(heavy ? 11 : one.kind === "flak" ? 4.5 : 9, quick, dt, (one.lives - one.left) * quick), wide = heavy ? 0.3 : one.kind === "flak" ? 0.085 : 0.12; sparks.show(spot.copy(one.at).addScaledVector(one.way, -long / quick), wide * near, tint, 3, spot2.copy(one.way).multiplyScalar(long / quick)); if (heavy) sparks.show(one.at, 0.62 * near, tint.map((v) => v * 0.5));
+      const heavy = one.kind === "slug", own = one.his && one.kind === "bolt" ? boltSeen(eyes.far) : null, long = trailOf(own ? own.long - 2 : heavy ? 11 : one.kind === "flak" ? 4.5 : 9, quick, dt, (one.lives - one.left) * quick), wide = own ? own.wide - 0.01 : heavy ? 0.3 : one.kind === "flak" ? 0.085 : 0.12; sparks.show(spot.copy(one.at).addScaledVector(one.way, -long / quick), wide * near, tint, 3, spot2.copy(one.way).multiplyScalar(long / quick)); if (heavy) sparks.show(one.at, 0.62 * near, tint.map((v) => v * 0.5)); else if (own && eyes.far > 0) sparks.show(one.at, own.head * eyes.far * near, tint);
     }
     for (const one of state.beams) { const tint = fireOf(one.side); beams.add([one.from.x, one.from.y, one.from.z, 2.1], [one.to.x, one.to.y, one.to.z, one.much], [...tint, 0]); sparks.show(one.from, 12, tint); if (one.hit) sparks.show(one.to, 14 + 3 * dice(), [1, 0.7, 0.4]); }
     const own = state.flight?.beam; if (own && there(state.you)) { beams.add([own.from.x, own.from.y, own.from.z, 0.36], [own.to.x, own.to.y, own.to.z, 1], [1, 0.36, 0.06, 0]); if (own.hit) sparks.show(own.to, 2.2 * farOf(own.to), [1, 0.6, 0.25]); }

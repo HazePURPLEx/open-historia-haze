@@ -40,6 +40,10 @@ test("from a world it is at he takes it wherever he points, and lets it go on by
 test("taken further off than where it set out from, it has the whole way before it again", () => {
   const its = helm.course(sent(), "mars", 30, when("2030-01-05"), 0).world; assert.equal(helm.road(its, "2030-01-05").share, 0); assert.ok(Math.abs(helm.road(its, "2030-01-20").share - 0.5) < 1e-9);
 });
+test("let go of while the save is some days behind the clock, it is where he left it", () => {
+  const its = helm.course(sent(), "mars", 10, when("2030-01-05"), 0.6, { on: "2030-01-10", part: 0.5 }).world, { leg } = fleet(its); assert.equal(leg.due, "2030-01-15"); assert.equal(leg.on, "2030-01-10");
+  assert.ok(Math.abs(helm.road(its, "2030-01-10", 0.5).share - 0.6) < 1e-9); assert.ok(helm.road(its, "2030-01-12").share > 0.6); assert.equal(helm.round(its, "2030-01-15"), "mars");
+});
 test("Undo puts its order and its way back as they were", () => {
   const its = sent(), there = helm.comes(its, "jupiter", when("2030-01-05")).world, kept = withRecordChange(its, there, { source: "You (Space)", date: "2030-01-05", round: 3, player: HIM });
   assert.deepEqual(undoRecordChange(kept, kept.recordChanges.at(-1).id).world.hisSpace.age.fleets, its.hisSpace.age.fleets);

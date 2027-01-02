@@ -4,7 +4,7 @@
 //   round(world, date)    the world it is at, "" on its way            bound(world, date)   the one it was sent to, "" where it is on no way
 //   road(world, date, part)    the way it is on: { from, to, left, due, engine, share: how much of it is behind it }, or null; with `off`, [x, y, z] from the world it goes to, where the save knows it (him.js). `by`: it runs from there, [x, y] in AU from the Sun, and not from a world.
 //                         `had`, `on`: how much of it was behind it on that day, where it isn't as far along it as the days since `left` say
-//   course(world, to, days, when, had, off)    it is bound for `to` from now on, and there after `days`; `had`: how much of the way is behind it; `off`: { on, part, at }, that day and how far from there it is (only his own; no `at` between the stars)
+//   course(world, to, days, when, had, off)    it is bound for `to` from now on, and there after `days`; `had`: how much of the way is behind it; `off`: { on, part, at }, that day, its hour and how far from there it is (`at` only for his own, and not between the stars)
 //   comes(world, to, when)    it is there, today            faster(world)    how many times as quick it is as the engine by itself
 // To sit down and to get up again write nothing: a ship nobody steered is there on the day it was to be. A fleet stays together, wherever its ship is steered. It keeps the order it had until it
 // comes to another world than that one: from then on its order is to be there. Nothing is told to the AI. Pure.
@@ -51,11 +51,12 @@ export const fleetHelm = (id) => ({
   round: (world, date) => { const now = fleetAt(world, id, date); return !now || now.state === "flying" ? "" : placeOf(world, now.from); },
   bound: (world, date) => { const now = fleetAt(world, id, date); return now?.state === "flying" ? now.to : ""; },
   road: (world, date, part = 0) => { const now = fleetAt(world, id, date), leg = fleetNamed(world, id)?.leg; return now?.state === "flying" ? { from: leg.from, to: leg.to, left: leg.left, due: leg.due, engine: leg.engine, share: part01(shareOf(leg, date, part)) } : null; },
-  course: (world, to, days, when, had = 0) => {
+  course: (world, to, days, when, had = 0, off = null) => {
     const fleet = fleetNamed(world, id), now = fleetAt(world, id, when.date), { date } = when; if (!fleet) return { world, ...GONE };
     const due = addGameDays(date, Math.max(1, Math.round(days))), flies = now.state === "flying"; if (!flies && now.from === to) return { world };
-    const { leg } = fleet, gone = Math.min(0.98, part01(had)), next = sentTo(fleet, to), engine = leg?.to === to ? leg.engine : roadOn(world, now.from, to, date)?.engine || engineByHand(world, date);
-    return { world: put(world, { ...next, at: flies ? fleet.at : now.from, leg: { from: now.from, to, left: flies ? leg.left : date, due, engine, ...(flies || gone > 0 ? { had: gone, on: date } : {}) } }, date), due };
+    // (`had` is so at that hour of that day, which may be later than the save has come to.)
+    const { leg } = fleet, on = off?.on > date && off.on < due ? off.on : date, spent = (off?.part || 0) / Math.max(1, diffGameDays(on, due)), gone = Math.min(0.98, part01((had - spent) / (1 - spent || 1))), next = sentTo(fleet, to), engine = leg?.to === to ? leg.engine : roadOn(world, now.from, to, date)?.engine || engineByHand(world, date);
+    return { world: put(world, { ...next, at: flies ? fleet.at : now.from, leg: { from: now.from, to, left: flies ? leg.left : date, due, engine, ...(flies || gone > 0 ? { had: gone, on } : {}) } }, date), due };
   },
   comes: (world, to, when) => {
     const fleet = fleetNamed(world, id), now = fleetAt(world, id, when.date), { date } = when; if (!fleet) return { world, ...GONE };

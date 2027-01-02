@@ -58,11 +58,11 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
   const ready = (place) => { if (!making.has(place)) making.set(place, make(place).catch((error) => { making.delete(place); throw error; })); return making.get(place); };
   // One after the other, whatever he points at or is near first.
   let filling = null; const fill = async () => { for (;;) { const left = [...new Set(balls.map(({ one }) => one.place).filter((key) => key && !making.has(key)))]; if (!left.length || gone) return; await ready([drive.ahead, drive.near].map((ball) => ball?.one.place).find((key) => left.includes(key)) || left[0]); } };
-  // Where he comes to at a world: over a place of his there, or the first of them, or its day side; looking on past it. A moon he comes to by itself has its giant ahead of him.
+  // Where he comes to at a world: over a place of his there, or the first of them, or its day side (`day`: there in any case, for ships that don't land); looking on past it. A moon he comes to by itself has its giant ahead of him.
   // Or, on a way he is on already (`way`: { from, to, share, at }, drive.js `between`), out there, looking at the world he goes to, a little to one side of his ship.
-  const comeTo = ({ place, lng = null, lat = null, way: on = null }) => {
+  const comeTo = ({ place, lng = null, lat = null, day = false, way: on = null }) => {
     if (on) { const [from, goal] = [on.from, on.to].map((key) => ballsOf(key)[0]), ahead = drive.between({ ...on, from: from || balls[0], to: goal }), side = V(0, 1, 0).cross(ahead).normalize(); return { at: [0, 0, 0], ahead: ahead.addScaledVector(side, 0.1).addScaledVector(V(0, 1, 0), -0.03).toArray(), level: [0, 1, 0] }; }
-    const [ball] = ballsOf(place), marks = lookOf(place).marks, mark = marks.find((one) => !one.dock); drive.put(ball); const up = Number.isFinite(lng) && Number.isFinite(lat) ? onBall(lng, lat) : mark ? onBall(mark.lng, mark.lat) : drive.sun.clone(); up.y = clamp(up.y, -0.88, 0.88); up.normalize();
+    const [ball] = ballsOf(place), marks = lookOf(place).marks, mark = day ? null : marks.find((one) => !one.dock); drive.put(ball); const up = Number.isFinite(lng) && Number.isFinite(lat) ? onBall(lng, lat) : mark ? onBall(mark.lng, mark.lat) : drive.sun.clone(); up.y = clamp(up.y, -0.88, 0.88); up.normalize();
     const giant = ball.one.of && ball.one.place !== "moon" && drive.ballOf(ball.one.of), east = giant ? giant.at.clone().normalize() : V(0, 1, 0).cross(up); east.addScaledVector(up, -east.dot(up)).normalize(); return { at: up.clone().multiplyScalar(ball.whole + (place === "earth" ? 105 : 34 + ball.whole * 0.09)).toArray(), ahead: east.addScaledVector(up, place === "earth" ? -0.2 : -0.36).toArray(), level: null };
   };
   // Each as it is seen from where he looks: brought near enough for its shader, hung near enough for the camera, and turned as it is.

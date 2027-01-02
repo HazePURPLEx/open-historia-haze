@@ -1,5 +1,5 @@
-/*! Open Historia — at the controls of a ship of one of his fleets, on its way © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// He has pressed "Take control" on a fleet that flies between the worlds round the Sun or from one star to another: he sits in the ship of it he picked, where it has come to on its road (runtime/space/age/helm.js), with the rest of
+/*! Open Historia — at the controls of a ship of one of his fleets © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// He has pressed "Take control" on a fleet: he sits in the ship of it he picked, at the world it rests at or where it has come to on its road (runtime/space/age/helm.js), with the rest of
 // it round him (convoy.js). It flies by the same keys as his own ship (Flight.jsx) and in the same system (system/inGame.js), and stays together wherever he goes. He lets go of it and it goes on by itself,
 // from where it is then, to where it is bound. He himself stays where he is: nothing of him is changed here, and ships as large as these don't land.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -106,7 +106,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
       if (away) sounds.stop(); else sounds.set({ ship: "bastion", burn: fly.current.state.burn, beam: false, way: Boolean(roam.current.drive?.on) });
     };
     (async () => {
-      const { world, when: { date } } = today(), road = (weapon && helm.rests(world)) || helm.road(world, date, partOfDay()) || (latest.current.seen && { ...latest.current.seen, left: date, due: date, engine: "torch" }), ship = craft(), at = weapon && !road ? helm.round(world, date) : ""; if ((!road && !at) || !ship) { latest.current.onEnd(); return; }
+      const { world, when: { date } } = today(), road = (weapon && helm.rests(world)) || helm.road(world, date, partOfDay()) || (latest.current.seen && { ...latest.current.seen, left: date, due: date, engine: "torch" }), ship = craft(), at = road ? "" : helm.round(world, date); if ((!road && !at) || !ship) { latest.current.onEnd(); return; }
       const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day) }; };
       roam.current = createRoaming({
         helm, room: its_.room(), today, looks, towns: townsOf, hour: hourNow,
@@ -119,8 +119,8 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
           await fly.current.arrive(place); if (gone) return; stands.current = sun ? "" : to; setDrives(sun); if (sun) void roam.current.fill(); else roam.current.drop(); setStage("fly");
         })().catch((error) => { console.warn("[fleet]", error); if (!gone) latest.current.onEnd(); }),
       });
-      // (A superweapon stands at a world: he sits down in it there, its bow to that world.)
-      const sun = at && roundTheSun(at), first = async () => { if (!at) return roam.current.openOn(road); const its = sun ? await roam.current.open(at) : await placeToFly({ ...looks(at), towns: [] }); if (!sun) { stands.current = at; setDrives(false); } return facesIt(its, its_.room()); }, [made] = await Promise.all([first(), weapon ? null : convoyReady(designOf(today().world))]); if (gone) return; ships.current = ship.key;
+      // (It stands at a world: he sits down in it there, a superweapon with its bow to that world.)
+      const sun = at && roundTheSun(at), first = async () => { if (!at) return roam.current.openOn(road); const its = sun ? await roam.current.open(at, null, "", !weapon) : await placeToFly({ ...looks(at), towns: [] }); if (!sun) { stands.current = at; setDrives(false); } return weapon ? facesIt(its, its_.room()) : its; }, [made] = await Promise.all([first(), weapon ? null : convoyReady(designOf(today().world))]); if (gone) return; ships.current = ship.key;
       fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); if (weapon) fly.current.within = true; size(); await fly.current.ready(); if (gone) return; void roam.current.fill(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
     })().catch((error) => { console.warn("[fleet]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
