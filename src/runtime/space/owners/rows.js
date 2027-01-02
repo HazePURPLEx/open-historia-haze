@@ -29,4 +29,22 @@ export const OWNER_ROWS = Object.freeze([
   firm(1, "Orrery Works", "#e08a3c", "2029-06-01", 3e9, ["ceres", "moon", "mars"], 50, 3, "factory", METAL, "To own every rock with metal in it", "metal", "greedy", false, "United States", 40),
   firm(2, "Castellane Lines", "#8fb8a8", "2033-03-01", 1.5e9, ["moon", "ceres", "mars"], 45, 1, "trade", SHIPS, "To have a harbour on every world, so that everybody has to come through it", "sun", "smooth", true, "France", 60),
 ]);
-export const ownerRow = (ref) => OWNER_ROWS.find((one) => one.ref === ref) || null;
+// The peoples of the stars, each with what it wants, its temper, and what it never does (docs/design/races/diplomacy.md, governments.md). What they think and do among themselves stays where it is (age/powers.js). None of them ever owns ground round the Sun.
+const people = (id, name, aim, temper, never) => Object.freeze({ ref: `other:${id}`, kind: "people", name, aim, temper, never });
+export const PEOPLE_ROWS = Object.freeze([
+  people("hurn", "The Hurn", "Tribute, and a fight worth having: five houses, each for itself", "proud", "They never harm anybody who can't fight, and never come without a year's warning"),
+  people("liss", "The Liss", "Trade, peace, and young peoples left in peace", "patient", "They never begin a war"),
+  people("kessari", "The Kessari", "Everybody in their debt", "charming", "They never take a side: they sell to both"),
+  people("green", "The green Liss", "Every living world kept alive", "stern", "They never forgive a burnt world"),
+  people("violet", "The violet Liss", "A port, and prey", "reckless", "They never hold ground"),
+  people("velune", "The Velune", "To be near whoever shines brightest", "fickle", "They never stay with somebody who is forgotten"),
+  people("naiun", "The Naiun", "The deep seas left alone", "slow", "They never answer before two of them agree"),
+  people("orrukai", "The Orrukai", "A contract, and the next one", "blunt", "They never break a contract they were paid for"),
+  people("ordin", "The Ordin", "Their makers' relics back, every one of them", "exact", "They never forget who took one"),
+  people("ennu", "The Ennu", "To see everything", "quiet", "They never harm anybody"),
+  people("thrum", "The Thrum", "To eat", "hungry", "They never talk"),
+  people("ouranth", "The Ouranth", "To sleep", "weary", "They never wake for less than the Thrum let loose"),
+]);
+/** Everybody who wants something up there, people of the Earth or not. */
+export const RIVAL_ROWS = Object.freeze([...OWNER_ROWS, ...PEOPLE_ROWS]);
+export const ownerRow = (ref) => RIVAL_ROWS.find((one) => one.ref === ref) || null;

@@ -5,6 +5,8 @@ import { fortuneOf } from "../purse.js";
 import { settleSpace } from "../program.js";
 import { ageOf } from "../age/record.js";
 import { bookLands, holderOf, homesOn } from "../age/settled.js";
+import { moodOf, withKnown } from "../age/others.js";
+import { RIVAL_ROWS } from "./rows.js";
 import { closeBook, openBook, withOwners } from "./books.js";
 import { bluffWorks, quarrelOpen, quarrelsOf, sidesOf, withQuarrelAnswer } from "./quarrels.js";
 
@@ -52,3 +54,20 @@ test("in one skip and by the day it ends the same", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(days.spaceShared)), JSON.parse(JSON.stringify(one.spaceShared))); assert.deepEqual(JSON.parse(JSON.stringify(days.spaceOwners)), JSON.parse(JSON.stringify(one.spaceOwners)));
 });
 test("nobody wants anything of his in a game that wasn't begun with it", () => { assert.equal(quarrelsOf(run(game({ rivals: false }), DAY, "2042-02-01")).length, 0); });
+
+// --- A house of the Hurn names its price -----------------------------------------------------------------------------------------------------------------------------------
+const FAR = "p:tau-ceti:1";
+const among = ({ his = 0, fortune = 9e9, place = FAR } = {}) => { const { spaceShared: _s, spaceOwners: _o, ...him } = game({ his, fortune }); const age = him.hisSpace.age; return withKnown(withOwners({ ...him, hisSpace: { ...him.hisSpace, age: { ...age, fleets: age.fleets.map((one) => ({ ...one, at: place })), colonies: [{ ...age.colonies[0], id: "colony-9", name: "Far Hill", land: undefined, place }] } } }, { refs: ["country:China"], date: DAY, seed: "q", rivals: true }), "hurn", "met", DAY); };
+const priced = (more) => run(among(more), DAY, "2040-02-01");
+test("a house names its price a year ahead, only to whoever has a colony among the stars", () => {
+  const world = priced(), one = quarrelOpen(world); assert.equal(one.how, "tribute"); assert.equal(one.due, "2041-02-01"); assert.ok(one.price >= 1e9); assert.ok(one.ships.cruiser >= 1); assert.match(ageOf(world).told.at(-1).says, /^House \w+ of the Hurn names a price/);
+  assert.equal(quarrelsOf(run(among({ place: "mars" }), DAY, "2040-02-01")).filter(({ how }) => how === "tribute").length, 0);
+});
+test("paid, that house leaves him alone; not paid, it takes the price twice over, and no world", () => {
+  const world = priced(), { price, house } = quarrelOpen(world), paid = press(world, "pay"); assert.equal(fortuneOf(world, HIM) - fortuneOf(paid, HIM), price); assert.ok(quarrelsOf(run(paid, "2040-02-03", "2046-02-01")).slice(1).every((one) => one.house !== house));
+  const then = run(world, "2040-02-01", "2041-02-01"), [one] = quarrelsOf(then); assert.equal(one.end, "robbed"); assert.equal(one.took, 2 * price); assert.equal(ageOf(then).colonies.length, 1);
+});
+test("beaten, they think the better of him", () => {
+  const start = priced({ his: 90 }), then = run(start, "2040-02-01", "2041-02-01"), [one] = quarrelsOf(then); assert.equal(one.end, "held"); assert.ok(one.lost.they.cruiser > 0); assert.ok(moodOf(then, "hurn", "2041-02-02").mood > moodOf(start, "hurn", "2040-02-02").mood);
+});
+test("every rival has an aim and a temper of its own, and no two have the same", () => { assert.equal(new Set(RIVAL_ROWS.map(({ aim }) => aim)).size, RIVAL_ROWS.length); assert.equal(new Set(RIVAL_ROWS.map(({ ref }) => ref)).size, RIVAL_ROWS.length); for (const one of RIVAL_ROWS) assert.ok(one.temper); });
