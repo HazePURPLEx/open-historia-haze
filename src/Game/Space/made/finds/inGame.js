@@ -36,7 +36,7 @@ export const skyOf = ({ all, light, dim, scene }, dust) => {
     number(all.airy.value, "z", (was, s) => mix(was, 1 / SEES / (1 + 0.6 * (1 - all.airy.value.x)), s ** 3)), number(all.thins.value, "x", (was, s) => was * (1 - s)), hue(all.dustHigh, DARK.top), hue(all.dustLow, DARK.rim), hue(all.halo, DARK.warm),
     slot(() => all.sunTint.value.toArray(), (v) => { all.sunTint.value.fromArray(v); }, (was, s) => was.map((v) => v * (1 - 0.66 * s))), number(light, "intensity", (was, s, flash) => was * (1 - 0.72 * s) * (1 + 0.8 * flash)), number(dim, "intensity", (was, s, flash) => was * (1 - 0.35 * s) * (1 + flash)), number(scene, "environmentIntensity", (was, s, flash) => was * (1 - 0.6 * s) * (1 + flash)),
   ]; let last = [0, 0]; const put = () => { for (const one of slots) one(...last); };
-  return { code: SEEN, set(s, flash) { last = [s, flash]; put(); }, put, again() {} };
+  return { code: SEEN, bright: 1.35, set(s, flash) { last = [s, flash]; put(); }, put, again() {} };
 };
 /** `places` (layOut.js) as they lie round `own`, put where they are round `site`: the same objects, changed. `first`: a copy from when they were laid out. */
 export const placedAt = (places, first, own, site, ground) => {
@@ -78,7 +78,7 @@ export const createFindsHere = ({ walk, renderer, ball, heights, made: say, kind
   };
   const goes = () => { const until = performance.now() + SPENT; while (work && performance.now() < until) { let step = null; try { step = work.next(); } catch (error) { console.warn("[finds]", error); broken = true; work = null; return; } if (step.done) { work = null; on = Boolean(step.value); if (on) { finds.group.visible = true; finds.sounds.wake(); settled(); now().shadows(); } return; } if (step.value === "wait") return; } };
   return {
-    get on() { return on; },
+    get on() { return on; }, /** Where each thing lies now (layOut.js), and how it stands (outing.js). */ get places() { return places; }, get it() { return finds?.it; }, get sheltered() { return finds?.sheltered; }, height: (x, z) => into.ground(x, z),
     /** One moment of it. */
     frame(dt) {
       begins(); if (work) goes(); if (!on) return; const off = far(); finds.group.visible = off < NEAR; if (off > GOES || now().state.stage !== "landed") { finds.rests(dt); return; }

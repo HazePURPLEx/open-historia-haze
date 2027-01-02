@@ -10,7 +10,7 @@ const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute("po
 const SEES = 24, FAR = 2600, HIGH = 430, LAYERS = 4, SAND = 1300;
 /** How strong the storm's own colours are in what it hides: over him, along the horizon, round the sun. */
 export const DARK = Object.freeze({ top: 0.30, rim: 0.48, warm: 0.25 });
-/** The air of a picture of scene.js, and its storm: { code: how a colour is seen through it (look.js AIR), set(strength, flash), again() }. */
+/** The air of a picture of scene.js, and its storm: { code: how a colour is seen through it (look.js AIR), bright: how much lighter its dust is drawn, 1 if it isn't said, set(strength, flash), again() }. */
 export const airOf = ({ all, light }, dust) => {
   const { thick, top, rim, warm, sunlit } = all, was = { thick: thick.value.clone(), top: top.value.clone(), rim: rim.value.clone(), warm: warm.value.clone(), sunlit: sunlit.value.clone(), strong: light.intensity }, dark = (k) => vec(dust.map((v) => v * k)), to = { top: dark(DARK.top), rim: dark(DARK.rim), warm: dark(DARK.warm) };
   return {
@@ -34,10 +34,10 @@ float heap(vec2 p){return texture2D(grain,p).r*.5+texture2D(grain,p*2.1+.3).g*.2
 void main(){vec2 p=vec2(vOn.x*.00042+vNth*.37,vOn.y*.00072-drift*.006*(1.+.2*vNth))+vec2(drift*.0016,0.);float n=heap(p),m=heap(p+vec2(.011,.017)),y=vOn.y/${HIGH.toFixed(1)},edge=(.52+.09*vNth*-1.+.9*(n-.45)+.35*(heap(vec2(vOn.x*.00016+vNth*.21,.3))-.5));float a=smoothstep(edge+.10,edge-.10,y)*smoothstep(0.,420.,abs(off));if(a<.01)discard;
 float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1.15,smoothstep(0.,.55,y))+rim*.42);c+=dust_*flash*2.2*smoothstep(.45,.7,n);float far=smoothstep(200.,3600.,length(vAt-eye));gl_FragColor=vec4(shown(mix(c,hazed(c,vAt),.55*far)),a);${END}`,
   }), 7);
-  // The veil: what is further off than one sees, moving.
+  // The veil: what is further off than one sees, moving. (Low down it has the colour the ground fades into, or that would end in a line.)
   const veil = put(new SphereGeometry(46, 40, 24), new ShaderMaterial({
     transparent: true, depthWrite: false, side: BackSide, uniforms, vertexShader: "uniform vec3 eye;varying vec3 vWay;void main(){vWay=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+eye,1.);}",
-    fragmentShader: `precision highp float;varying vec3 vWay;uniform float much,drift,flash;uniform vec3 dust_;uniform vec2 goes_;${AIR}void main(){vec3 w=normalize(vWay);float along=dot(w.xz,goes_),across=dot(w.xz,vec2(-goes_.y,goes_.x)),turn=atan(across,along);vec2 p=vec2(cos(turn)*.20-drift*.085,w.y*.55+sin(turn)*.10);float n=texture2D(grain,p).r*.6+texture2D(grain,p*vec2(2.3,3.1)-vec2(drift*.07,0.)).g*.4;vec3 c=dust_*mix(.20,.62,n)*mix(.75,1.15,smoothstep(-.2,.7,w.y))+dust_*pow(max(dot(w,toSun),0.),5.)*.55;c+=dust_*flash*(1.2+2.*n);gl_FragColor=vec4(shown(c),much*(.93+.07*n)*smoothstep(-.55,-.12,w.y));${END}`,
+    fragmentShader: `precision highp float;varying vec3 vWay;uniform float much,drift,flash;uniform vec3 dust_;uniform vec2 goes_;${AIR}void main(){vec3 w=normalize(vWay);float along=dot(w.xz,goes_),across=dot(w.xz,vec2(-goes_.y,goes_.x)),turn=atan(across,along);vec2 p=vec2(cos(turn)*.20-drift*.085,w.y*.55+sin(turn)*.10);float n=texture2D(grain,p).r*.6+texture2D(grain,p*vec2(2.3,3.1)-vec2(drift*.07,0.)).g*.4;vec3 c=dust_*mix(.20,.62,n)*mix(.75,1.15,smoothstep(-.2,.7,w.y))+dust_*pow(max(dot(w,toSun),0.),5.)*.55;c*=${(air.bright || 1).toFixed(2)};c=mix(hazed(vec3(0.),eye+normalize(vec3(w.x,.001,w.z))*900.),c,smoothstep(.0,.30,w.y));c+=dust_*flash*(1.2+2.*n);gl_FragColor=vec4(shown(c),much*(.93+.07*n)*smoothstep(-.55,-.12,w.y));${END}`,
   }), 6);
   // What flies past.
   const g = quad(), seeds = new Float32Array(SAND * 4); for (let k = 0; k < SAND * 4; k += 1) seeds[k] = hash(k, 19, 7); g.setAttribute("seed", new InstancedBufferAttribute(seeds, 4)); g.instanceCount = SAND;

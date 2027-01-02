@@ -327,7 +327,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** Out of this one, back to fly/ where he is. */
     leave() { offFoot(); finds?.hush(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },
     /** The rover: E, where it does something with it now ("in", "out", "stop", "blocked", or ""); set down beside his ship; and written down where it is. (Of his ship and the rover the nearer one counts.) */
-    ride: () => (mode === "foot" && ridesNow() ? rover.use() : ""), drop: () => mode === "foot" && Boolean(rover?.can(nearShip())) && rover.down(walker.me), keepRover: () => { if (rover?.driving) rover.writes(); }, get rover() { return rover; },
+    ride: () => (mode === "foot" && ridesNow() ? rover.use() : ""), drop: () => mode === "foot" && Boolean(rover?.can(nearShip())) && rover.down(walker.me), keepRover: () => { if (rover?.driving) rover.writes(); }, get rover() { return rover; }, get finds() { return finds; },
     /** E, where there is something for him to press. */ press: () => mode === "foot" && Boolean(finds?.use()),
     land: () => mode === "ship" && ready && finest && setDown(state, lie), rise: () => { if (mode === "ship") liftOff(state); }, goOut, goIn, call: calls,
     /** Where he stands himself, on foot: { lng, lat, turn (which way he looks, by the compass) }, or null. */
