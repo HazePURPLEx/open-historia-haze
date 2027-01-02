@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // port/people.js, land/scene.js
+  {
+    id: "2027-01-ports-without-stops",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Space ports without the stops",
+      items: [
+        "At the Earth's space ports the game no longer stops for a moment when you come near the people there, or when the port comes into sight.",
+      ],
+    }],
+  },
   // runtime/schemes/, GameUI/people/PlansPage.jsx
   {
     id: "2027-01-people-with-plans",
@@ -373,20 +387,6 @@ const NEW_UPDATES = [
         "The AI knows when your payday is and what you still owe.",
         "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
         "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
-      ],
-    }],
-  },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
-  // port/people.js, land/scene.js
-  {
-    id: "2027-01-ports-without-stops",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "Space ports without the stops",
-      items: [
-        "At the Earth's space ports the game no longer stops for a moment when you come near the people there, or when the port comes into sight.",
       ],
     }],
   },
