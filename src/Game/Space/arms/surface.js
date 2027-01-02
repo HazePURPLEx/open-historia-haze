@@ -4,7 +4,7 @@
 import { BackSide, FrontSide, Matrix4, Vector3 } from "three";
 
 const PIECE = 48, FROM = 1e-3;
-/** What a thing is made of, as far as a shot minds: "stone", "metal", "glass", "light" (it shines), "leaf", "cloth", "water". */
+/** What a thing is made of, as far as a shot minds: "stone", "metal", "glass", "light" (it shines), "leaf", "cloth", "water". A shape whose points say it themselves (attribute `made`) has the names for that in `userData.stuffs`; there is "bone" as well. */
 const MADE = ["stone", "glass", "light", "leaf", "metal", "cloth", "stone", "stone", "cloth", "leaf", "metal", "light", "stone", "glass", "stone", "metal", "water"];
 /** The kinds of walk/shapes.js, which count otherwise. */
 const WALK = { 2: "metal", 3: "glass", 8: "light", 10: "water", 11: "glass", 15: "leaf", 17: "light", 18: "glass", 40: "cloth", 103: "glass", 116: "glass" };
@@ -80,6 +80,7 @@ export const createSurface = ({ scene, skips = () => false }) => {
   const out = (how, x, y, z, to) => { if (how.m) { v.set(x, y, z).applyMatrix4(how.m); to[0] = v.x; to[1] = v.y; to[2] = v.z; } else { const a = x * how.wide, b = z * how.wide; to[0] = how.c * a - how.s * b + how.x; to[1] = y * how.tall + how.y; to[2] = how.s * a + how.c * b + how.z; } return to; };
   const inside = (how, p, way) => { if (how.m) { inv.copy(how.m).invert(); v.set(...p).applyMatrix4(inv); w.set(way[0] + p[0], way[1] + p[1], way[2] + p[2]).applyMatrix4(inv).sub(v); return [v.x, v.y, v.z, w.x, w.y, w.z]; } const x = p[0] - how.x, y = p[1] - how.y, z = p[2] - how.z, { c, s, wide, tall } = how; return [(c * x + s * z) / wide, y / tall, (c * z - s * x) / wide, (c * way[0] + s * way[2]) / wide, way[1] / tall, (c * way[2] - s * way[0]) / wide]; };
   const madeOf = (it, b, n) => {
+    const own = it.g.userData.stuffs, which = own && it.g.attributes.made; if (which) { const k = Math.round(which.getX(b.order ? b.order[n * 3] : n * 3)); return own[k] || (k === -2 ? "light" : k === -3 ? "glass" : "stone"); }
     if (b.told) return WALK[b.told[n * 4]] || "stone";
     if (b.stuff) { const at = b.stuff.first + (b.order ? b.order[n * 3] : n * 3) * b.stuff.step, kind = Math.round(b.stuff.array[at]); return it.made ? MADE[kind] || "stone" : WALK[kind] || "stone"; }
     const { m } = it; if (m.transparent && m.opacity < 0.75) return "glass"; if (m.isMeshBasicMaterial || (m.emissive && m.emissiveIntensity * (m.emissive.r + m.emissive.g + m.emissive.b) > 1.2)) return "light"; return m.metalness > 0.5 ? "metal" : "stone";

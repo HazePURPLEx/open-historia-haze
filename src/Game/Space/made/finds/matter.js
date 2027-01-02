@@ -8,7 +8,8 @@ import { WIDE } from "../skins.js";
 
 /** What there is on each planet, as it lies in its pictures: surfaces with how many metres one picture covers, and what is cut into them. */
 export const MATTER = Object.freeze({ desert: { stuffs: { stone: 2.2, paint: 1.6, steel: 1.3, iron: 0.9, bone: 0.7, brass: 0.35 }, cuts: ["pillar0", "pillar1", "pillar2", "rib", "panel", "etch", "label", "runes"] } });
-const NONE = -1, LIGHT = -2, GLASS = -3;
+/** What a shot hears them as (arms/surface.js). */
+const HIT = { paint: "metal", steel: "metal", iron: "metal", brass: "metal", bone: "bone" }, NONE = -1, LIGHT = -2, GLASS = -3;
 
 /** A net (net.js) that also knows what each of its sheets is made of: `of("stone", { cut: "rib", dust: 0.5 })` before them. `cut` lies once over each sheet, or as `cutAt(u, v, x, y, z)` says. `shift`: so far along its picture, so that no stone is like the one beside it. */
 export const createStuff = (planet) => {
@@ -22,7 +23,7 @@ export const createStuff = (planet) => {
       let a = laid[v * 4] * Math.abs(laid[v * 4 + 2]) * wide, b = laid[v * 4 + 1] * laid[v * 4 + 3] * wide; if (laid[v * 4 + 2] < 0) a = laid[v * 4] * Math.max(1, Math.round((Math.abs(laid[v * 4 + 2]) * wide) / own)) * own; if (skin[v * 2] < 0) a = b = 0;
       const [c, d] = it.cutAt ? it.cutAt(u_, v_, p[v * 3], p[v * 3 + 1], p[v * 3 + 2]) : [u_, v_]; on.set([a / own + it.shift, b / own + it.shift * 1.7, c, d], v * 4);
     }
-    g.setAttribute("made", new BufferAttribute(made, 4)); g.setAttribute("on", new BufferAttribute(on, 4)); return g;
+    g.userData.stuffs = names.map((name) => HIT[name] || "stone"); g.setAttribute("made", new BufferAttribute(made, 4)); g.setAttribute("on", new BufferAttribute(on, 4)); return g;
   }; return net;
 };
 /** Each stone of a wall is another one: a hue for block(), a little lighter or darker by its number. */

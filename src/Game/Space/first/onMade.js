@@ -38,7 +38,7 @@ export const createFirst = ({ made, walker, root, items, world, does = () => {},
     },
     /** Once his eye is where it is in this picture. `own`: whether the eye is his (not behind the rover). */
     show(dt, { tall = window.innerHeight, own = true } = {}) {
-      camera.updateMatrixWorld(); gun.show(dt, { fov: FOV, tall }); const { now } = kept, state = seen || world(), from = state.from || me, turn = state.turn ?? me.turn, held = own && now?.sort === "tool";
+      camera.updateMatrixWorld(); hold.lends(reach.out); gun.show(dt, { fov: FOV, tall }); const { now } = kept, state = seen || world(), from = state.from || me, turn = state.turn ?? me.turn, held = own && now?.sort === "tool";
       if (held) { screen.step(dt, { marks: state.marks || [], from, turn, blind: state.blind, blindSays: state.blindSays }); hold.show(dt, tool, me, { fov: FOV, aimed: FOV / TOOL.zoom }); } reach.show(me);
       // (A power waits in his hand as a few sparks from finger to finger.)
       if (powered() && reach.raised > 0.6) { crackle -= dt; if (crackle <= 0) { crackle = calm ? 0.5 : 0.07 + Math.random() * 0.16; const m = reach.root.children[0].matrixWorld, spot = (x, y, z) => new Vector3(x, y, z).applyMatrix4(m), ends = [[0.036, -0.006, -0.11], [0.012, -0.004, -0.124], [-0.015, -0.005, -0.116], [-0.041, -0.007, -0.09], [0.068, -0.016, -0.038]], a = Math.floor(Math.random() * 5), b = (a + 1 + Math.floor(Math.random() * 4)) % 5; bolts.strike(spot(...ends[a]), spot(...ends[b]), { wide: 0.011, lives: 0.16, forks: 1 }); } } bolts.draw(dt);

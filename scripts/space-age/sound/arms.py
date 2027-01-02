@@ -111,12 +111,14 @@ def lightning(seed, s=0.10, density=2600):
 
 # ---- What a shot meets ----
 def grains(s, seed, many, a, b, gone, late=0.0, size=(0.0008, 0.004)):
-    """Many small pieces: each a short knock, thick at first."""
-    r = rng(seed); out = np.zeros(n_of(s) + n_of(0.08)); at = late + r.exponential(gone, many); f = np.exp(r.uniform(np.log(a), np.log(b), many)); v = r.pareto(2.2, many) + 0.15
-    for q, hz_, k in zip(at, f, v):
-        if q > s: continue
-        L = r.uniform(*size); m = L * 9; t = t_of(m); x = r.standard_normal(len(t)) * np.exp(-t / L); w = np.exp(1j * TAU * hz_ * t) * np.exp(-t / L); put(out, np.convolve(x, np.real(w))[:len(t)] / np.sqrt(len(t)), q, min(k, 4))
-    return out[:n_of(s)]
+    """Many small hard pieces: each a dry tick of noise with no note in it, thick at first. (Each once rang at a height of its own, and hundreds of those together are drops of water: the owner, 2 January 2027.)"""
+    r = rng(seed); n = n_of(s); out = np.zeros(n); at = late + r.exponential(gone, many); f = np.exp(r.uniform(np.log(a), np.log(b), many)); v = np.minimum(r.pareto(2.2, many) + 0.15, 4); L = r.uniform(*size, many) * 0.45; steps = np.geomspace(a, b, 4)
+    for k in range(3):
+        env = np.zeros(n + n_of(0.05))
+        for q, m, w in zip(at[(f >= steps[k]) & (f < steps[k + 1])], L[(f >= steps[k]) & (f < steps[k + 1])], v[(f >= steps[k]) & (f < steps[k + 1])]):
+            if q < s: i = n_of(q); z = t_of(m * 7); env[i:i + len(z)] += np.exp(-z / m) * w
+        out += unit(band(noise(s, seed * 5 + k), steps[k] * 0.55, min(19000, steps[k + 1] * 1.8), 1)) * env[:n] * 0.5
+    return out
 def rings(s, seed, many, a, b, t60, tilt=0.4):
     """Something hard that rings with all its own notes at once."""
     r = rng(seed); t = t_of(s); out = np.zeros(len(t))
@@ -124,12 +126,18 @@ def rings(s, seed, many, a, b, t60, tilt=0.4):
     return out / np.sqrt(many)
 def placed(x, seed, echo=0.5, s=None, ring=0.55):
     s = s or len(x) / SR; n = n_of(s); x = pad(x, n); return np.stack([x * 0.9 + fftconvolve(x, street(seed, 0.8, ring)[:, c])[:n] * echo for c in range(2)], 1)
-def stone(seed): s = 0.75; x = np.zeros(n_of(s)); put(x, push(0.0004), 0, 1.2); put(x, burst(0.2, seed, 700, 9000, 0.007), 0, 0.9); put(x, burst(0.2, seed + 1, 130, 620, 0.016), 0, 0.7); x += grains(s, seed + 2, 90, 900, 7000, 0.045) * 0.42 + grains(s, seed + 3, 16, 1200, 5200, 0.16, 0.13) * 0.30; return placed(np.tanh(x * 1.4), 2, 0.35)
-def crumble(seed): s = 1.7; x = np.zeros(n_of(s)); put(x, push(0.0016), 0, 1.2); put(x, burst(0.3, seed, 300, 6000, 0.018), 0, 1); put(x, burst(0.5, seed + 1, 55, 330, 0.055), 0, 1.0); x += grains(s, seed + 2, 260, 350, 4200, 0.10, 0, (0.0015, 0.008)) * 0.5 + grains(s, seed + 3, 46, 180, 1500, 0.30, 0.22, (0.004, 0.016)) * 0.62 + grains(s, seed + 4, 60, 1500, 6000, 0.4, 0.3) * 0.16; return placed(np.tanh(x * 1.3), 2, 0.4)
-def metal(seed): s = 0.9; x = rings(s, seed, 46, 420, 7800, 0.42) * 0.8 + burst(s, seed + 1, 1500, 14000, 0.0028) * 0.9 + burst(s, seed + 2, 150, 700, 0.010) * 0.5; return placed(np.tanh(x * 1.2), 3, 0.35)
+def stone(seed):
+    """Rock: a hard crack, a short knock under it, and chips that fly off."""
+    s = 0.5; x = np.zeros(n_of(s)); put(x, push(0.00028), 0, 1.6); put(x, burst(0.1, seed, 1600, 15000, 0.0024), 0, 1.3); put(x, burst(0.15, seed + 1, 240, 1400, 0.0075), 0, 1.0); x += grains(s, seed + 2, 60, 2200, 13000, 0.030, 0.004, (0.0004, 0.0016)) * 0.55 + grains(s, seed + 3, 9, 1500, 8000, 0.09, 0.10, (0.0005, 0.002)) * 0.30; return placed(np.tanh(x * 1.5), 2, 0.12)
+def crumble(seed):
+    """A piece of it comes off: the crack, a dull blow, grit that runs down, and a few lumps that knock on the ground."""
+    s = 1.3; x = np.zeros(n_of(s)); r = rng(seed); put(x, push(0.0009), 0, 1.5); put(x, burst(0.2, seed, 900, 12000, 0.006), 0, 1.1); put(x, burst(0.3, seed + 1, 70, 420, 0.026), 0, 1.1); x += grains(s, seed + 2, 240, 1200, 10000, 0.085, 0.01, (0.0005, 0.003)) * 0.42
+    for _ in range(6): at = 0.24 + r.exponential(0.16); k = r.uniform(0.15, 0.45); put(x, burst(0.06, int(r.integers(1, 10 ** 6)), 180, 1500, 0.005), at, k); put(x, burst(0.03, int(r.integers(1, 10 ** 6)), 2000, 9000, 0.0016), at, k * 0.7)
+    return placed(np.tanh(x * 1.4), 2, 0.14)
+def metal(seed): s = 0.9; x = rings(s, seed, 46, 420, 7800, 0.42) * 0.8 + burst(s, seed + 1, 1500, 14000, 0.0028) * 0.9 + burst(s, seed + 2, 150, 700, 0.010) * 0.5; return placed(np.tanh(x * 1.2), 3, 0.14)
 def ricochet(seed):
-    s = 0.62; r = rng(seed); t = t_of(s); f = r.uniform(2900, 3900) * np.exp(-t * r.uniform(1.4, 2.4)); ph = TAU * np.cumsum(f * (1 + 0.012 * np.cumsum(r.standard_normal(len(t))) / np.sqrt(len(t)))) / SR; w = 0.55 + 0.45 * np.sin(TAU * np.cumsum(r.uniform(70, 110) * np.exp(-t * 1.2)) / SR)
-    return placed((np.sin(ph) * 0.35 + unit(band(noise(s, seed + 1), 1500, 5200)) * 0.35) * w * np.clip(t / 0.02, 0, 1) * np.exp(-t / 0.20), 3, 0.8, 1.0)
+    """It glances off and is gone: a short tearing of air that falls a little."""
+    s = 0.42; r = rng(seed); t = t_of(s); f = r.uniform(3000, 4000) * np.exp(-t * r.uniform(1.6, 2.6)); tear = sweep_noise(s, seed + 1, f * 1.6) - sweep_noise(s, seed + 1, f * 0.55) * 0.9; x = tear * np.clip(t / 0.006, 0, 1) * np.exp(-t / 0.085) * 0.5; put(x, burst(0.05, seed + 2, 2500, 14000, 0.0015), 0, 0.9); return placed(x, 3, 0.18)
 def glass(seed, big):
     s = 1.7 if big else 0.4; x = burst(s, seed, 2200, 15000, 0.012 if big else 0.003) * 0.9; r = rng(seed)
     for k in range(230 if big else 14):
@@ -147,7 +155,12 @@ def heavy(seed): s = 0.6; x = np.zeros(n_of(s)); put(x, burst(0.06, seed, 2600, 
 def sizzle(seed, s=0.8):
     r = rng(seed); t = t_of(s); x = unit(band(noise(s, seed), 2600, 11000)) * (0.55 + 0.45 * np.clip(low(noise(s, seed + 1), 18) * 14, -1, 1)) * 0.5; dust = (r.random(len(t)) < 420 / SR * np.exp(-t / (s * 0.4))) * r.normal(0, 1, len(t)); x += band(dust, 900, 9000) * 5; return placed(x * np.clip(t / 0.006, 0, 1) * np.exp(-t / (s * 0.30)), 2, 0.2)
 def body(seed): s = 0.45; x = np.zeros(n_of(s)); put(x, low(push(0.011), 260), 0, 1.5); put(x, burst(0.2, seed, 80, 620, 0.026), 0, 0.9); put(x, burst(0.25, seed + 1, 900, 4200, 0.05, 0.015), 0.01, 0.16); return placed(np.tanh(x * 1.3), 2, 0.2)
-def dirt(seed): s = 0.4; x = burst(s, seed, 90, 900, 0.026) + grains(s, seed + 1, 60, 500, 3500, 0.05, 0.01) * 0.3; put(x, push(0.002), 0, 0.8); return placed(np.tanh(x * 1.2), 2, 0.2)
+def dirt(seed):
+    """Sand and earth: a dull thud that is gone at once, and the grit it throws up falling back."""
+    s = 0.55; x = np.zeros(n_of(s)); put(x, low(push(0.0032), 420), 0, 1.5); put(x, burst(0.2, seed, 90, 480, 0.014), 0, 1.1); put(x, burst(0.1, seed + 1, 500, 3200, 0.0055), 0, 0.5); x += grains(s, seed + 2, 150, 2600, 12000, 0.045, 0.012, (0.0004, 0.0014)) * 0.20 + grains(s, seed + 3, 70, 3500, 12000, 0.07, 0.16, (0.0003, 0.001)) * 0.09; return placed(np.tanh(x * 1.4), 2, 0.05)
+def bone(seed):
+    """Old bone: a dry, hollow knock and a few splinters."""
+    s = 0.35; x = np.zeros(n_of(s)); put(x, push(0.0005), 0, 1.2); put(x, burst(0.1, seed, 700, 3800, 0.0030), 0, 1.0); put(x, burst(0.1, seed + 1, 330, 760, 0.0085), 0, 1.0); x += grains(s, seed + 2, 16, 1800, 9000, 0.03, 0.006, (0.0004, 0.0014)) * 0.35; return placed(np.tanh(x * 1.4), 2, 0.06)
 def tick(seed, how): s = 0.14; x = burst(s, seed, 1500, 6500, 0.0035) * 0.7 + burst(s, seed + 1, 320 if how == "died" else 520, 1300, 0.012 if how == "died" else 0.007) * (1.0 if how == "died" else 0.6); return np.stack([np.tanh(x * 1.2)] * 2, 1)
 
 # ---- Blades ----
@@ -224,7 +237,7 @@ def everything():
     yield "shot-nuke-1", lambda: rocket(5420, 1.7), 88
     for n in range(3): yield f"burst-{n + 1}", lambda s=5500 + n * 10: bang(s), 96
     yield "burst-nuke", lambda: doom(5600), 112
-    for name, work, many, loud in [("stone", stone, 4, 0.8), ("crumble", crumble, 3, 0.9), ("metal", metal, 4, 0.7), ("ricochet", ricochet, 3, 0.5), ("flesh", flesh, 4, 0.8), ("heavy", heavy, 3, 0.9), ("sizzle", sizzle, 3, 0.6), ("body", body, 3, 0.8), ("dirt", dirt, 3, 0.7), ("lamp", lamp, 2, 0.6), ("clang", clang, 3, 0.7), ("burnt", cuts, 3, 0.9), ("swish", swish, 4, 0.55), ("sweep", sweep, 3, 0.7)]:
+    for name, work, many, loud in [("stone", stone, 4, 0.8), ("crumble", crumble, 3, 0.9), ("metal", metal, 4, 0.7), ("ricochet", ricochet, 3, 0.5), ("flesh", flesh, 4, 0.8), ("heavy", heavy, 3, 0.9), ("sizzle", sizzle, 3, 0.6), ("body", body, 3, 0.8), ("dirt", dirt, 4, 0.8), ("bone", bone, 3, 0.75), ("lamp", lamp, 2, 0.6), ("clang", clang, 3, 0.7), ("burnt", cuts, 3, 0.9), ("swish", swish, 4, 0.55), ("sweep", sweep, 3, 0.7)]:
         for n in range(many): yield f"{name}-{n + 1}", lambda w=work, s=6000 + len(name) * 100 + n * 13 + ord(name[0]) * 7, l=loud: ends(level(w(s), l)), 72
     for n in range(3): yield f"crack-{n + 1}", lambda s=7000 + n * 7: ends(level(glass(s, False), 0.6)), 72; yield f"shatter-{n + 1}", lambda s=7100 + n * 7: ends(level(glass(s, True), 0.85)), 80
     for how in ("hit", "head", "died"): yield f"tick-{how}", lambda h=how: ends(level(tick(7200 + len(h), h), 0.6), 0.02), 72
