@@ -228,6 +228,20 @@ SHOTS = {
 }
 BEAMS = {"beam": (110, 0.5, 0.7, 0), "pulse": (120, 0.45, 0.7, 0), "storm": (92, 1.3, 0.8, 0), "crucible": (64, 0.9, 1.3, 0), "tempest": (100, 1.6, 0.6, 0), "tide": (74, 0.15, 0.9, 0), "furnace": (55, 0.8, 1.5, 0), "lantern": (138, 0.25, 0.5, 0), "wing": (156, 0.2, 0.55, 0)}
 MANY = {"rifle": 3, "patrol": 3, "warden": 3, "reef": 3, "bellows": 3, "lintel": 3, "broker": 3, "salvage": 3, "moon": 3}
+# ---- The weapon that breaks worlds ----
+def gathers(seed, s=4.0):
+    """It charges: something heavy that turns faster, the air round it that begins to tear, and sparks that come closer together. No note slides: what grows is how much of it there is, and how hard it beats."""
+    t = t_of(s); u = t / s; beat = np.cumsum(5 + 26 * u ** 1.6) / SR; turns = 0.45 + 0.55 * np.abs(np.sin(np.pi * beat)) ** 1.4; r = rng(seed); deep = unit(band(noise(s, seed), 32, 110)) * (0.25 + 0.75 * u) * turns; body_ = unit(band(noise(s, seed + 1), 110, 620)) * u ** 1.3 * turns * 0.8; tear = unit(band(noise(s, seed + 2), 1400, 9000)) * u ** 3 * (0.6 + 0.4 * turns) * 0.5
+    x = deep * 0.9 + body_ + tear + torch(seed + 3, s, 50, 0.7, 0.6) * u ** 2 * 0.5; snaps = (r.random(len(t)) < (30 + 1500 * u ** 3) / SR) * r.normal(0, 1, len(t)); x += band(snaps, 900, 9000) * (1.5 + 3 * u); x *= np.clip(t / 0.15, 0, 1); return placed(np.tanh(x * 1.1), 2, 0.25)
+def breaks_sky(seed, s=3.6):
+    """It goes off: one blow that is felt more than heard, lightning in it, and the land that answers for a long time."""
+    x = np.zeros(n_of(s)); put(x, low(push(0.030), 160, 2), 0, 2.2); put(x, push(0.0022), 0, 1.5); put(x, burst(0.5, seed, 300, 5000, 0.040), 0, 1.3); put(x, burst(1.4, seed + 1, 34, 190, 0.34, 0.003), 0, 1.5); put(x, lightning(seed + 2, 0.5, 4200), 0.002, 0.9); put(x, burst(2.6, seed + 3, 500, 3600, 0.55, 0.03), 0.03, 0.30)
+    return squash(placed(np.tanh(x * 1.8), 1, 0.75, s, 1.5), 0.25, 4.0, back=0.2)
+def world_ends(seed, s=11.0):
+    """A world has burst over his head. Nothing of it can be heard up there: it comes through the ground, a blow and a long roll that swells three times and sinks."""
+    t = t_of(s); swells = sum(g * np.exp(-((t - a) / w) ** 2) for a, w, g in [(0.5, 0.45, 1.0), (2.3, 1.3, 0.75), (5.2, 2.0, 0.45)]); shakes = 0.7 + 0.3 * np.clip(low(noise(s, seed + 4), 6) * 20, -1, 1); x = unit(band(noise(s, seed), 26, 95)) * swells * 1.2 + unit(band(noise(s, seed + 1), 90, 340)) * swells ** 1.3 * shakes * 0.7 + unit(band(noise(s, seed + 2), 340, 1500)) * swells ** 2 * shakes * 0.12
+    put(x, low(push(0.055), 90, 2), 0.02, 2.0); return placed(np.tanh(x * 1.3), 1, 0.5, s, 1.5)
+
 def everything():
     for k, (name, p) in enumerate(SHOTS.items()):
         for n in range(MANY.get(name, 2)): yield f"shot-{name}-{n + 1}", lambda p=p, s=1000 + k * 40 + n, n=n: shot(s, n, **p), 96
@@ -236,6 +250,7 @@ def everything():
     for n in range(2): yield f"shot-launcher-{n + 1}", lambda s=5400 + n: rocket(s), 88
     yield "shot-nuke-1", lambda: rocket(5420, 1.7), 88
     for n in range(3): yield f"burst-{n + 1}", lambda s=5500 + n * 10: bang(s), 96
+    yield "shot-breaker-1", lambda: ends(level(breaks_sky(5700)), 0.4), 128; yield "breaker-charge", lambda: ends(level(gathers(5720), 0.85), 0.02), 112; yield "breaker-world", lambda: ends(level(world_ends(5740)), 1.5), 112
     yield "burst-nuke", lambda: doom(5600), 112
     for name, work, many, loud in [("stone", stone, 4, 0.8), ("crumble", crumble, 3, 0.9), ("metal", metal, 4, 0.7), ("ricochet", ricochet, 3, 0.5), ("flesh", flesh, 4, 0.8), ("heavy", heavy, 3, 0.9), ("sizzle", sizzle, 3, 0.6), ("body", body, 3, 0.8), ("dirt", dirt, 4, 0.8), ("bone", bone, 3, 0.75), ("lamp", lamp, 2, 0.6), ("clang", clang, 3, 0.7), ("burnt", cuts, 3, 0.9), ("swish", swish, 4, 0.55), ("sweep", sweep, 3, 0.7)]:
         for n in range(many): yield f"{name}-{n + 1}", lambda w=work, s=6000 + len(name) * 100 + n * 13 + ord(name[0]) * 7, l=loud: ends(level(w(s), l)), 72

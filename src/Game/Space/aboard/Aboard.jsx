@@ -23,6 +23,7 @@ import { landingsOn } from "../fly/marks.js";
 import { portsOn } from "../port/list.js";
 import { createPace, inSteps } from "../fly/pace.js";
 import { placeToFly } from "../fly/places.js";
+import { twinGone } from "../fly/twins.js";
 import { between } from "../ground/laidOut.js";
 import { townsOf } from "../fly/towns.js";
 import { freeMouse, setMode } from "../seat/seat.js";
@@ -97,7 +98,7 @@ export default function Aboard({ ship: id, from = null, bars, onEnd }) {
       const { world: its, date: day } = today(), kind_ = ownShips(its).find((one) => one.id === id)?.kind, inside = kind_ ? insideFor(its, kind_) : null; if (!inside) { left.current.onEnd(); return; }
       // (On his way somewhere there is no world in the windows, only the stars.)
       const at = fliesRound(its, day), place = at || "earth", made = (await madeLists.load("people").catch(() => null)) || [];
-      let round = await placeToFly({ place, date: day, bars: left.current.bars(place), marks: landingsOn(its, place, day), spot: at ? shipAt(its, day) : null, towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day) }); await wait(30); if (gone) return;
+      let round = await placeToFly({ place, date: day, bars: left.current.bars(place), marks: landingsOn(its, place, day), spot: at ? shipAt(its, day) : null, towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day), alone: twinGone(its, place, day) }); await wait(30); if (gone) return;
       // (Where it stands on the ground, that is what the windows show. On the Earth that is its land alone; at a station over it he is in space.)
       const on = at && shipAt(its, day), home = place === "earth" && on?.landed && !himOn(its, day); if (place === "earth" && !home) round = { ...round, stands: null }; if (round.stands) await foundReady([flownShip(its)?.kind]); const stood = round.stands ? await groundRound({ place: round, craft: craftFor(its), city: (mark) => (home ? { city: null, near: "plain" } : hisCity(its, place, mark.key, day)), hour: hourNow, ports: () => portsOn(its, day), calm, stops: () => gone }).catch((error) => { console.warn("[aboard]", error); return null; }) : null; if (gone) return;
       const ship = await between(makeAboard({ canvas: box, place: round, stood, inside, between: !at })); if (gone) { ship.dispose(); return; } const up = upNow(inside, crewOf(its, id), day), [, second] = inside.rooms;

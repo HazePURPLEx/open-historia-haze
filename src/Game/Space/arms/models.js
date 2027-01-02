@@ -9,6 +9,7 @@ import { builder, KIND, oblong, soft } from "./kit.js";
 import { LASER } from "./laser.js";
 import { LAUNCHER } from "./launcher.js";
 import { madeArm, madeNow } from "./made.js";
+import { BREAKER } from "./breaker.js";
 import { NUKE } from "./nuke.js";
 import { bore, dotSight, GLOW, gripOf, guardOf, screws, triggerOf } from "./pieces.js";
 import { PLAIN } from "./rifles/plain.js";
@@ -109,6 +110,8 @@ const BEAM = () => {
   return { body: b, parts: { trigger: triggerOf(4), pack }, glass, muzzle: [459, Y], sight: [mid, -52], dot: "#ff5a24", eject: null, down: null, hold: "under", fore: [222, -11] };
 };
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, nuke: NUKE, blade: PLAIN_SWORD });
+// Those there is only one of (runtime/carriedArms.js UNIQUE).
+const ALONE = Object.freeze({ breaker: BREAKER });
 // What he holds that is no weapon.
 const TOOLS = Object.freeze({ cutter: CUTTER, scanner: SCANNER });
 // The looks that are built here, like our own makes, and not read from a file.
@@ -118,10 +121,10 @@ export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 
 /** One weapon: { group, parts, muzzle, sight, … }, in metres; `stuff` is createArmStuff's, `pane` what the glass of its sight is made of; `look`: one of the ready-made ones (made.js), where it has been fetched. */
 export const createArm = (kind, { stuff, pane = null, look = "" }) => {
-  const ready = Boolean(look && madeNow(look)), made = ready ? madeArm(look, stuff) : (isBuilt(look) ? BUILT[look] : MAKERS[kind] || TOOLS[kind])(), group = new Group(), parts = ready ? made.parts : {}, own = ready ? made.own : []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
+  const ready = Boolean(look && madeNow(look)), made = ready ? madeArm(look, stuff) : (isBuilt(look) ? BUILT[look] : MAKERS[kind] || ALONE[kind] || TOOLS[kind])(), group = new Group(), parts = ready ? made.parts : {}, own = ready ? made.own : []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
   if (ready) group.add(...made.still, ...Object.values(parts)); else group.add(add(made.body)); if (!ready) for (const [name, from] of Object.entries(made.parts)) { parts[name] = add(from); group.add(parts[name]); }
   // (What hangs from it turns round where it hangs, and what leans aside round its foot: [f, y].)
-  for (const [name, spot] of [["chain", made.hangs], ["aside", made.leans]]) if (spot) { const [f, y] = spot.map((v) => v / 1000); parts[name].geometry.translate(0, -y, f); parts[name].position.set(0, y, -f); }
+  for (const [name, spot] of [["chain", made.hangs], ["aside", made.leans], ["wheel", made.turns], ["star", made.grows], ["up", made.folds]]) if (spot) { const [f, y] = spot.map((v) => v / 1000); parts[name].geometry.translate(0, -y, f); parts[name].position.set(0, y, -f); }
   if (pane) for (const [f, y, w, h, r = 3] of made.glass || []) { const b = builder(); b.of("glass").along(soft(oblong(-w, w, y - h, y + h), r, r > 3 ? 9 : 3), f, f + 0.4, { b: 0 }); const shape = b.done(), mesh = new Mesh(shape, pane); own.push(shape); mesh.frustumCulled = false; mesh.renderOrder = 8; (ready ? parts.slide : group).add(mesh); parts.pane = mesh; }
   const m = (p) => p && p.map((v) => v / 1000), [mf, my] = made.muzzle, [sy, sf] = made.sight, [ff, fy] = made.fore;
   const lamps = [...(made.lamps || []), ...own.flatMap((one) => one.userData?.lamps || [])];

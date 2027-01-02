@@ -60,7 +60,8 @@ float flat_=max(length(toSun.xz),.05),up=toSun.y/flat_,dark=0.;vec2 to=toSun.xz/
 #endif
 `;
 // (The same under names of its own, for shaders that have others by these.)
-const OURS = AIR.replace(/\b(seconds|waterAt|lowest|wind|fall|eye|toSun|sunA|sunB|glowA|glowB|wideOf|top|rim|warm|thick|drink|milk|foam|sunlit|film|lamps|grain|skins|skyAt|hazed|netted|wetted|shown)\b/g, "mw_$1"), OUR = [...new Set(OURS.match(/mw_\w+/g))];
+export const OURS = AIR.replace(/\b(seconds|waterAt|lowest|wind|fall|eye|toSun|sunA|sunB|glowA|glowB|wideOf|top|rim|warm|thick|drink|milk|foam|sunlit|film|lamps|grain|skins|skyAt|hazed|netted|wetted|shown)\b/g, "mw_$1");
+export const OUR = [...new Set(OURS.match(/mw_\w+/g))];
 /** Somebody or something that is drawn with a material of its own, seen through this world's air and with this world's light turned into colours. To call before it is first drawn. */
 export const fitted = (material, all) => {
   if (!(material?.isMeshStandardMaterial || material?.isMeshLambertMaterial) || material.userData.fitted) return; material.userData.fitted = true; material.toneMapped = false; const was = material.onBeforeCompile, key = material.customProgramCacheKey();

@@ -19,6 +19,7 @@ import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { LEAK } from "../arms/leak.js";
 import { landingsOn } from "../fly/marks.js";
 import { createPace } from "../fly/pace.js";
+import { twinGone } from "../fly/twins.js";
 import { twinOver } from "../land/skies.js";
 import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { createSharpness } from "../sharpness.js";
@@ -66,7 +67,7 @@ export default function Walk({ colony: id, from = null, onEnd }) {
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
-      const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), beside = await twinOver(stands.place, landingsOn(its.world, stands.place, now.date), its.id).catch(() => ({})), sky = heavensOf(stands.place, stands.bars, beside), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = beside.twin ? null : sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...beside.pictures, ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
+      const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), beside = twinGone(its.world, stands.place, now.date) ? {} : await twinOver(stands.place, landingsOn(its.world, stands.place, now.date), its.id).catch(() => ({})), sky = heavensOf(stands.place, stands.bars, beside), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = beside.twin ? null : sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...beside.pictures, ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
       // (On a world that is made from a description the city stands on the ground he would land on: made/join/afield.js.)
       const from = await landRound({ world: its.world, date: now.date, id: its.id, place: stands.place, city }); if (gone) return; if (from) { const round = await between(createAfield({ from, city, seed: stands.seed, near: stands.near })); if (gone) { round.dispose(); painted.dispose(); return; } field = round; }
       // (A step at a time, so that the page goes on meanwhile. Whoever has left by then is not there to see it.)

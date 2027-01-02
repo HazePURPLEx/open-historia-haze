@@ -25,6 +25,7 @@ import { craftOfDesign } from "../fly/design.js";
 import { landingsOn } from "../fly/marks.js";
 import { createPace, inSteps } from "../fly/pace.js";
 import { placeToFly } from "../fly/places.js";
+import { twinGone } from "../fly/twins.js";
 import { craftOf } from "../fly/scene.js";
 import { foundReady } from "../fly/found.js";
 import { townsOf } from "../fly/towns.js";
@@ -92,7 +93,7 @@ export default function StationWalk({ station: id, from = null, said, go, map, b
     };
     (async () => {
       const now = today(), its = stationBy(now.world, id, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
-      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "", settled: settledFrom(now.world, its.place, now.date) }); if (gone) return;
+      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), alone: twinGone(now.world, its.place, now.date), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "", settled: settledFrom(now.world, its.place, now.date) }); if (gone) return;
       const ship = himOn(now.world, now.date)?.at === id && shipWithHim(now.world, now.date) ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
       await tileThere(); if (gone) return; const beyond = await createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, look: its.look, does: can, craft, beyond, folk: (n, many) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n, many)), board: boardRows(now.world, id, now.date), police: searchedOn(now.world, id, now.date), duty: onDutyAt(now.world, its, now.date), looks: (one) => (one.race ? lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/") : newcomer(one.drawn, one.name, { age: one.age })), base: MAKER_BASE, calm });

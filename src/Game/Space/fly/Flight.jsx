@@ -73,6 +73,7 @@ import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
 import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
+import { twinGone } from "./twins.js";
 import { partOfDay } from "../../Live/liveClock.js";
 import { isConstrainedDevice } from "../../../runtime/deviceProfile.js";
 import { stationBy } from "../../../runtime/space/age/stations.js";
@@ -120,7 +121,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   const plays = stage === "fly" && mode === "in" && afoot && !foot.busy; useFootKeys(foot, { plays, mode });
 
   // --- Where he comes to, made ready
-  const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", arms: armsAt(world, place, date) }), []);
+  const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", alone: twinGone(world, place, date), arms: armsAt(world, place, date) }), []);
   const standsAt = useCallback((place, is) => { stood.current = { place, gone: is.gone, arms: JSON.stringify(is.arms), as: JSON.stringify(is) }; }, []);
   const placed = useCallback(async (place, now, spot = null, { ahead: soon = false } = {}) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "", settled: settledFrom(now.world, place, now.when.date) }); if (!own) await skyAhead(made, 24); await platesAhead(is.marks); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place), made, is.gone ? null : travelHere(now.world, place, now.when.date), partOf(now.when.date)); if (!soon) standsAt(place, is); return made; }, [asIs, standsAt]);
   // On a way between two worlds round the Sun, or from one star to another, he is out there where his ship has come to, and steers it from there: the place for that, or null where there is none.
