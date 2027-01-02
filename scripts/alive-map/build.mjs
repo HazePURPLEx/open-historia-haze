@@ -10,5 +10,4 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, "m
 await build({ bundle: true, format: "esm", target: "es2022", define: { "import.meta.env": JSON.stringify({ BASE_URL: "./" }) }, entryPoints: [path.join(here, "page.js")], outfile: path.join(out, "page.js"), loader: { ".js": "jsx" }, jsx: "automatic", logLevel: "warning" });
 for (const name of ["index.html", "page.css", "faces.webp"]) fs.copyFileSync(path.join(here, name), path.join(out, name));
 for (const name of ["fate-provinces.json", "towns.json"]) fs.copyFileSync(path.join(root, "public/maps", name), path.join(out, "maps", name));
-fs.copyFileSync(path.join(root, "public/earth/lights.webp"), path.join(out, "lights.webp"));
 console.log(out);

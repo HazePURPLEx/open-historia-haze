@@ -5,44 +5,26 @@ import { nearTo, turnsOf } from "../round.js";
 import { along, darkAt } from "./moving.js";
 import { STEM } from "./standing.js";
 
-const FONT = "Figtree, system-ui, sans-serif", INK = "#14181f", NIGHT = [8, 14, 30], LAMPS = [255, 205, 128];
-// How dark the night is at its darkest, and from how near the towns' lights are too coarse to show, in pixels to a kilometre.
-const DARK = 0.36, LAMPS_GONE = [0.07, 0.36];
+const FONT = "Figtree, system-ui, sans-serif", INK = "#14181f", NIGHT = [8, 14, 30];
+// How dark the night is at its darkest.
+const DARK = 0.36;
 const TOP_LAT = 78, LOW_LAT = -58, MASK = [240, 136];
 
-// The towns at night (public/earth/lights.webp, a picture of the whole world by degrees), laid out as the map is, and see-through where there is no light.
-export const lampsOf = (picture, document, width = 4096) => {
-  const top = placeOf(0, TOP_LAT)[1], low = placeOf(0, LOW_LAT)[1], height = Math.round(((low - top) / WORLD_KM) * width), canvas = document.createElement("canvas");
-  canvas.width = width; canvas.height = height;
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  for (let row = 0; row < height; row += 1) { const lat = latOf(top + ((row + 0.5) / height) * (low - top)); g.drawImage(picture, 0, ((90 - lat) / 180) * picture.height, picture.width, 1, 0, row, width, 1); }
-  const all = g.getImageData(0, 0, width, height), { data } = all;
-  for (let at = 0; at < data.length; at += 4) { const bright = Math.max(0, (data[at] - 14) / 241); data[at + 3] = Math.min(255, 330 * bright ** 0.8); [data[at], data[at + 1], data[at + 2]] = LAMPS; }
-  g.putImageData(all, 0, 0);
-  return { canvas, top, low };
-};
-// The night as it lies now. `lamps` may still be on its way.
+// The night as it lies now, a soft shade.
 export const createNight = (document) => {
-  const mask = document.createElement("canvas"), sheet = document.createElement("canvas"), m = mask.getContext("2d"), s = sheet.getContext("2d");
+  const mask = document.createElement("canvas"), m = mask.getContext("2d");
   [mask.width, mask.height] = MASK;
   const dots = m.createImageData(...MASK), top = placeOf(0, TOP_LAT + 5)[1], low = placeOf(0, LOW_LAT - 27)[1], lats = Array.from({ length: MASK[1] }, (_, row) => latOf(top + ((row + 0.5) / MASK[1]) * (low - top)));
   let was = "";
-  return (g, view, sun, lamps) => {
+  return (g, view, sun) => {
     const key = `${sun.lng.toFixed(1)}:${sun.lat.toFixed(1)}`;
     if (key !== was) {
       was = key;
       for (let row = 0, at = 0; row < MASK[1]; row += 1) for (let col = 0; col < MASK[0]; col += 1, at += 4) { [dots.data[at], dots.data[at + 1], dots.data[at + 2]] = NIGHT; dots.data[at + 3] = 255 * darkAt(sun, ((col + 0.5) / MASK[0]) * 360 - 180, lats[row]); }
       m.putImageData(dots, 0, 0);
     }
-    const turns = turnsOf(view), lay = (to, picture, from, until, grow = 0) => { for (const one of turns) to.drawImage(picture, (-WORLD_KM / 2 - one.x) * one.k + one.width / 2 - grow, (from - one.y) * one.k + one.height / 2, WORLD_KM * one.k + grow * 2, (until - from) * one.k); };
-    g.save(); g.globalAlpha = DARK; lay(g, mask, top, low, 0.5); g.restore();
-    const shine = 1 - Math.max(0, Math.min(1, (view.k - LAMPS_GONE[0]) / (LAMPS_GONE[1] - LAMPS_GONE[0])));
-    if (!lamps || !shine) return;
-    if (sheet.width !== Math.round(view.width) || sheet.height !== Math.round(view.height)) { sheet.width = Math.round(view.width); sheet.height = Math.round(view.height); }
-    s.globalCompositeOperation = "source-over"; s.clearRect(0, 0, sheet.width, sheet.height);
-    lay(s, lamps.canvas, lamps.top, lamps.low);
-    s.globalCompositeOperation = "destination-in"; lay(s, mask, top, low, 0.5);
-    g.save(); g.globalAlpha = shine; g.drawImage(sheet, 0, 0, view.width, view.height); g.restore();
+    const turns = turnsOf(view), lay = (from, until, grow) => { for (const one of turns) g.drawImage(mask, (-WORLD_KM / 2 - one.x) * one.k + one.width / 2 - grow, (from - one.y) * one.k + one.height / 2, WORLD_KM * one.k + grow * 2, (until - from) * one.k); };
+    g.save(); g.globalAlpha = DARK; lay(top, low, 0.5); g.restore();
   };
 };
 

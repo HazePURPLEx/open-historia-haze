@@ -75,7 +75,7 @@ const NEW_UPDATES = [
           "On the map lists them all. Press a name to fly there, or take the tick off a kind to hide it.",
         ] },
         { icon: "plane", heading: "It moves", items: [
-          "While time runs, planes and ships are on their way, fronts move, night goes over the Earth and the cities light up.",
+          "While time runs, planes and ships are on their way, fronts move and night goes over the Earth.",
           "When something happens near you, your people or what you own, it pops up in that place. Press it to get involved, or leave it.",
         ] },
       ],

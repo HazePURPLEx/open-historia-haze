@@ -14,5 +14,5 @@ export const SEAWAYS = [
   [[56.8, 26.2], [58.5, 25], [61, 21], [66, 15], [73, 7.8], [80, 5.3], [92, 6]],
   [[151.5, -34], [154, -28], [155.5, -18], [160, -8], [150, 8], [138, 22], [133, 31], [139, 34.4]],
 ];
-// (No planes over a world that has none yet, and no towns lit by electric light.)
-export const PLANES_FROM = "1950", LIGHTS_FROM = "1920";
+// (No planes over a world that has none yet.)
+export const PLANES_FROM = "1950";

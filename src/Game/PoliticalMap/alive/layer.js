@@ -1,21 +1,20 @@
 /*! Open Historia — what lives and moves over the flat map, and what is pressed of it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A canvas of its own over the map's: the night with the towns' lights, planes and ships, his people's faces and what happens near them. It is drawn when something has changed, and thirty times a second only while time goes.
+// A canvas of its own over the map's: the night, planes and ships, his people's faces and what happens near them. It is drawn when something has changed, and thirty times a second only while time goes.
 // What to draw is told to it (show); standing.js, moving.js and paintAlive.js work it out.
 import { putOn } from "../onBall.js";
 import { nearTo } from "../round.js";
 import { lifeClose } from "../lifeMarks.js";
 import { arcOf, seaWay, sunOf } from "./moving.js";
-import { createNight, lampsOf, paintFaces, paintTags, paintTraffic } from "./paintAlive.js";
+import { createNight, paintFaces, paintTags, paintTraffic } from "./paintAlive.js";
 import { FACE_COLOURS } from "./people.js";
 import { faceSize, faceUnder, standing, STEM } from "./standing.js";
 import { NEW_DAYS } from "./happens.js";
-import { FLIGHTS, LIGHTS_FROM, PLANES_FROM, SEAWAYS } from "./ways.js";
+import { FLIGHTS, PLANES_FROM, SEAWAYS } from "./ways.js";
 
 // (A night takes longer than a day of Play, or the whole map would blink.)
 const STEP_MS = 33, NIGHT_MS = 40000, FLY_MS = 34000, SAIL_MS = 420000, NAMES_FROM = 0.2, MORE_FROM = 0.09, HOUR = 11, TAG = 28, LONG = 38, CALLS_MS = 4000;
-const LAMPS_URL = `${import.meta.env?.BASE_URL || "/"}earth/lights.webp`;
 // (Kept while he looks at another map, so that the night goes on from where it was.)
-let moved = 0, lamps = null, asked = false;
+let moved = 0;
 const short = (title) => (title.length > LONG ? `${title.slice(0, LONG - 1).trim()}…` : title);
 
 // `view()`: the map's own, or undefined. `photo(name, kind)`: an address of their picture, or "". `still()`: Reduce motion.
@@ -54,9 +53,7 @@ export const createAlive = (canvas, { view: viewNow, photo, still }) => {
     g.setTransform(view.ratio, 0, 0, view.ratio, 0, 0); g.clearRect(0, 0, view.width, view.height);
     if (!shown.on || view.ball) return;
     if (shown.moves) {
-      const lit = shown.date >= LIGHTS_FROM;
-      if (lit && !asked) { asked = true; const one = new Image(); one.onload = () => { lamps = lampsOf(one, canvas.ownerDocument); draw(); }; one.onerror = () => console.warn("[the living map] the towns' lights could not be read"); one.src = LAMPS_URL; }
-      if (shown.date) night(g, view, sunOf(shown.date, (HOUR + (moved / NIGHT_MS) * 24) % 24), lit ? lamps : null);
+      if (shown.date) night(g, view, sunOf(shown.date, (HOUR + (moved / NIGHT_MS) * 24) % 24));
       // (What is his stays as bright by night.)
       for (const [left, top, right, bottom] of view.lifeAt || []) { g.save(); g.beginPath(); g.roundRect(left - 1, top - 1, right - left + 2, bottom - top + 2, 11); g.clip(); g.clearRect(left - 1, top - 1, right - left + 2, bottom - top + 2); g.restore(); }
       if (!still()) {

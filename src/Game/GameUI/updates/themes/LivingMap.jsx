@@ -10,7 +10,6 @@ const SEA = "#10161b", INK = "#f3f1ea", SOFT = "#b3bac0", GOLD = "#ffc04a", FACE
 const FACES = [["#ffc04a", 320, 81], ["#6ba7ea", 188, 108], ["#d9d4c8", 326, 176], ["#e8574a", 418, 142], ["#6ba7ea", 568, 120], ["#62c795", 244, 230]];
 const THINGS = [[LIFE_ICONS.business, 212, 128], [LIFE_ICONS.home, 350, 98], [LIFE_ICONS.business, 592, 138]];
 const WAYS = ["M320 81Q250 44 188 108", "M418 142Q500 70 568 120", "M244 230Q300 220 326 176", "M320 81Q390 78 418 142"];
-const LIGHTS = [[188, 108], [205, 102], [150, 112], [158, 90], [320, 81], [330, 86], [345, 82], [372, 74], [326, 176], [418, 142], [452, 150], [456, 132], [505, 128], [528, 124], [568, 120], [244, 230], [236, 222], [588, 252], [370, 246]];
 
 const Face = ({ at: [colour, x, y], style }) => <g style={style}>
   <path d={`M${x - 4} ${y - 9} ${x} ${y} ${x + 4} ${y - 9}z`} fill={colour} />
@@ -33,7 +32,6 @@ const LivingMap = ({ banner, update }) => {
       <g style={forever(still, "ohUpdDrift", 24000)}><g transform="translate(-20)">
         <rect x="-60" y="0" width="210" height="330" fill={SEA} opacity=".34" /><rect x="-30" y="0" width="150" height="330" fill={SEA} opacity=".4" />
       </g></g>
-      {LIGHTS.map(([x, y], n) => <circle key={`${x}:${y}`} cx={x + 5} cy={y + 4} r="1.7" fill="#ffd78a" style={forever(still, "ohUpdTwinkle", 5200, n * 230, "ease-in-out")} />)}
       {WAYS.map((way, n) => <Plane key={way} way={way} still={still} n={n} />)}
       {THINGS.map((one, n) => <Thing key={`${one[1]}`} at={one} style={motion(still, "ohUpdRise", 420, 1200 + n * 140)} />)}
       {FACES.map((one, n) => <Face key={`${one[1]}`} at={one} style={motion(still, "ohUpdRise", 420, 350 + n * 140)} />)}

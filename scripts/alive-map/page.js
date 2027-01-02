@@ -11,7 +11,7 @@ import { nearTo } from "../../src/Game/PoliticalMap/round.js";
 import { timelineOf } from "../../src/Game/PoliticalMap/timeline.js";
 import { coloursOf } from "../../src/Game/PoliticalMap/warScene.js";
 import { along, arcOf, seaWay, sunOf } from "../../src/Game/PoliticalMap/alive/moving.js";
-import { createNight, lampsOf, paintFaces, paintTags, paintTraffic, paintWay } from "../../src/Game/PoliticalMap/alive/paintAlive.js";
+import { createNight, paintFaces, paintTags, paintTraffic, paintWay } from "../../src/Game/PoliticalMap/alive/paintAlive.js";
 import { faceSize, faceUnder, standing, STEM } from "../../src/Game/PoliticalMap/alive/standing.js";
 import { FLIGHTS, SEAWAYS } from "../../src/Game/PoliticalMap/alive/ways.js";
 import { HAPPENS, KINDS, NOWHERE, PEOPLE, PLACES, START } from "./life.js";
@@ -39,7 +39,6 @@ const start = async () => {
   const load = async (name) => { const answer = await fetch(name); if (!answer.ok) throw new Error(`${name}: ${answer.status}`); return answer; }, picture = (src) => new Promise((done, fail) => { const one = new Image(); one.onload = () => done(one); one.onerror = () => fail(new Error(src)); one.src = src; });
   const [shapes, faces] = await Promise.all([load("maps/fate-provinces.json").then((one) => one.json()).then((file) => readShapes(madeWhole(file))), picture("faces.webp"), document.fonts?.load("700 20px Figtree").catch(() => {})]);
   const model = buildModel(shapes, provinceTable().map((one) => ({ id: one.id, country: one.from, name: one.name, areas: one.areas, holder: one.from })), { colours: COLOURS, people: (id) => tableProvince(id)?.people || 0 });
-  let lamps = null; picture("lights.webp").then((one) => { lamps = lampsOf(one, document); dirty = true; }).catch((error) => console.warn(error));
   const night = createNight(document), war = warOn(model), planes = FLIGHTS.map(([a, b]) => arcOf(a, b)), ships = SEAWAYS.map((stops) => seaWay(stops));
   const g = $("alive").getContext("2d");
   let days = 0, runs = !still(), moved = 0, last = performance.now(), dirty = true, marks = [], tags = [], over = null, open = null, warDay = -1, saidTill = 0, show = { faces: true, moves: true, events: true };
@@ -124,7 +123,7 @@ const start = async () => {
   const draw = () => {
     const { view } = map, ratio = view.ratio; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, view.width, view.height);
     if (show.moves) {
-      night(g, view, sunOf(dayOf(Math.floor(days)), (19 + (moved / NIGHT_MS) * 24) % 24), lamps);
+      night(g, view, sunOf(dayOf(Math.floor(days)), (19 + (moved / NIGHT_MS) * 24) % 24));
       // (From far off a few of them; the rest as he goes nearer.)
       const near = view.k > 0.09, list = (ways, kind, ms, step, many) => ways.flatMap((way, n) => (!near && n % step ? [] : Array.from({ length: many }, (_, other) => ({ way, kind, t: (moved / ms + n * 0.377 + other / many) % 1 }))));
       if (!still()) paintTraffic(g, view, [...list(ships, "ship", SAIL_MS, 1, near ? 6 : 2), ...list(planes, "plane", FLY_MS, 2, 1)]);
