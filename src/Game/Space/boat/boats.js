@@ -4,7 +4,8 @@
 //   lanes   [{ x, z, many, speed, level }]: where others drive (lane.js)             gates   [{ at: [x, z], turn, level }, the other]: two rings of light; who sails into the one comes out of the other
 //   port    { at: [x, z], turn }: where a boat arrives that comes over the sea
 // No keys and no words: made/doings/CityWalk.jsx has them. It says what one can do (`offers`), and carries out what is asked.
-import { createFigures } from "../made/crowd/figures.js";
+import { makingFigures } from "../made/crowd/figures.js";
+import { inBreaths } from "../../../runtime/quiet.js";
 import { readPack } from "../made/crowd/pack.js";
 import { BOAT } from "../made/kitBoats.js";
 import { createGates } from "./gates.js";
@@ -66,7 +67,7 @@ export const createBoats = ({ made, boats: say, me, base = "/", file = null, cal
   const api = {
     waters, hull, wake, looks, moored, others, get driving() { return Boolean(mine) && !glide?.out; }, get busy() { return Boolean(glide); }, /** Metres a second. */ get speed() { return mine ? hull.it.ahead : 0; }, get onSea() { return Boolean(mine) && !canal; }, get lift() { return hull.it.lift; }, /** 1 while the light of a gate is all he sees, then less. */ get white() { return white; }, get hum() { return hum; },
     /** Everything it needs is there. */
-    async ready() { const got = await (file ? file() : fetch(`${base}${FILE}`).then((one) => { if (!one.ok) throw new Error(`${one.status}`); return one.arrayBuffer(); })).catch((error) => { console.warn("[boats] those who sit in them didn't come", error); return null; }); if (!got || gone) return; pack = await readPack(got); if (gone) { pack.dispose(); return; } riders = createFigures({ made, pack, most: 40 }); sits(); },
+    async ready() { const got = await (file ? file() : fetch(`${base}${FILE}`).then((one) => { if (!one.ok) throw new Error(`${one.status}`); return one.arrayBuffer(); })).catch((error) => { console.warn("[boats] those who sit in them didn't come", error); return null; }); if (!got || gone) return; pack = await readPack(got); if (gone) { pack.dispose(); return; } riders = await inBreaths(makingFigures({ made, pack, most: 40 })); if (gone) { riders.dispose(); riders = null; return; } sits(); },
     /** Once all that stands there has come (made.ready): what a boat could strike is worked out where one begins on the sea. */ lies() { line?.ready([...(say.gates || []), ...(say.port ? [say.port] : []), ...berths].filter((one) => (one.level ?? made.sea) === made.sea).map((one) => one.at)); },
     /** What E does now: { does: "in" }, { does: "out" }, { does: "slow" } (it still goes too fast to get out here), or null. */
     offers() { if (glide) return null; if (!mine) { const one = !me.air && beside(); return one ? { does: "in", one } : null; } return shore ? { does: Math.abs(hull.it.ahead) < SLOW ? "out" : "slow" } : null; },

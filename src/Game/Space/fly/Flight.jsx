@@ -94,8 +94,8 @@ const LEAST = 2.6, DOWN = 750;
 const today = () => { const game = getRuntimeValue("game"); return { world: getRuntimeValue("world"), when: { date: String(game?.gameDate ?? "").slice(0, 10), round: Number(game?.round) || 0 }, player: String(game?.country ?? "") }; };
 // Where he can go in near a world: the Earth's space ports and the city of a people by its station, where nobody flies down to the ground, and a town of theirs on another world of their star.
 const portsHere = (world, date) => { const place = fliesRound(world, date); return place === "earth" ? portsOn(world, date) : citiesAt(world, place, date); };
-// What lies ready before he goes down into a city: its files, and its people, opened beside the page (made/travel/ahead.js, made/join/aheadIn.js). `QUIET`: so long, in milliseconds, after he has come there.
-const QUIET = 2500, opensAhead = (port) => { const { world, when } = today(), under = cityUnder(stationBy(world, port.key, when.date)); void ahead(port.down.place, import.meta.env?.BASE_URL || "/").then(() => (under && !isConstrainedDevice() ? import("../made/join/aheadIn.js") : null)).then((it) => it?.peopleAhead(under)).catch((error) => console.warn("[flight]", error)); };
+// What lies ready before he goes down into a city: its files, its people, opened beside the page, and the city itself, made in short pieces (made/travel/ahead.js, made/join/aheadIn.js, cityAhead.js). `QUIET`: so long, in milliseconds, after he has come there.
+const QUIET = 2500, opensAhead = (port) => { const { world, when } = today(), under = cityUnder(stationBy(world, port.key, when.date)); void ahead(port.down.place, import.meta.env?.BASE_URL || "/").then(() => (under && !isConstrainedDevice() ? import("../made/join/aheadIn.js") : null)).then((it) => it?.peopleAhead(under)).catch((error) => console.warn("[flight]", error)); if (under && !isConstrainedDevice()) void import("../made/join/cityAhead.js").then(({ cityAhead }) => cityAhead(under, today)).catch((error) => console.warn("[flight]", error)); };
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
 // `from`: { foot }, where beside his ship he stood before (walk/walker.js), or null. `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map; `aboard(id, { sky })`: into a station he has docked at, or, `sky`, straight down into the city under it; `city(place, foot)`: into the city of a great people, on the world he has landed on, or into the town he picked (made/join/cities.js townOn) (`foot`: where he stood, if he was out of his ship). `wish`: { n, to, foot (where he stood as he went into a city: he is there again) }, where he pressed "Fly there" on the
@@ -196,7 +196,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       const place = stood.current.place; let landed = false, took = null; await latest.current.said.write((was) => { const its = withDocked(was, port.key, when, who); took = its.found || null; return its.problem ? its : { ...its, world: withShipAt(its.world, { place, lng: port.down.lng, lat: port.down.lat, landed: true }, when) }; }, () => { landed = true; }, { stay: true });
       if (!landed) { over.dispose(); dives.current = null; latest.current.dives = false; if (!fly.current) return; fly.current.letGo(); setStage("fly"); setTalk("You can't land there now."); return; }
       if (took) { setFound(Object.assign([...took], { down: true })); setStage("searched"); await new Promise((on) => { read.current = on; }); setStage("dive"); }
-      await over.closed; if (!fly.current) return; dives.current = null; latest.current.onEnd(); latest.current.go({ place, level: 1, pick: port.key }); latest.current.aboard(port.key, { sky: true });
+      await over.closed; void import("../made/join/cityAhead.js").then(({ hurriesCity }) => hurriesCity()).catch(() => {}); if (!fly.current) return; dives.current = null; latest.current.onEnd(); latest.current.go({ place, level: 1, pick: port.key }); latest.current.aboard(port.key, { sky: true });
     })();
     return true;
   }, []);
@@ -353,7 +353,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     if (!waitsFor || !flying) return undefined; const late = window.setTimeout(() => { const port = latest.current.ports.find(({ key }) => key === waitsFor); if (port) opensAhead(port); }, QUIET);
     return () => window.clearTimeout(late);
   }, [waitsFor, flying]);
-  useEffect(() => (waitsFor ? () => { if (!latest.current.dives) void import("../made/join/aheadIn.js").then(({ leavesPeople }) => leavesPeople()).catch(() => {}); } : undefined), [waitsFor]);
+  useEffect(() => (waitsFor ? () => { if (!latest.current.dives) void Promise.all([import("../made/join/aheadIn.js"), import("../made/join/cityAhead.js")]).then(([{ leavesPeople }, { leavesCity }]) => { leavesCity(); leavesPeople(); }).catch(() => {}); } : undefined), [waitsFor]);
   return createPortal(<section className="oh-flight oh-seat" data-mode={mode} data-stage={stage} data-steers={flying && mode === "in" && !meets && !foot.busy ? "" : undefined} data-stands={below && below.stage !== "air" && below.mode === "ship" ? "" : undefined} aria-label={ship && !own ? `Flying the ${ship.name}` : "Flying your ship"}>
     <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onMouseDown={(event) => { if (!flying || mode !== "in" || meets || afoot) return; if (event.button === 0) held.current.fire = true; else if (event.button === 2) { held.current.eyes = { right: 0, up: 0 }; pointer.current = { x: 0, y: 0 }; } }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
     <i className="oh-flight-veil" aria-hidden="true" />

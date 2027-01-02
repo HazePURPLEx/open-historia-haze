@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildScenarioDiplomacyServerBundle, RUNTIME_DEPENDENCIES } from "../../package-desktop.mjs";
 
-const NAME = "Fate Worlds Trial 4", ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../.."), [built, electron, out, first] = process.argv.slice(2).map((each) => path.resolve(each));
+const NAME = "Fate Worlds Trial 5", ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../.."), [built, electron, out, first] = process.argv.slice(2).map((each) => path.resolve(each));
 if (!built || !electron || !out) throw new Error("Say which built game, which unpacked Electron and which new folder.");
 if (fs.existsSync(out)) throw new Error(`${out} is there already.`);
 const app = path.join(out, "resources", "app"), copy = (from, to, filter = () => true) => fs.cpSync(from, path.join(app, to), { recursive: true, filter, dereference: true });

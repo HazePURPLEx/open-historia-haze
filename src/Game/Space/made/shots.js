@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: what a shot or a look meets on its way © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure. stops.js knows what stops feet: how high that goes it seldom knows, and a thin wall is easily stepped over between two points. A shot asks what is really drawn: the triangles of every shape,
 // in one of its plainer drawings, sorted into boxes once (`sorted`), so that a line through a street costs next to nothing. Leaves, water and light stop nothing.
+import { atOnce } from "../../../runtime/quiet.js";
 import { OF } from "./net.js";
 import { ROW } from "./spread.js";
 
@@ -45,7 +46,9 @@ export const createShots = ({ near, shape, stops }) => {
   };
   return {
     /** Sorts everything that stands within so many metres, so that the first shot waits for nothing. */
-    ready(x, z, far) { for (const it of near()) if (it.rows && Math.hypot(it.x - x, it.z - z) < it.r + far) for (const [name] of it.rows) net(name); },
+    ready(x, z, far) { atOnce(this.readies(x, z, far)); },
+    /** The same in pieces (runtime/quiet.js). */
+    *readies(x, z, far) { for (const it of [...near()]) if (it.rows && Math.hypot(it.x - x, it.z - z) < it.r + far) for (const [name] of it.rows) if (!nets.has(name)) { net(name); yield; } },
     /** The first thing between two points, as a part of the way (0 to 1); 1: nothing. */
     first(a, b) { return along(a, b, stops ? stops.struck(...a, ...b) : 1); },
     /** The same, and what it is: { part, key: the square it came with, name: the shape's, list, n: where in `list` its row begins }, or null. */

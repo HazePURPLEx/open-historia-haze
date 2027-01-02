@@ -59,6 +59,16 @@ So that all of it looks and sounds as if it came from one game:
 | `made/crowd/`, `made/doings/`, `made/law/` | Crowds, shops, rides, homes, the police | `createCrowd`, `createGun` … | Get the Liss city playable | in, switched off |
 | `made/boarding/` | A ship's deck and rooms, those who fight there, docking | `createBoarding`, `docksAt`; rooms from `kitSteel.js`, `kitRooms.js`, `kitThings.js`, `kitBridge.js` | Board and capture enemy ships | waits |
 
+### Going there without waiting
+
+| Part | What it does | How to call it | Kept by | |
+| --- | --- | --- | --- | --- |
+| `runtime/quiet.js` | Makes something large in small pieces beside a game that goes on. Every place that is made before he comes there uses it | `quietly()` while it has to go unseen; `await breathe()` between two steps, `inBreaths(work)` for an iterator; `early(key, work)` and `taken(key)` | Get the Liss city playable | waits for the numbers of its trial |
+| `made/join/cityAhead.js` | A whole city made while he still flies, and handed over as it is | `cityAhead(under, now)`, `takesCity`, `leavesCity`. Anything new a walk needs goes through `made/doings/walkFor.js`, which both ways share | the same | waits, as above |
+| `made/travel/` | The way down: dive, glow, clouds, landing; `ownShade.js`: the sharp shadow of a ship that moves | `comes` of `createCityWalk` | the same | in, switched off; the shadow waits |
+| `boat/` | Boats one steers | `createBoats` | the same | in, switched off |
+| `made/planet/ring/` | The Liss world and its ring seen from space | `ring.js` | the same | in, switched off |
+
 ### Living things
 
 | Part | What it does | How to call it | Kept by | |
@@ -93,6 +103,7 @@ So that all of it looks and sounds as if it came from one game:
 
 ## Traps
 
+- Nothing long in one go while he flies or walks: a piece of more than about 4 ms is seen as a stop. Make it with `runtime/quiet.js`.
 - Any new place must wait for `sceneReady(...)` and `finish.ready()` before its first picture, or it stops while shaders are made.
 - A shape whose buffer grows must `dispose()` first, or only the first 64 are ever drawn.
 - A shape whose farthest distance is 700 m or less is left out of the mirror.
