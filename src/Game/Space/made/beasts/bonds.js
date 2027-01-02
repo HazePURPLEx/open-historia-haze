@@ -7,9 +7,9 @@ const off = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), angle = (a) => Math.atan
 const BESIDE = 0.30;
 /** Which of its three sights an animal shows just now, or "". */
 export const sightOf = (one) => {
-  if (one.health <= 0 || one.ridden) return ""; if (one.kind === "walker") return one.scared > 0 || one.flees > 0 ? "runs" : one.does === "looks" ? "rests" : one.does === "grazes" && one.low > 0.5 ? "eats" : "";
+  if (one.health <= 0 || one.ridden) return ""; if (one.kind === "walker") return one.scared > 0 || one.flees > 0 ? "runs" : one.does === "looks" || one.does === "rests" ? "rests" : one.does === "grazes" && one.low > 0.5 ? "eats" : "";
   if (one.kind === "lurker") return one.does === "eats" ? "eats" : one.does === "comes" || one.does === "warns" || one.does === "backs" ? "hunts" : one.does === "lurks" && one.speed < 0.5 ? "rests" : "";
-  return one.dark ? "ducks" : one.does === "eats" ? "eats" : one.does === "rests" ? "rests" : "";
+  return one.dark ? "ducks" : one.does === "eats" ? "eats" : one.does === "rests" || (one.speed < 0.25 && !(one.scared > 0)) ? "rests" : "";
 };
 /** What is kept: { seen: { <kind>: seconds of each of its sights }, names: { <kind>: as he calls it }, tame: [kind] }. */
 export const fresh = () => ({ seen: {}, names: {}, tame: [] });
