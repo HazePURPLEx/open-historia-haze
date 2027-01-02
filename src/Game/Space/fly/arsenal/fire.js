@@ -1,6 +1,7 @@
 /*! Open Historia — the weapons fitted beside a ship's own gun: how each fires, flies and hits © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Sums only: no picture and no key is known here. What there is and how strong is runtime/space/age/gear.js; look.js draws what stands in `things` and tells of each of `events` once.
 // It knows neither battles nor asteroids. Whoever has it fire gives a FIELD, and what it does goes through that alone:
+//   pace                                     how quickly time goes by for everybody but him (battle/powers.js), 1 where it isn't said
 //   now, dice                                the seconds gone by; 0 to 1 by chance
 //   ship { at, way, turn, long }             his own ship. (A heavy gun pushes `way` back.)
 //   aim { from, way }, off, on               the line of the pointer, how far along it lies what he points at, and that thing, or null
@@ -33,7 +34,7 @@ const tell = (ars, what, more) => ars.events.push({ kind: "arms", what, ...more 
 const thing = (ars, one, carry) => { const row = { id: (ars.last += 1), age: 0, ...one, gun: one.at.clone(), carry: carry.clone() }; ars.things.push(row); return row; };
 const wild = (dice, way, much) => { way.x += (dice() + dice() - 1) * much * 1.6; way.y += (dice() + dice() - 1) * much * 1.6; way.z += (dice() + dice() - 1) * much * 1.6; return way.normalize(); };
 // From a muzzle to what he points at, and to where that will be when a shot so quick is there.
-const towards = (field, from, quick) => { const { on, off, aim } = field, large = on && field.size(on).big, to = on && !large ? a.copy(on.at).addScaledVector(on.way, quick ? on.at.distanceTo(from) / quick : 0) : a.copy(aim.from).addScaledVector(aim.way, off); if (large && quick) to.addScaledVector(on.way, to.distanceTo(from) / quick); return to.sub(from).normalize().clone(); };
+const towards = (field, from, quick) => { const { on, off, aim, pace = 1 } = field, large = on && field.size(on).big, to = on && !large ? a.copy(on.at).addScaledVector(on.way, quick ? (pace * on.at.distanceTo(from)) / quick : 0) : a.copy(aim.from).addScaledVector(aim.way, off); if (large && quick) to.addScaledVector(on.way, (pace * to.distanceTo(from)) / quick); return to.sub(from).normalize().clone(); };
 // Whatever he sends off flies as much quicker as his ship flies forward just then: otherwise a ship at full burn overtakes its own torpedo.
 const sentOff = (field, row) => ({ ...row, quick: row.quick + Math.max(0, frontOf(field.ship).dot(field.ship.way)) });
 const gapTo = (field, one, at) => one.at.distanceTo(at) - field.size(one).r;
@@ -80,7 +81,7 @@ const FLY = {
   missile: (ars, one, field, dt) => {
     const goal = one.goal && field.foes().find(({ id }) => id === one.goal), quick = one.way.length(); let most = one.row.quick; head.copy(one.way).divideScalar(quick || 1);
     // (Turned away from what it is after it slows down, so that it comes round and doesn't circle it.)
-    if (goal) { if (one.age > 0.22) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / one.row.quick).sub(one.at).normalize(); most *= Math.max(0.3, head.dot(a)); head.lerp(a, ease(6.5, dt)).normalize(); } } else if (one.age > 0.5) one.left -= dt * 2;
+    if (goal) { if (one.age > 0.22) { a.copy(goal.at).addScaledVector(goal.way, ((field.pace ?? 1) * goal.at.distanceTo(one.at)) / one.row.quick).sub(one.at).normalize(); most *= Math.max(0.3, head.dot(a)); head.lerp(a, ease(6.5, dt)).normalize(); } } else if (one.age > 0.5) one.left -= dt * 2;
     // (They weave a little on their way, no two alike.)
     a.set(0, 1, 0).cross(head).normalize(); b.copy(head).cross(a); const t = one.age * 9 + one.sway; head.addScaledVector(a, Math.sin(t) * 0.05).addScaledVector(b, Math.cos(t) * 0.05).normalize(); one.way.copy(head).multiplyScalar(quick + (most - quick) * ease(most < quick ? 5 : 2.4, dt));
     const hit = along(field, one, dt, 1.1) || (goal && !field.size(goal).big && gapTo(field, goal, one.at) < 4 ? goal : null); if (!hit && one.left > 0) return false; tell(ars, "popped", { at: one.at.clone(), hit: Boolean(hit), his: true }); if (hit) field.harm(hit, one.row.harm, one.at, "missile"); return true;
@@ -98,7 +99,7 @@ const FLY = {
     tell(ars, "leapt", { at: one.at.clone(), points, his: true }); return true;
   },
   torpedo: (ars, one, field, dt) => {
-    const { row } = one, goal = one.goal && field.foes().find(({ id }) => id === one.goal), quick = one.way.length(), live = one.age > row.arms; head.copy(one.head); if (goal && live) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / row.quick).sub(one.at).normalize(); head.lerp(a, ease(0.9, dt)).normalize(); one.head.copy(head); }
+    const { row } = one, goal = one.goal && field.foes().find(({ id }) => id === one.goal), quick = one.way.length(), live = one.age > row.arms; head.copy(one.head); if (goal && live) { a.copy(goal.at).addScaledVector(goal.way, ((field.pace ?? 1) * goal.at.distanceTo(one.at)) / row.quick).sub(one.at).normalize(); head.lerp(a, ease(0.9, dt)).normalize(); one.head.copy(head); }
     // (It drops clear of the ship first, and only then lights its engine.)
     one.burn = one.age > 0.35 ? 1 : 0; if (one.burn) one.way.lerp(c.copy(head).multiplyScalar(Math.min(row.quick, quick + 160 * dt + 4)), ease(3.5, dt)); one.live = live; const hit = along(field, one, dt, 1.4);
     if (hit && !live) { tell(ars, "dud", { at: one.at.clone(), his: true }); field.harm(hit, row.harm * 0.05, one.at, "slug"); return true; } if (!hit && one.left > 0) return false; blast(ars, field, one.at, row, "wrecked"); return true;

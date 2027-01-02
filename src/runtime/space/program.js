@@ -29,6 +29,7 @@ import { holdingNow, holdingOf, monthOfAge, spaceNow, walletOf } from "./age/mon
 import { partsOf } from "./age/parts.js";
 import { creditsSaid } from "./age/credits.js";
 import { ageOf } from "./age/record.js";
+import { builtFor, withBuildersPaid } from "../links/firmsBuild.js";
 import { leaving } from "../links/leaving.js";
 import { homeAt } from "./age/settled.js";
 import { landAt, landsOn, standsAt } from "./age/lands.js";
@@ -71,10 +72,10 @@ export const lift = (world, place, loads, date) => { const way = WAYS_UP[wayOf(w
 const asleep = (world, date) => (knows(world, "Long Sleep", date) ? 0.5 : 1);
 export const priceOf = {
   satellites: (world, many, date) => satellitesUp(world, many, date).price,
-  probe: (world, place, { home = false } = {}, date) => two(((6e6 * makes(world)) + lift(world, place, 1, date)) * (home ? 1.5 : 1)),
-  crew: (world, place, people, date) => two(((25e6 + 2e6 * people) * makes(world) + lift(world, place, 2, date)) * asleep(world, date)),
-  base: (world, place, people, date) => two(({ orbit: 4e7, moon: 6e7, mars: 1.2e8 }[place] || 2e8) * makes(world) + 1e6 * people + lift(world, place, 3, date)),
-  part: (world, place, what, date) => two(({ homes: 1.5e7, farm: 1e7, water: 1.2e7, works: 2e7, lab: 1e7, visitors: 2.5e7 }[what] || 1e7) * makes(world) + lift(world, place, 1, date)),
+  probe: (world, place, { home = false } = {}, date) => two(((6e6 * makes(world)) + lift(world, place, 1, date)) * (home ? 1.5 : 1) * builtFor(world)),
+  crew: (world, place, people, date) => two(((25e6 + 2e6 * people) * makes(world) + lift(world, place, 2, date)) * asleep(world, date) * builtFor(world)),
+  base: (world, place, people, date) => two((({ orbit: 4e7, moon: 6e7, mars: 1.2e8 }[place] || 2e8) * makes(world) + 1e6 * people + lift(world, place, 3, date)) * builtFor(world)),
+  part: (world, place, what, date) => two((({ homes: 1.5e7, farm: 1e7, water: 1.2e7, works: 2e7, lab: 1e7, visitors: 2.5e7 }[what] || 1e7) * makes(world) + lift(world, place, 1, date)) * builtFor(world)),
   people: (world, place, people, date) => two((1e6 * people + lift(world, place, 1, date)) * asleep(world, date) * leaving(world).fare),
   pad: () => 3e6, business: () => 2e6,
 };
@@ -160,7 +161,7 @@ export const siteOf = (world) => { const { site } = normalizeSpace(world?.hisSpa
 // had for a few whatever he has found: his own need a launch site, and a whole one for a single satellite costs more.)
 export const satellitesUp = (world, many = 1, date = "") => {
   const { site } = normalizeSpace(world?.hisSpace), best = wayOf(world, date), ways = [{ way: "ride", from: site && !site.own ? site : { name: PADS[0].name, lng: PADS[0].lng, lat: PADS[0].lat } }, ...(best !== "ride" && site?.own ? [{ way: best, from: site }] : [])], most = WAYS_UP[ways.at(-1).way].most;
-  const price = ({ way, from }) => two(many * 4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : (many * WAYS_UP[way].each + WAYS_UP[way].launch) * launchShare(from)));
+  const price = ({ way, from }) => two((many * 4e5 * makes(world) + (doorSays("ridesFree", world) ? 0 : (many * WAYS_UP[way].each + WAYS_UP[way].launch) * launchShare(from))) * builtFor(world));
   return ways.slice(ways.length > 1 && many > WAYS_UP.ride.most ? 1 : 0).map((one) => ({ ...one, price: price(one), most })).reduce((a, b) => (b.price < a.price ? b : a));
 };
 // Where he could have one: { name, lng, lat, own, price }. A launch site the story built him, and what he owns that stands on the map, cost nothing.
@@ -176,6 +177,8 @@ export const pay = (world, player, amount, text, date) => {
   if (Number.isFinite(holds) && holds !== null && holds < amount) return { problem: `That costs ${wholeSaid(amount)}, and you have ${wholeSaid(holds)}.` };
   return { world: amount ? withMoneyOut(world, player, { amount, text, date }).world : world };
 };
+// (And his own firms paid for their part of it: links/firmsBuild.js.)
+export const payBuilt = (world, player, amount, text, date) => { const paid = pay(world, player, amount, text, date); return paid.problem ? paid : { world: withBuildersPaid(paid.world, player, amount, date) }; };
 const put = (world, change, date) => { const space = normalizeSpace(world?.hisSpace); return { ...world, hisSpace: { ...space, ...change(space), on: space.on > date ? space.on : date } }; };
 // A rocket going up, for the map to show: from where it really leaves, once, and never told of as an event.
 const goingUp = (world, { id, from, date, round, player, name }) => (from ? { ...world, strikes: normalizeStrikes([...list(world?.strikes).filter((one) => one?.id !== `his-launch:${id}`), { id: `his-launch:${id}`, eventId: "", date, round, owner: player || "You", weapon: "rocket launch", count: 1, down: 0, from, to: { ...from, name: name || from.name } }]).slice(-STRIKES_KEPT_MOST) } : world);
@@ -189,7 +192,7 @@ const ready = (world) => (siteOf(world) ? "" : "Choose where your rockets leave 
 export const withSatellites = (world, player, { job = "internet", many = 1, name = "" } = {}, when) => {
   const number = Math.max(1, Math.min(satellitesUp(world).most, Math.floor(Number(many)) || 1)), { from, price: cost } = satellitesUp(world, number, when.date);
   if (!JOBS[job]) return { world, problem: "Choose what they are for." };
-  const called = nameFor(world, name), paid = pay(world, player, cost, `${number === 1 ? "A satellite" : `${number} satellites`}, ${called}`, when.date);
+  const called = nameFor(world, name), paid = payBuilt(world, player, cost, `${number === 1 ? "A satellite" : `${number} satellites`}, ${called}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
   const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called), world?.spaceBook?.tag), name: called, kind: "satellites", job, count: number, to: "orbit", engine: "rocket", from, left: when.date, due: when.date };
   return { world: famous(launched(put(paid.world, (space) => ({ craft: [...space.craft, one] }), when.date), one, when, player), "", when.date, one.id), craft: one, cost };
@@ -212,7 +215,7 @@ const findsAll = (world, date) => knows(world, "Deep Probes", date);
 export const withCraft = (world, player, { kind = "probe", to = "", engine = "", people = 4, home = false, name = "" } = {}, when) => {
   const crew = kind === "crew", needs = needsFor(world, to, { people: crew }), ways = PLACES[to] ? waysTo(world, to, when.date, { people: crew }) : [], go = ways.find((one) => one.engine === engine) || ways[0], no = ready(world), aboard = crew ? Math.max(1, Math.min(12, Math.floor(Number(people)) || 4)) : 0;
   if (no || !go || needs.length) return { world, problem: no || (needs.length ? `You need ${needs.join(" and ")} first.` : "Nothing you have can reach it.") };
-  const cost = crew ? priceOf.crew(world, to, aboard, when.date) : priceOf.probe(world, to, { home }, when.date), called = nameFor(world, name), paid = pay(world, player, cost, `${called}, to ${placeSaid(to)}`, when.date);
+  const cost = crew ? priceOf.crew(world, to, aboard, when.date) : priceOf.probe(world, to, { home }, when.date), called = nameFor(world, name), paid = payBuilt(world, player, cost, `${called}, to ${placeSaid(to)}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
   const back = crew || home ? wayHome(world, to, addGameDays(go.arrives, to === "orbit" ? 10 : STAYS), crew) : null;
   const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called), world?.spaceBook?.tag), name: called, kind, to, engine: go.engine, from: siteOf(world), left: go.leaves, due: go.arrives, ...(crew ? { people: aboard } : {}), ...(findsAll(world, when.date) ? { all: true } : {}), ...(back ? { back: { left: back.leaves, due: back.arrives, engine: back.engine } } : {}) };
@@ -225,7 +228,7 @@ export const withBase = (world, player, { place = "moon", land = "", site = "", 
   const at = land ? landAt(place, land) : null, there = at && homeAt(world, place, at.id); if ((land && !at) || there) return { world, problem: there ? `${there.name} is there already.` : "Choose where." };
   const needs = needsFor(world, place, { people: true, stay: true }), go = PLACES[place] ? waysTo(world, place, when.date, { people: true }).find((one) => !engine || one.engine === engine) : null, no = ready(world), cost = go ? priceOf.base(world, place, ROOM_AT_FIRST, when.date) : 0;
   if (no || needs.length || !go) return { world, problem: no || (needs.length ? `You need ${needs.join(" and ")} first.` : "Nothing you have can reach it.") };
-  const called = nameFor(world, name, place === "orbit" ? "Station One" : `${place === "ceres" ? "Ceres" : PLACES[place].name.replace(/^The /, "")} Base`), paid = pay(world, player, cost, `${called}, ${place === "orbit" ? "in orbit" : `on ${placeSaid(place)}`}`, when.date);
+  const called = nameFor(world, name, place === "orbit" ? "Station One" : `${place === "ceres" ? "Ceres" : PLACES[place].name.replace(/^The /, "")} Base`), paid = payBuilt(world, player, cost, `${called}, ${place === "orbit" ? "in orbit" : `on ${placeSaid(place)}`}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
   const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called), world?.spaceBook?.tag), name: called, place, site: at ? at.name : PLACES[place].sites.includes(site) ? site : PLACES[place].lands, left: go.leaves, since: go.arrives, people: ROOM_AT_FIRST, engine: go.engine, from: siteOf(world), adds: [], ...(findsAll(world, when.date) ? { all: true } : {}), ...(at ? { good: at.good, land: at.id } : GOODS[good] ? { good } : {}) };
   return { world: famous(launched(put(paid.world, (space) => ({ bases: [...space.bases, one] }), when.date), one, when, player), "", when.date, one.id), base: one, cost };
@@ -241,7 +244,7 @@ export const withAdded = (world, player, { base: id = "", what = "", many = 0 } 
   if (["farm", "water", "lab"].includes(what) && now.parts[what]) return { world, problem: `It has one, or one is on its way.` };
   const go = waysTo(world, base.place, when.date > base.since ? when.date : base.left > when.date ? base.left : when.date, { people: true })[0], arrives = go && (go.arrives < base.since ? base.since : go.arrives), cost = what === "people" ? priceOf.people(world, base.place, number, when.date) : priceOf.part(world, base.place, what, when.date);
   if (!go) return { world, problem: "Nothing you have can reach it." };
-  const paid = pay(world, player, cost, `${base.name}: ${what === "people" ? `${number} more people` : PARTS[what].label.toLowerCase()}`, when.date);
+  const paid = (what === "people" ? pay : payBuilt)(world, player, cost, `${base.name}: ${what === "people" ? `${number} more people` : PARTS[what].label.toLowerCase()}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
   const add = { what, count: number, left: go.leaves, on: arrives }, next = put(paid.world, (space) => ({ bases: space.bases.map((one) => (one.id === id ? { ...one, adds: [...one.adds, add] } : one)) }), when.date);
   return { world: by(when.date, go.leaves) ? goingUp(next, { id: `${id}:${base.adds.length + 1}`, from: siteOf(world), date: go.leaves, round: when.round || 0, player, name: base.name }) : next, add, cost };

@@ -5,7 +5,7 @@
 //
 //   gripOf(world, country, { date, beats, player })
 //     { country, value, step, title, says, next, famous, foothold, rows: [{ key, name, got, most, why: [text], above: [text] }], office, seat, leads }
-//     (`above`: what of it is his from space, for him to read and never told to the AI)
+//     (`above`: what of it is his from space or his land, for him to read and never told to the AI)
 // Pure.
 import { jobsFrom } from "./countryParts.js";
 import { normalizeCharacter } from "./character.js";
@@ -25,6 +25,7 @@ import { doorSays } from "./doorsSay.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { hisCountries, sayFrom, sayMost } from "./religions/says.js";
 import { religionsOf } from "./religions/kept.js";
+import { housedCountries, housedIn, housedWorth } from "./links/land.js";
 import { lookedUp } from "./worldLookups.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -75,7 +76,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- His people in power, and what he holds over anybody there.
   // (Somebody of his who is written of there and holds a post besides counts once, by the higher of the two.)
   const posts = hisInOffice(world, country, { date }), postOf = (name) => posts.find((one) => samePerson(one.name, name)), theirs = crowd.filter((one) => one.his || postOf(one.name));
-  const his = [...theirs.map((one) => ({ name: one.name, weight: Math.max(one.weight, postOf(one.name)?.weight || 0) })), ...posts.filter((post) => !theirs.some((one) => samePerson(one.name, post.name)))].sort((a, b) => b.weight - a.weight), owing = crowd.filter((one) => one.owes && !his.some((mine) => samePerson(mine.name, one.name))), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date, worksBetter(world, date)), ...techNeeds(world, country, date).filter((one) => !one.space), ...industryHold(world?.ventures, country, home)], above = [...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date), ...guarding(world, country, date)];
+  const his = [...theirs.map((one) => ({ name: one.name, weight: Math.max(one.weight, postOf(one.name)?.weight || 0) })), ...posts.filter((post) => !theirs.some((one) => samePerson(one.name, post.name)))].sort((a, b) => b.weight - a.weight), owing = crowd.filter((one) => one.owes && !his.some((mine) => samePerson(mine.name, one.name))), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date, worksBetter(world, date)), ...techNeeds(world, country, date).filter((one) => !one.space), ...industryHold(world?.ventures, country, home)], above = [...(housedWorth(world, country) ? [{ what: `${housedIn(world, country).toLocaleString("en-GB")} people live in your homes`, worth: housedWorth(world, country) }] : []), ...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date), ...guarding(world, country, date)];
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved + stood, GRIP_MOST.known), above: carried > 0 ? ["Your ships carried help there"] : [], why: [...(sent > 0 ? ["You sent help when it was at war"] : []), ...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },
@@ -94,7 +95,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
 export const gripsWorth = (world, countries, { date = "", player = "" } = {}) => {
   const home = clean(world?.person?.home), character = characterOf(world), offices = hisOffices(world, player), fronted = frontedFor(world), people = mayHoldPeople(world, { date });
   const turf = new Set(character.turf.filter((one) => TURF[one.status]).map((one) => { const at = placeNamed(one.where); return clean(at ? at.id.split("|")[0] : home).toLowerCase(); }));
-  const above = new Set([...countriesFromSpace(world, date), ...hisCountries(world).filter((country) => sayFrom(world, country, date) > 0)].map((name) => clean(name).toLowerCase()));
+  const above = new Set([...countriesFromSpace(world, date), ...housedCountries(world), ...hisCountries(world).filter((country) => sayFrom(world, country, date) > 0)].map((name) => clean(name).toLowerCase()));
   return countries.filter((country) => above.has(clean(country).toLowerCase()) || guarding(world, country, date).length > 0 || [...offices, ...fronted].some((one) => same(one.country, country)) || turf.has(clean(country).toLowerCase()) || staffOf(world, country) > 0 || heldByHim(world, country) > 0
     || neededFor(world?.deals, country, date).length > 0 || techNeeds(world, country, date).length > 0 || spaceNeeds(world, country, date).length > 0 || industryHold(world?.ventures, country, home).length > 0 || hisSeats(world, country).length > 0 || people(country));
 };

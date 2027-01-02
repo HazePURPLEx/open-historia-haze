@@ -55,7 +55,7 @@ export const createHeap = ({ renderer, scene, look, shade, numbers, lens, row })
     heaps, /** Only the n-th of so many parts of what throws shadows, or with -1 all of it. */ share, get picture() { return picture; },
     piece(like, name) {
       const points = like.attributes.position.count, corners = like.index.count; let it = heaps.at(-1); if (!it || it.points + points > POINTS || it.corners + corners > CORNERS) it = made(like); const { g, own } = it;
-      for (const [key, one] of Object.entries(like.attributes)) { own[key].array.set(one.array, it.points * one.itemSize); own[key].addUpdateRange(it.points * one.itemSize, points * one.itemSize); own[key].needsUpdate = true; } const { array } = g.index, from = like.index.array; for (let n = 0; n < corners; n += 1) array[it.corners + n] = from[n] + it.points; g.index.addUpdateRange(it.corners, corners); g.index.needsUpdate = true;
+      for (const [key, one] of Object.entries(like.attributes)) { if (!own[key]) continue; own[key].array.set(one.array, it.points * one.itemSize); own[key].addUpdateRange(it.points * one.itemSize, points * one.itemSize); own[key].needsUpdate = true; } const { array } = g.index, from = like.index.array; for (let n = 0; n < corners; n += 1) array[it.corners + n] = from[n] + it.points; g.index.addUpdateRange(it.corners, corners); g.index.needsUpdate = true;
       const got = { it, name, start: it.corners * 4, count: corners }; it.points += points; it.corners += corners; return got;
     },
     /** `still`: what stands there is as it was for the last picture, and only what moves is put anew, after it. */

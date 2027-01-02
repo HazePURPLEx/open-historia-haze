@@ -425,8 +425,8 @@ const dayOfStop = (world, { from = "", to = "", beats = [], player = "" } = {}) 
 // shows where each length lands by this.
 export const daysBefore = (vote, { from = "", days = 0 } = {}) => (vote && days > 0 && compareGameDates(vote.date, jumpTargetDate(from, days)) <= 0 ? diffGameDays(from, vote.date) : days);
 // The same for a skip about to run: { vote, days }, `vote` the one it ends on, or null.
-export const daysToVote = (world, { from = "", days = 0, beats = [], player = "" } = {}) => {
-  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats, player }) : null;
+export const daysToVote = (world, { from = "", days = 0, beats = [], player = "", start = "" } = {}) => {
+  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats, player, start }) : null;
   return { vote, days: daysBefore(vote, { from, days }) };
 };
 

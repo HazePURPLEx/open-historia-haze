@@ -53,6 +53,7 @@ runtime/circle.js|advisor|People in his life
 runtime/powersInPlay.js|simulationRules|His powers
 runtime/readyPowers.js|simulationRules|His powers
 runtime/person.js|simulationRules|He is one person
+runtime/heirs/end.js|simulationRules|He is one person|whoCarriesOn
 runtime/hisPart.js|simulationRules|Leading a country
 runtime/hisOffice.js|simulationRules|Leading a country
 runtime/theHouse.js|simulationRules|Leading a country

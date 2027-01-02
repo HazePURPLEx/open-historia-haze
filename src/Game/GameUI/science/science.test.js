@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SCIENCE_TABS, openScience, takeWantedScience } from "./openScience.js";
+import { SCIENCE_TABS, SPACE_TAB, openScience, takeWantedScience } from "./openScience.js";
 import { TABS, WINDOWS, openCharacterTab, spotOfTab } from "../characterTabs.js";
 import { BAR_SCREENS, DOCK_MOBILE_GAP_REM, dockGeometry, dockLaunchers } from "../hudDock.js";
 import { spotOf } from "../window/spots.js";
@@ -30,7 +30,9 @@ test("the Workshop and the robots, which stood under Business, are here, from wh
 test("every page is on the one window, and nothing the old panel did is lost", () => {
   const screen = read("./ScienceScreen.jsx"), working = read("./WorkingOn.jsx"), bar = read("../chat.jsx");
   assert.match(screen, /<OneWindow name="Science"/);
-  for (const [key] of SCIENCE_TABS) assert.ok(screen.includes(`tab === "${key}"`), key);
+  // (Space's tree is a page of its own over the map: its tab opens that, and that leads back here.)
+  for (const [key] of SCIENCE_TABS) assert.ok(key === SPACE_TAB ? screen.includes("if (key === SPACE_TAB) { toSpace();") : screen.includes(`tab === "${key}"`), key);
+  assert.ok(read("../../Space/ResearchPage.jsx").includes("openScience()"));
   for (const what of ["auto: on", "withoutScienceRecord", "funding", "lab", "daysLeft", "yearlyCostOf", "onlyGranted"]) assert.ok(working.includes(what), what);
   for (const what of ["shield: on", "kind: \"share\"", "kind: \"unshare\"", "lockedUnitTypes", "techTold", "TechDoes", "SettingsForm", "ProjectsBoard", "AisPanel", "RobotsTab", "WorkshopTab"]) assert.ok(screen.includes(what), what);
   for (const list of ["tree", "labs", "scientists", "discoveries", "rivals"]) assert.ok(screen.includes(`collection="${list}"`), list);

@@ -1,0 +1,49 @@
+/*! Open Historia — the look of what people are up to. AGPL-3.0-or-later. */
+.oh-plans { display: grid; gap: 1rem; }
+.oh-plans > .ohc-card { display: grid; gap: .6rem; }
+.oh-plans small { margin: 0; }
+.oh-plans-two { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.oh-plans-two > div { display: grid; gap: .35rem; grid-template-columns: 1fr auto; }
+.oh-plans-two span, .oh-plans-why span { color: var(--soft); font-size: .92rem; }
+.oh-plans-meter { background: rgba(244, 241, 234, .12); border-radius: 999px; display: block; grid-column: 1 / -1; height: .4rem; overflow: hidden; width: 100%; }
+.oh-plans-meter > i { background: var(--gold); display: block; height: 100%; transition: width .4s ease; }
+.oh-plans-meter[data-kind=low] > i { background: #c4674b; }
+.oh-plans-meter[data-kind=high] > i { background: #6f9e58; }
+.oh-plans-members { display: grid; gap: .5rem 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); list-style: none; margin: 0; padding: 0; }
+.oh-plans-members li { align-content: start; display: grid; }
+.oh-plans-members :is(b, button.oh-win-quiet) { color: var(--ink); font-size: .98rem; font-weight: 700; min-height: 0; padding: 0; text-decoration-color: var(--gold); }
+.oh-plans-members button.oh-win-quiet { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: .2rem; }
+.oh-plans-members span { color: var(--soft); font-size: .88rem; }
+.oh-plans-members em[data-yours] { color: #9cc787; }
+.oh-win .oh-plans-why { display: flex; gap: 1rem; justify-content: space-between; margin: .15rem 0 0; }
+.oh-plans-hold { border-left: 3px solid var(--gold); padding-left: .7rem; }
+.oh-plans-row { align-items: center; border-top: 1px solid var(--line); color: var(--ink); display: flex; flex-wrap: wrap; font-size: .96rem; gap: .5rem 1rem; justify-content: space-between; padding-top: .6rem; }
+.oh-plans small + .oh-plans-row { border-top: none; padding-top: 0; }
+.oh-plans-row > span:first-child, .oh-plans-row > b { flex: 1 1 14rem; }
+.oh-plans-row .oh-plans-meter { margin-top: .4rem; }
+.oh-plans-row[data-against] > span:first-child { border-left: 3px solid #c4674b; padding-left: .6rem; }
+.oh-plans-steps { display: inline-flex; flex: none; gap: .25rem; }
+.oh-plans-steps > i { background: rgba(244, 241, 234, .16); border-radius: 2px; height: .55rem; width: 1.3rem; }
+.oh-plans-steps > i[data-on] { background: var(--gold); }
+.oh-plans-row[data-against] .oh-plans-steps > i[data-on] { background: #c4674b; }
+.oh-plans-go { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font: inherit; font-size: .9rem; font-weight: 700; justify-self: start; min-height: var(--tap); padding: .3rem 1.1rem; }
+.oh-plans-go:hover:not(:disabled) { border-color: var(--gold); }
+.oh-plans-go[data-strong] { background: var(--gold); border-color: var(--gold); color: #14181c; }
+.oh-plans-go:disabled { cursor: default; opacity: .5; }
+.oh-plans-kinds { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.oh-plans-kinds button, .oh-plans-friends button { align-content: start; background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .2rem; padding: .6rem .8rem; text-align: left; }
+.oh-plans-kinds button span, .oh-plans-friends button span { color: var(--soft); font-size: .86rem; }
+.oh-plans-kinds button[aria-checked=true], .oh-plans-friends button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+.oh-plans-friends { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.oh-plans-who { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; font-size: .92rem; gap: .5rem 1rem; }
+.oh-plans select { background: #1d2227; border: 1px solid rgba(244, 241, 234, .25); border-radius: 9px; color: var(--ink); font: inherit; max-width: 100%; min-height: var(--tap); padding: .3rem .7rem; }
+.oh-plans-row select { width: 11rem; }
+.oh-plans-chance { border-top: 1px solid var(--line); display: grid; gap: .3rem; max-width: 30rem; padding-top: .7rem; }
+.oh-plans-chance strong { color: var(--ink); font-size: 1.15rem; }
+.oh-plans-press { align-items: center; display: flex; gap: 1.2rem; }
+.oh-plans .oh-ne-card { background: rgba(0, 0, 0, .25); border-color: var(--line); border-left-color: var(--gold); }
+.oh-plans .oh-ne-choice { background: transparent; border-color: rgba(244, 241, 234, .3); color: var(--ink); }
+.oh-plans .oh-ne-choice:hover:not(:disabled) { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+.oh-plans :is(.oh-ne-title, .oh-ne-chose) { color: var(--ink); }
+.oh-plans .oh-ne-tag { display: none; }
+@media (prefers-reduced-motion: reduce) { .oh-plans-meter > i { transition: none; } }

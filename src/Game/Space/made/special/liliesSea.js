@@ -4,7 +4,7 @@ import { settled, skyOf } from "../kinds/parts.js";
 
 export default (p) => {
   const tones = ["#3a4146", "#2b3136", "#5b6265"], sisters = p.bodies.map((one, n) => ({ ...one, from: [[19, 25, 13][n], one.from[1] - 4], wide: one.wide * 1.5 })), way = p.bodies[0].from[1], say = {
-    name: "The sea of lilies", seed: p.seed, base: -5, skins: ["rock", "gravel", "crust", "sand"], own: { look: "dry", drift: "#5b6265", blows: [0, 0] }, sea: { at: 0, colour: "#12505c", drink: [0.30, 0.070, 0.055], foam: "#fff2dc" },
+    name: "The sea of lilies", seed: p.seed, base: -5, drowned: [60, -3], skins: ["rock", "gravel", "crust", "sand"], own: { look: "dry", drift: "#5b6265", blows: [0, 0] }, sea: { at: 0, colour: "#12505c", drink: [0.30, 0.070, 0.055], foam: "#fff2dc" },
     sky: { ...skyOf({ ...p, bodies: sisters }, { own: true, high: [9, 11], sunWay: way - 92, strong: 5.4, far: 5200, deep: 260, haze: "#e6b488", top: "#3a6d84", ripples: 0.3, clouds: { many: 24, high: [1000, 2000], wide: [900, 2800], tall: 0.2 }, shade: ["#a0bcc8", "#3f6a6c", 1.05] }), through: 1.0 },
     land: [{ shape: "rolling", high: 9, wide: 520, turns: 4 }, { shape: "stacks", every: 420, wide: [26, 80], high: [10, 46], chance: 0.5 }, { shape: "flows", high: 2.4, wide: 80, many: 3 }, { shape: "rolling", high: 0.5, wide: 11, turns: 3 }],
     ground: [{ skin: "rock", colours: ["#2b3136", "#4c5357"], wide: 50 }, { skin: "gravel", colours: ["#3a4146", "#5b6265"], patch: [80, 0.50, 0.60], flat: [0.2, 0.08], much: 0.85 }, { skin: "crust", colours: ["#2c6158", "#4a8a78"], above: [0.15, 0.5], below: [2.2, 1.1], patch: [20, 0.58, 0.70], much: 0.55 }, { skin: "sand", colours: ["#1b2024", "#343b40"], below: [0.5, 0.05] }],
