@@ -30,7 +30,7 @@ Where the AI was still told that Fate is a strategy game about a country, it now
 | Rise to Power | the same passages, and its own stay |
 | A life with no money | as a life, with the "no money" words |
 
-- `scripts/demo/nativeEvents.sh` (a country, two skips): the same, letter for letter. With `NE_VARIANT=business`, where one plays a person, the skip itself carries the order to sum up the past when that is due and can't be asked for on its own; that order is section 9 of the page, and it differs as agreed.
+- `scripts/demo/nativeEvents.sh` (a country, two skips): the same, letter for letter. With `NE_VARIANT=business`, where one plays a person, the skip itself carries the order to sum up the past when that is due and can't be asked for on its own; that order is section 9 of the page, and it differs as agreed (218 characters shorter, nothing else in the skip). The caught requests of all these runs are with the project's files, in `links/ai-words/`.
 - A plan's price and what is taken from his money are the same sum (£200 in the example).
 
 Size in characters, in a life:
