@@ -1,11 +1,12 @@
 /*! Open Historia — made worlds in the game: which worlds of the game are drawn this way © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Only in a game that is built with VITE_MADE_WORLDS=1. Without it nothing here is asked for, and every world is as it was: so both ways can be built from the same code and held side by side.
+// Only in a game that is built with VITE_MADE_WORLDS=1 (runtime/space/madeSwitch.js). Without it nothing here is asked for, and every world is as it was: so both ways can be built from the same code and held side by side.
 // What a description says of the sky, of a sea, of towns, `finds` and `trails` counts for nothing here: the game has its own sky, light, colonies and ships. Pure.
+import { madeOpen } from "../../../../runtime/space/madeSwitch.js";
 import { placeAt } from "../../../../runtime/space/places.js";
 import { madeOf } from "../ofPlace.js";
 import greymoon from "../worlds/greymoon.js";
 
-const ON = import.meta.env?.VITE_MADE_WORLDS === "1";
+const ON = madeOpen();
 /** Whether this game is built with them, and with what belongs to them: the rover (land/rover.js). */
 export const madeWorlds = () => ON;
 const GREY = [

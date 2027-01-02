@@ -75,13 +75,27 @@ const giftsTo = (world, country) => [...countriesOf(world).given.filter((one) =>
 const roads = new Map();
 // The days he found what each step takes: read once for one state of his finds.
 let lastFinds = { found: null, own: null, finds: [] };
+// (Where the nations have books of their own nobody waits for him any more.)
+const FREE = Object.freeze(TAKES.map(() => "0"));
 const findsOf = (world) => {
+  if (world?.spaceOwners) return FREE;
   const found = world?.hisSpace?.age?.tree?.found, own = world?.science?.discoveries;
   if (!lastFinds.finds.length || lastFinds.found !== found || lastFinds.own !== own) lastFinds = { found, own, finds: TAKES.map((name) => (name ? foundOn(world, name) || (knows(world, name) ? CHECKED_TO : "") : "0")) };
   return lastFinds.finds;
 };
 // Every step a country takes, by the day: [{ step, on, says }]. It ends where he himself has still to find what it takes.
+// A nation with a book of its own (owners/books.js) did what it really did, and from then on what its book says: people on the Moon and Mars from the day they live there.
+const bookOf = (world, country) => (world?.spaceOwners ? Object.values(world.spaceOwners).find((one) => one.kind === "country" && same(one.name, country)) || null : null);
+const bookRoads = new WeakMap();
+const roadByBook = (book, own) => {
+  if (bookRoads.has(book)) return bookRoads.get(book);
+  const road = []; for (const [on, step, says] of own.rows) road.push({ step: Math.max(step, road.at(-1)?.step || 0), on, says, ...(road.length && step <= road.at(-1).step ? { more: true } : {}) });
+  const { bases, age } = normalizeSpace(book.space), since = (place) => [...bases, ...list(age?.colonies)].filter((one) => one.place === place).map((one) => one.since).sort()[0] || "";
+  for (const [step, place] of [[5, "moon"], [6, "mars"]]) { const on = since(place); if (on) road.push({ step, on, says: SAYS[step] }); }
+  road.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.step - b.step)); bookRoads.set(book, road); return road;
+};
 const roadOf = (world, country) => {
+  const book = bookOf(world, country); if (book) return roadByBook(book, OWN.get(fold(country)) || { rows: [] });
   const own = OWN.get(fold(country)) || { country, rows: [], programme: false }, gifts = giftsTo(world, country), finds = findsOf(world), key = [fold(country), ...gifts, "/", ...finds].join("|");
   if (roads.has(key)) return roads.get(key);
   const road = [], real = [...own.rows], pace = Math.round((YEARS - 2 + (hash(`${own.country} pace`) % 5)) * 365.25), left = [...gifts];
@@ -115,7 +129,7 @@ export const programmeOf = (world, country, date) => {
 const LIVES = Object.freeze({ moon: [5, "base"], mars: [6, "camp"] });
 export const programmeBases = (world, place, date) => {
   const [step, what] = isGone(world, place, date) ? [] : LIVES[place] || [];
-  return !step ? [] : programmesOn(world, date).filter((one) => one.step >= step).map(({ country }) => ({ country, on: roadOf(world, country).find((one) => one.step >= step).on, name: `${what === "base" ? "Moon base" : "Mars camp"} of ${withThe(country)}` })).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
+  return !step ? [] : programmesOn(world, date).filter((one) => one.step >= step && !bookOf(world, one.country)).map(({ country }) => ({ country, on: roadOf(world, country).find((one) => one.step >= step).on, name: `${what === "base" ? "Moon base" : "Mars camp"} of ${withThe(country)}` })).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
 };
 // Everybody with something up there, the furthest first; those he has given something among them.
 export const programmesOn = (world, date) => {
@@ -204,7 +218,7 @@ export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age
 // --- The part (parts.js) -----------------------------------------------------------------------------------------------------------------------------
 // What is news: people going up, or further, from a country with a programme; and any step of one he has helped.
 const newsOf = (world) => [...new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...countriesOf(world).given.map((one) => one.country)])];
-const news = keptBy("countries' steps", (world) => [ageOf(world).countries, ...byFinds(world, "9999-12-31")], (world) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length)).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country)));
+const news = keptBy("countries' steps", (world) => [ageOf(world).countries, world?.spaceOwners, ...byFinds(world, "9999-12-31")], (world) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length)).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country)));
 const stepsIn = (world, from, to) => news(world, "").filter((one) => one.on > from && one.on <= to);
 const FAR = "9999-12-31";
 export const countriesPart = {
@@ -215,7 +229,7 @@ export const countriesPart = {
     return step && ask ? (step < ask ? step : ask) : step || ask;
   },
   onDay: (world, date, { from, room, player }) => {
-    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), asking = nextAsking(addGameDays(date, -1)) === date;
+    const happened = stepsIn(world, from, date).filter((one) => one.step < 5 || !bookOf(world, one.country)).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), asking = nextAsking(addGameDays(date, -1)) === date;
     // (What he never answered is asked no more after a year.)
     const fresh = asking && asksOf(world).some((each) => diffGameDays(each.on, date) >= WAITS) ? put(world, ({ asks }) => ({ asks: asks.filter((each) => diffGameDays(each.on, date) < WAITS) })) : world;
     const one = asking && room?.(fresh) > 0 ? asked(fresh, date, player) : null;

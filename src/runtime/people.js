@@ -474,6 +474,7 @@ const withHerKept = (world, was, now, to) => {
       ...(drive.encounters ? { encounters: drive.encounters.map((row) => (met(row) ? { ...row, with: row.with.map((name) => (foldName(name) === was ? to : name)), people: moved(row.people) } : row)) } : {}) } } : {}),
   };
 };
+const partnerIs = (person, was) => foldName(String(person?.partner ?? "").split(",")[0]) === was;
 // Someone renamed on their card, under the new name everywhere: the household's records, their texts and what the last
 // sync kept of them. The card itself is the caller's.
 export const withRenamed = (world, from, to) => {
@@ -484,7 +485,10 @@ export const withRenamed = (world, from, to) => {
     ...world,
     ...(world?.circle ? { circle: { ...world.circle, synced: { ...synced, ...(mark && !synced[now] ? { [now]: mark } : {}) },
       // (And as somebody's mother or father, on their cards.)
-      ...(list(world.circle.people).some((person) => parentsOf(person).some((name) => foldName(name) === was)) ? { people: world.circle.people.map((person) => (person?.parents ? { ...person, parents: parentsOf(person).map((name) => (foldName(name) === was ? line(to, 80) : name)).join(", ") } : person)) } : {}) } } : {}),
+      ...(list(world.circle.people).some((person) => parentsOf(person).some((name) => foldName(name) === was) || partnerIs(person, was)) ? { people: world.circle.people.map((person) => (person ? { ...person,
+        ...(person.parents ? { parents: parentsOf(person).map((name) => (foldName(name) === was ? line(to, 80) : name)).join(", ") } : {}),
+        // (And as whom somebody else is with: the name, and how it stands after it.)
+        ...(partnerIs(person, was) ? { partner: [line(to, 80), ...String(person.partner).split(",").slice(1).map((part) => part.trim())].filter(Boolean).join(", ") } : {}) } : person)) } : {}) } } : {}),
     ...(world?.household ? { household: withPersonRenamed(world.household, from, to, { born: list(world?.circle?.people).find((person) => foldName(person?.name) === was)?.born || "" }) } : {}),
     // Historical memories are indexed by participant name. A card rename
     // must keep those links and pending correspondence attached to the same

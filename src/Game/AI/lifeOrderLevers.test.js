@@ -146,3 +146,11 @@ test("in a life, any event records who now holds an office, and nothing else of 
   assert.match(gameplay, /if \(life\) \{\n\s*const kept = \[\.\.\.LIFE_LEVER_LINES, \.\.\.LIFE_ELECTION_LEVER_LINES\];[\s\S]{0,1200}LIFE_OFFICE_RULE\]/);
   assert.ok(!LIFE_DROPPED_IMPACTS.includes("politicalActorOps"));
 });
+
+test("what the game tells of wars after a skip goes by the wars that are kept, not by one the story made up (B-599)", () => {
+  const war = [{ id: "war-moldova-romania-2016", op: "start" }], told = [{ id: "e1", title: "Romania declares war on Moldova", impacts: {} }];
+  assert.deepEqual(withLifeOrderLevers({ warUpdates: war, events: told }, ["a-1"]).result.warUpdates, []);
+  assert.deepEqual(withLifeOrderLevers({ warUpdates: war, events: [{ ...told[0], impacts: { actionIds: ["a-1"] } }] }, ["a-1"]).result.warUpdates, war);
+  const code = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8"), at = code.indexOf("builtEvents.push(...warEvents(story, passed"), before = code.slice(code.lastIndexOf("const kept = state.life?.tally", at), at);
+  assert.ok(before.length < 4000 && before.includes("withLifeOrderLevers(")); assert.doesNotMatch(before.slice(before.indexOf("if (merged.loop")), /merged\.warUpdates/);
+});

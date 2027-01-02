@@ -83,13 +83,13 @@ function Pirates({ date, busy, write, closePanel }) {
 }
 
 function Regions({ world, date, busy, write }) {
-  const left = useMemo(() => regionsLeft(world), [world]), [picked, setPicked] = useState("0"), n = left.some((one) => String(one.n) === picked) ? picked : "0";
+  const left = useMemo(() => regionsLeft(world, date), [world, date]), [picked, setPicked] = useState("0"), n = left.some((one) => String(one.n) === picked) ? picked : "0";
   return <section>
     <h3>The galaxy</h3>
     {left.length ? <div className="oh-dev-row">
       <label><span>Region</span><select value={n} disabled={busy} onChange={(event) => setPicked(event.target.value)}><option value="0">All that are left</option>{left.map((one) => <option key={one.n} value={one.n}>{one.name}</option>)}</select></label>
-      <button type="button" disabled={busy} onClick={() => void write((was) => withRegion(was, Number(n), date), () => (Number(n) ? "The region is yours, and full of your people." : "Every region of the galaxy is yours, and full of your people."))}>Make it yours</button>
-    </div> : <p>Every region is yours.</p>}
+      <button type="button" disabled={busy} onClick={() => void write((was) => withRegion(was, Number(n), date), () => (Number(n) ? "The region is yours, and full of your people." : "Every region that no other people holds is yours, and full of your people."))}>Make it yours</button>
+    </div> : <p>Every region that no other people holds is yours.</p>}
   </section>;
 }
 
