@@ -36,7 +36,7 @@
 | Rivals who send warships, in long skips to 2044 | the United States took Shackleton and 4 Cruisers in one skip, unasked: reported |
 | The United States' warships, on the main screen | asked a day before; Pay, Bluff (28 in 100) and Fight each do what they say, and each can be taken back |
 | A battle at the pirates' base, 3 Cruisers and a Raptor | orders, marks and what is said are clear; the pirates run from a far stronger side; left to the fleet it was won and every credit arrived (547,425 cr); taken back |
-| Old age, with a rival's warships on their way | the skip ends on the demand (1 May 2043), then on the day he dies (3 July), and goes no further. Carried on as the son: colonies, fleets, companies, money and the quarrel are the same, entry by entry. Undo gives the same save. Naming an heir in the will works. For a moment while it is saved, the question says that the heir has died |
+| Old age, with a rival's warships on their way | the skip ends on the demand (1 May 2043), then on the day he dies (3 July), and goes no further. Carried on as the son: colonies, fleets, companies, money and the quarrel are the same, entry by entry. Undo gives the same save. Naming an heir in the will works. For a moment the question said that the heir had died: mended here (`WhoCarriesOn.jsx`), seen in a build, also that it comes back after Undo |
 | Two colonies, three fleets, a ship | a fleet arrives, its order can be taken back; flying, map and back keep the day |
 | Numbers in two places | the bar, You, Money and the list of payments agree: £400,000 sold, £120,000 tax and the bills make the £274,556 that You shows |
 | The Liss's new ring, mirrors and portal with the switch closed | hidden on the map and in flight, also for somebody who has met them |
@@ -53,7 +53,8 @@
 
 ## Open
 - Battles: one lost, one's own ship shot down, and large fleets haven't been played.
-- To be played again once joined: the Today cards (`390260dc1`), the clearer words and what each people wants (`c6c487adf`).
+- The Today cards (`390260dc1`), the clearer words and what each people wants (`c6c487adf`) work in a trial build of all of it together; they aren't joined yet.
+- Not played: no heir of 18 yet, people's plans, Fate powers in battle, the living map.
 - Traits: the same company or colony under two different people, compared.
 - The full test suite wasn't run on this branch after the last merge; what touches the changes was.
 
