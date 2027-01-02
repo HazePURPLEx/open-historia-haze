@@ -1,7 +1,7 @@
 // The payday and what he owes (payday.js, character.js settleCharacterPeriod), to the penny.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyCharacterOps, fortuneOf, normalizeCharacter, paydayAhead, readCharacterLines, settleCharacterPeriod, settleTaxes, withMoneyIn } from "./character.js";
+import { advisorCharacterBlock, applyCharacterOps, fortuneOf, normalizeCharacter, paydayAhead, readCharacterLines, settleCharacterPeriod, settleTaxes, skipCharacterBlock, withMoneyIn } from "./character.js";
 import { addGameDays, compareGameDates } from "./gameDates.js";
 import { heldForBills, monthsOf, nextPayday, owedIn, paydayIn } from "./payday.js";
 import { withRule } from "./rules/builtIn.js";
@@ -163,4 +163,18 @@ test("what is shown beforehand is what the payday then does, and looking changes
   const behind = world(1000, { debts: [{ of: "cost:x", to: "Rent", sum: 5000 }] }), told = paydayAhead(behind, ME, "2016-06-01"), then = days(behind, "2016-06-01", "2016-07-01");
   assert.deepEqual([told.left, told.owed], [has(then), owes(then)]);
   assert.equal(paydayAhead({ character: {} }, ME, "2016-06-01"), null, "no Fortune kept");
+});
+
+test("the AI is told of the payday and of what is owed, in the owner's words, and the old way where the rule is out", () => {
+  const sheet = { jobs: [{ name: "Dunmore Freight", status: "working", pay: 7200 }], regular: [{ name: "Groceries", kind: "cost", amount: 145, every: "month" }], debts: [{ id: "debt-1", of: "cost:regular-1", to: "Groceries", sum: 148, since: "2016-04-01" }], taxOwed: 20 };
+  for (const block of [advisorCharacterBlock, skipCharacterBlock]) {
+    const told = block(sheet, { fortune: 300, player: "Rowan", date: "2016-04-02", payday: true });
+    assert.match(told, /Payday: the game pays in the player's income and takes rent, bills, mortgage and income tax once a month, on the 1st\. What is spent or earned in the story moves at once\./);
+    assert.match(told, /Bills the player couldn't pay and still owes: Groceries 148; income tax 20\. The game takes them first on the next payday\./);
+    assert.match(told, /Regular money \(the game pays and charges it on the 1st of each month\)/);
+    assert.doesNotMatch(block({ ...sheet, debts: [], taxOwed: 0 }, { fortune: 300, payday: true }), /still owes/);
+    for (const old of [block(sheet, { fortune: 300 }), block(sheet, { payday: true })]) { assert.doesNotMatch(old, /Payday:|still owes|on the 1st of each month/); assert.match(old, /charges it every time skip/); }
+  }
+  const grammar = advisorCharacterBlock(sheet, { fortune: 300, payday: true });
+  assert.equal(grammar.match(/on the 1st of each month/g).length, 7);
 });

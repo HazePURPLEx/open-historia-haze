@@ -353,7 +353,7 @@ import { isRobotRole, personNamed, robotNamed, robotTexting, SHIP_COMPUTER } fro
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
-import { ruleNumber } from "../../runtime/rules/numbers.js";
+import { ruleHolds, ruleNumber } from "../../runtime/rules/numbers.js";
 import { roomIn } from "../../runtime/waiting.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
@@ -3668,7 +3668,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), payday: ruleHolds(world, "pay-day"), engineRun: engineRunOf(world) });
     // (With it his plots on the Atlas, where he has any.)
     const land = plotsBlock(world, normalizeString(game?.gameDate), { skip: true });
     if (holdings || land) blocks.push([holdings, land].filter(Boolean).join("\n"));
