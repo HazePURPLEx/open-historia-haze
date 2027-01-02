@@ -75,7 +75,7 @@ export function SpotCard({ spot, town, world, date, player, round, onMarker, onC
   return <>
     <Close press={onClose} label="Close this place" />
     <h2 data-no-translate="">{spot.name}</h2>
-    <p><span>{spot.one}</span> <span>in</span> <span data-no-translate="">{town}</span>{!here && <><span>, </span><span data-no-translate="">{farSaid(spot.far)}</span> <span>from you</span></>}</p>
+    <p><span>{spot.one}</span> <span>in</span> <span data-no-translate="">{town}</span>{!here && Number.isFinite(spot.far) && <><span>, </span><span data-no-translate="">{farSaid(spot.far)}</span> <span>from you</span></>}</p>
     {onBack && <button type="button" className="oh-spot-back" onClick={onBack}>All places</button>}
     {here ? <GetRow line={["You are here", until, true]} busy={said.busy} ways={[{ key: "back", label: "Go home", press: () => void said.write((was) => withHimBack(was)) }]} />
       : <GetRow line={["You would be there", "Today", true]} busy={said.busy} ways={[{ key: "go", label: "Go there", open: hotel ? open === "go" : undefined, press: () => (hotel ? turn("go") : go(1)) }]}>

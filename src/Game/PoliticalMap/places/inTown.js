@@ -14,5 +14,10 @@ export const inTown = (places, cities, him) => {
   const list = places.flatMap((one) => { const at = { lng: lngOf(nearTo(one.x, hisX)), lat: latOf(one.y) }, far = kilometres(at, him); return far <= REACH && nearest(at) === town ? [{ ...one, ...at, far }] : []; });
   return { town: town?.name || "", list: list.sort((a, b) => a.far - b.far) };
 };
+/** The same of a city he looks down into (city/cities.js), wherever he is himself: all its places are that city's. `far` is left out where nobody knows where he is. */
+export const inCity = (places, { name }, him) => {
+  const list = places.map((one) => { const spot = { lng: lngOf(one.x), lat: latOf(one.y) }; return { ...one, ...spot, ...(him ? { far: kilometres(spot, him) } : {}) }; });
+  return { town: name, list: him ? list.sort((a, b) => a.far - b.far) : list };
+};
 /** "80 m", "1.2 km". */
 export const farSaid = (far) => (far < 0.95 ? `${Math.max(10, Math.round(far * 100) * 10)} m` : `${far.toLocaleString("en-GB", { maximumFractionDigits: far < 10 ? 1 : 0 })} km`);

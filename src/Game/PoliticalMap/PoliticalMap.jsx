@@ -4,7 +4,7 @@
 // country and it fills the screen; click a province and it lifts out; the buttons at the top colour it by a stat.
 //
 // It reads the world and changes nothing in it, and asks the AI for nothing.
-import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { lazy, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
 import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, setMapSettingValue, useMapSetting, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
@@ -43,7 +43,7 @@ import { boxOf, EARTH_KM, latOf, lngOf, placeOf, scaleOfZoom, WORLD_KM, wrapped 
 import { nearTo } from "./round.js";
 import { holesOf } from "./marks.js";
 import { HereBox, LifeHere, NotPlaced, openLife } from "./LifeHere.jsx";
-import { lifeOn } from "./lifeMarks.js";
+import { lifeOn, lookOf } from "./lifeMarks.js";
 import { MapKey } from "./MapKey.jsx";
 import { NetKey, NetViews } from "./NetTop.jsx";
 import { NetCard } from "../Net/NetCard.jsx";
@@ -68,7 +68,8 @@ import { nearestTown } from "../../runtime/placeProperty.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { markersOf } from "../../runtime/ownMarkers.js";
 import { thereOf } from "../../runtime/townPlaces.js";
-import { inTown } from "./places/inTown.js";
+import { inCity, inTown } from "./places/inTown.js";
+import { cityNear } from "./city/cities.js";
 import { MarkersCard } from "./places/MarkersCard.jsx";
 import { PlacesList } from "./places/PlacesList.jsx";
 import { SpotCard } from "./places/SpotCard.jsx";
@@ -97,6 +98,8 @@ import { readingWorld } from "../../runtime/worldLookups.js";
 import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
 
+// (Only for whoever comes near one: MapLibre comes with it.)
+const CityView = lazy(() => import("./city/CityView.jsx"));
 // The outlines worked out so far: kept while he looks at another map.
 const memory = { outlines: new Map(), colours: new Map() };
 // The last skip whose changes have been lit up, so that each is lit once; and what stood beside the map when he last looked at it.
@@ -113,10 +116,11 @@ const startOf = (game) => String(game?.startDate ?? "");
 const BARS = ".oh-menu-button,.oh-along,.oh-clear-date,.oh-live-buttons,.oh-flat-layers,.oh-flat-where>nav,.oh-under-path,.oh-flat-watch,.oh-flat-key,.oh-flat-zoom";
 // The mouse wheel goes along the row of colours where it is too long for the room it has (Events and a card open in a small window).
 const alongRow = (event) => { if (!event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; };
-const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
+const CLOSE_ZOOM = 16, PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
 const atlasNow = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
+const lifeInCity = (life) => life.filter((one) => one.kind !== "robot").map((one) => ({ ...one, icon: lookOf(one) }));
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
@@ -246,11 +250,22 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // (`putAt`: a press on the screen, for something of his that waits for its place: Map/pressToPlace.js.)
   // What he is looking at, by where the map is: { land, pick, away }, `away` where what he has open is off the screen (seenOn.js).
   const [looking, setLooking] = useState(NOWHERE);
+  // The city he looks down into (city/), { id, name }: the one he is near, made ready out of sight, and the one he is in. `hand`: what moves that one.
+  const [nearCity, setNearCity] = useState(null), [under, setUnder] = useState(null), hand = useRef(null), presses = useRef(null), flatNow = useCallback(() => map.current, []);
   const looked = useRef(null), click = useRef(null), putAt = useRef(null), bring = useRef(null), viewNow = useCallback(() => map.current?.view, []);
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
-    const own = createFlatMap(canvas.current, { men: men.current, ball: (redraw) => createBall(globe.current, EARTH_LOOK, { redraw, still: reduceMotionEnabled }), onNoBall: () => setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), room, off: () => buttons.current, bars: () => bars.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onPlot: (one, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPiece(0); setSide(null); setPlot((was) => (was?.id === one.id ? null : one)); } }, onSpots: (places) => setTiles(places), onSpot: (spot, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: [spot.x, spot.y] }; setSide((was) => (was?.spot?.id === spot.id ? null : { card: "spot", spot })); } }, onMarker: ({ id, name, colour, lng, lat }, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: placeOf(lng, lat) }; setSide({ card: "markers" }); setDraft({ id, name, colour, lng, lat }); } }, onPut: ([x, y]) => { toSpot.current = { at: [x, y] }; setPlacing(false); setSide({ card: "markers" }); setDraft((was) => ({ ...(was || { id: `marker-${crypto.randomUUID()}`, name: "", colour: "gold" }), lng: lngOf(wrapped(x)), lat: latOf(y) })); }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { looked.current?.(); setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: startOver(readLeft(game).view, atlasNow()), onDraw: window.__OH_FLAT_DRAWN__ || null });
+    // (The same presses, on the map and in a city.)
+    const does = presses.current = {
+      onPlot: (one, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPiece(0); setSide(null); setPlot((was) => (was?.id === one.id ? null : one)); } },
+      onSpots: (places) => setTiles(places),
+      onSpot: (spot, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: [spot.x, spot.y] }; setSide((was) => (was?.spot?.id === spot.id ? null : { card: "spot", spot })); } },
+      onMarker: ({ id, name, colour, lng, lat }, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: placeOf(lng, lat) }; setSide({ card: "markers" }); setDraft({ id, name, colour, lng, lat }); } },
+      onPut: ([x, y]) => { toSpot.current = { at: [x, y] }; setPlacing(false); setSide({ card: "markers" }); setDraft((was) => ({ ...(was || { id: `marker-${crypto.randomUUID()}`, name: "", colour: "gold" }), lng: lngOf(wrapped(x)), lat: latOf(y) })); },
+      onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); },
+    };
+    const own = createFlatMap(canvas.current, { ...does, men: men.current, ball: (redraw) => createBall(globe.current, EARTH_LOOK, { redraw, still: reduceMotionEnabled }), onNoBall: () => setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), room, off: () => buttons.current, bars: () => bars.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onView: () => { looked.current?.(); setHere(null); setStreet(null); setNearCity(cityNear(own.view)); hand.current?.seen(own.view); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: startOver(readLeft(game).view, atlasNow()), onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own; const spotNow = () => ({ lng: lngOf(own.view.x), lat: latOf(own.view.y) }), unend = onFlatEnds({ spot: spotNow, land: ({ lng, lat, radius }) => { own.land(placeOf(lng, lat), scaleAsGlobe(radius, lat)); return true; } });
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
@@ -299,21 +314,27 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // Those he has, as the map draws them. (`deep`: how deep the buildings are there, as a metre is longer on the map away from the Equator.)
   const ownPlots = useMemo(() => plotsOf({ plots: bought }).map((one) => { const box = boxOf(one.rings); return { ...one, own: true, box, deep: Math.cosh((box[1] + box[3]) / 2 / EARTH_KM) }; }), [bought]);
   const plot = useMemo(() => (!pressed ? null : pressed.own ? ownPlots.find((one) => one.id === pressed.id) || null : piece ? pieceOf(pressed, pressed.at, piece) : pressed), [pressed, ownPlots, piece]);
-  useEffect(() => { if (!plots) setPlot(null); }, [plots]);
+  useEffect(() => { if (!plots && !under) setPlot(null); }, [plots, under]);
   // The bars, banks and shops of the town he is in (places/inTown.js), close up on the Atlas; and his own markers, on every map of the Earth.
   const personal = Boolean(world) && playerIsPerson(world, player), cities = useSyncExternalStore(subscribeWorldPlaceIndex, getWorldPlaceIndex, getWorldPlaceIndex).cities;
-  const near = useMemo(() => (plots && personal && where && tiles ? inTown(tiles, cities, where) : NO_PLACES), [plots, personal, where, tiles, cities]), at = useMemo(() => thereOf(worldNow, near.list, near.town, dateNow)?.id || "", [near, worldNow, dateNow]);
+  const near = useMemo(() => (!personal || !tiles ? NO_PLACES : under ? inCity(tiles, under, where) : plots && where ? inTown(tiles, cities, where) : NO_PLACES), [under, plots, personal, where, tiles, cities]), at = useMemo(() => thereOf(worldNow, near.list, near.town, dateNow)?.id || "", [near, worldNow, dateNow]);
   const spot = side?.card === "spot" ? near.list.find((one) => one.id === side.spot.id) || side.spot : null, markers = useMemo(() => markersOf(worldNow).map((one) => ({ ...one, town: nearestTown(cities, one) })), [worldNow?.ownMarkers, cities]); // eslint-disable-line react-hooks/exhaustive-deps -- only his markers of the whole world
   const pins = useMemo(() => [...markers.filter((one) => one.id !== draft?.id), ...(draft ? [draft] : [])].map((one) => { const [x, y] = placeOf(one.lng, one.lat); return { ...one, x, y }; }), [markers, draft]);
   const spots = useMemo(() => ({ list: near.list, open: spot?.id || "", here: at, keep: [...(him && !at ? [[him.x, him.y]] : []), ...[...life, ...pins].map(({ x, y, name }) => [x, y, name.length])] }), [near, spot?.id, at, him, life, pins]);
-  useEffect(() => { if (!plots) setSide((was) => (was?.card === "markers" ? was : null)); }, [plots]);
+  useEffect(() => { if (!plots && !under) setSide((was) => (was?.card === "markers" ? was : null)); }, [plots, under]);
   useEffect(() => { if (net || watched) closeSide(); }, [net, watched, closeSide]);
   useLayoutEffect(() => { sideNow.current = side || (placing ? NOWHERE : null); }, [side, placing]);
   useLayoutEffect(() => { map.current?.show({ spots: personal ? spots : null }); }, [personal, spots]);
   useLayoutEffect(() => { map.current?.show({ markers: watched ? NO_LIFE : pins, marker: draft?.id || "", placing: placing || Boolean(draft) }); }, [pins, draft, placing, watched]);
+  // What stands in the city he looks down into, and what a press there is on.
+  const inCityNow = useMemo(() => ({ places: near.list, open: spot?.id || "", life: lifeInCity(life), pins, him, plot, own: ownPlots, placing: placing || Boolean(draft) }), [near, spot?.id, life, pins, him, plot, ownPlots, placing, draft]);
+  const pressedInCity = ({ place, life: rows, pin, plot: land1, spot: put, at: on }) => {
+    const does = presses.current;
+    if (placing || draft) does.onPut(put); else if (pin) does.onMarker(pin, on); else if (rows) does.onLife({ rows }, on); else if (place) does.onSpot(place, on); else if (land1) does.onPlot(land1, on); else { closeSide(); closePlot(); setHere(null); }
+  };
   // (The card is on the page by then, so the map knows the room it has.)
-  useLayoutEffect(() => { const to = toSpot.current; toSpot.current = null; if (to) { if (to.k) map.current?.flyToPlace(to.at, to.k); else map.current?.clear(null, to.at); } });
-  const showPlaces = () => { if (side?.card === "list") { closeSide(); return; } setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world"); toSpot.current = { at: placeOf(where.lng, where.lat), k: scaleOfZoom(16) }; setPlot(null); setHere(null); setDraft(null); setPlacing(false); setSide({ card: "list" }); };
+  useLayoutEffect(() => { const to = toSpot.current; toSpot.current = null; if (!to) return; if (under && !to.away) hand.current?.bring(to.at, to.k ? CLOSE_ZOOM : 0); else if (to.k) map.current?.flyToPlace(to.at, to.k); else map.current?.clear(null, to.at); });
+  const showPlaces = () => { if (side?.card === "list") { closeSide(); return; } const inIt = under && where && cityNear({ x: him.x, y: him.y, k: Infinity })?.id === under.id; if (!inIt) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world"); toSpot.current = { at: placeOf(where.lng, where.lat), k: scaleOfZoom(16), away: !inIt }; setPlot(null); setHere(null); setDraft(null); setPlacing(false); setSide({ card: "list" }); };
   const showMarkers = () => { if (side?.card === "markers" || placing) { closeSide(); return; } setPlot(null); setHere(null); setSide({ card: "markers" }); };
   // One of his, pressed on its province's card: shown on the Atlas.
   const [shownPlot, setShownPlot] = useState("");
@@ -325,7 +346,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     if (own) { setPiece(0); setPlot({ id: own.id, own: true }); map.current?.flyTo(own.box, 0.5, scaleOfZoom(16.5)); }
   }, [plots, shownPlot, ownPlots]);
   useLayoutEffect(() => { plotNow.current = plot; map.current?.show({ plots, plot, own: ownPlots }); }, [plots, plot, ownPlots]);
-  useLayoutEffect(() => { if (pressed) map.current?.clear(pressed.box || null, pressed.at); }, [pressed]);
+  useLayoutEffect(() => { if (!pressed) return; if (under) { if (pressed.at) hand.current?.bring(pressed.at); } else map.current?.clear(pressed.box || null, pressed.at); }, [pressed]); // eslint-disable-line react-hooks/exhaustive-deps -- as he presses it, and not as the city opens or shuts
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
   const wars = watching.wars, playing = Boolean(watch?.playing && watch.at < watch.last);
   const fought = useMemo(() => (land ? wars.filter((war) => war.about === land || war.leads.includes(land)) : NO_WARS), [wars, land]);
@@ -504,8 +525,9 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
     <canvas ref={globe} className="oh-flat-globe" hidden={!isGlobe} aria-hidden="true" />
     <canvas ref={canvas} tabIndex={0} aria-label={isGlobe ? "The Earth as a globe, with every country on it. Arrow keys turn it, plus and minus zoom. The lists on the card do the same as clicking." : net ? "The Net: a map of every country's systems. Arrow keys move it, plus and minus zoom." : "Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking."} />
+    {nearCity && !net && !isGlobe && !watched && !turf && <Suspense fallback={null}><CityView key={`${game}:${nearCity.id}`} name={nearCity.name} flat={flatNow} handRef={hand} shown={inCityNow} room={room} onPress={pressedInCity} onFound={(places) => presses.current.onSpots(places)} onOpen={setUnder} /></Suspense>}
     <div className="oh-flat-top" ref={top}>
-      <div className="oh-flat-title"><h1 data-unseen={net && !phone ? "" : undefined}>{net ? "The Net" : isGlobe ? "Globe" : isAtlas ? "Atlas" : "Political"}</h1>
+      <div className="oh-flat-title"><h1 data-unseen={net && !phone ? "" : undefined} data-no-translate={under ? "" : undefined}>{under ? under.name : net ? "The Net" : isGlobe ? "Globe" : isAtlas ? "Atlas" : "Political"}</h1>
         {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}</div>
       {!phone && world && <div className="oh-flat-where" data-oh-top={clear ? "left" : undefined}>
         <nav aria-label="Where you are"><button type="button" onClick={() => openSpace({ place: "orbit" })}>Space</button><button type="button" onClick={() => map.current?.goHome()}>Earth</button>{looking.land && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.country.get(looking.land).main, 0.92, INTO_K)}>{names(looking.land)}</button>}{looking.pick && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.province.get(looking.pick).shape.box, 0.92, INTO_K)}>{model.province.get(looking.pick).name}</button>}</nav>
@@ -513,11 +535,11 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
         {looking.away && !net && <p><span data-no-translate="">{pick ? model.province.get(pick).name : names(land)}</span> <span>is open, and off the screen</span> <button type="button" onClick={showOpen}>Show it</button></p>}
       </div>}
       {net && <><NetViews rowRef={coloursRef} risk={risk} onRisk={setRisk} /><NetKey risk={risk} /></>}
-      {!net && !pick && !watch && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
-      {!net && spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" ref={coloursRef} onWheel={alongRow} role="group" aria-label="Colour the map by">
+      {!net && !pick && !watch && !under && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
+      {!net && !under && spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" ref={coloursRef} onWheel={alongRow} role="group" aria-label="Colour the map by">
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => { if (key === "turf") setToTurf((times) => times + 1); choose({ layer: key }); }}>{name}</button>)}
       </div>}
-      {on && !net && <MapKey on={on} />}
+      {on && !net && !under && <MapKey on={on} />}
       {layer?.key === "yours" && !watch && !net && <NotPlaced rows={unplaced} onOpen={setHere} />}
       {layer?.key === "religion" && !watch && !net && <FoundReligion world={worldNow} at={pick ? view?.name || "" : ""} date={dateNow} player={player} round={round} />}
       {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${called(night[night.length - 1].ahead)}` : "", won: called(wonBy(night.at(-1), watching.night)), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={watching.stop} />
@@ -526,11 +548,11 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
         </>}
       {/* (A country he has open says for itself on its card what Political is for.) */}
-      {!watch && !(net ? into : land && !isAtlas) && world && date && <ForSpace world={world} map={net ? "net" : isAtlas ? "atlas" : "political"} player={player} date={date} />}
+      {!watch && !under && !(net ? into : land && !isAtlas) && world && date && <ForSpace world={world} map={net ? "net" : isAtlas ? "atlas" : "political"} player={player} date={date} />}
     </div>
     <div className="oh-flat-zoom" ref={zoom}>
-      <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
-      <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
+      <button type="button" aria-label="Zoom in" onClick={() => (under ? hand : map).current?.zoomBy(1.5)}>+</button>
+      <button type="button" aria-label="Zoom out" onClick={() => (under ? hand : map).current?.zoomBy(1 / 1.5)}>−</button>
       <button type="button" onClick={() => { if (net) { setEntered(""); map.current?.goHome(); return; } if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen((now) => (now.land ? NOTHING_OPEN : now)); }}>Whole world</button>
       {world && !net && !watch && <span className="oh-spot-buttons">{personal && where && <button type="button" aria-pressed={side?.card === "list" || side?.card === "spot"} onClick={showPlaces}>Places</button>}
         <button type="button" aria-pressed={side?.card === "markers" || placing} onClick={showMarkers}>Markers</button></span>}
