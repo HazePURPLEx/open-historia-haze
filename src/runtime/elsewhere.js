@@ -9,13 +9,18 @@ import { gripOf } from "./grip.js";
 import { paceOf } from "./movements.js";
 import { religionsOf } from "./religions/kept.js";
 import { hisCountries } from "./religions/religions.js";
+import { provincesOf } from "./regions/provinces.js";
 import { behindHim } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
 import { cityGround } from "./turf/ground.js";
 import { landOf } from "./ventureAbroad.js";
 import { EARNING_STAGES } from "./ventures.js";
 import { withThe } from "./hisOffice.js";
-import { reachOf, streetsBehind } from "./votes.js";
+import { ownFunds } from "./character.js";
+import { castOf } from "./inPower/index.js";
+import { ruleNumber } from "./rules/numbers.js";
+import { countriesFromSpace, fleetsOf, fromSpaceSaid } from "./space/age/aloft.js";
+import { openVotes, reachOf, streetsBehind } from "./votes.js";
 import { hasYourStats } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -54,10 +59,31 @@ const PARTS = {
     });
     return about.country && !there.length ? [] : [...there, ...known(world, followersOfHis(world), "known:followers", "l-followers", "followers")];
   },
+  // What is his up there, for the Earth: what he brings down lifts a country, and what it needs of him and his fleets over it stand behind a demand.
+  space: (world, about) => {
+    const without = { ...world, hisSpace: undefined }, over = fleetsOf(world).map((one) => one.order?.to).filter((name) => name && provincesOf(world).some((one) => one.country === name));
+    return [...new Set([...countriesFromSpace(world, about.date), ...over])].slice(0, COUNTRIES).flatMap((country) => {
+      const said = fromSpaceSaid(world, country, about.date), behind = behindHim(world, country, about).sum - behindHim(without, country, about).sum;
+      return [...(said ? [{ name: country, does: said.all.map(({ name, say }) => `${name}: ${say}`).join("; "), to: on(country, "country") }] : []), ...(behind > 0 ? [{ name: `If you demand ${withThe(country)}`, does: `${points(behind)} behind you`, to: on(country) }] : [])];
+    });
+  },
+  // Those of his who sit in power: his grip on their country, and what they are worth if he demands it.
+  people: (world, about) => {
+    const home = world?.person?.home, all = [...new Set([home, ...provincesOf(world).map((one) => one.country)])].filter((country) => country && castOf(country, about.date).length);
+    return all.flatMap((country) => {
+      const grip = gripIn(world, country, about, "people"), inside = behindIn(world, country, about, "inside");
+      return [...(grip?.got ? [{ name: `Your grip on ${withThe(country)}`, does: points(grip.got), to: on(country) }] : []), ...(inside?.got ? [{ name: `If you demand ${withThe(country)}`, does: `${points(inside.got)} behind you`, to: on(country) }] : [])];
+    }).slice(0, 2 * COUNTRIES);
+  },
+  // His own money, in the next vote he can step in to (stepIn.js).
+  money: (world, about) => {
+    const funds = ownFunds(world, about.player), each = ruleNumber(world, "v-point"), vote = openVotes(world, { date: about.date, beats: about.beats }).find((one) => (one.written || one.stepIn) && !one.of);
+    return vote && funds > 0 && each > 0 && Number.isFinite(each) ? [{ name: vote.name, does: `£${each} million moves it 1 point`, to: on(vote.country, "votes") }] : [];
+  },
   fame: (world, about) => {
     const home = world?.person?.home, pace = paceOf(world, about.date), grip = home && gripIn(world, home, about, "known");
     return [{ name: "Votes", does: `What you do counts ×${reachOf(world).toFixed(2)}`, to: on(home, "votes") }, { name: "Your movements", does: `They grow ×${pace.toFixed(2)}`, to: on(home) }, ...(grip?.got ? [{ name: `Your grip on ${withThe(home)}`, does: points(grip.got), to: on(home) }] : [])];
   },
 };
 // [{ name, does, to }] for one of PARTS, `to` a spot (window/trail.js goTo). `country`: his religions in that one alone, as its card on the map has them.
-export const elsewhereOf = (world, part, { date = "", player = "", country = "" } = {}) => PARTS[part](world, { date, player, ...(country ? { country } : {}) });
+export const elsewhereOf = (world, part, { date = "", player = "", country = "", beats = [] } = {}) => PARTS[part](world, { date, player, ...(part === "money" ? { beats } : {}), ...(country ? { country } : {}) });

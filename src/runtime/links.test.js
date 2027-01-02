@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { elsewhereOf } from "./elsewhere.js";
+import { castOf } from "./inPower/index.js";
+import { fromSpaceSaid } from "./space/age/aloft.js";
 import { grown } from "./growing.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { provinceTable, provincesOf } from "./regions/provinces.js";
@@ -100,6 +102,13 @@ test("each page's list has the figures of the sums themselves, and is empty wher
   assert.ok(elsewhereOf(world, "religions", about).some((one) => one.does === `${behind(world) - behind(without)} points behind you`)); assert.ok(elsewhereOf(world, "streets", about).some((one) => one.does === "What you do counts 33% more"));
   assert.deepEqual(elsewhereOf(world, "religions", { ...about, country: KSA }), [], "on another country's card, nothing of Britain");
   assert.equal(elsewhereOf(world, "fame", about).length >= 2, true); assert.ok(elsewhereOf(world, "companies", about).some((one) => one.name === "Your Fame"));
+});
+test("space, his people and his money say what they do on Earth, by the sums themselves, and nothing where he has none", () => {
+  const about = { date: DAY, player }; for (const part of ["space", "people"]) assert.deepEqual(elsewhereOf(game(), part, about), [], part);
+  const space = { hisSpace: { on: DAY, age: { on: DAY, tree: { found: ["Orbital Dock", "Sun Power"].map((name) => ({ name, on: "2016-01-01" })) }, sells: [{ id: "sale-1", country: GB, what: "power", many: 4, since: "2016-01-01", on: "2016-01-01" }] } } }, up = game(space), said = fromSpaceSaid(up, GB, DAY);
+  assert.ok(said); const rows = elsewhereOf(up, "space", about); assert.equal(rows[0].name, GB); assert.match(rows[0].does, /^Power: growth \+\d/); assert.deepEqual(rows[0].to, { screen: "power", place: GB, tab: "country" });
+  assert.equal(rows[1]?.does, `${behindHim(up, GB, about).sum - behindHim(game(), GB, about).sum} points behind you`);
+  const one = castOf(GB, DAY)[0], his = game({ circle: { people: [{ id: "p1", name: one.name, group: "circle", status: "active" }] } }), theirs = elsewhereOf(his, "people", about); assert.ok(theirs.some((each) => each.does === `${row(his, "inside").got} points behind you`), JSON.stringify(theirs));
 });
 test("what builds Fame is told by this scenario's own numbers, and a deleted one isn't", () => {
   assert.equal(waysTo("publicProfile", {}).length, 6); assert.equal(waysTo("publicProfile", {})[0].by, "+20");
