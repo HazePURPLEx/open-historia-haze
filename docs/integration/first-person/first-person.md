@@ -69,3 +69,7 @@ GRAPHICS=low SIZE=1280x720 node scripts/space-age/made-worlds/firstPlay.mjs <fol
 - Talking to people: that still has its own panel.
 - Colonies, cities, ships and stations. The display has what they need (crew, hits, goal), but is connected to none of them.
 - The update notice and the strings in `public/lang/catalog-en.json`: they come when it goes into the game.
+
+## Trap
+
+`requestAnimationFrame` can give a time from before a long load ended. Time then ran backwards by as long as the load took; from about 17 seconds on, the brightness of the flash's lamp became no number, and everything near was black (the owner's first try, 2 January). Every page hands on `Math.max(0, ...)`, and `arms/hold.js` guards itself as well.
