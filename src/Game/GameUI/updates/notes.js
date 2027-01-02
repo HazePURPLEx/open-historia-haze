@@ -57,6 +57,20 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
+  {
+    id: "2027-01-new-worlds-begin-as-fate",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New worlds begin as Fate",
+      items: [
+        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
+        "\"Your last order\" in space says where you are going, not just that you are on your way.",
+        "The crew page says \"an engineer\".",
+      ],
+    }],
+  },
   // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
   {
     id: "2027-01-one-screen",
@@ -87,20 +101,6 @@ const NEW_UPDATES = [
           "Launching something, skipping time and reading the news no longer throw you back to the map of the Earth. News has a button that takes you there.",
           "If one page breaks, only that page closes, and the game goes on.",
         ] },
-      ],
-    }],
-  },
-  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
-  {
-    id: "2027-01-new-worlds-begin-as-fate",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "New worlds begin as Fate",
-      items: [
-        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
-        "\"Your last order\" in space says where you are going, not just that you are on your way.",
-        "The crew page says \"an engineer\".",
       ],
     }],
   },
