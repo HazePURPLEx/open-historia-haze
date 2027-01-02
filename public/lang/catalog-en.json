@@ -26651,6 +26651,7 @@
  "The AI is now given your age in words as well as numbers, every time it writes about you.",
  "The AI kept counting ages from the real-world year instead of the game's, so characters came out years too old or too young.",
  "The AI knows how old everybody is",
+ "The AI knows when your payday is and what you still owe.",
  "The AI now knows which region each city is in and who holds it, so a time skip no longer stops to look cities up one at a time.",
  "The AI proposal changed runtime placeholders.",
  "The AI proposal exceeds its output limit.",
