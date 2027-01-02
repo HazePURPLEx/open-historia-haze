@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: the Liss' prison under the sea, with what there is to do in it and who keeps it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The place itself: worlds/liss-prison.js; what guards do and see: prison/keep.js. He gets out by the hatch at the western end of the walk, through the rooms with the pumps, over the covered way and up in the lift.
-import { at, CELLS, HATCH, HIS, ISLE, SERVICE, SOUTH, STORE, WALK, WAY } from "../../prisonPlan.js";
+import { at, CELLS, HATCH, HIS, ISLE, OVER, SERVICE, SOUTH, STORE, STOREY, WALK, WAY } from "../../prisonPlan.js";
 import say from "../../worlds/liss-prison.js";
 
 const DEG = Math.PI / 180, T = Math.PI, beside = (by) => at(HATCH.a + by / HATCH.r, HATCH.r), RING = 37.4, on = (deg, r) => at(deg * DEG, r);
@@ -28,6 +28,7 @@ export default {
   say, start: { x: at(HIS, 43.2)[0], z: at(HIS, 43.2)[1], turn: HIS, up: 0.02 }, door: at(HIS, 43.2), box: [-56, 56, -56, 56], part: [-56, 56, -56, 56],
   keep: {
     people: "liss", out: "capital", /** Where he comes out in the city: behind the space port. */ docks: { x: -8, z: 96, turn: 0, up: 0.02 }, most: 24,
+    /** What the hull closes in, for whoever flies there (powers/onFoot.js). */ hull: (x, y, z) => y < (OVER + 1) * STOREY - 2.5 && Math.hypot(x, z) < (Math.abs(Math.atan2(x, -z)) < SERVICE.half ? SERVICE.to : WALK.back) - 0.5,
     shut: (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(x, -z); return r < ISLE.r + 0.4 || (Math.abs(a) < SERVICE.half && r > WALK.rail - 0.4) || (Math.abs(x) < WAY.half + 0.3 && z < 0 && r < WALK.rail); },
     rounds: ROUNDS, walk: [{ way: [stop(-184.5, 36.2, 1e9, 180)], who: "sea-liss-city-guard" }, { way: [stop(-175.5, 36.2, 1e9, 180)] }, { way: patrol, from: 3 }, { way: patrol, from: 10 }],
   },
