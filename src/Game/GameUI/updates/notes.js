@@ -55,6 +55,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
+  {
+    id: "2027-01-new-worlds-begin-as-fate",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New worlds begin as Fate",
+      items: [
+        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
+        "\"Your last order\" in space says where you are going, not just that you are on your way.",
+        "The crew page says \"an engineer\".",
+        "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
+      ],
+    }],
+  },
   // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
   {
     id: "2027-01-one-screen",
@@ -105,8 +122,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // scripts/scenarios/rise-to-power/ratings.mjs
   {
     id: "2027-01-people-fit-their-story",
