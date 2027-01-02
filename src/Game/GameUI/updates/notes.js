@@ -71,26 +71,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
-  {
-    id: "2027-01-payday",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "A payday once a month",
-      items: [
-        "Your wages, rent and bills are now paid once a month, on the 1st. Until then the days are counted up, so a job you leave on the 17th still pays you for its 16 days.",
-        "What you can't pay stays owed and is paid first out of the next money you have on a payday. Counting starts now: nothing from before is added.",
-        "While you owe money, a payday leaves you £300 to live on.",
-        "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
-        "The AI knows when your payday is and what you still owe.",
-        "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
-        "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
-      ],
-    }],
-  },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // runtime/space/owners, Space/rivals
   {
     id: "2027-01-rivals-in-space",
@@ -151,6 +131,26 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
+  {
+    id: "2027-01-payday",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A payday once a month",
+      items: [
+        "Your wages, rent and bills are now paid once a month, on the 1st. Until then the days are counted up, so a job you leave on the 17th still pays you for its 16 days.",
+        "What you can't pay stays owed and is paid first out of the next money you have on a payday. Counting starts now: nothing from before is added.",
+        "While you owe money, a payday leaves you £300 to live on.",
+        "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
+        "The AI knows when your payday is and what you still owe.",
+        "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
+        "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
+      ],
+    }],
+  },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
   // runtime/links/, runtime/takeover.js, runtime/stepIn.js
   {
     id: "2027-01-works-together",
