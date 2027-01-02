@@ -8,7 +8,7 @@ import { drawBehind, drawGauges, drawHits, drawLead, drawThreats } from "./readi
 export const GOLD = "#dba94c", RED = "#ff7a5c", BLUE = "#7fb2dd", INK = "#f1f4f6";
 export const lengthOf = (metres) => (metres < 995 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`);
 
-const corners = (pen, x, y, r, tint, wide) => { const k = Math.max(0.5, 1 - 16 / r); pen.strokeStyle = tint; pen.lineWidth = wide; pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + a * r, y + b * r * k); pen.lineTo(x + a * r, y + b * r); pen.lineTo(x + a * r * k, y + b * r); } pen.stroke(); };
+const corners = (pen, x, y, r, tint, wide, high = r) => { const k = Math.max(0.5, 1 - 16 / r), kh = Math.max(0.5, 1 - 16 / high); pen.strokeStyle = tint; pen.lineWidth = wide; pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + a * r, y + b * high * kh); pen.lineTo(x + a * r, y + b * high); pen.lineTo(x + a * r * k, y + b * high); } pen.stroke(); };
 const bar = (pen, x, y, wide, much, tint) => { pen.fillStyle = "rgb(0 0 0 / 60%)"; pen.fillRect(x - wide / 2 - 1, y - 1, wide + 2, 5); pen.fillStyle = tint; pen.fillRect(x - wide / 2, y, wide * Math.max(0, much), 3); };
 export const written = (pen, said, x, y, tint) => { const wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 6, y - 15, wide + 12, 21, 5); pen.fill(); pen.fillStyle = tint; pen.fillText(said, x, y); };
 // (Towards what is out of the picture: on an oval round the middle, clear of the panels in the corners.)
@@ -34,15 +34,15 @@ export const markFlying = (pen, told, { pointer, w, h, slug = false, arms = null
   // (Only what matters to him has a frame: the one he has chosen, the one he points at, those who are after him, the ship that leads the others, and the large ones nearest to him. Everybody else is a small sign, and far small ships have none.)
   const foes = marks.filter((one) => one.foe && !one.leaves), by = (a, b) => a.far - b.far, near = new Set([...foes.filter((one) => !one.big && one.after).sort(by).slice(0, FRAMED.small), ...foes.filter((one) => one.big && one.front && one.far < FRAMED.within).sort(by).slice(0, FRAMED.large)].map((one) => one.id)); let aimed = null, chosen = null;
   for (const one of marks) {
-    if (!one.front || one.x < -50 || one.x > w + 50 || one.y < -50 || one.y > h + 50) continue; const r = Math.min(220, Math.max(one.big ? 14 : 9, one.wide * 1.1));
-    if (!one.foe) { if (one.big && one.hull < 0.5) bar(pen, one.x, one.y + r + 7, 30, one.hull, BLUE); else if (one.big ? one.far > FRAMED.within : one.far < FRAMED.dots) sign(pen, one, BLUE); continue; }
-    if (one.chosen) { chosen = { ...one, r }; continue; } if (one.aimed) { aimed = { ...one, r }; continue; }
-    if (one.big && (one.lead || near.has(one.id))) { corners(pen, one.x, one.y, r, RED, one.lead ? 2 : 1.25); if (one.lead) written(pen, KINDS[one.kind].name, one.x, one.y + r + 18, RED); bar(pen, one.x, one.y + r + (one.lead ? 24 : 7), 46, one.hull, RED); } else if (near.has(one.id)) corners(pen, one.x, one.y, r, RED, 1.25); else if (one.big || one.far < FRAMED.dots) sign(pen, one, RED);
+    if (!one.front || one.x < -50 || one.x > w + 50 || one.y < -50 || one.y > h + 50) continue; const fits = (v) => Math.min(220, Math.max(one.big ? 14 : 9, v * 1.1)), r = fits(one.big ? one.broad : one.wide), high = one.big ? fits(one.high) : r;
+    if (!one.foe) { if (one.big && one.hull < 0.5) bar(pen, one.x, one.y + high + 7, 30, one.hull, BLUE); else if (one.big ? one.far > FRAMED.within : one.far < FRAMED.dots) sign(pen, one, BLUE); continue; }
+    if (one.chosen) { chosen = { ...one, r, high }; continue; } if (one.aimed) { aimed = { ...one, r, high }; continue; }
+    if (one.big && (one.lead || near.has(one.id))) { corners(pen, one.x, one.y, r, RED, one.lead ? 2 : 1.25, high); if (one.lead) written(pen, KINDS[one.kind].name, one.x, one.y + high + 18, RED); bar(pen, one.x, one.y + high + (one.lead ? 24 : 7), 46, one.hull, RED); } else if (near.has(one.id)) corners(pen, one.x, one.y, r, RED, 1.25); else if (one.big || one.far < FRAMED.dots) sign(pen, one, RED);
   }
   // (What he aims at, and the one he has chosen, over all the others: its name above it where his own ship would be in the way.)
-  if (aimed) corners(pen, aimed.x, aimed.y, aimed.r, GOLD, 1.5);
+  if (aimed) corners(pen, aimed.x, aimed.y, aimed.r, GOLD, 1.5, aimed.high);
   if (chosen) drawLead(pen, told.lead, chosen);
-  if (chosen) { const { x, y, r } = chosen, low = y + r + 40 < h * 0.6 || y - r < 60, top = low ? y + r + 20 : y - r - 24; corners(pen, x, y, r, GOLD, 2); const said = aboveSaid(chosen.above); written(pen, `${KINDS[chosen.kind].name}, ${lengthOf(chosen.far)}${said ? `, ${said}` : ""}${chosen.big && chosen.shield <= 0 ? ", shield down on this side" : ""}`, x, top, GOLD); if (chosen.shield > 0) bar(pen, x, top + 9, 60, chosen.shield, BLUE); bar(pen, x, top + (chosen.shield > 0 ? 15 : 9), 60, chosen.hull, INK); }
+  if (chosen) { const { x, y, r, high } = chosen, low = y + high + 40 < h * 0.6 || y - high < 60, top = low ? y + high + 20 : y - high - 24; corners(pen, x, y, r, GOLD, 2, high); const said = aboveSaid(chosen.above); written(pen, `${KINDS[chosen.kind].name}, ${lengthOf(chosen.far)}${said ? `, ${said}` : ""}${chosen.big && chosen.shield <= 0 ? ", shield down on this side" : ""}`, x, top, GOLD); if (chosen.shield > 0) bar(pen, x, top + 9, 60, chosen.shield, BLUE); bar(pen, x, top + (chosen.shield > 0 ? 15 : 9), 60, chosen.hull, INK); }
   const lead = foes.find((one) => one.lead), seen = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (lead?.big && !lead.chosen && !seen(lead)) arrow(pen, lead.to, KINDS[lead.kind].name, RED, w, h);
   // (The one he has chosen is always pointed out, in gold, however it lies.)
   const goal = marks.find((one) => one.chosen); if (goal && !seen(goal)) arrow(pen, goal.to, `${KINDS[goal.kind].name}, ${lengthOf(goal.far)}`, GOLD, w, h);

@@ -14,6 +14,11 @@ Branch `claude/project-thread-1slwja`. Built on the engine's branch (`claude/pro
 - The same for the green Liss (small fighting ship 24 metres, cargo ship 126, passenger ship 47) and the violet Liss (18, 115, 38): our lengths, our lasers on both great ships, and one fight each on the trial page. On the violet great ship the band lies on the side the picture shows, the tower on the other.
 - The Liss's warp gate does nothing yet: what it can do in play hasn't been decided.
 
+## Two old faults, looked at on 2 January
+- The bar of a large ship hung as far below it as the ship is long. Mended: bar, name and frame now go by how high and wide the ship lies in the picture (`marks.js`, `sizeOf` in `scene.js`).
+- A battle that never ends: fleets always came to an end, also two that have only fleet carriers and keep away from each other (24 of those by script, the longest 23 minutes, half of them under 14). It doesn't end while the player flies away from everybody and doesn't press Leave, and that is so without a fleet of their own too. How that should end would be a new rule: for the owner.
+- Found beside it: the Hunter of the duels can't hit a ship that stands quite still, and circles it for ever. Not mended.
+
 ## What was made
 - `src/Game/Space/made/battle/hulls.js`: one drawer for every ship of a battle. `kinds.js`: a kind of ship as one of the engine's own looks.
 - `src/Game/Space/made/ships/`: a clay for ships (`clay.js`), one surface for all of them (`look.js`), the list (`index.js`), and the four ships of the Hurn (`hurn/`) of the Liss (`liss/`), the green Liss (`green-liss/`) and the violet Liss (`violet-liss/`), with the great ones' guns. The cargo and the passenger ship have no guns and are in no battle yet: they are there for the traffic.
