@@ -63,7 +63,7 @@ All nineteen stand on the Rules & AI page under "Rivals in space" (`SPACE_RIVALS
 - By about 2038 to 2045 the Moon is full, and after 2061 the countries find no new ground. They save up a lot of money late.
 - A land the player has only a base on is priced low (about £130 million).
 - Why the Hurn think better of somebody who beat them (`beat`) has no words of its own on any screen yet.
-- The battle is worked out by `bySum`. Combat's `settle` (`claude/project-thread-1slwja`, `aa983e052`) takes its place once both are joined; it has to be passed in, as it sits under `src/Game`.
+- The battle is worked out by `bySum`, as the Rules & AI page says (the stronger side wins, with up to 10% luck), and that stays. Combat's `settle` gives the same shape, but it would be a changed rule and takes 0.2 to 1.7 seconds a fight: only with jj's yes.
 
 ## To go back
 Revert the join. Games begun in the meantime keep their rivals in the record, and nothing reads them.
