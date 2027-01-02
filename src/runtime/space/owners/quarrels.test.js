@@ -8,6 +8,8 @@ import { bookLands, holderOf, homesOn } from "../age/settled.js";
 import { moodOf, withKnown } from "../age/others.js";
 import { RIVAL_ROWS } from "./rows.js";
 import { closeBook, openBook, withOwners } from "./books.js";
+import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
+import { backTo, withMoment } from "../../rewind.js";
 import { bluffWorks, quarrelOpen, quarrelsOf, sidesOf, withQuarrelAnswer } from "./quarrels.js";
 
 const HIM = "Rowan Vale", DAY = "2040-01-10", found = (names) => names.map((name) => ({ name, on: "2030-01-02" })), TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Domes", "Orbital Dock"];
@@ -71,3 +73,9 @@ test("beaten, they think the better of him", () => {
   const start = priced({ his: 90 }), then = run(start, "2040-02-01", "2041-02-01"), [one] = quarrelsOf(then); assert.equal(one.end, "held"); assert.ok(one.lost.they.cruiser > 0); assert.ok(moodOf(then, "hurn", "2041-02-02").mood > moodOf(start, "hurn", "2040-02-02").mood);
 });
 test("every rival has an aim and a temper of its own, and no two have the same", () => { assert.equal(new Set(RIVAL_ROWS.map(({ aim }) => aim)).size, RIVAL_ROWS.length); assert.equal(new Set(RIVAL_ROWS.map(({ ref }) => ref)).size, RIVAL_ROWS.length); for (const one of RIVAL_ROWS) assert.ok(one.temper); });
+test("taken back over the month of the fight, all of it is as it was: by one Undo and by a step back", () => {
+  const before = press(asked(), "fight"), day = "2040-07-20", played = run(before, "2040-02-03", day), start = { ...played, character: { ...played.character, powers: [{ id: "p", name: "Back", act: "back" }] } }, kept = withMoment(start, { id: "m", text: "now", date: day }), after = run(kept, day, "2040-08-20"), same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a ?? null)), JSON.parse(JSON.stringify(b ?? null)));
+  assert.equal(quarrelsOf(after)[0].end, "taken");
+  const noted = withRecordChange(start, run(start, day, "2040-08-20"), { id: "c", source: "Test", player: HIM, date: day, round: 1 }), undone = undoRecordChange(noted, "c"), back = undone.world || undone, step = backTo(after, "m"), stepped = step?.world || step;
+  for (const world of [back, stepped]) for (const key of ["hisSpace", "spaceOwners", "spaceShared"]) same(world[key], start[key]); same(back.person.values, start.person.values);
+});

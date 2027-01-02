@@ -1,10 +1,10 @@
 # Owners and rivals in space
 
-The joiner takes `6a2006295` (owners without rivals) first. All that came after it waits for the yes of the owner of the game to the exact words.
+jj said yes on 2 January 2027, 16:18 ("yes to rivals in spac"): the nineteen rules, and, as the coordinator read it and told jj, new games that begin with rivals in them.
 
 Branch `claude/project-thread-qkv314`. Asked for by jj on 1 January 2027 (owners 01:34, the peoples as rivals 16:20, Saturday's work 02:04).
 
-**Nothing of it reaches a player yet.** A game begins as before; only `withOwners(world, { refs, player, date, seed, rivals })` starts one with others in it, and nothing in the game calls it. The only thing that changes for everybody is how the code is arranged.
+**It is live in every new game.** `createGame` (server and web) marks a new game with `world.spaceRivals: true`; with the first days that go by `owners/begin.js` begins the books of the countries on that scenario's map, never before 2016. A game already running, and a copy of one, stays without rivals.
 
 ## What is there
 - **Others with a book of their own** (`src/runtime/space/owners/`): twelve countries and two made-up companies, each with its own money, colonies, ships and finds. They settle by the game's own sums, one month at a time, all from one picture of that day. Who was there first has the land.
@@ -25,7 +25,15 @@ Branch `claude/project-thread-qkv314`. Asked for by jj on 1 January 2027 (owners
 - What the AI is sent in two skips: the same, by its checksum, as on `try/editor` (`scripts/demo/nativeEvents.sh`).
 - Fourteen owners from 2016 to 2116: 47 seconds.
 
-Not tested: the full suite; any of it inside the built game; two skips of a game that has others in it (the line for the AI only takes the kinds of news in `spaceLine.js` `TOLD`, and the others' kind, `owner`, isn't one); the battle flown in the cockpit.
+- Live, on `try/editor` `bd8bc06bf` with the new map of space (`claude/project-thread-u97pqj`) brought in: 879 tests of `age`, 385 of owners, map, space, live time, Undo, multiplayer, main screen and new games, and the catalogue and notices, all pass.
+- A year's skip works out 168 owners' months (14 owners). It takes 0.2 s in 2018 and 2030, 0.46 s in 2040, 0.51 s in 2060; without rivals, in a game without a space programme, under a millisecond.
+- Undo and a step back over the month of a fight: exact (`quarrels.test.js`).
+- What the AI is sent in two skips: the same with rivals as without, by its checksum, in a new game of 2016 and in 2040 while China is on its way. (Once land is lost, the game itself differs, and so may what is said of it.)
+- Played in the built game: one press from the main screen to China's demand; paid, bluffed and fought through a skip of six months (two Cruisers and the land lost, and told among the events); borrowed from the Kessari; Ruzhan on his way.
+
+Not tested: the full suite; the battle flown in the cockpit; the Hurn's tribute on the screen (only by tests and on the trial page); a phone, except for the notice.
+
+Known from `try/editor` itself: two tests of `src/runtime/rules` failed there too at `1465208a8` ("no secret rules", "only the four that are always on are fixed").
 
 ## Done without asking, unasked things first
 - The two companies, Orrery Works and Castellane Lines, are invented, and so are the days most countries begin, their yearly money, their aims and tempers.
@@ -39,8 +47,14 @@ Not tested: the full suite; any of it inside the built game; two skips of a game
 - If a Hurn house wins it takes twice its price, and never a world.
 - The player hears of each owner's first base on a world.
 
-## New rules and numbers: none is in the game before jj's yes
-Word for word in `QUARREL_NUMBERS` (`owners/quarrels.js`) and on the trial page. With that yes they move to the Rules & AI page (`src/runtime/rules/numbers.js`) and can be changed there. None of them is told to the AI.
+## The rules
+All nineteen stand on the Rules & AI page under "Rivals in space" (`SPACE_RIVALS` in `src/runtime/rules/numbers.js`), word for word and number for number as on the page jj said yes to. Each number can be changed there, and a rule taken out. None of them is told to the AI.
+
+## Where the player meets it
+- First among the things to decide at the Earth (`Choices.jsx`), and as a card on the main screen that opens it with one press: pay, bluff, fight, sell or say no. What came of it stands there on that day, and each press has its Undo.
+- The Kessari's own page: borrow, and what is owed.
+- `Space/rivals/RivalCard.jsx` `RivalCard({ world, date })` is the same card by itself, for the map's card of a fleet (`near/RivalNear.jsx`). The map's thread opens it there and stops time on `due` and `comes` (`dueStops.js`): neither is done yet.
+- Its notice: `2027-01-rivals-in-space`, with a look of its own (`themes/RivalFlags.jsx`).
 
 ## Files outside this work's own list, a few lines each
 `src/runtime/recordChanges.js`, `src/Game/GameUI/recordChanges.jsx`, `src/runtime/rewind.js`, `src/multiplayer/host/projection.js`, `age/parts.js`, `age/economy.js`, `age/money.js`, `age/spread.js`, `age/weapons.js` (one word: `emptied` can be used elsewhere), `public/lang/catalog-en.json`.
@@ -52,4 +66,4 @@ Word for word in `QUARREL_NUMBERS` (`owners/quarrels.js`) and on the trial page.
 - The battle is worked out by `bySum`. Combat's `settle` (`claude/project-thread-1slwja`, `aa983e052`) takes its place once both are joined; it has to be passed in, as it sits under `src/Game`.
 
 ## To go back
-Revert the join. No save has anything of it unless it was begun with `withOwners`.
+Revert the join. Games begun in the meantime keep their rivals in the record, and nothing reads them.

@@ -55,7 +55,7 @@ export function KessariLoan({ world, player, when, said }) {
   return <article>
     <small>A loan</small>
     <p>{`They lend you up to ${wholeSaid(most)}. They want ${ruleNumber(world, "k-top")} of every 100 on top.`}</p>
-    <label className="oh-space-line"><span>How much</span><input type="number" min="1" max={most} value={ask} disabled={said.busy} onChange={(event) => setSum(event.target.value)} /></label>
+    <label className="oh-space-line"><span>How much</span><input type="number" min="1" max={most} style={{ width: "9.5rem" }} value={ask} disabled={said.busy} onChange={(event) => setSum(event.target.value)} /></label>
     <button type="button" className="oh-space-go" disabled={said.busy || !(ask > 0) || ask > most} onClick={() => void said.write((was) => withLoan(was, player, ask, when), () => setSum(""))}>Borrow it</button>
   </article>;
 }
