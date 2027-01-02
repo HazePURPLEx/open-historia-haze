@@ -180,6 +180,8 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **2 January**
+- 15:55 · London from above is in `try/editor` (`e9b1ff2b9`, back to `629b77459`): zoom in on London on the Earth's map and it becomes the city, where one goes to places. Goes out as Windows 0.0.74 (pull request 433). Other cities only after the owner has seen London. Report: `docs/integration/london-from-above/`.
+- 15:50 · The owner's yes: "constant 2026 USD" comes out of the AI's project plans for one person. With it the life words of `AI-WORDS.md` are being joined.
 - 15:42 · BASE READY: `try/editor` `629b77459` (back to `ff8bc9b25`). The worlds, city and portals of the Liss are in, switched off: one word at the build, `VITE_MADE_WORLDS`, and everything asks `src/runtime/space/madeSwitch.js`. Who asks and what isn't hidden: `docs/integration/worlds/liss-switch.md`. Also in: "Create Scenario" begins on Fate's map as one person, and leaving a great people's city for another planet no longer stops the game. Only the owner's word opens the Liss.
 - 15:40 · Roads and the eleven buildings of the new colonies are finished as trial code: `claude/project-thread-gttijh`, `bd345aed8`, `docs/integration/worlds/colony-roads-and-buildings.md`. The game doesn't load them yet; they go out with the other new worlds.
 - 15:40 · The 27 kinds of empty planets, the giants' moons and the Sun's planets are connected to the game, switched off: `claude/project-thread-w0timo`, `7e2e0bc5b`. Not joined yet.
