@@ -2106,6 +2106,8 @@ const studyMovedOn = (study, from, to) => {
 };
 // What ran for him over some days, at the rates of those days (payday.js): his businesses, jobs, regular money, rent in, seats, mortgages and upkeep.
 const ownThing = (item) => Boolean(item.home) || isProperty(item);
+// (Rented: what homesNear.js calls so. Its upkeep is its rent.)
+const isRented = (item) => isProperty(item) && !item.value && !item.owed && !item.boughtFor;
 const daysOfMonth = (world, c, from, to) => {
   const days = diffGameDays(from, to), row = (kind, key, of, rate, ran = days) => ({ kind, key, of, rate, days: ran });
   const firms = c.businesses.filter((b) => PAYING.has(b.status) && !b.account && b.income > 0 && his(c, b));
@@ -2119,11 +2121,11 @@ const daysOfMonth = (world, c, from, to) => {
     ...things.filter((item) => item.let && !companyHolderOf(c, item)).map((item) => row("rent", item.id, item.name, item.let)),
     ...keepFor(world?.hisUnits, from, to, keepPart(world)).map((one) => ({ kind: "units", key: one.name, of: one.name, sum: one.amount, days: one.days })),
     ...things.filter((item) => item.owed && item.payment && !companyHolderOf(c, item)).map((item) => ({ ...row("mortgage", item.id, item.name, item.payment * 12), interest: (item.owed * (item.rate || 0)) / 100 })),
-    ...kept.filter(ownThing).map((item) => row("upkeep", item.id, item.name, item.upkeep)),
+    ...kept.filter(ownThing).map((item) => row(isRented(item) ? "tenancy" : "upkeep", item.id, item.name, item.upkeep)),
     row("upkeep", "things", "", small),
   ];
 };
-const LINE_OF = { wages: (of) => `Wages from ${of}`, rent: () => "Rent from tenants", firm: () => "Business income", cash: () => "Cash takings", mortgage: (of) => `Mortgage on ${of}`, units: (of) => `${of}: keeping them`, upkeep: (of) => (of ? `Living costs and upkeep: ${of}` : "Living costs and upkeep") };
+const LINE_OF = { wages: (of) => `Wages from ${of}`, rent: () => "Rent from tenants", firm: () => "Business income", cash: () => "Cash takings", mortgage: (of) => `Mortgage on ${of}`, units: (of) => `${of}: keeping them`, tenancy: (of) => `Rent: ${of}`, upkeep: (of) => (of ? `Living costs and upkeep: ${of}` : "Living costs and upkeep") };
 const lineOf = (row) => (LINE_OF[row.kind] ? LINE_OF[row.kind](row.of) : row.of);
 // What a payday leaves him while he owes something, out of what he has.
 const leftToLive = (world, debts, has) => (owedIn(debts) > 0 ? Math.min(Math.max(0, has), ruleNumber(world, "pay-living")) : 0);
@@ -2147,8 +2149,8 @@ const monthClosed = (given, player, date, { interest, say }) => {
   // (An army he wrote himself never leaves him with nothing, and nobody of it leaves him either. Out of the bank alone, never his cash.)
   const keep = sumOf(of("units")), kept = keep > 0 && keep <= Math.min(left, bank - spent) - sumOf(of("cost"));
   let unpaid = 0, due = 0;
-  const paidOf = { cost: 0, units: 0, mortgage: 0, upkeep: 0 }, moved = new Map();
-  for (const row of [...of("cost"), ...(kept ? of("units") : []), ...of("mortgage"), ...of("upkeep")]) {
+  const paidOf = { cost: 0, units: 0, mortgage: 0, tenancy: 0, upkeep: 0 }, moved = new Map();
+  for (const row of [...of("cost"), ...(kept ? of("units") : []), ...of("mortgage"), ...of("tenancy"), ...of("upkeep")]) {
     const item = row.kind === "mortgage" ? c.possessions.find((one) => one.id === row.key && one.owed && one.payment) : null, gone = row.kind === "mortgage" && !item;
     // (Of a mortgage paid off or sold with its home, only the interest of those days.)
     const sum = gone ? row.interest : item ? cents(row.amount + (item.arrears || 0) * item.payment) : row.amount, paid = cents(Math.min(sum, left)), short = cents(sum - paid), name = lineOf(row);
@@ -2162,7 +2164,7 @@ const monthClosed = (given, player, date, { interest, say }) => {
   const fromCash = spent > bank ? Math.min(c.cash, cents(spent - bank)) : 0;
   if (fromCash) { c = { ...c, cash: cents(c.cash - fromCash) }; say({ what: "Cash paid in, for the bills the bank couldn't cover", amount: fromCash, cash: -fromCash }); }
   world = withFortune({ ...world, character: normalizeCharacter({ ...c, debts }) }, player, cents(income + fromCash - spent), c.settings.fortuneStat).world;
-  return { world, income, upkeep: paidOf.upkeep, regular: cents(paidOf.cost + paidOf.units), mortgages: paidOf.mortgage, unpaid, due };
+  return { world, income, upkeep: cents(paidOf.tenancy + paidOf.upkeep), regular: cents(paidOf.cost + paidOf.units), mortgages: paidOf.mortgage, unpaid, due };
 };
 // His ledger with a line for each thing paid in these days, however many paydays there were.
 const withLinesSaid = (world, said) => {

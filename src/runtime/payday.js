@@ -17,7 +17,7 @@ const clean = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").tr
 const cents = (value) => (Math.abs(value) >= 9e13 ? Math.round(value) : Math.round(value * 100) / 100);
 const total = (rows, of = (row) => row.sum) => cents(rows.reduce((sum, row) => sum + of(row), 0));
 
-export const PAID_IN = Object.freeze(["firm", "salary", "gift", "wages", "income", "rent"]), PAID_OUT = Object.freeze(["cost", "units", "mortgage", "upkeep"]), IN_CASH = "cash";
+export const PAID_IN = Object.freeze(["firm", "salary", "gift", "wages", "income", "rent"]), PAID_OUT = Object.freeze(["cost", "units", "mortgage", "tenancy", "upkeep"]), IN_CASH = "cash";
 // What of it is taxed: never a gift, an allowance or cash.
 export const TAXED = Object.freeze(["firm", "salary", "wages", "rent"]);
 const KINDS = new Set([...PAID_IN, ...PAID_OUT, IN_CASH]);

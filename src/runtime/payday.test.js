@@ -36,7 +36,7 @@ test("the paydays: each 1st after the day he stands on", () => {
 test("nothing moves between paydays, and it stands counted in his month", () => {
   const w = days(world(1000, { jobs: [job("Bar", 50)], possessions: [home("Room", 20)] }), "2016-06-01", "2016-06-11");
   assert.equal(has(w), 1000);
-  assert.deepEqual(w.character.month.map(({ kind, rate, days: ran }) => [kind, rate / 365, ran]), [["wages", 50, 10], ["upkeep", 20, 10]]);
+  assert.deepEqual(w.character.month.map(({ kind, rate, days: ran }) => [kind, rate / 365, ran]), [["wages", 50, 10], ["tenancy", 20, 10]]);
   assert.equal(heldForBills(w.character), 0, "what he has earned covers it");
   assert.equal(has(days(w, "2016-06-11", "2016-07-01")), 1000 + 30 * 50 - 30 * 20);
 });
@@ -44,7 +44,7 @@ test("nothing moves between paydays, and it stands counted in his month", () => 
 test("£600 due, £400 in the bank and £50 on him: £150 is owed, also once the home is given up, and it is paid once", () => {
   let w = days(world(400, { cash: 50, possessions: [home("Flat", 20)] }), "2016-06-01", "2016-07-01");
   assert.deepEqual([has(w), w.character.cash, owes(w)], [0, 0, 150]);
-  assert.deepEqual(debts(w), [{ id: "debt-1", of: "upkeep:Flat", to: "Flat", sum: 150, since: "2016-07-01" }]);
+  assert.deepEqual(debts(w), [{ id: "debt-1", of: "tenancy:Flat", to: "Flat", sum: 150, since: "2016-07-01" }]);
   w = days(saved({ ...w, character: normalizeCharacter({ ...w.character, possessions: [] }) }), "2016-07-01", "2016-08-01");
   assert.equal(owes(w), 150);
   w = days(pay(w, 500, "2016-08-10"), "2016-08-01", "2016-09-01");
@@ -154,7 +154,7 @@ test("what is shown beforehand is what the payday then does, and looking changes
   assert.equal(JSON.stringify(at), kept);
   assert.equal(seen.date, "2016-07-01");
   assert.deepEqual(seen.comes.map(({ what, amount }) => [what, amount]), [["Wages from Bar", 1500], ["Salary from Shop Ltd", 300], ["Refund", 40]]);
-  assert.deepEqual(seen.due.map(({ what, amount }) => [what, amount]), [["Still owed: Old rent", 90], ["Phone", 29.59], ["Living costs and upkeep: Flat", 600], ["Income tax", 360]]);
+  assert.deepEqual(seen.due.map(({ what, amount }) => [what, amount]), [["Still owed: Old rent", 90], ["Phone", 29.59], ["Rent: Flat", 600], ["Income tax", 360]]);
   const after = days(at, "2016-06-09", "2016-07-01");
   assert.equal(Math.round((has(after) + after.character.cash) * 100) / 100, seen.left);
   const short = paydayAhead(world(100, { possessions: [home("Flat", 20)] }), ME, "2016-06-01");
