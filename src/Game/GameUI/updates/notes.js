@@ -55,6 +55,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/science/WorkingOn.jsx, Space/ResearchPage.jsx
+  {
+    id: "2027-01-research-in-one-place",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Research in one place",
+      items: [
+        "Research now shows what is under way in space and on Earth together, with how long each takes.",
+        "Press In space there for the whole space tree, and On Earth on the tree to come back.",
+      ],
+    }],
+  },
   // runtime/space/map/lanes.js routeOf, runtime/space/age/roads.js, Space/zoom/alongLanes.js
   {
     id: "2027-01-fleets-along-the-lanes",
