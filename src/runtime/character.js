@@ -704,6 +704,7 @@ export const normalizeCharacter = (raw) => {
     ...(monthRows(source.month).length ? { month: monthRows(source.month) } : {}),
     ...(debtRows(source.debts).length ? { debts: debtRows(source.debts) } : {}),
     ...(Number(source.taxOwed) > 0 ? { taxOwed: cents(Number(source.taxOwed)) } : {}),
+    ...(source.owing === true ? { owing: true } : {}),
     settings: {
       fortuneStat: fortuneStatIn(source),
       // No hangover the day after he was very drunk (taking.js hungover).
@@ -2129,13 +2130,17 @@ const daysOfMonth = (world, c, from, to) => {
 };
 const LINE_OF = { wages: (of) => `Wages from ${of}`, rent: () => "Rent from tenants", firm: () => "Business income", cash: () => "Cash takings", mortgage: (of) => `Mortgage on ${of}`, units: (of) => `${of}: keeping them`, tenancy: (of) => `Rent: ${of}`, upkeep: (of) => (of ? `Living costs and upkeep: ${of}` : "Living costs and upkeep") };
 const lineOf = (row) => (LINE_OF[row.kind] ? LINE_OF[row.kind](row.of) : row.of);
-// What a payday leaves him while he owes something, out of what he has.
-const leftToLive = (world, debts, has) => (owedIn(debts) > 0 ? Math.min(Math.max(0, has), ruleNumber(world, "pay-living")) : 0);
+// What a payday leaves him while he owes something, bills or tax, out of what he has. `owing`: he owed something as the payday began, which is kept for
+// the tax that is taken last, when his bills may be paid already.
+const owesAny = (c) => owedIn(c?.debts || []) > 0 || Number(c?.taxOwed) > 0 || c?.owing === true;
+const leftToLive = (world, c, has) => (owesAny(c) ? Math.min(Math.max(0, has), ruleNumber(world, "pay-living")) : 0);
 // The 1st: what his month came to paid in, then his debts, the oldest first, and the month's bills paid out of his bank and after it his cash. What is
 // short stays owed, each bill for itself; a mortgage keeps its own arrears, and the units he made are paid whole or not at all. `say` is given each line
 // of his ledger. { world, income, upkeep, regular, mortgages, unpaid, due }.
 const monthClosed = (given, player, date, { interest, say }) => {
-  let world = given, { month = [], debts = [], ...c } = normalizeCharacter(given.character);
+  let world = given, { month = [], debts = [], owing: _, ...c } = normalizeCharacter(given.character);
+  const owed = owesAny({ ...c, debts });
+  if (owed) c = { ...c, owing: true };
   const sums = monthSums(month), of = (...kinds) => sums.filter((row) => kinds.includes(row.kind)), sumOf = (rows) => cents(rows.reduce((sum, row) => sum + row.amount, 0));
   const income = sumOf(of(...PAID_IN)), takings = sumOf(of(IN_CASH)), owes = ruleHolds(world, "pay-owed");
   // (His regular money in, an allowance or a gift, is never taxed.)
@@ -2143,7 +2148,7 @@ const monthClosed = (given, player, date, { interest, say }) => {
   for (const row of of(...PAID_IN)) say({ what: lineOf(row), days: row.days, amount: row.amount, short: row.short && "its account" });
   if (takings) { c = { ...c, cash: cents(c.cash + takings) }; for (const row of of(IN_CASH)) say({ what: lineOf(row), days: row.days, cash: row.amount }); }
   const has = fortuneOf({ ...world, character: c }, player), bank = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity, can = bank === Infinity ? bank : cents(bank + c.cash);
-  let left = bank === Infinity ? can : cents(can - leftToLive(world, debts, can)), spent = 0;
+  let left = bank === Infinity ? can : cents(can - leftToLive(world, c, can)), spent = 0;
   // (Once: "Without this, it is forgotten", and what stood owed is forgotten with it.)
   const old = debtsPaid(owes ? debts : [], left);
   debts = old.debts;
@@ -2307,7 +2312,9 @@ export const paydayAhead = (world, player, date) => {
   const bills = sums.filter((row) => PAID_OUT.includes(row.kind)).map((row) => ({ what: lineOf(row), amount: row.kind === "mortgage" ? cents(row.amount + (thing(row)?.arrears || 0) * (thing(row)?.payment || 0)) : row.amount }));
   const tax = cents((c.taxOwed || 0) + ((c.taxable || 0) + sumOf(sums.filter((row) => TAXED.includes(row.kind)))) * taxRates(c).personal / 100);
   const due = [...(c.debts || []).map((one) => ({ what: `Still owed: ${one.to}`, amount: one.sum })), ...bills, ...(tax > 0 ? [{ what: "Income tax", amount: tax }] : [])], all = { in: sumOf(comes), out: sumOf(due) };
-  const can = Math.max(0, cents(has + c.cash + all.in)), paid = Math.min(all.out, cents(can - leftToLive(world, c.debts || [], can)));
+  const can = Math.max(0, cents(has + c.cash + all.in)), living = leftToLive(world, { debts: c.debts, taxOwed: c.taxOwed }, can), met = Math.min(cents(all.out - Math.max(0, tax)), cents(can - living));
+  // (His tax comes out of the bank alone, never his cash.)
+  const bank = Math.max(0, cents(can - c.cash - sumOf(sums.filter((row) => row.kind === IN_CASH)) - met)), paid = cents(met + Math.min(Math.max(0, tax), Math.max(0, cents(bank - Math.max(0, cents(living - (can - met - bank)))))));
   return { date: on, comes, due, ...all, left: cents(can - paid), owed: cents(all.out - paid), stays: ruleHolds(world, "pay-owed") };
 };
 
@@ -2400,11 +2407,11 @@ export const withCompanyWorths = (world, { date = "", deals = () => 0 } = {}) =>
 // His own income tax, on all he has earned since it was last paid, from his Fortune and never below nothing. What he can't pay is owed as a sum, at the
 // rate it was earned at. `say` is given the line of his ledger; without it the line is written. { world, paid, owed }.
 const withTaxPaid = (world, player, { date, say = null }) => {
-  const { taxable = 0, taxOwed = 0, ...c } = normalizeCharacter(world?.character), { personal } = taxRates(c), due = cents(taxOwed + (personal > 0 ? (taxable * personal) / 100 : 0)), next = { ...world, character: normalizeCharacter(c) };
+  const { taxable = 0, taxOwed = 0, owing = false, ...c } = normalizeCharacter(world?.character), { personal } = taxRates(c), due = cents(taxOwed + (personal > 0 ? (taxable * personal) / 100 : 0)), next = { ...world, character: normalizeCharacter(c) };
   // (Where he keeps no Fortune the game moves, nothing is taken, and nothing is written as paid: as withMoneyOut.)
   const has = fortuneOf(next, player);
   if (!(due > 0) || !Number.isFinite(has) || has === null) return { world: next, paid: 0, owed: 0 };
-  const room = Math.max(0, cents(has - Math.max(0, leftToLive(next, c.debts || [], cents(Math.max(0, has) + c.cash)) - c.cash))), paid = Math.min(due, room), owed = cents(due - paid), line = { what: personal > 0 ? `Income tax, ${personal}% of earnings` : "Income tax", amount: -paid };
+  const room = Math.max(0, cents(has - Math.max(0, leftToLive(next, { debts: c.debts, taxOwed, owing }, cents(Math.max(0, has) + c.cash)) - c.cash))), paid = Math.min(due, room), owed = cents(due - paid), line = { what: personal > 0 ? `Income tax, ${personal}% of earnings` : "Income tax", amount: -paid };
   if (paid > 0 && say) say(line);
   const kept = { ...next.character, ...(owed > 0 ? { taxOwed: owed } : {}) }, told = paid > 0 && !say ? withLedger(kept, { date, text: line.what, amount: line.amount }) : kept;
   return { world: withFortune({ ...next, character: normalizeCharacter(told) }, player, -paid, c.settings.fortuneStat).world, paid, owed };
@@ -2413,7 +2420,7 @@ const withTaxPaid = (world, player, { date, say = null }) => {
 const withDebtsPaid = (world, player, date) => {
   const c = normalizeCharacter(world?.character), has = fortuneOf(world, player);
   if (!c.debts || !Number.isFinite(has) || has === null) return world;
-  const bank = Math.max(0, cents(has)), can = cents(bank + c.cash), done = debtsPaid(c.debts, cents(can - leftToLive(world, c.debts, can))), spent = cents(done.paid.reduce((sum, one) => sum + one.amount, 0));
+  const bank = Math.max(0, cents(has)), can = cents(bank + c.cash), done = debtsPaid(c.debts, cents(can - leftToLive(world, c, can))), spent = cents(done.paid.reduce((sum, one) => sum + one.amount, 0));
   if (!spent) return world;
   const fromCash = spent > bank ? cents(spent - bank) : 0;
   const told = [...done.paid.map((one) => ({ text: `What you owed: ${one.to}`, amount: -one.amount })), ...(fromCash ? [{ text: "Cash paid in, for the bills the bank couldn't cover", amount: fromCash, cash: -fromCash }] : [])].reduce((now, line) => withLedger(now, { date, ...line }), { ...c, debts: done.debts, cash: cents(c.cash - fromCash) });

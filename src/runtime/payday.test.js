@@ -119,8 +119,29 @@ test("his tax is taken once, on all of a payday's money; what he can't pay stays
   assert.equal(w.character.taxOwed, 19.99);
   w = days({ ...w, character: { ...w.character, settings: { ...w.character.settings, taxPersonal: 50 } } }, "2016-07-01", "2016-08-01");
   assert.equal(w.character.taxOwed, 19.99);
-  w = days(pay(w, 100, "2016-08-02"), "2016-08-01", "2016-09-01");
-  assert.deepEqual([has(w), w.character.taxOwed], [80.01, undefined]);
+  w = days(pay(w, 400, "2016-08-02"), "2016-08-01", "2016-09-01");
+  assert.deepEqual([has(w), w.character.taxOwed], [380.01, undefined]);
+});
+
+test("£300 stays while anything is owed, his tax too, and the payday seen beforehand says the same", () => {
+  const start = (fortune, more) => world(fortune, { settings: { taxPersonal: 30 }, ...more });
+  // Only tax is owed: it leaves him 300, and so do his bills.
+  const taxed = start(1000, { taxOwed: 5000 }), ahead = paydayAhead(taxed, ME, "2016-06-10");
+  const w = days(taxed, "2016-06-01", "2016-07-01");
+  assert.deepEqual([has(w), w.character.taxOwed, ahead.left, ahead.owed], [300, 4300, 300, 4300]);
+  // His last bill is paid this payday, and the tax on his wage would take the rest.
+  const bill = { debts: [{ id: "debt-1", of: "cost:x", to: "Groceries", sum: 100, since: "2016-05-01" }] };
+  const earned = withMoneyIn(start(0, bill), ME, { amount: 500, text: "Shop", date: "2016-06-10", taxable: true }).world, seen = paydayAhead(earned, ME, "2016-06-10");
+  for (const step of [0, 7]) {
+    const after = days(earned, "2016-06-01", "2016-07-01", { step, load: step > 0 });
+    assert.deepEqual([has(after), owes(after), after.character.taxOwed, after.character.owing], [300, 0, 50, undefined]);
+  }
+  assert.deepEqual([seen.left, seen.owed], [300, 50]);
+  // Tax never comes out of his cash, and the payday seen beforehand knows it.
+  const inCash = withMoneyIn(start(0, { cash: 60 }), ME, { amount: 100, text: "Shop", date: "2016-06-10", taxable: true }).world, poor = { ...inCash, person: { ...inCash.person, values: { fortune: 10 } } };
+  const shown = paydayAhead(poor, ME, "2016-06-10"), then = days(poor, "2016-06-01", "2016-07-01");
+  assert.deepEqual([shown.left, shown.owed], [has(then) + then.character.cash, then.character.taxOwed]);
+  assert.equal(then.character.cash, 60);
 });
 
 test("a whole year in one skip, by the month and by the week owes the same to the penny", () => {
