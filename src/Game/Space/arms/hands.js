@@ -13,7 +13,7 @@ const UNDER = { left: true, at: [62.5, -26.2, 62.5], turn: [-8.4, 44.3, 186.7], 
 const BOTH = { left: true, at: [43.9, -50.5, 103.5], turn: [-1.7, -12.3, -91.8], arm: [100, -130, 270], fingers: [[61.8, -12.1, 8.5, 40.3], [70.2, 12, 15.6, 35.2], [72.1, 12, 12.3, 34.4], [77.8, 12, 7.3, 12.2]], thumb: [-11.9, -45, -18.8, 17.1, 7.7] };
 // An empty left hand that goes out to something: flat and open to lay on it, or closing round it. 0 is the middle of the palm, which looks down; the fingers go forwards.
 const FREE = {
-  open: { left: true, at: [0, 10, 52], turn: [0, 0, 0], arm: [43, -36, 346], fingers: [[6, -6, 12, 8], [8, -1, 14, 8], [10, 4, 16, 10], [12, 9, 18, 10]], thumb: [0, 8, 0, 12, 10] },
+  open: { left: true, at: [0, 10, 52], turn: [0, 0, 0], arm: [43, -36, 346], fingers: [[2, -8, 2, 1], [2, -2, 2, 1], [3, 4, 2, 1], [4, 11, 3, 1]], thumb: [0, 8, 0, 4, 2] },
   grasp: { left: true, at: [0, 10, 52], turn: [0, 0, 0], arm: [43, -36, 346], fingers: [[46, -3, 52, 30], [50, 0, 56, 32], [54, 3, 58, 34], [58, 6, 56, 32]], thumb: [18, -14, 10, 26, 30] },
 };
 const SLEEVE = { color: "#8f8d85", rough: 0, metal: -5, kind: KIND.glove, wear: 1 }, BAND = { color: "#a4542a", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.3 };

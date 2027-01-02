@@ -14,6 +14,22 @@ State, 2 January 2027: a trial page on the storm planet. Nothing is in the game.
 - Lightning burns into what it strikes and breaks rock for the eye only: nothing that stands there is removed or hurt.
 - The display hides what isn't needed: the goal shows for nine seconds when it changes, a gauge only when it isn't full, the keys for the first fourteen seconds.
 
+## All of it is part of the engine
+
+Nothing one sees or plays here lives only on the trial page (the owner, 2 January: what is made goes into the engine so that it can be used again). A place on the Fate Engine takes:
+
+| Piece | Where |
+| --- | --- |
+| The whole interface | `createFirst`, `first/onMade.js` |
+| Health, shield, stamina, food | `createBody`, `first/body.js` |
+| Food and rounds as possessions | `createCarried`, `first/carried.js`: gives `items()`, `eats`, `spare`; `gets(row)` for what is found or bought |
+| Weapons: models, hands, recoil, loading, aiming, sounds | `arms/` through `createGun`, `made/law/gun.js` |
+| What a shot, a blade, a blast or Lightning leaves behind | `createImpact`, `arms/impact.js` |
+| Lightning itself | `createLightning`, `made/powers/lightning.js` |
+| Storm, finds, suit, stones that fly | `made/finds/` |
+
+The page (`scripts/space-age/made-worlds/firstTry.js`) only says what lies where, how much one starts with, and what the texts are.
+
 ## The body (`first/body.js`, `BODY`)
 
 One for everywhere one walks. A place tells it what happens: `first.struck(harm, from)`, `body.eats(portion)`, `body.wakes()`.
@@ -24,7 +40,7 @@ One for everywhere one walks. A place tells it what happens: `first.struck(harm,
 - Food 100. Lasts 30 minutes on foot. One portion gives 45, a nut bar half of that. At 25 and under he is hungry: 15% slower, half the stamina, health comes back half as fast. At 0: 30% slower. Hunger never hurts and never kills.
 - Ammunition runs out (the owner's choice, 2 January). The display shows what is in the magazine, how many it holds and how many more one carries. Loading takes only what is missing, so nothing is thrown away. An empty magazine loads by itself while there are rounds; after that the gun clicks and the display says "No rounds left". Swords, beam weapons and powers need none.
 
-Rounds are an ordinary possession with `loads` (which weapon). `createFirst({ spare })` asks for them: `spare(id)` gives `{ left(), takes(n) }`, or null where a weapon never runs out.
+Rounds are an ordinary possession with `loads` (which weapon), kept by `first/carried.js`. `createFirst({ spare })` asks for them: `spare(id)` gives `{ left(), takes(n) }`, or null where a weapon never runs out.
 
 Food is an ordinary possession with `takes: "food"` (`runtime/taking.js`), eaten from the bag or the wheel.
 
@@ -89,7 +105,7 @@ GRAPHICS=low SIZE=1280x720 node scripts/space-age/made-worlds/firstPlay.mjs <fol
 
 ## Hands
 
-`arms/handShape.js` bends one hand (`handCage.js`, made by `scripts/space-age/arms/hand.mjs` from the scene maker's own man) into a hold of `arms/hands.js`: the grip of a gun, the hand under a rifle, both hands on a pistol, a fist for the sword and the scanner, open, and reaching. `scripts/space-age/arms/holds.mjs right|fist|under|both` works a hold out anew when a handle changes. The glove (cloth, leather, seams, knuckle guard) is `KIND.glove` in `arms/kit.js`. While his left hand reaches for something it leaves the weapon, so there are never three.
+`arms/handShape.js` bends one hand (`handCage.js`, made by `scripts/space-age/arms/hand.mjs` from the scene maker's own man) into a hold of `arms/hands.js` (its fingers are straight and even, so 0 degrees at a joint is straight): the grip of a gun, the hand under a rifle, both hands on a pistol, a fist for the sword and the scanner, open, and reaching. `scripts/space-age/arms/holds.mjs right|fist|under|both` works a hold out anew when a handle changes. The glove (cloth, leather, seams, knuckle guard) is `KIND.glove` in `arms/kit.js`. While his left hand reaches for something it leaves the weapon, so there are never three.
 
 ## Lightning on the ground
 
