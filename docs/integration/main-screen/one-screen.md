@@ -82,3 +82,15 @@ Update notice `2027-01-one-screen`, a major one with a theme of its own.
 
 ![Power, in space](pictures/power-in-space.jpg)
 ![A card under Today opens its question](pictures/today-opens-the-choice.jpg)
+
+## Money in one place (2 January 2027)
+
+- Business, Money has the money of space right under what one is worth: one's credits, and what everything up there earns and costs in a month, a line for each thing (`runtime/space/age/moneyUpThere.js`, `GameUI/business/MoneyUpThere.jsx`). What is paid in credits is one list, and what space brings at home another: the two purses stay two, and no sum adds them up. A press on a line opens its card in space.
+- "Change money" is there as well, the same as at a market (`Space/ChangeMoney.jsx`), with its Undo. "Your credits" in space leads back with "All your money".
+- Under the price of a launch, a satellite, a base, a station, a ship, a fleet, a gate, a district, settlers or a superweapon stands what one has in the purse that pays for it, and no longer only when it is too little.
+- No sum, price or rule has changed, and nothing of it is told to the AI.
+
+Done without asking: what one sells to many countries is one line with how many they are; the six largest lines are shown first, and "Show all" gives the rest. Whoever plays a country has one purse for both, so no credits stand there.
+
+![Money, with space beside it](pictures/money-together.jpg)
+![What one has stands under the price](pictures/money-under-the-price.jpg)

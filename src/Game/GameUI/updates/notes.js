@@ -61,12 +61,14 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2027-01-02",
     banners: [{
-      title: "Research, people and power in one place, and no demand missed",
+      title: "Research, people, power and money in one place, and no demand missed",
       items: [
         "Research now shows what is under way in space and on Earth together, with how long each takes.",
         "Press In space there for the whole space tree, and On Earth on the tree to come back.",
         "People has a page In space: who leads your fleets, who governs your worlds and who works aboard your ships. Press one for their card there, and come back from it to their page.",
         "Power has a page In space: what waits for your answer, how far each country has come, those of yours who want something of their own and the peoples you have met. A country's own page says how it does in space as well.",
+        "Business, Money now shows your credits beside your money at home, and what everything of yours in space earns and costs in a month. Press a line for its card, or change money right there.",
+        "Under the price of a launch, a base, a station, a ship, a fleet or a district you now see what you have to pay it with.",
         "A long skip now also ends on the day somebody in space makes a demand on you, so you have the full time to pay, bluff or get ready.",
         "A card under Today about space now opens that very question, wherever you are.",
         "On the map of space no name is hidden under a button or sticks out from behind a page.",
