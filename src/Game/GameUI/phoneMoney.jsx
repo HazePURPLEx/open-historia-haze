@@ -16,6 +16,7 @@ import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
 import { STAGE_SAID } from "./business/model.js";
 import { Link } from "./window/Link.jsx";
+import { ShipsBehind, useTripsBehind } from "./window/ShipsBehind.jsx";
 
 const roleOf = (world, name) => cardRoleOf(normalizeCircle(world?.circle).people.find((person) => person.name === name));
 const GOOD = "#4ade80";
@@ -48,8 +49,8 @@ const Balance = ({ label, value, children = null }) => (
     {children}
   </div>
 );
-const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
-  <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
+const Statement = ({ lines, fmt, trips = null }) => lines.slice(0, 40).map((line, index) => (
+  <React.Fragment key={`${line.date}${index}`}><Row left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} /><ShipsBehind trips={trips?.get(line)} fmt={fmt} /></React.Fragment>
 ));
 // Cash out of the bank into his pocket, on the Bank's page and on the black market's (phoneShop.jsx); and `back`, into the bank again. `purse`: whose
 // (character.js purseOf).
@@ -79,7 +80,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const { months: lasts, said: runway } = lastsFor(fortune, sheet.cash, { in: income, out: costs });
-  const statement = newestFirst(sheet.ledger.filter(onHisBank)), payday = usePayday(player, date);
+  const statement = newestFirst(sheet.ledger.filter(onHisBank)), payday = usePayday(player, date), trips = useTripsBehind(sheet.ledger);
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
@@ -112,7 +113,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
             <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? BAD : GOOD} />
           </Section>
           {/* The bank's own statement: cash in and out of his wallet is not on it. */}
-          <Section title="Money in and out">{!statement.length && <Empty>Nothing yet.</Empty>}<Statement lines={statement} fmt={fmt} /></Section>
+          <Section title="Money in and out">{!statement.length && <Empty>Nothing yet.</Empty>}<Statement lines={statement} fmt={fmt} trips={trips} /></Section>
         </>}
       </Scroll>
     </>

@@ -26,6 +26,7 @@ import { creditSaid, daySaid, moneySaid, shipSaid } from "../spaceView.js";
 import { NewStation, StationsHere } from "../stations/StationsHere.jsx";
 import { TakeBack } from "../TakeBack.jsx";
 import { YourShip } from "../YourShip.jsx";
+import { Elsewhere } from "../../GameUI/window/Elsewhere.jsx";
 import { Port, PutUp, UpThere, WayUp } from "./EarthParts.jsx";
 import { Own } from "../ownSaid.jsx";
 import { beingBuilt, doing, earthPage, jobsFor, leftSaid } from "./earthSaid.js";
@@ -66,6 +67,7 @@ function Overview({ world, player, when, said, map, go, onPage, onTree, onFactio
       <Tile picture={<Ship world={world} kind="freighter" />} name="Ships" says="Fleets for war, trade and settlers" price={dock ? (freighter > 0 ? `${one.label}: ${creditSaid(freighter)}, ${one.days} days` : "Free") : "Needs the Orbital Dock"} act="Choose" onAct={() => go({ page: "fleets", pick: "yard" })} />
     </div></section>
     <div className="oh-earth-parts"><NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} /></div>
+    <Elsewhere bare world={world} part="space" date={when.date} player={player} />
   </>;
 }
 

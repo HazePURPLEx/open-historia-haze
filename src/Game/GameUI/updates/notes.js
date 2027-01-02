@@ -74,6 +74,40 @@ const NEW_UPDATES = [
   },
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // runtime/links/, runtime/takeover.js, runtime/stepIn.js
+  {
+    id: "2027-01-works-together",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "What you build works together",
+      items: [
+        "The people of your colonies and your finished superweapons count when you demand a country.",
+        "When life is bad in the country your rockets fly from, more people want to move to your colonies, and it costs you less to take them.",
+        "Your YouTube channels, live streams, social media accounts and podcasts can speak for your movements and religions. Some of those who follow them join.",
+        "They can also speak up in a vote once a month, and not only once.",
+        "Rostra has posts about what really happened in your game, on Earth and in space, also when you play without the AI.",
+        "You can change every number of this on the Rules & AI page.",
+      ],
+    }],
+  },
+  // runtime/links/, GameUI/window/Elsewhere.jsx, Space/FromHere.jsx
+  {
+    id: "2027-01-there-and-back",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Earth and space lead to each other",
+      items: [
+        "What you send home from space shows on the next vote of that country, with how many points it gives the government.",
+        "Your bank says which ship brought which money, and a press shows you the ship.",
+        "The find that people need for another world leads you back to that world, and says what is still in the way.",
+        "Your days in space stand in your plans, and the journey and the plans lead to each other.",
+        "Before you send a ship or go yourself, the card says which of the two takes you away from home.",
+        "Earth in space, People and Money now say what they do in the rest of your game.",
+      ],
+    }],
+  },
   // Game/AI/lifeWords.js
   {
     id: "2027-01-one-life",

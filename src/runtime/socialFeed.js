@@ -256,7 +256,7 @@ export const normalizeSocialPost = (raw) => {
   if (kind !== "player" && REACH_SET.has(clean(raw.reach))) post.reach = clean(raw.reach);
   const mentions = [...new Set(list(raw.mentions).map((name) => clip(name, COUNTRY_LIMIT)).filter(Boolean))].slice(0, MAX_POST_MENTIONS);
   if (kind !== "player" && mentions.length) post.mentions = mentions;
-  // Put there by the game itself, from what is his in space (space/age/posts.js): never told to the AI (spokenPosts).
+  // Put there by the game itself, from what is his in space and big moments of his on the Earth (links/posts.js): never told to the AI (spokenPosts).
   if (kind !== "player" && raw.space === true) post.space = true;
   // Whose seat wrote a player's post: in a shared game, which person's country.
   if (kind === "player" && clean(raw.by)) post.by = clip(raw.by, COUNTRY_LIMIT);
