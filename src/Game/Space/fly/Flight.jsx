@@ -218,7 +218,9 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   }, [asIs, dressed, leave, nothingUnder, onWay, placed, standsAt]);
   useEffect(() => { latest.current.again = again; latest.current.leave = leave; latest.current.down = down; latest.current.landIn = landIn; latest.current.dive = dive; latest.current.liftedOff = liftedOff; });
   // --- Into a battle with whoever is here (battle/BattleScreen.jsx), over all of this, and out of it again
-  const fightThem = useCallback((one) => { if (!one || latest.current.stage !== "fly" || ground.current?.on) return; keepWhere(); held.current = {}; setTalk(""); setLand(null); setFight({ one, world: today().world }); setStage("fight"); }, [keepWhere]);
+  const fightThem = useCallback((one) => { if (!one || latest.current.stage !== "fly" || ground.current?.on) return; keepWhere(); held.current = {}; setTalk(""); setLand(null); latest.current.fights = false; setFight({ one, world: today().world }); setStage("fight"); }, [keepWhere]);
+  // (His ship glides on until the battle can be seen.)
+  const fights = useCallback(() => { latest.current.fights = true; }, []);
   // (The ship of a job of his: it hid among the rocks, and has seen him come.)
   useEffect(() => { latest.current.hunt = (job) => { const { world, when } = today(), one = huntOf(world, job, when.date); if (one) fightThem({ ...one, job }); }; });
   const placeOfFight = useCallback(async () => { const now = today(), { place } = stood.current; return placeToFly({ ...asIs(place, now), over: himOn(now.world, now.when.date)?.at || "", spot: fly.current?.where() || null, towns: [], home: homeWorldOf(now.world, place, now.when.date)?.look || "", settled: settledFrom(now.world, place, now.when.date) }); }, [asIs]);
@@ -268,7 +270,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     const names = (worlds) => { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), alone = pace(real), { stage: is, mode: seat } = latest.current; before = now;
-      if (seat !== "in" || is === "fight") { sounds.stop(); return; }
+      if (seat !== "in" || (is === "fight" && latest.current.fights)) { sounds.stop(); return; }
       // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly (sharpness.js). Before it is drawn: a new size empties the canvas, and the screen would go black for a moment. (What went into making the ground of a world he comes to isn't the card's fault, and doesn't count.)
       if (is === "fly" && sharp.frame(real - ground.current.making)) size();
       if (is === "trip" || is === "held") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); const over_ = fly.current.trip(alone) >= 1; if (over_) ground.current.makes(); if (over_ && trip.current) { const covered = trip.current; trip.current = null; covered(); } }
@@ -382,7 +384,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     <Meetings shows={flying && !away && mode === "in" && below?.mode !== "foot"} onOpen={setMeets} onGo={leave} onPage={(page, who) => { go({ page, pick: who }); setMode("menus"); }} />
     {flying && !below && !away && !jobs.flies && foes[0] && <div className="oh-flight-foes"><b>{foes[0].kind === "base" ? "The pirates live here" : "The pirates are coming here"}</b><p>{forceSaid(foes[0].sides[1].ships)}. {foes[0].fleets.length ? <>With you: {forceSaid(foes[0].sides[0].ships)}.</> : "You are alone."}</p><button type="button" onClick={() => fightThem(foes[0])}>Fight them <kbd>F</kbd></button></div>}
     {flying && !below && !away && !jobs.flies && !foes[0] && joins[0] && <div className="oh-flight-foes"><b>{`${joins[0].sides[0].name} and ${joins[0].againstIn} fight here on ${daySaid(joins[0].by)}`}</b><p>{joins.map((one) => `${one.sides[0].name}: ${forceSaid(one.sides[0].ships)}`).join(". ")}.</p>{joins.map((one) => <button type="button" key={one.beside} onClick={() => fightThem(one)}>{`Fight beside ${one.besideIn}`}</button>)}</div>}
-    {stage === "fight" && fight && <BattleScreen ref={battle} fight={fight.one} world={fight.world} place={placeOfFight} craft={craftFor(fight.world)} name={ship?.name} own={own} date={now.when.date} onOver={(result, got) => fought(fight.one, result, got)} onLoot={looted} onAway={afterFight} onOn={afterFight} />}
+    {stage === "fight" && fight && <BattleScreen ref={battle} fight={fight.one} world={fight.world} place={placeOfFight} craft={craftFor(fight.world)} name={ship?.name} own={own} date={now.when.date} onReady={fights} onOver={(result, got) => fought(fight.one, result, got)} onLoot={looted} onAway={afterFight} onOn={afterFight} />}
     {talk && flying && <p className="oh-flight-talk" role="alert">{talk}</p>}
   </section>, document.body);
 }

@@ -4,6 +4,13 @@
 .oh-battle[data-steers] > canvas { cursor: none; }
 .oh-battle[data-stage=above] > canvas { cursor: crosshair; }
 .oh-battle-over { pointer-events: none; }
+/* While it is made, the flight under it goes on, and then it comes up over that. */
+.oh-battle { transition: background-color 0s .5s; }
+.oh-battle > canvas { transition: opacity .5s; }
+.oh-battle[data-stage=wait] { background: none; }
+.oh-battle[data-stage=wait] > canvas { opacity: 0; }
+.oh-battle[data-stage=wait] > .oh-battle-word { background: var(--panel); border-radius: 12px; bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px)); padding: .6rem 1.1rem; top: auto; transform: translateX(-50%); width: max-content; }
+@media (prefers-reduced-motion: reduce) { .oh-battle, .oh-battle > canvas { transition: none; } }
 .oh-battle-word { font-size: 1.15rem; font-weight: 600; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
 .oh-battle-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; font-size: .95rem; padding: .6rem .9rem; pointer-events: none; position: absolute; }
 .oh-battle-panel > b { font-size: 1.05rem; font-weight: 700; }
@@ -18,6 +25,17 @@
 .oh-battle-ship i[data-of=shield]::before { background: #7fb2dd; }
 .oh-flight .oh-battle-ship > p { display: grid; gap: .4rem; grid-template-columns: repeat(3, 1fr); margin-top: .6rem; }
 .oh-battle-ship > p span { border: 1px solid var(--line); border-radius: 8px; color: #c6ccd2; font-size: .88rem; padding: .2rem .3rem; text-align: center; }
+/* His powers (powers.js): how much of each is left, or how soon he can use it again, along its lower edge. */
+.oh-flight .oh-battle-ship > ul { display: grid; gap: .35rem; list-style: none; margin: .5rem 0 0; padding: 0; }
+.oh-battle-ship li { align-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); display: flex; font-size: .9rem; gap: .5rem; overflow: hidden; padding: .2rem .5rem .3rem; position: relative; }
+.oh-battle-ship li::after { background: #7fb2dd; bottom: 0; content: ""; height: 3px; inset-inline-start: 0; position: absolute; width: calc(var(--much, 1) * 100%); }
+.oh-battle-ship li[data-on] { background: #17303f; border-color: #7fb2dd; }
+.oh-battle-ship li[data-rests] { color: #b4bec8; }
+.oh-battle-ship li[data-rests]::after { background: #5b6874; }
+.oh-battle-ship li em { font-style: normal; font-variant-numeric: tabular-nums; margin-inline-start: auto; }
+.oh-battle[data-touch] .oh-battle-ship li { pointer-events: auto; }
+/* While he slows time down, the picture is paler. */
+.oh-battle[data-slowed] > canvas:first-of-type { filter: saturate(.3) contrast(1.06); }
 .oh-battle-fleet { bottom: 1rem; display: grid; gap: .15rem; right: 1rem; width: 17rem; }
 .oh-battle-fleet span { border: 1px solid transparent; border-radius: 6px; color: #dfe3e6; padding: .05rem .35rem; }
 .oh-battle-ship > p span[data-on], .oh-battle-fleet span[data-on] { background: #2b2517; border-color: var(--gold); color: var(--ink); }
