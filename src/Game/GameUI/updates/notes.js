@@ -57,6 +57,36 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // Game/AI/lifeWords.js
+  {
+    id: "2027-01-one-life",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "The game knows you're one person",
+      items: [
+        "When you play a person, the AI now plans your projects for you, with your own money and your own people. Before, it planned them as if you were a government.",
+        "What a project costs is worked out in the money you really use, not in dollars.",
+        "Suggestions for what to do next are about your life: your people, your companies, your plans.",
+        "What you type as an Action keeps every name, sum and condition you wrote. The AI mends the spelling and adds nothing of its own.",
+        "Scenes, posts, talks and texts know that you live one person's life. If you play a country, nothing changes.",
+      ],
+    }],
+  },
+  // runtime/madeThen.js, runtime/space/age/stationFolk.js
+  {
+    id: "2027-01-mends-after-london",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "A new game under a name you have played before no longer changes your face in the older game.",
+        "Nothing lies over the research and countries pages in space any more: every part of them can be read and pressed.",
+        "People you ask in the peoples' cities don't give you the same answer twice while they have something new to say.",
+      ],
+    }],
+  },
   // PoliticalMap/city/, PoliticalMap/places/HisCard.jsx
   {
     id: "2027-01-london-from-above",

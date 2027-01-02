@@ -71,7 +71,8 @@ import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
 import { ALWAYS_CHANGES, applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
-import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { PROMPT_LEADER_DEFAULT, guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { lifeTemplate } from "./lifeWords.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
     ADVISOR_ACTION_COMPLETION_SYSTEM,
@@ -4883,9 +4884,11 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
         ? await describeTerritoryForConversation(worldData, loadRegionCatalog, [speaker, playerCountry || gameData?.country || ""])
         : "";
 
+    // (One person's life is told as one: lifeWords.js.)
+    const inLife = (template) => (playerIsPerson(worldData, gameData?.country) ? lifeTemplate("leader", template, PROMPT_LEADER_DEFAULT) : template);
     // One copy each of the briefing and the rules (see buildAdvisorSystemPrompt).
     const rendered = collapseRepeatedWorldContext(
-        renderConversationTemplate(guardPromptTemplate("leader", promptPack.leader, promptPack.bypassLengthLimit === true), { ...variables, ...helperValues }),
+        renderConversationTemplate(inLife(guardPromptTemplate("leader", promptPack.leader, promptPack.bypassLengthLimit === true)), { ...variables, ...helperValues }),
         variables,
         { rules: withHisName(worldData?.simulationRules, gameData?.country) },
     );

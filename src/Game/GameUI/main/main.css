@@ -151,7 +151,10 @@
 .oh-old-game { left: 50%; position: fixed; top: 5.2rem; transform: translateX(-50%); z-index: 10040; }
 
 /* A page of space's own is open (the Earth's, a world's): what waits today and what is yours step aside, as they do for every other page. */
-body:has(.ohc-screen.oh-win:not(.oh-space-map)) :is(.oh-main-today, .oh-main-yours) { display: none; }
+body:has(.ohc-screen.oh-win:not(.oh-space-map), .oh-space-over) :is(.oh-main-today, .oh-main-yours) { display: none; }
+/* (Research and Countries in space fill the map: nothing of the main screen lies over them, and they stand between the top line and the writing box.) */
+body:has(.oh-space-over) .oh-main-quiet { display: none; }
+@media (min-width: 761px) { .oh-clear .oh-space-map[data-clear] .oh-space-over > * { bottom: 6.2rem; top: 4.2rem; } }
 
 /* What is in orbit now, over what waits today. */
 @media (min-width: 761px) { .oh-clear .oh-launch-said.oh-launch-said { bottom: 12.9rem; } }

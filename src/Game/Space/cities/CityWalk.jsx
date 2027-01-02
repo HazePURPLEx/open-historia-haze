@@ -8,6 +8,7 @@ import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { cityBy, folkInCity, saysInCity } from "../../../runtime/space/age/greatCities.js";
 import { shipAt } from "../../../runtime/space/age/pilot.js";
+import { newLine } from "../../../runtime/space/age/stationFolk.js";
 import { pullAt } from "../../../runtime/space/pull.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { isTyping } from "../../GameUI/useEscape.js";
@@ -31,7 +32,7 @@ const wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), breath
 /** `place`: the world it is on; `from`: where in it he stood before (walk/walker.js), or null; `onShip()`: back to his ship, where it stands there: into it, or beside it on foot if he came in that way; `onEnd()`: back to the map. */
 export default function CityWalk({ place, from = null, onShip, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [free, setFree] = useState(false);
-  const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), begins = useRef(from), asked = useRef(new Map());
+  const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), begins = useRef(from), said = useRef(new Set());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", city = world && date ? cityBy(world, place, date) : null, name = city?.name || "", people = city?.people || "", there = Boolean(city), stands = Boolean(world && date && shipAt(world, date)?.landed);
   useDoing(there ? `on foot in the city of ${people}` : ""); useDoing(stage === "wait" ? "opening it" : "");   // (`people`: their key in greatCities.js)
   const mode = useSeat({ kind: "foot", can: stage === "walk", closes: () => { if (!talk) return false; hush(); return true; }, spot: () => on.current?.walker.where() || null }), plays = stage === "walk" && mode === "in";
@@ -66,7 +67,7 @@ export default function CityWalk({ place, from = null, onShip, onEnd }) {
 
   // --- What E does
   const hush = () => { on.current?.talk(null); setTalk(null); };
-  const speak = (one) => { const times = asked.current.get(one.name) || 0; asked.current.set(one.name, times + 1); on.current.talk(one); setNear(null); setTalk({ one, says: saysInCity(people, one, times) }); };
+  const speak = (one) => { on.current.talk(one); setNear(null); setTalk({ one, says: newLine((times) => saysInCity(people, one, times), said.current) }); };
   const press = () => { const one = talk?.one || near; if (one && city) speak(one); }, does_ = useRef(press); useEffect(() => { does_.current = press; });
   useEffect(() => {
     const onKey = (event) => {
