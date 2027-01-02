@@ -87,6 +87,8 @@
 .oh-main-today small { display: block; }
 .oh-main-today[data-all] { flex-wrap: wrap; max-height: 45vh; overflow: auto; }
 .oh-main-today .oh-main-more { flex: none; color: #c5cad0; }
+/* (What the writing box says or has found lies where Today stands: Today waits under it.) */
+.oh-main:has(.oh-main-write > :is(p, ul)) :is(.oh-main-today, .oh-main-quiet) { visibility: hidden; }
 .oh-main-quiet { color: #c5cad0; margin: 0 11.9rem .5rem 17.9rem; pointer-events: none !important; text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 
 /* At the bottom right: from home to the stars. */
@@ -98,9 +100,11 @@
 .oh-main-strip .oh-icon { height: 1.15rem; width: 1.15rem; }
 .oh-main-strip > div { border-bottom: 1px solid #ffffff1f; display: flex; justify-content: space-between; margin-bottom: .25rem; padding-bottom: .25rem; }
 .oh-main-strip > .oh-main-colours { border-bottom: 1px solid #ffffff1f; border-radius: 7px 7px 0 0; margin-bottom: .25rem; }
+.oh-main-strip > .oh-main-ways > button { flex: 1; justify-content: center; padding: 0; width: auto; }
 .oh-main-strip > .oh-main-colours[aria-pressed=true] { color: #f4f5f6; background: #ffffff26; }
 .oh-main-strip > div button { border-radius: 7px; display: grid; height: 2.1rem; place-items: center; width: 2.3rem; }
 .oh-main-strip > div button[aria-pressed=true] { background: #f4f1ea; color: #14181d; }
+.oh-main-strip > .oh-main-ways > button[aria-pressed=true] { background: #ffffff26; color: #f4f5f6; }
 
 /* The maps' own parts take their places in it: the path at the left under the top line, one card at the right under the top line, and the map's few buttons over the strip. */
 @media (min-width: 761px) {
@@ -113,7 +117,7 @@
   .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top.oh-flat-top, .oh-clear .oh-space.oh-space-map[data-clear] .oh-space-head.oh-space-head { top: calc(4.3rem + env(safe-area-inset-top, 0px)); }
   .oh-clear .oh-flat.oh-flat .oh-flat-card, .oh-clear .oh-space.oh-space-map[data-clear] > aside:not([data-moved], [data-dock=strip]) { border-radius: 10px; left: auto; translate: none !important; right: calc(var(--m) + var(--d)); top: 4.6rem; }
   .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-card, .oh-clear:has([data-atlas-credit]) .oh-flat.oh-flat .oh-flat-card { box-sizing: border-box; max-height: calc(100vh - 4.6rem - 19.7rem); }
-  .oh-clear .oh-space.oh-space-map.oh-space-map[data-clear] > aside[data-dock][data-dock]:not([data-moved], [data-dock=strip]) { max-height: calc(100vh - 4.6rem - 12rem); }
+  .oh-clear .oh-space.oh-space-map.oh-space-map[data-clear] > aside[data-dock][data-dock]:not([data-moved], [data-dock=strip]) { max-height: calc(100vh - 4.6rem - 14.3rem); }
   /* (In the middle of the window; where that leaves too little room beside the list of what is his, as with the Advisor open, as far to the right as it takes to stay clear of it.) */
   .oh-clear .oh-space.oh-space-map[data-clear] > aside[data-dock=strip]:not([data-moved]) { box-sizing: border-box; left: calc((100vw - var(--d)) / 2 + clamp(0rem, (91.6rem - 100vw + var(--d)) / 2, 9.9rem)); max-width: min(100vw - var(--d) - 21.6rem, max(52rem, 100vw - var(--d) - 39.6rem)); top: 4.4rem; }
   .oh-clear .oh-near-line { display: none; }
