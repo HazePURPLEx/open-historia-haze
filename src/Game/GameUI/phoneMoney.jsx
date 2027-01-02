@@ -103,7 +103,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
           {payday && (payday.comes.length > 0 || payday.due.length > 0) && <Section title={`Your next payday: ${paydayOn(payday)}`}>
             {payday.comes.map((row, index) => <Row key={`in${index}`} left={toYou(row.what)} right={fmt(row.amount, { signed: true })} tone={GOOD} />)}
             {payday.due.map((row, index) => <Row key={`due${index}`} left={toYou(row.what)} right={fmt(-row.amount, { signed: true })} tone={BAD} />)}
-            <div style={{ color: payday.left < 0 ? BAD : INK_SOFT, fontSize: "0.78rem", padding: "0.45rem 0" }}><Left ahead={payday} fmt={fmt} /></div>
+            <div style={{ color: payday.owed > 0 ? BAD : INK_SOFT, fontSize: "0.78rem", padding: "0.45rem 0" }}><Left ahead={payday} fmt={fmt} /></div>
           </Section>}
           <Section title="Each year">
             <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />

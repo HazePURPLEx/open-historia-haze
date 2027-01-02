@@ -158,6 +158,9 @@ test("what is shown beforehand is what the payday then does, and looking changes
   const after = days(at, "2016-06-09", "2016-07-01");
   assert.equal(Math.round((has(after) + after.character.cash) * 100) / 100, seen.left);
   const short = paydayAhead(world(100, { possessions: [home("Flat", 20)] }), ME, "2016-06-01");
-  assert.equal(short.left, -500);
+  assert.deepEqual([short.left, short.owed], [0, 500]);
+  // Somebody who owes already keeps what the rule leaves him to live on, here as on the day itself.
+  const behind = world(1000, { debts: [{ of: "cost:x", to: "Rent", sum: 5000 }] }), told = paydayAhead(behind, ME, "2016-06-01"), then = days(behind, "2016-06-01", "2016-07-01");
+  assert.deepEqual([told.left, told.owed], [has(then), owes(then)]);
   assert.equal(paydayAhead({ character: {} }, ME, "2016-06-01"), null, "no Fortune kept");
 });

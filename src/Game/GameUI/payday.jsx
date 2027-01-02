@@ -11,9 +11,10 @@ export const usePayday = (player, date) => {
 };
 export const paydayOn = (ahead) => formatGameDateReadable(ahead.date, "D MMMM");
 /** What is said under it: that it is enough, or how much will stay owed. */
-export const Left = ({ ahead, fmt }) => (ahead.left < 0
-  ? <><span>You will be short of</span> <b data-no-translate>{fmt(-ahead.left)}</b><span>, and it stays owed.</span></>
-  : <><span>After it you have</span> <b data-no-translate>{fmt(ahead.left)}</b>.</>);
+export const Left = ({ ahead, fmt }) => <>
+  {ahead.owed > 0 && <><span>You won't be able to pay</span> <b data-no-translate>{fmt(ahead.owed)}</b> <span>{ahead.stays ? "of it, and that stays owed." : "of it."}</span> </>}
+  <span>After it you have</span> <b data-no-translate>{fmt(ahead.left)}</b>.
+</>;
 
 export function PaydayAhead({ player = "", date = "", fmt, style = null }) {
   const ahead = usePayday(player, date);
@@ -25,6 +26,6 @@ export function PaydayAhead({ player = "", date = "", fmt, style = null }) {
   return <section data-oh-payday="" aria-label="Your next payday" style={style}>
     <div style={{ fontWeight: 700, marginBottom: "0.45rem" }}><span>Your next payday</span>: <span data-no-translate>{paydayOn(ahead)}</span></div>
     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem 2rem" }}>{list("Coming in", ahead.comes, 1)}{list("Due", ahead.due, -1)}</div>
-    <div style={{ color: ahead.left < 0 ? "#f28b82" : "#f4f1ea", marginTop: "0.5rem" }}><Left ahead={ahead} fmt={fmt} /></div>
+    <div style={{ color: ahead.owed > 0 ? "#f28b82" : "#f4f1ea", marginTop: "0.5rem" }}><Left ahead={ahead} fmt={fmt} /></div>
   </section>;
 }

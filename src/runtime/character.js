@@ -2291,8 +2291,8 @@ export const settleCharacterPeriod = (given, player, from, to, { open = false } 
   return { world: moved ? world : current, ...sum, healed: healed.map((injury) => injury.what), finished };
 };
 /**
- * The next payday as it looks from today, as if nothing changed until then: { date, comes: [{ what, amount }], due: [{ what, amount }], in, out, left },
- * `left` what would stand in his bank and on him after it (below nothing: what would stay owed). What he owes already is among `due`. Cash work comes in with the
+ * The next payday as it looks from today, as if nothing changed until then: { date, comes: [{ what, amount }], due: [{ what, amount }], in, out, left, owed, stays },
+ * `left` what would stand in his bank and on him after it, `owed` what he couldn't pay of it and `stays` whether that stays owed. What he owes already is among `due`. Cash work comes in with the
  * rest. Nothing is changed by asking. null where there is no payday (the rule taken out) or the game keeps no Fortune of his.
  */
 export const paydayAhead = (world, player, date) => {
@@ -2305,7 +2305,8 @@ export const paydayAhead = (world, player, date) => {
   const bills = sums.filter((row) => PAID_OUT.includes(row.kind)).map((row) => ({ what: lineOf(row), amount: row.kind === "mortgage" ? cents(row.amount + (thing(row)?.arrears || 0) * (thing(row)?.payment || 0)) : row.amount }));
   const tax = cents((c.taxOwed || 0) + ((c.taxable || 0) + sumOf(sums.filter((row) => TAXED.includes(row.kind)))) * taxRates(c).personal / 100);
   const due = [...(c.debts || []).map((one) => ({ what: `Still owed: ${one.to}`, amount: one.sum })), ...bills, ...(tax > 0 ? [{ what: "Income tax", amount: tax }] : [])], all = { in: sumOf(comes), out: sumOf(due) };
-  return { date: on, comes, due, ...all, left: cents(has + c.cash + all.in - all.out) };
+  const can = Math.max(0, cents(has + c.cash + all.in)), paid = Math.min(all.out, cents(can - leftToLive(world, c.debts || [], can)));
+  return { date: on, comes, due, ...all, left: cents(can - paid), owed: cents(all.out - paid), stays: ruleHolds(world, "pay-owed") };
 };
 
 // Tax ("No tax", review, 2026-12-16; "lets do a simple version, keep cash untaxed", HazePURPLEx): a flat percent of
