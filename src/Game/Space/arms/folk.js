@@ -28,6 +28,11 @@ const roundThem = (one, want, others) => {
   for (const { x, z } of others) { const dx = x - one.x, dz = z - one.z, far = Math.hypot(dx, dz), ahead = dx * ux + dz * uz; if (far > MEETS || far < 1e-6 || ahead <= 0) continue; const off = dz * ux - dx * uz; if (Math.abs(off) > PASSES) continue; const more = (1 - Math.abs(off) / PASSES) * (1 - far / MEETS) * 3, side = off > 0.02 ? -1 : 1; gx -= uz * side * more; gz += ux * side * more; if (far < 1.3) pace = Math.min(pace, 0.45); }
   return [[gx, gz], pace];
 };
+/** Where one step gets somebody: a wall in the way they go along, feeling to both sides for a way that is free. (`clear` gives the nearest free place, and close to a wall that can lie half a metre off: they would hop there. Whoever stands where nobody can stand walks there.) */
+export const along = (from, dx, dz, clear) => {
+  const long = Math.hypot(dx, dz), near = (to, x, z) => Math.hypot(to.x - x, to.z - z) <= long * 0.5 + 0.02, straight = clear(from.x + dx, from.z + dz); if (near(straight, from.x + dx, from.z + dz)) return straight; const here = clear(from.x, from.z), off = Math.hypot(here.x - from.x, here.z - from.z); if (off > 1e-6) { const k = Math.min(1, Math.max(long, 0.03) / off); return { x: from.x + (here.x - from.x) * k, z: from.z + (here.z - from.z) * k }; }
+  for (const by of [0.5, -0.5, 1, -1, 1.5, -1.5]) { const c = Math.cos(by), s = Math.sin(by), x = from.x + (dx * c - dz * s) * c, z = from.z + (dx * s + dz * c) * c, to = clear(x, z); if (near(to, x, z)) return to; } return from;
+};
 /** One moment. `ways`: createWays; `air`: leak.js; `exits`: [{ way, field, x, z }] the passages of their dome; `threat`: { x, z } who shoots, `clear`: walls, `others`: whoever they go round, himself among them. */
 export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear, others = [] }) => {
   one.seconds += dt; if (one.health <= 0) { one.dead += dt; one.speed = 0; return; }
@@ -44,7 +49,7 @@ export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear, others
   }
   if (want && wish < 2 && others.length) { const [way, pace] = roundThem(one, want, others); want = way; wish *= pace; }
   if (want) { const to = angle(Math.atan2(want[0], -want[1]) - one.turn), most = (wish > 2 ? 6 : 2.6) * dt; one.turn += Math.max(-most, Math.min(most, to * Math.min(1, dt * 8))); wish *= 1 - 0.7 * Math.min(1, Math.abs(to) / 1.6); } else wish = 0;
-  one.speed += (wish - one.speed) * (1 - Math.exp(-dt * 5)); if (one.speed < 0.02) one.speed = 0; const drag = air.pull(one.x, one.z), from = { x: one.x, z: one.z }; let to = clear(one.x + (Math.sin(one.turn) * one.speed + drag[0] * 0.5) * dt, one.z + (-Math.cos(one.turn) * one.speed + drag[1] * 0.5) * dt); if (one.speed > 0 && one.speed < 2) for (const { x, z } of others) { const dx = to.x - x, dz = to.z - z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4) to = clear(x + (dx / far) * ROOM, z + (dz / far) * ROOM); } to = air.stopped(from, to.x, to.z); one.x = to.x; one.z = to.z; one.step += (one.speed * dt) / strideOf(one.speed);
+  one.speed += (wish - one.speed) * (1 - Math.exp(-dt * 5)); if (one.speed < 0.02) one.speed = 0; const drag = air.pull(one.x, one.z), from = { x: one.x, z: one.z }; let to = along(from, (Math.sin(one.turn) * one.speed + drag[0] * 0.5) * dt, (-Math.cos(one.turn) * one.speed + drag[1] * 0.5) * dt, clear); if (one.speed > 0 && one.speed < 2) for (const { x, z } of others) { const dx = to.x - x, dz = to.z - z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4) { const by = clear(x + (dx / far) * ROOM, z + (dz / far) * ROOM); if (Math.hypot(by.x - to.x, by.z - to.z) < 0.12) to = by; } } to = air.stopped(from, to.x, to.z); one.x = to.x; one.z = to.z; one.step += (one.speed * dt) / strideOf(one.speed);
 };
 const away = (ways, threat, one) => { let best = ways.spots[0], far = -1; for (let n = 0; n < 24; n += 1) { const s = ways.spots[Math.floor(Math.random() * ways.spots.length)], d = threat ? Math.hypot(s[0] - threat.x, s[1] - threat.z) - 0.3 * Math.hypot(s[0] - one.x, s[1] - one.z) : Math.random(); if (d > far) { far = d; best = s; } } return ways.field(...best); };
 /** They hear a shot. */

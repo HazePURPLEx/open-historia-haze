@@ -1,12 +1,13 @@
 /*! Open Historia — aiming, firing and loading a weapon in the hand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure: no picture, no sound, no keys. `step` is given what is held down and gives back what happened, in order; hold.js shows it and the page or the game does the harm.
 // It never runs empty and never has to be loaded. Whoever likes to can load it (R): then a fresh magazine goes in, and nothing else changes.
-import { ARMS } from "../../../runtime/carriedArms.js";
+import { armWith } from "../../../runtime/carriedArms.js";
 
 const DRAW = 0.42, AIM = 9, MEETS = 0.34; // (`MEETS`: how far through a stroke the edge is before him.)
-export const createShooter = ({ kind }) => {
-  const arm = ARMS[kind]; let wait = 0, pulled = false, asked = false;
-  const me = { kind, arm, loaded: arm.holds, aim: 0, draw: 0, load: 0, loading: false, charge: 0, burning: false, heat: 0, /** Of something that is swung: how far through the stroke it is, 0 to 1, and which way it goes: 1 from right to left, -1 back. */ stroke: 1, side: -1 };
+/** `look`: which weapon of that kind (runtime/carriedArms.js `armWith`). */
+export const createShooter = ({ kind, look = "" }) => {
+  const arm = armWith(kind, look); let wait = 0, pulled = false, asked = false;
+  const me = { kind, look, arm, loaded: arm.holds, aim: 0, draw: 0, load: 0, loading: false, charge: 0, burning: false, heat: 0, /** Of something that is swung: how far through the stroke it is, 0 to 1, and which way it goes: 1 from right to left, -1 back. */ stroke: 1, side: -1 };
   /** `held`: { fire, aim, load }; `load` is only for the moment it is pressed. */
   me.step = (dt, held = {}) => {
     const out = [], fresh = held.fire && !pulled; pulled = Boolean(held.fire); me.draw = Math.min(1, me.draw + dt / DRAW); wait = Math.max(-dt, wait - dt); me.heat = Math.max(0, me.heat - dt * 0.45);
