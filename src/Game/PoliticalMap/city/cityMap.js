@@ -15,7 +15,7 @@ const FIRST_ZOOM = 14.3, NEAREST_ZOOM = 17.6, OPEN_MS = 1500, FAILS = 3;
 // What is looked through for plots and places, in kilometres on the flat map: the streets round the middle of the screen.
 const ROUND_KM = 6.4, EDGE = 60;
 // Where there is no room for all, as many of each kind as of the next: the first bar with the first bank and the first shop, by how much the street map says each counts.
-const turned = (places) => { const many = new Map(), out = new Map(); for (const one of [...places].sort((a, b) => a.rank - b.rank)) { const n = many.get(one.kind) || 0; many.set(one.kind, n + 1); out.set(one.id, n); } return out; };
+const turned = (places) => { const many = new globalThis.Map(), out = new globalThis.Map(); for (const one of [...places].sort((a, b) => a.rank - b.rank)) { const n = many.get(one.kind) || 0; many.set(one.kind, n + 1); out.set(one.id, n); } return out; };
 const feature = (x, y, properties) => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: [lngOf(x), latOf(y)] } });
 const ring = (rings) => rings.map((flat) => { const out = []; for (let at = 0; at < flat.length; at += 2) out.push([lngOf(flat[at]), latOf(flat[at + 1])]); const [[a, b]] = out, [c, d] = out.at(-1); if (a !== c || b !== d) out.push([a, b]); return out; });
 const area = ({ id, rings }, is) => ({ type: "Feature", properties: { id, is }, geometry: { type: "Polygon", coordinates: ring(rings) } });
@@ -43,7 +43,7 @@ export const createCity = (box, { start, still = () => false, room = () => [0, 0
     if (ordered !== places) { ordered = places; order = turned(places); }
     put(PLACES, places.map((one) => feature(one.x, one.y, { id: one.id, kind: one.kind, name: one.name, open: one.id === picked, after: one.id === picked ? -1 : order.get(one.id) })));
     // (Those of his on one spot are one mark, with how many.)
-    const by = new Map(); for (const one of life) { const key = `${one.x.toFixed(2)}|${one.y.toFixed(2)}`; by.set(key, [...(by.get(key) || []), one]); }
+    const by = new globalThis.Map(); for (const one of life) { const key = `${one.x.toFixed(2)}|${one.y.toFixed(2)}`; by.set(key, [...(by.get(key) || []), one]); }
     groups = [...by.values()];
     put(LIFE, groups.map((rows, n) => feature(rows[0].x, rows[0].y, { n, icon: rows.length > 1 ? `many-${rows.length}` : `life-${rows[0].icon}`, name: rows.length > 1 ? "" : rows[0].name })));
     put(HIM, him ? [feature(him.x, him.y, {})] : []);
