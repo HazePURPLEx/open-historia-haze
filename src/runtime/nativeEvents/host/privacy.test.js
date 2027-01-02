@@ -9,8 +9,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-// Live time runs the same modules on the days it passes: liveDays.js turns them on in a world that has none yet, liveChain.js sees that a card has come, to stop there. Neither writes a request.
-const ALLOWED = new Set(["Game/AI/gameplay.js", "runtime/rewind.js", "multiplayer/host/projection.js", "runtime/live/liveChain.js", "runtime/live/liveDays.js"]);
+// (heirs/succession.js names the key among those it leaves untouched, and reads nothing of it.) Live time runs the same modules on the days it passes: liveDays.js turns them on in a world that has none yet, liveChain.js sees that a card has come, to stop there. Neither writes a request.
+const ALLOWED = new Set(["Game/AI/gameplay.js", "runtime/rewind.js", "multiplayer/host/projection.js", "runtime/live/liveChain.js", "runtime/live/liveDays.js", "runtime/heirs/succession.js"]);
 
 test("only the native event modules, the skip's landing, rewind and the projection read native event data", () => {
   const readers = [];

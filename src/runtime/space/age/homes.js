@@ -6,26 +6,13 @@
 import { ruleNumber } from "../../rules/numbers.js";
 import { placeName } from "../places.js";
 import { isBare, isFlat } from "./gone.js";
+import { GREAT_HOMES, greatHomeOf } from "./greatHomes.js";
 import { othersOf } from "./others.js";
 import { peopleNamed, peopleOn, peoples, youngId } from "./peoples.js";
 import { regionOfStar, starOf, worldsRound } from "./stars.js";
 import { youngOnWorld } from "./young.js";
 
-const home = (people, look, says) => Object.freeze({ people, look, says });
-// By the world's key. All round the galaxy, and none in its middle (galaxyShape.js MIDDLE). The Hurn have the Liss and the Kessari within reach, and the machines have the Thrum. (The Hurn are five houses, `hurn-1` to `hurn-5`: whichever he has met.)
-export const GREAT_HOMES = Object.freeze({
-  "p:r165-3:3": home("liss", "liss", "Warm seas no deeper than a tree is high, towns like flowers on them, and a thin ring of docks."),
-  "p:r212-3:3": home("hurn", "hurn", "Rust red and windy, with fortresses cut into its canyons."),
-  "p:r258-3:3": home("kessari", "kessari", "One long summer of sand, and a round city in it where everything has a price."),
-  "p:r300-5:4": home("green", "green", "One wood from sea to sea, older than any of the towns in its branches."),
-  "p:r356-9:4": home("velune", "velune", "It is always dusk there, and its people sleep by day in dark lofts and fly to the lamps at night."),
-  "p:r373-6:3": home("naiun", "naiun", "One sea, with a few islands in it. Its towns are at the bottom, and on dark nights one sees them shine from above."),
-  "p:r185-2:3": home("thrum", "thrum", "Eaten hollow, and glowing from inside."),
-  "p:r416-7:3": home("ouranth", "ouranth", "A dim star, half wrapped in a shell that nobody finished."),
-  "p:r235-8:3": home("ordin", "kept", "One city from pole to pole, with its lights in perfect lines."),
-  "p:r280-6:1": home("ordin", "forge", "Black drums that turn, with fire between them."),
-  "p:r224-4:4": home("ordin", "mind", "A whole planet turned into one mind."),
-});
+export { GREAT_HOMES };
 /** What each is called without its "the". */
 export const CALLED = Object.freeze({ liss: "Liss", hurn: "Hurn", thrum: "Thrum", ouranth: "Ouranth", ordin: "Ordin", kessari: "Kessari", velune: "Velune", naiun: "Naiun", green: "green Liss" });
 // Of the young ones, by their number there.
@@ -38,7 +25,7 @@ export const YOUNG_HOMES = Object.freeze([
   "Copper red jungle and a turquoise sea.", "One golden sea, and so shallow that you can see its floor.", "Its land is made of black six-sided stones.", "Its sand is blown into rings.", "Snow, then a belt of autumn, then green.",
 ]);
 /** Where a people lives, by its name in others.js; "" for one that isn't known here. */
-export const homeOf = (id) => Object.keys(GREAT_HOMES).find((place) => GREAT_HOMES[place].people === id) || peopleNamed(id)?.world || "";
+export const homeOf = (id) => greatHomeOf(id) || peopleNamed(id)?.world || "";
 /** Every world that is somebody's home, met or not. */
 export const homeWorlds = () => [...Object.keys(GREAT_HOMES), ...peoples().map(({ world }) => world)];
 

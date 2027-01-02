@@ -23,9 +23,11 @@ export const readRock = (all) => {
   return { ...words, at: next(Int16Array, spots * 3), normal: next(Int8Array, spots * 3), uv: next(Uint16Array, spots * 2), index: next(Uint16Array, corners) };
 };
 
+// So far beyond the middle of the battle, with room for the largest ship of their line to sail its oval before it.
+const BEHIND = 1450;
 /** Where it stands in a battle: behind the second side and a little to the right, its way in towards the first, and higher where a world is in its way. `place`: where.js withBattle's. As a ball: { at, r, low, km }. */
 export const lairBall = ({ battle: { at, up, ahead }, balls }) => {
-  const u = V(...up).normalize(), f = V(...ahead); f.addScaledVector(u, -f.dot(u)).normalize(); const spot = V(...at).addScaledVector(f, 960).addScaledVector(f.clone().cross(u), 250).addScaledVector(u, 70), r = WIDE * 0.9;
+  const u = V(...up).normalize(), f = V(...ahead); f.addScaledVector(u, -f.dot(u)).normalize(); const spot = V(...at).addScaledVector(f, BEHIND).addScaledVector(f.clone().cross(u), 250).addScaledVector(u, 70), r = WIDE * 0.9;
   for (let tries = 0; tries < 60 && balls.some((one) => spot.distanceTo(V(...(one.at || [0, 0, 0]))) < one.r + r + 110); tries += 1) spot.addScaledVector(u, 40); return { at: spot, r, low: 8, km: METRES / 1000 };
 };
 

@@ -88,7 +88,7 @@ export const nextStretch = (world, { from, beats = [], player = "", month = fals
   if (written) end = addGameDays(written.date, -1);
   if (end <= from) return { to: from, stops: { date: from, name: `${written.title} is next, and only a skip can play it. Skip a day to go on`, vote: false } };
   // (With the Earth stopped only what is his up there can fall due.)
-  const needs = stoppedOf(world) ? null : dayThatStops(world, { from, to: end, beats, player }), due = dueStop(stoppedOf(world) ? { hisSpace: world.hisSpace, builtInRules: world.builtInRules } : world, { from, to: needs ? addGameDays(needs.date, -1) : end, runs: true }), stop = due || needs;
+  const needs = stoppedOf(world) ? null : dayThatStops(world, { from, to: end, beats, player }), due = dueStop(stoppedOf(world) ? { hisSpace: world.hisSpace, spaceOwners: world.spaceOwners, spaceShared: world.spaceShared, builtInRules: world.builtInRules } : world, { from, to: needs ? addGameDays(needs.date, -1) : end, runs: true }), stop = due || needs;
   return { to: stop?.date || end, stops: stop ? { date: stop.date, name: stop.name, vote: stop.id !== "net" && !stop.due } : null };
 };
 // The scenario's own rules for its events (Game/AI/scriptedEventResolution.js), as a skip goes by them: conditions, chance and which way one goes. `rolls`

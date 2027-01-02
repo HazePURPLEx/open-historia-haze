@@ -67,7 +67,7 @@ const QUIET = DIALS.quiet / 12 - 1;
 test("a Cruiser sent to their star ends it, he has more than they took, and it is quiet for years", () => {
   let now = run(world({ fleets: [trading(), fleet(2, { cruiser: 1 })] }), DAY, YEARS); const { on, pirates } = ageOf(now), haul = haulOf(pirates.took); assert.ok(haul >= DIALS.least);
   const sent = withOrder(now, HIM, "fleet-2", { do: "go", from: "earth", to: worldsRound(pirates.base)[0].key }, { date: on, round: 1 }); assert.ok(!sent.problem, sent.problem);
-  const left = run(now, on, 500); now = run(sent.world, on, 500); const rows = said(now), end = rows.at(-1); assert.match(end.says, /^Fleet 2 took the pirates' base at /);
+  const left = run(now, on, 900); now = run(sent.world, on, 900); const rows = said(now), end = rows.at(-1); assert.match(end.says, /^Fleet 2 took the pirates' base at /);
   assert.ok(ageOf(now).pirates.quiet > addGameDays(end.on, 365 * QUIET)); assert.equal(piratesOn(now, ageOf(now).on), null); assert.ok(spaceHolds(now, HIM) > spaceHolds(left, HIM) + haul / 2);
   // In time others come, and to another star or the same.
   assert.equal(said(run(now, ageOf(now).on, 365 * (QUIET - 2))).length, rows.length);

@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // PoliticalMap/alive/calendar.js, server/scriptedPlaces.js
+  {
+    id: "2027-01-real-events-on-the-map",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Real events on the map",
+      items: [
+        "The big events of the real world now pop up on the map in the town they happen in, on the day.",
+        "Press one to get involved, read about it or go there.",
+        "They show wherever in the world they happen. Anything else still shows only near you, your people or what you own.",
+      ],
+    }],
+  },
   // PoliticalMap/alive/
   {
     id: "2027-01-living-map",
@@ -77,8 +91,83 @@ const NEW_UPDATES = [
         { icon: "plane", heading: "It moves", items: [
           "While time runs, planes and ships are on their way, fronts move and night goes over the Earth.",
           "When something happens near you, your people or what you own, it pops up in that place. Press it to get involved, or leave it.",
-          "The big events of the real world pop up in the town they happen in, on the day, wherever you are.",
         ] },
+      ],
+    }],
+  },
+  // runtime/heirs/, GameUI/people/Heirs.jsx
+  {
+    id: "2027-01-family-carries-on",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your family can carry on for you",
+      items: [
+        "Open Love life, press Family tree, and press Carry on as them beside a grown child of yours, or somebody else of your blood. From then on you play them.",
+        "You choose whether you hand over and live on, or die that day. Either way you stay on the family tree.",
+        "Your money, what you owe, homes, companies, everything in space, your projects, your enemies and the people who work for you go on with them.",
+        "Your body, powers, secret names, job, offices, love life, chats and plans stay yours alone.",
+        "Nobody under 18 can carry on. The list says from which day a child can. Undo takes all of it back.",
+      ],
+    }],
+  },
+  {
+    id: "2027-01-eighteen-more-faces",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Eighteen more faces, and coats without holes",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Cleo, Gulnara, Ingeborg, Ivalu, Mahin, Marli and Soledad.",
+        "Eleven more men, from 30 to 66: Amaru, Dariush, Deng, Eirik, Guoliang, Julian, Kathir, Kwabena, Moussa, Rustam and Takeshi.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+        "A long coat or a dressing gown no longer has a hole in the back when somebody lies on their side, and a blazer's hem is clean over a dress.",
+        "People who sit near you in a crowd blink each in their own time, not together.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle (line.js, parts.js, shields.js, will.js), runtime/space/battleKinds.js, weapons.js
+  {
+    id: "2027-01-fleets-in-lines",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "battleLines",
+      title: "Fleets that fight like fleets",
+      lead: "Battles in space are larger, longer and easier to follow. The great ships hold their lines kilometres apart, and the small ones fight it out between them.",
+      sections: [
+        { icon: "ship", heading: "Ships of a real size", items: [
+          "Large ships are hundreds of metres long now, and the largest over a kilometre. None of them stands still.",
+          "Moons and planets are far larger beside them.",
+        ] },
+        { icon: "swords", heading: "Shields, then parts", items: [
+          "A large ship's shield has four sides. Break one, and hit the hull behind it.",
+          "Then you can shoot out its engines, its heavy guns or what makes its shield. Your own ship can lose parts too, and your crew mends them.",
+        ] },
+        { icon: "chess", heading: "Large fleets have a plan", items: [
+          "They hold their line, go round the other side, or shoot at one ship after another. You are told which.",
+          "A side runs once it has lost too much, not because one ship fell.",
+        ] },
+        { icon: "flag", heading: "Leave it to the fleet", items: [
+          "Press Escape in a battle to go while your ships fight on to the end.",
+          "If your own ship goes down, they fight on too. The rules of a battle are on the Rules & AI page, where you can change them.",
+        ] },
+      ],
+      button: "To the front",
+    }],
+  },
+  // runtime/space/map/lanes.js routeOf, runtime/space/age/roads.js, Space/zoom/alongLanes.js
+  {
+    id: "2027-01-fleets-along-the-lanes",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Fleets follow the lanes",
+      items: [
+        "Everybody's fleets now fly from star to star along the lanes, and their line on the map shows the way.",
+        "Most trips between stars take longer than before. You see the day they arrive before you send them.",
+        "Your own ship still flies straight.",
+        "You can turn this off on the Rules & AI page.",
       ],
     }],
   },
@@ -94,7 +183,9 @@ const NEW_UPDATES = [
       sections: [
         { heading: "They want your land", icon: "flag", items: [
           "A friendly rival asks to buy your land, and takes no for an answer.",
+          "After a skip, What changed begins with what rivals did: land or ships you lost, or the battle you won.",
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
           "The Hurn may come for tribute once you have met them.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [
@@ -580,7 +671,7 @@ const NEW_UPDATES = [
       },
     ],
   },
-  // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
+  // Game/Space/made/battle/rays.js; Game/Space/guns/looks.js beamOf
   {
     id: "2027-01-liss-beams",
     kind: "minor",

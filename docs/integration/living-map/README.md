@@ -33,7 +33,7 @@ Nothing new is told to the AI, and nothing is saved in the game but which kinds 
 - A place bought in London (branch `claude/project-thread-l5a8dr`) shows on this map at its own door: tried with its own code, and held by a test in `ownedOnMap.test.js`.
 
 ## Players see
-Notice `2027-01-living-map`, with a look of its own. Pictures: `pictures/`.
+Notice `2027-01-living-map`, with a look of its own. The calendar's towns have a small one of their own, `2027-01-real-events-on-the-map`, as they come a version later. Pictures: `pictures/`.
 
 ## Open
 - Elections of other countries, and what Britain's leaders do after 2016, are worked out by the game and have no town yet. In a skip written by the AI an event has the place the AI gave it, and shows only near him or his.
