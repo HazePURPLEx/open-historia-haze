@@ -4,12 +4,8 @@
 import React, { useState } from "react";
 import { forceSaid } from "../../../runtime/space/age/battles.js";
 import { canBorrow, collectorSides, loanAnswers, loanOpen, LOAN_NEVER, withLoan, withLoanAnswer } from "../../../runtime/space/owners/loans.js";
-<<<<<<< HEAD
-import { bluffWorks, quarrelOpen, quarrelSaid, sidesOf, whySaid, withQuarrelAnswer } from "../../../runtime/space/owners/quarrels.js";
-import { wantsOf } from "../../../runtime/space/owners/seat.js";
-=======
 import { bluffWorks, luckyBluff, quarrelOpen, quarrelSaid, sidesOf, whySaid, winsOver, withQuarrelAnswer } from "../../../runtime/space/owners/quarrels.js";
->>>>>>> dbd27d9f6
+import { wantsOf } from "../../../runtime/space/owners/seat.js";
 import { wholeSaid } from "../../../runtime/space/coins.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
