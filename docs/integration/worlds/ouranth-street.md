@@ -18,7 +18,7 @@ The owner found it blurry and bland, and saw things cutting through each other.
 
 ## Its people, after the owner asked where they went (2 January, 17:09)
 
-The second version had swapped the detailed figures for plain buds. They are back, and the flower people of the design are made properly beside them. The owner chooses; the page has the buttons Detailed, Flower and Both.
+The second version had swapped the detailed figures for plain buds. They are back, and the flower people of the design are made properly beside them. The owner chose both together (17:35). The trial page still has the buttons Detailed, Flower and Both.
 
 - **Detailed:** the game's own finished body, in two moments of its moves, five of them.
 - **Flower:** five folded ones, whose petals lie on the body like scales so that none cuts through another, and one open flower in the hall, about twice as wide. Seams of gold, pearl that shimmers in patches, slim arms and hands, an opal in the open one's breast.

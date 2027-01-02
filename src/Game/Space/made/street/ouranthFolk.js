@@ -1,5 +1,5 @@
 /*! Open Historia — made worlds: who floats along the Ouranth's avenue, and where © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For made/street/drifters.js. Two kinds stand beside each other until the owner has chosen: `choice` "first", their finished body as the game has it, and "flowers", folded and open as in the pictures of their city.
+// For made/street/drifters.js. Two kinds float side by side, as the owner chose (2 January 2027): `choice` "first", their finished body as the game has it, and "flowers", folded and open as in the pictures of their city.
 import petals from "./ouranthPetals.js";
 
 const at = (name) => `space-age/made/street/ouranth/folk/${name}.bin`;
