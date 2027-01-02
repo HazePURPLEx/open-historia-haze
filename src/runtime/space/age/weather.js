@@ -10,7 +10,9 @@
 // Another planet gets weather by a row in WEATHER: `kind` says what it is made of (Game/Space/made/finds/ draws it). Pure.
 import { lot, placeOf, upOf, wordSeed } from "./fixedPlaces.js";
 
-const RAD = Math.PI / 180, SLOT = 6, LANE = 9, FOOT = 60, BOW = 0.35;
+const RAD = Math.PI / 180, SLOT = 6, LANE = 9, FOOT = 60;
+/** How far back the ends of a wall lie behind its middle, for half its width. */
+export const BOW = 0.35;
 /**
  * `belt`: how far from the equator its middle may lie, and how wide it is to each side, in degrees; `rises`: how many regions rise in six hours at a usual time, all over the planet; `strays`: which part of them rises anywhere; `wide`: how far a region reaches from its middle, in km;
  * `lives`: hours; `drifts`: km an hour; `walls`: { speed: km an hour, half: half as wide as one is, in km, fills: how many of the places for a wall have one }; `often`, `long`: how many hours lie between two walls and how many one takes to go by, on the whole (the Rules & AI page has its own for both).
@@ -43,7 +45,7 @@ export const weatherOn = (place, { dice = "", radius, often, long } = {}) => {
     for (let j = Math.floor((y - side) / LANE); j <= Math.floor((y + side) / LANE); j += 1) {
       const fast = mix(...row.walls.speed, at(j, 0, 1) ** 1.3), long_ = fast * gap, went = fast * (t - one.born); for (let k = Math.floor((x - went - reach - 3 * fast * goes) / long_) - 1; k <= Math.floor((x - went + reach) / long_) + 1; k += 1) {
         if (at(j, k, 2) >= row.walls.fills) continue; const deep = fast * goes * mix(0.45, 1.7, at(j, k, 3)), front = k * long_ + deep + at(j, k, 4) * Math.max(0, long_ - deep) + went, across = (j + 0.2 + 0.6 * at(j, k, 5)) * LANE, half = mix(...row.walls.half, at(j, k, 6) ** 1.4), strong = Math.min(1, much(one, front, across, t) * 1.35) * mix(0.75, 1, at(j, k, 7)); if (strong < 0.3) continue;
-        const aside = across - y, off = x - front + BOW * half * (aside / half) ** 2; yield { id: `${one.id}/${j}.${k}`, off, aside, half, deep, fast, strong };
+        const aside = across - y, off = x - front + BOW * half * (aside / half) ** 2; yield { id: `${one.id}/${j}.${k}`, own: at(j, k, 8), off, aside, half, deep, fast, strong };
       }
     }
   };
@@ -53,7 +55,7 @@ export const weatherOn = (place, { dice = "", radius, often, long } = {}) => {
   const coverAt = (up, t) => { let most = 0; for (const one of regions(t)) { const { x, y } = inIt(one, up); most = Math.max(most, much(one, x, y, t)); } return most; };
   return {
     kind: row.kind, /** The belt's middle and how far it reaches from it, in degrees. */ belt: { lat: middle, half: row.belt[1] }, regions, /** How hard it blows there, 0 to 1: over a half one is in a storm. */ strengthAt, /** How much of a stormy region is over a place, 0 to 1. */ coverAt,
-    /** The walls near a place: [{ id, off: metres till its front is there, under 0 once it has come; aside: metres its middle lies to the right of that, seen along its way; half; deep; fast: metres a second of his; strong; way: which way it goes, an `up`'s kind of arrow }], the nearest first. `reach`: metres. */
+    /** The walls near a place: [{ id, off: metres till its front is there, under 0 once it has come; aside: metres its middle lies to the left of him, seen along its way; half; deep; fast: metres a second of his; strong; own: a number of its own, 0 to 1; way: which way it goes, an arrow one long with the same axes as `up` }], the nearest first. `reach`: metres. */
     near(up, t, reach = 16000) {
       const all = []; for (const one of regions(t)) { const { x, y } = inIt(one, up); if (Math.hypot(x - one.fast * (t - one.born), y) > one.wide + reach / 1000) continue; const a = x / R, way = one.d.map((v, k) => v * Math.cos(a) - one.a[k] * Math.sin(a)); for (const { off, aside, half, deep, fast, ...rest } of wallsOf(one, x, y, t, reach / 1000)) if (off * 1000 < reach && off * 1000 > -reach - deep * 1000) all.push({ ...rest, off: off * 1000, aside: aside * 1000, half: half * 1000, deep: deep * 1000, fast: (fast * 1000) / FOOT, way }); }
       const far = (one) => Math.hypot(Math.max(0, one.off, -one.off - one.deep), Math.max(0, Math.abs(one.aside) - one.half)); return all.sort((a, b) => far(a) - far(b));

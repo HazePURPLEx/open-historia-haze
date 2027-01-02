@@ -1,13 +1,14 @@
 /*! Open Historia — a dust storm on a made world, and lights that are seen through it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The world is drawn by shared numbers, and `air` has them go over to those of a storm and back: that of a picture of made/scene.js is here (`airOf`), the game's own is in inGame.js. Added are a wall of dust on the horizon, a veil before the sky, sand that flies past, and lights.
+// The world is drawn by shared numbers, and `air` has them go over to those of a storm and back: that of a picture of made/scene.js is here (`airOf`), the game's own is in inGame.js. Added are the walls of dust that run over the ground (runtime/space/age/weather.js), a veil before the sky, sand that flies past, and lights.
 import { AdditiveBlending, BackSide, BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from "three";
+import { BOW } from "../../../../runtime/space/age/weather.js";
 import { AIR } from "../look.js";
 import { hash, mix, rgb } from "../noise.js";
 
-const DEG = Math.PI / 180, vec = (c) => new Vector3(...c), END = "\n#include <colorspace_fragment>\n}";
+const vec = (c) => new Vector3(...c), END = "\n#include <colorspace_fragment>\n}";
 const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
-/** How far one sees while it blows, in metres; how far off its wall is when it is first seen, and how high. */
-const SEES = 24, FAR = 2600, HIGH = 430, LAYERS = 4, SAND = 1300;
+/** How far one sees while it blows, in metres; how many walls are drawn at once, in how many skins each, and how round their corners are. */
+const SEES = 24, WALLS = 8, LAYERS = 3, SAND = 1300, ROUND = 0.62;
 /** How strong the storm's own colours are in what it hides: over him, along the horizon, round the sun. */
 export const DARK = Object.freeze({ top: 0.30, rim: 0.48, warm: 0.25 });
 /** The air of a picture of scene.js, and its storm: { code: how a colour is seen through it (look.js AIR), bright: how much lighter its dust is drawn, 1 if it isn't said, set(strength, flash), again() }. */
@@ -20,19 +21,23 @@ export const airOf = ({ all, light }, dust) => {
     again() { was.strong = light.intensity; },
   };
 };
-/** `made`: { scene, all }, scene.js's or inGame.js's; `hue`: the dust's colour; `wind`: which way it blows, in degrees; `glows`: how many lights at the most; `air`: as airOf gives it. */
-export const createStorm = ({ made, hue, wind, glows = 120, air = airOf(made, rgb(hue)) }) => {
-  const { all, scene } = made, AIR = air.code, held = [], dust = rgb(hue), a = wind * DEG, goes = new Vector2(Math.sin(a), -Math.cos(a)), put = (g, m, order, many = 1) => { const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; held.push(g, m); scene.add(mesh); void many; return mesh; };
-  const own = { much: { value: 0 }, off: { value: FAR }, flash: { value: 0 }, dust_: { value: vec(dust) }, goes_: { value: goes }, drift: { value: 0 } }, uniforms = { ...all, ...own };
-  // The wall: four sheets one behind the other, upright across the wind, their upper edge torn by the same noise that shades them.
-  const sheet = new PlaneGeometry(2, 1, 60, 10).translate(0, 0.5, 0), rows = new InstancedBufferGeometry(); rows.setAttribute("position", sheet.attributes.position); rows.setIndex(sheet.index); rows.setAttribute("nth", new InstancedBufferAttribute(new Float32Array(Array.from({ length: LAYERS }, (_, n) => n)), 1)); rows.instanceCount = LAYERS;
+/** `made`: { scene, all }, scene.js's or inGame.js's; `hue`: the dust's colour; `glows`: how many lights at the most; `air`: as airOf gives it. */
+export const createStorm = ({ made, hue, glows = 120, air = airOf(made, rgb(hue)) }) => {
+  const { all, scene } = made, AIR = air.code, held = [], dust = rgb(hue), goes = new Vector2(0, -1), put = (g, m, order, many = 1) => { const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; held.push(g, m); scene.add(mesh); void many; return mesh; };
+  const own = { much: { value: 0 }, flash: { value: 0 }, dust_: { value: vec(dust) }, goes_: { value: goes }, drift: { value: 0 } }, uniforms = { ...all, ...own };
+  // The walls: each dust standing upright all round, as wide and deep as it is, its ends behind its middle, its upper edge torn by the same noise that shades it. The innermost skin is its lid, lower than the others. So one can go round it, and see it from behind and from above.
+  const sheet = new PlaneGeometry(1, 1, 112, 14).translate(0.5, 0.5, 0), rows = new InstancedBufferGeometry(); rows.setAttribute("position", sheet.attributes.position); rows.setIndex(sheet.index); const many = WALLS * LAYERS, where = new InstancedBufferAttribute(new Float32Array(many * 4), 4), sized = new InstancedBufferAttribute(new Float32Array(many * 4), 4), own_ = new InstancedBufferAttribute(new Float32Array(many * 2), 2), ground = new InstancedBufferAttribute(new Float32Array(many), 1); for (const one of [where, sized, own_, ground]) one.setUsage(DynamicDrawUsage);
+  rows.setAttribute("where", where); rows.setAttribute("sized", sized); rows.setAttribute("own_", own_); rows.setAttribute("ground_", ground); rows.instanceCount = 0;
   const wall = put(rows, new ShaderMaterial({
     transparent: true, depthWrite: false, side: 2, uniforms,
-    vertexShader: `attribute float nth;uniform vec3 eye;uniform vec2 goes_;uniform float off;varying vec2 vOn;varying vec3 vAt;varying float vNth;void main(){vec2 side=vec2(-goes_.y,goes_.x);float x=position.x*5200.,back=off+(${(LAYERS - 1).toFixed(1)}-nth)*(40.+abs(off)*.07);vec2 p=eye.xz-goes_*(back+x*x*.00006)+side*x;vNth=nth;vOn=vec2(x,position.y*${HIGH.toFixed(1)});vAt=vec3(p.x,position.y*${HIGH.toFixed(1)}*1.35-30.,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
-    fragmentShader: `precision highp float;varying vec2 vOn;varying vec3 vAt;varying float vNth;uniform float off,drift,flash;uniform vec3 dust_;${AIR}
+    // (`where`: the middle of its front, and which way it goes; `sized`: half its width, its depth, its height, its strength; `own_`: which skin of it, and a number of its own.)
+    vertexShader: `attribute vec4 where,sized;attribute vec2 own_;attribute float ground_;varying vec2 vOn;varying vec3 vAt;varying vec3 vOwn;varying vec2 vOut;varying float vEnd;float bent(float v){return sign(v)*pow(abs(v),${ROUND.toFixed(2)});}
+void main(){float lid=step(1.5,own_.x),a=(position.x+.5)*6.2831853,v=position.y,in_=mix(1.-.07*own_.x-.05*v,.9*(1.-smoothstep(.15,1.,v)),lid);float s=bent(sin(a)),c=bent(cos(a));float side=sized.x*s*in_,mid=sized.y*.5,on=mid*(c*in_-1.)-${BOW.toFixed(2)}*sized.x*s*s*in_*in_;vec2 w=vec2(where.z,where.w),l=vec2(w.y,-w.x),p=where.xy+w*on+l*side;vOut=normalize(w*c*sized.x+l*s*mid+1e-4);
+vOwn=vec3(own_,sized.w);vEnd=abs(s);vOn=lid>.5?vec2(side,on):vec2((position.x-.5)*(2.*sized.x+sized.y)*1.7,v*sized.z);vAt=vec3(p.x,ground_+mix(v*sized.z*1.35-.3*sized.z*(1.-v),sized.z*(min(v,.15)*4.+.14*smoothstep(.15,1.,v)-.25),lid),p.y);gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
+    fragmentShader: `precision highp float;varying vec2 vOn;varying vec3 vAt;varying vec3 vOwn;varying vec2 vOut;varying float vEnd;uniform float drift,flash,much;uniform vec3 dust_;${AIR}
 float heap(vec2 p){return texture2D(grain,p).r*.5+texture2D(grain,p*2.1+.3).g*.28+texture2D(grain,p*4.7+.7).r*.14+texture2D(grain,p*10.3+.1).g*.08;}
-void main(){vec2 p=vec2(vOn.x*.00042+vNth*.37,vOn.y*.00072-drift*.006*(1.+.2*vNth))+vec2(drift*.0016,0.);float n=heap(p),m=heap(p+vec2(.011,.017)),y=vOn.y/${HIGH.toFixed(1)},edge=(.52+.09*vNth*-1.+.9*(n-.45)+.35*(heap(vec2(vOn.x*.00016+vNth*.21,.3))-.5));float a=smoothstep(edge+.10,edge-.10,y)*smoothstep(0.,420.,abs(off));if(a<.01)discard;
-float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1.15,smoothstep(0.,.55,y))+rim*.42);c+=dust_*flash*2.2*smoothstep(.45,.7,n);float far=smoothstep(200.,3600.,length(vAt-eye));gl_FragColor=vec4(shown(mix(c,hazed(c,vAt),.55*far)),a);${END}`,
+void main(){float lid=step(1.5,vOwn.x),y=lid>.5?.35:vOn.y/HIGH_;vec2 p=vec2(vOn.x*.00042+vOwn.x*.37+vOwn.y*7.,vOn.y*mix(.00072,.00042,lid)-drift*.006*(1.+.2*vOwn.x)*(1.-lid));float n=heap(p),m=heap(p+vec2(.011,.017)),tear=heap(vec2(vOn.x*.00016+vOwn.x*.21+vOwn.y,.3))-.5,edge=.56-.07*vOwn.x+.9*(n-.45)+.35*tear-(.75+.8*tear)*smoothstep(.72,1.,vEnd);float off=length(vAt-eye),a=mix(smoothstep(edge+.10,edge-.10,y),smoothstep(1.,.8,vEnd)*smoothstep(.2,.5,n+.1),lid)*smoothstep(30.,420.,off)*smoothstep(.3,.5,vOwn.z)*(1.-smoothstep(.05,.6,much));if(a<.01)discard;
+float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1.15,smoothstep(0.,.55,y))*(.72+.5*max(0.,dot(vOut,toSun.xz)))+rim*.42);c+=dust_*flash*2.2*smoothstep(.45,.7,n);float far=smoothstep(200.,3600.,off);gl_FragColor=vec4(shown(mix(c,hazed(c,vAt),.55*far)),a);${END}`.replace("HIGH_", "480."),
   }), 7);
   // The veil: what is further off than one sees, moving. (Low down it has the colour the ground fades into, or that would end in a line.)
   const veil = put(new SphereGeometry(46, 40, 24), new ShaderMaterial({
@@ -55,15 +60,17 @@ float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1
   }), 12);
   let clock = 0, flash = 0, next = 9, struck = false;
   return {
-    /** `strength`: 0 to 1; `off`: how far off its wall is, in metres, less than nothing once it has gone by, or null for none; `still`: lightning is only heard; gives whether lightning has just struck. */
-    step(dt, strength, off, still = false) {
+    /** `strength`: how hard it blows here, 0 to 1; `walls`: outside.js's, the nearest first, each with `y`, how high the ground lies there; `wind`: { x, z }, which way it blows here; `still`: lightning is only heard; gives whether lightning has just struck. */
+    step(dt, strength, walls, wind, still = false) {
+      goes.set(wind.x, wind.z);
       clock += dt; own.drift.value += dt * (4 + 20 * strength); own.much.value = strength; struck = false; const s = strength;
       if (s > 0.9) { next -= dt; if (next <= 0) { flash = still ? 0 : 1; struck = true; next = 9 + 13 * Math.random(); } } flash *= Math.exp(-dt * 4.5); own.flash.value = flash * (0.55 + 0.45 * Math.cos(clock * 46) ** 2); air.set(s, flash);
-      wall.visible = off !== null && Math.abs(off) > 2; own.off.value = off ?? FAR; veil.visible = sand.visible = s > 0.004; return struck;
+      { let at = 0; const shown = walls.slice(0, WALLS).reverse(); for (const one of shown) for (let n = LAYERS - 1; n >= 0; n -= 1) { where.array.set([one.x, one.z, one.wx, one.wz], at * 4); sized.array.set([one.half, one.deep, 300 + Math.min(420, one.half * 0.07), one.strong], at * 4); own_.array.set([n, one.own], at * 2); ground.array[at] = one.y; at += 1; } rows.instanceCount = at; wall.visible = at > 0 && strength < 0.995; for (const one of [where, sized, own_, ground]) one.needsUpdate = true; }
+      veil.visible = sand.visible = s > 0.004; return struck;
     },
     lights(list) { const many = Math.min(glows, list.length); for (let n = 0; n < many; n += 1) { const [x, y, z, wide, r, g_, b, tall = 0, through = 45] = list[n]; spot.array.set([x, y, z, wide], n * 4); tone.array.set([r, g_, b, tall], n * 4); reach.array[n] = through; } lamp.instanceCount = many; lamps.visible = many > 0; for (const one of [spot, tone, reach]) one.needsUpdate = true; },
     /** (After `graphics` the sun's light is another.) */ again: () => air.again(), meshes: [wall, veil, sand, lamps],
     dispose() { for (const mesh of [wall, veil, sand, lamps]) mesh.removeFromParent(); for (const one of held) one.dispose(); sheet.dispose(); },
   };
 };
-export { FAR as WALL_FAR, SEES };
+export { SEES };

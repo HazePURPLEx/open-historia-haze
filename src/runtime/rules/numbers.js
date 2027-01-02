@@ -835,13 +835,12 @@ export const NATURE = Object.freeze([
 ]);
 // Something to find on an empty planet, and its storm (runtime/space/age/outings.js). A deleted one is that nothing of it happens.
 export const SPACE_FINDS = Object.freeze([
-  part("f-storm-calm", 95, "On a desert planet with old pillars a dust storm comes again and again: you see the next one {n} seconds after the last has passed.", { ...never, high: 99999 }),
-  part("f-storm-seen", 34, "You see it on the horizon {n} seconds before it reaches you,", { high: 9999 }),
-  part("f-storm-blows", 90, "and it blows for {n} seconds.", { high: 99999 }),
+  part("f-storm-often", 6, "On a desert planet with old pillars, storms rise, move and die by themselves, most of them along one belt of the planet. In a stormy region the next one comes after about {n} hours,", { ...never, high: 999 }),
+  part("f-storm-long", 2, "and takes about {n} hours to pass. On foot or flying, an hour there takes one minute.", { high: 99 }),
   { id: "f-storm-blind", usual: 1, only: true, text: "In a storm your scanner shows nothing." },
   part("f-suit-lasts", 45, "In the open, on foot or driving, your suit lasts {n} seconds in a storm.", { high: 99999 }),
-  part("f-suit-mends", 9, "Behind a rock, a wreck, your ship, your parked rover or beside a pillar it recovers in {n} seconds. If it gives out, you wake up beside your rover, or beside your ship if the rover isn't out. You keep everything you have found. Pillars you had touched go dark.", { high: 9999 }),
-  { id: "f-pillars", usual: 1, only: true, text: "The pillars can only be touched while a storm blows, and all three in the same storm." },
+  part("f-suit-mends", 9, "Behind a rock, a wreck, your ship, your parked rover or beside a pillar it recovers in {n} seconds. If it gives out, you wake up beside your rover, or beside your ship if the rover isn't out. You keep everything you have found.", { high: 9999 }),
+  { id: "f-pillars", usual: 1, only: true, text: "The pillars can only be touched while a storm blows over them, and all three in the same storm." },
   { id: "f-storm-push", usual: 1, only: true, text: "The wind pushes you slowly when you stand in the open." },
 ]);
 const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...SPACE_FINDS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));

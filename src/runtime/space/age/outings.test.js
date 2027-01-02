@@ -4,15 +4,12 @@ import test from "node:test";
 import { Vector3 } from "three";
 import { placedAt, skyOf } from "../../../Game/Space/made/finds/inGame.js";
 import { siteOn } from "../../../Game/Space/land/way.js";
-import { layOut } from "../../../Game/Space/made/finds/layOut.js";
-import { createOuting } from "../../../Game/Space/made/finds/outing.js";
-import { createLand } from "../../../Game/Space/made/land.js";
-import { madeOf } from "../../../Game/Space/made/ofPlace.js";
+import { upOf } from "./fixedPlaces.js";
 import { ageOf } from "./record.js";
-import { outingOn, stormRules, withOuting } from "./outings.js";
+import { outingOn, placeOfFinds, stormRules, weatherOf, withOuting } from "./outings.js";
 import { relicsOf } from "./relics.js";
 
-const B = "p:trappist-1:1", say = madeOf(B), land = createLand(say), when = { date: "2060-01-15", round: 3 }, world = { hisSpace: { on: when.date, age: { on: when.date } } }, its = { lng: 20.1234567, lat: -8, turn: 30, found: ["star"], open: false, home: false }, again = (one) => JSON.parse(JSON.stringify(one));
+const B = "p:trappist-1:1", when = { date: "2060-01-15", round: 3 }, world = { hisSpace: { on: when.date, age: { on: when.date } } }, its = { lng: 20.1234567, lat: -8, turn: 30, found: ["star"], open: false, home: false }, again = (one) => JSON.parse(JSON.stringify(one));
 test("what he has found stays found, and nothing is kept of a planet with nothing to find", () => {
   assert.equal(outingOn(world, B), null); assert.equal(withOuting(world, "mars", its, when), world); const now = again(withOuting(world, B, its, when)); assert.deepEqual(outingOn(now, B), { ...its, lng: 20.123457 }); assert.deepEqual(ageOf(now).relics, ageOf(world).relics);
 });
@@ -20,11 +17,13 @@ test("the clock is a relic once it is aboard, and only once", () => {
   const all = { ...its, found: ["star", "clock"], open: true, home: true }, one = again(withOuting(world, B, all, when)); assert.deepEqual(ageOf(one).relics, { [`${B}#clock`]: { on: when.date, is: "clock" } }); assert.match(relicsOf(one)[0].name, /eleven hours/);
   const sold = { ...one, hisSpace: { ...one.hisSpace, age: { ...one.hisSpace.age, relics: {} } } }; assert.deepEqual(ageOf(withOuting(sold, B, all, when)).relics, {}); // (Sold, it doesn't come back.)
 });
-test("the storm goes by the numbers of the rules page, also where they are taken out", () => {
-  const { storm, suit, push, blind, sleeps } = stormRules({}); assert.deepEqual([storm.calm, storm.comes, storm.blows, suit.lasts, suit.mends, push, blind, sleeps], [95, 34, 90, 45, 9, true, true, true]);
-  const his = stormRules({ builtInRules: JSON.stringify({ "f-storm-calm": "", "f-suit-lasts": "", "f-pillars": "", "f-storm-blows": "20" }) }), o = createOuting(layOut(land, say.start), { rules: his }), out = { x: 1e5, z: 1e5, sheltered: false, driving: false }; assert.equal(his.sleeps, false); assert.equal(his.storm.blows, 20);
-  for (let t = 0; t < 2000; t += 0.1) assert.deepEqual(o.step(0.1, out), []); assert.equal(o.it.storm, "calm"); // (No storm comes any more.)
-  const lasts = createOuting(layOut(land, say.start), { rules: stormRules({ builtInRules: JSON.stringify({ "f-suit-lasts": "" }) }) }); for (let t = 0; t < 600; t += 0.1) assert.ok(!lasts.step(0.1, out).includes("swept")); // (His suit holds for ever.)
+test("the storms go by the numbers of the rules page, also where they are taken out", () => {
+  const { often, long, suit, push, blind, sleeps } = stormRules({}); assert.deepEqual([often, long, suit.lasts, suit.mends, push, blind, sleeps], [6, 2, 45, 9, true, true, true]);
+  const without = { builtInRules: JSON.stringify({ "f-storm-often": "", "f-suit-lasts": "", "f-pillars": "", "f-storm-long": "3" }) }, his = stormRules(without); assert.deepEqual([his.often, his.long, his.suit.lasts, his.sleeps], [Infinity, 3, 0, false]);
+  const sky = weatherOf(without, B, 7e6), { lat } = sky.belt; for (let lng = 0; lng < 360; lng += 3) assert.equal(sky.strengthAt(upOf(lng, lat), 4e5), 0); assert.equal(weatherOf({}, "mars", 3e6), null);
+});
+test("what there is to find lies in the belt of the storms, in another place in each new game, before anybody comes", () => {
+  const game = (seed) => ({ nature: { seed } }), one = placeOfFinds(game("one"), B), { belt } = weatherOf(game("one"), B, 7e6); assert.deepEqual(one, placeOfFinds(game("one"), B)); assert.notDeepEqual(one, placeOfFinds(game("two"), B)); assert.ok(Math.abs(one.lat - belt.lat) < belt.half); assert.equal(placeOfFinds(game("one"), "mars"), null);
 });
 test("counted from another place, the finds stand where they stood", () => {
   const ball = { r: 500, km: 11.5 }, own = siteOn({ lng: 20, lat: 8, ...ball }), other = siteOn({ lng: 20.06, lat: 8.03, ...ball }), one = { x: 300, z: -400, y: 5, turn: 0.4 }, places = { hall: { ...one }, pillars: [{ x: 320, z: -430, y: 5, turn: 1 }] }, first = structuredClone(places), { hall } = places;

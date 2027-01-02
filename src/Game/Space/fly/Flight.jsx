@@ -36,7 +36,7 @@ import { placeSaid } from "../../../runtime/space/places.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import AtlasCredits from "../../Map/atlas/host/AtlasCredits.jsx";
-import { hourExactly, letTimeGo, passTime, useDay, useTime } from "../../Live/clock.js";
+import { hourExactly, letTimeGo, passTime, timeNow, useDay, useTime } from "../../Live/clock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { LEAK } from "../arms/leak.js";
 import { freeMouse, setMode } from "../seat/seat.js";
@@ -46,7 +46,8 @@ import { createSharpness } from "../sharpness.js";
 import { pressSpaceTime } from "../spaceTimePress.js";
 import { createDown } from "../land/inGame.js";
 import { FindsHere, useFinds } from "../made/finds/FindsHere.jsx";
-import { outingOn, stormRules, WHERE, withOuting } from "../../../runtime/space/age/outings.js";
+import { outingOn, placeOfFinds, stormRules, weatherOf, WHERE, withOuting } from "../../../runtime/space/age/outings.js";
+import { hourOf, WEATHER } from "../../../runtime/space/age/weather.js";
 import { armsAt } from "../weapons/onMap.js";
 import { drawDown, farSaid, quickSaid, saidCalled, saidDown } from "../land/over.js";
 import { madeWorlds } from "../made/join/which.js";
@@ -308,7 +309,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       });
       // (Between two worlds round the Sun, or two stars, he is where his ship has come to.)
       const out = way ? null : await onWay(now), made = out || await placed(way || "earth", now); if (gone) return; if (made.stands && footed.current) made.stands = { ...made.stands, foot: footed.current };
-      const /* (His rover: on moons, on planets where nobody lives, and round his own places.) */ drives = (homes, place) => { const { world, when } = today(); return madeWorlds() && place && place !== "earth" && (homes || !homeWorldOf(world, place, when.date)) ? { kept: roverOut(world), keep: (at) => { void mutateWorldState((is) => withRover(is, at, today().when)); } } : null; }, seeks = (place) => { const { world } = today(), kind = WHERE[place]; return kind ? { kind, had: outingOn(world, place), rules: stormRules(world), loud: () => effectsVolume(), keep: (done) => { void mutateWorldState((is) => withOuting(is, place, done, today().when)); } } : null; }, craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, folk: MAKER_BASE, hour: hourExactly, drives, seeks, ports: () => { const { world, when: { date } } = today(); return portsHere(world, date); }, city: (mark, place) => { const { world, when: { date } } = today(); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
+      const /* (His rover: on moons, on planets where nobody lives, and round his own places.) */ drives = (homes, place) => { const { world, when } = today(); return madeWorlds() && place && place !== "earth" && (homes || !homeWorldOf(world, place, when.date)) ? { kept: roverOut(world), keep: (at) => { void mutateWorldState((is) => withRover(is, at, today().when)); } } : null; }, seeks = (place) => { const { world } = today(), kind = WHERE[place]; return WEATHER[place] ? { weather: (radius) => weatherOf(world, place, radius), hour: () => hourOf(timeNow().date, hourExactly()), rules: stormRules(world), loud: () => effectsVolume(), finds: kind ? { kind, at: placeOfFinds(world, place), had: outingOn(world, place), keep: (done) => { void mutateWorldState((is) => withOuting(is, place, done, today().when)); } } : null } : null; }, craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, folk: MAKER_BASE, hour: hourExactly, drives, seeks, ports: () => { const { world, when: { date } } = today(); return portsHere(world, date); }, city: (mark, place) => { const { world, when: { date } } = today(); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
       // (Each piece of it with a breath between, and nothing is drawn before the graphics card has what draws it: so opening it never holds the game up.)
       await nextTask(); if (gone) { its.dispose(); under.skies?.dispose(); return; }
       fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; size(); latest.current.jobs.made(fly.current, canvas.current); await fly.current.ready(); if (gone) return; void roam.current.fill(); latest.current.mining.made(fly.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
