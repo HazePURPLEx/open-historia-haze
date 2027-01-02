@@ -34,3 +34,12 @@ Nothing yet: a trial page, so no update notice.
 - The battle lies still while one is aboard. "Build space battles" adds `taken(state, id)` once the owner has said yes.
 - On joining, the page's small display gives way to the shared first-person one (`src/Game/Space/first/`, `claude/project-thread-w93320`).
 - A ship without engines is held still by the page, not by the battle.
+
+## After jj played it, 2 Jan 2027
+
+- **"i destroyed the engine but ship blew up?"** Shots went on wearing the hull down once the engines were out. On the trial page the warship now keeps at least 30% of its hull. In the real game shooting on would still destroy it: that is a rule to settle with jj on joining.
+- **"are there gnna be long loading screens"** The fight is made first and the deck behind the menu and the flight; one waits at the dock only if the deck isn't ready by then.
+- **"the inside of the ships look terrible"** The bridge is made anew, for both looks; the other rooms wait for jj's word on it.
+  - `kitBridge.js`: its shapes and its lamps. `deckSkin.js`: its surfaces, put into the engine's look for things (`surfaced`, as the Ordin's street does). `deckArt.js`: one drawn sheet with screens, keys and stencils, in the engine's own place for a people's art. `deck.js` `dressed(made, look)` puts them in and must be called right after `createMade`.
+  - Long lamps light the room by sums, at most 18, and the floor uses the engine's mirror for water (`say.sheets`). For another room: give it lamps of its own, and choose them by where a point lies.
+  - Not measured: pictures a second on a real graphics card.
