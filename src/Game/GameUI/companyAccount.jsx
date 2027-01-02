@@ -184,7 +184,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
       <BasedAt name={company.name} premisesSaid={premisesSaid} style={soft} />
       {company.account && (
         <div style={{ marginTop: "0.35rem" }}>
-          <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>
+          <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary."}</div>
           {directors.map((director) => (
             <React.Fragment key={director.name}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.95rem" }}>

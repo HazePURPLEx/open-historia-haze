@@ -3,6 +3,7 @@
 // his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
 import { lastsFor, SHORT } from "./moneyLasts.jsx";
+import { Left, paydayOn, usePayday } from "./payday.jsx";
 import { newestFirst } from "../../runtime/character.js";
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -15,6 +16,7 @@ import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
 import { STAGE_SAID } from "./business/model.js";
 import { Link } from "./window/Link.jsx";
+import { ShipsBehind, useTripsBehind } from "./window/ShipsBehind.jsx";
 
 const roleOf = (world, name) => cardRoleOf(normalizeCircle(world?.circle).people.find((person) => person.name === name));
 const GOOD = "#4ade80";
@@ -47,8 +49,8 @@ const Balance = ({ label, value, children = null }) => (
     {children}
   </div>
 );
-const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
-  <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
+const Statement = ({ lines, fmt, trips = null }) => lines.slice(0, 40).map((line, index) => (
+  <React.Fragment key={`${line.date}${index}`}><Row left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} /><ShipsBehind trips={trips?.get(line)} fmt={fmt} /></React.Fragment>
 ));
 // Cash out of the bank into his pocket, on the Bank's page and on the black market's (phoneShop.jsx); and `back`, into the bank again. `purse`: whose
 // (character.js purseOf).
@@ -78,7 +80,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const { months: lasts, said: runway } = lastsFor(fortune, sheet.cash, { in: income, out: costs });
-  const statement = newestFirst(sheet.ledger.filter(onHisBank));
+  const statement = newestFirst(sheet.ledger.filter(onHisBank)), payday = usePayday(player, date), trips = useTripsBehind(sheet.ledger);
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
@@ -99,6 +101,11 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
           </Balance>
           {taking && <TakeCash key={taking} back={taking === "in"} purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
           {sending && <SendMoney world={world} currency={currency} from={purse?.name ? `${purse.name} sends it, and has ${fmt(purse.bank)}.` : ""} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
+          {payday && (payday.comes.length > 0 || payday.due.length > 0) && <Section title={`Your next payday: ${paydayOn(payday)}`}>
+            {payday.comes.map((row, index) => <Row key={`in${index}`} left={toYou(row.what)} right={fmt(row.amount, { signed: true })} tone={GOOD} />)}
+            {payday.due.map((row, index) => <Row key={`due${index}`} left={toYou(row.what)} right={fmt(-row.amount, { signed: true })} tone={BAD} />)}
+            <div style={{ color: payday.owed > 0 ? BAD : INK_SOFT, fontSize: "0.78rem", padding: "0.45rem 0" }}><Left ahead={payday} fmt={fmt} /></div>
+          </Section>}
           <Section title="Each year">
             <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />
             <Row left="Going out (living costs, upkeep, tax)" right={fmt(-costs)} tone={BAD} />
@@ -106,7 +113,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
             <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? BAD : GOOD} />
           </Section>
           {/* The bank's own statement: cash in and out of his wallet is not on it. */}
-          <Section title="Money in and out">{!statement.length && <Empty>Nothing yet.</Empty>}<Statement lines={statement} fmt={fmt} /></Section>
+          <Section title="Money in and out">{!statement.length && <Empty>Nothing yet.</Empty>}<Statement lines={statement} fmt={fmt} trips={trips} /></Section>
         </>}
       </Scroll>
     </>

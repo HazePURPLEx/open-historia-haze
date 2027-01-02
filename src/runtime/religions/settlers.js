@@ -4,6 +4,7 @@
 import { homeNow } from "../countryNow.js";
 import { provinceTable, citiesIn, provincesOf, mapKnown } from "../regions/provinces.js";
 import { ruleNumber } from "../rules/numbers.js";
+import { PADS } from "../space/places.js";
 import { siteOf } from "../space/program.js";
 import { kmApart } from "../warLand.js";
 import { religionsOf } from "./kept.js";
@@ -12,9 +13,10 @@ import { hisShareIn, sharesIn } from "./religions.js";
 const near = new Map();
 // The place on the map a site is nearest to.
 const at = ({ lng, lat }) => ({ x: lng, y: lat });
+// (One of the launch sites there are stands in the country it says: the town nearest to Shetland's is in Norway.)
 const placeBy = ({ lng, lat }) => {
-  const key = `${lng},${lat}`;
-  if (!near.has(key)) near.set(key, provinceTable().flatMap(({ id }) => citiesIn(id).map((city) => ({ id, km: kmApart(at({ lng, lat }), at(city)) }))).reduce((best, one) => (one.km < best.km ? one : best), { id: "", km: Infinity }).id);
+  const key = `${lng},${lat}`, country = PADS.find((one) => one.lng === lng && one.lat === lat)?.country || "", inIt = country ? provinceTable().filter(({ from }) => from === country) : [];
+  if (!near.has(key)) near.set(key, (inIt.length ? inIt : provinceTable()).flatMap(({ id }) => citiesIn(id).map((city) => ({ id, km: kmApart(at({ lng, lat }), at(city)) }))).reduce((best, one) => (one.km < best.km ? one : best), { id: "", km: Infinity }).id);
   return near.get(key);
 };
 export const settlersFrom = (world) => {
