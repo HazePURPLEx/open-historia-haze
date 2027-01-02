@@ -8,7 +8,7 @@ import OrBack from "./OrBack.jsx";
 
 const InCity = lazy(() => import("./InCity.jsx"));
 /** `place`: the world; `from`: where in it he stood before, or null; `onShip()`: back into his ship; the rest as InCity.jsx has it. */
-export default function AtCity({ place, from = null, said, onShip, onEnd }) {
+export default function AtCity({ place, from = null, leaving = false, said, onShip, onEnd }) {
   const [town] = useState(() => townOn(getRuntimeValue("world"), place, String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10)));
-  return town ? <OrBack onWrong={onShip}><Suspense fallback={<div className="oh-space-aboard" />}><InCity place={place} from={from} under={town} said={said} onUp={onShip} onEnd={onEnd} /></Suspense></OrBack> : <CityWalk {...{ place, from, onShip, onEnd }} />;
+  return town ? <OrBack onWrong={onShip}><Suspense fallback={<div className="oh-space-aboard" />}><InCity place={place} from={from} under={town} said={said} onUp={onShip} onEnd={onEnd} /></Suspense></OrBack> : <CityWalk {...{ place, from, leaving, onShip, onEnd }} />;
 }

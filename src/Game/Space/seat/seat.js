@@ -11,12 +11,17 @@
 //
 // Nothing of what he plays goes on but in "in". SpaceMap.jsx reads this to know whether to draw the map, and where his ship is on it. No React here, for the tests.
 export const MODES = Object.freeze(["in", "pause", "menus", "map", "earth"]);
-let seat = null; const heard = new Set(), tell = () => { for (const one of [...heard]) one(); };
+let seat = null, coming = 0; const heard = new Set(), had = new WeakSet(), tell = () => { for (const one of [...heard]) one(); };
 export const seatNow = () => seat;
 export const onSeat = (take) => { heard.add(take); return () => { heard.delete(take); }; };
 // Takes the seat, playing; gives back how to leave it.
-export const takeSeat = ({ kind, spot = () => null }) => { const mine = Symbol(kind); seat = { kind, spot, mode: "in", mine }; tell(); return () => { if (seat?.mine === mine) { seat = null; tell(); } }; };
+export const takeSeat = ({ kind, spot = () => null, mine = { kind } }) => { had.add(mine); seat = { kind, spot, mode: "in", mine }; tell(); return () => { if (seat?.mine === mine) { seat = null; tell(); } }; };
 export const setMode = (mode) => { if (!seat || seat.mode === mode || !MODES.includes(mode)) return; seat = { ...seat, mode }; tell(); };
+/** Whether whoever holds `mine` had the seat and another has it now: its picture is still there for a moment, while the new one comes over it. */
+export const overtaken = (mine) => Boolean(seat && seat.mine !== mine && had.has(mine));
+// What he goes to next is made while he is still where he was: until it can be seen it has no seat, and what he comes from goes on (useSeat.js `waits`).
+export const isComing = () => coming > 0;
+export const comes = () => { let on = true; coming += 1; tell(); return () => { if (!on) return; on = false; coming -= 1; tell(); }; };
 // What a key does in a mode: the mode it goes to, or "" where it isn't one of these two.
 export const keyTo = (code, mode) => (code === "Tab" ? { in: "menus", menus: "in" }[mode] || "" : code === "KeyM" ? { in: "map", menus: "map", map: "in" }[mode] || "" : "");
 

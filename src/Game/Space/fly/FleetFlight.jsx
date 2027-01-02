@@ -63,9 +63,9 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
   // It goes on by itself from where he has brought it.
   const keep = useCallback(async () => { if (roam.current && fly.current) await roam.current.letGo(fly.current.state.at).catch((error) => console.warn("[fleet]", error)); }, []);
   const out = useCallback(() => { void keep(); latest.current.onEnd(); }, [keep]);
-  const mode = useSeat({ kind: "fleet", can: stage === "fly" });
+  const mode = useSeat({ kind: "fleet", waits: stage === "wait", off: onEnd, can: stage === "fly" });
   useEffect(() => { latest.current = { ...latest.current, stage, mode, said, bars, seen, onEnd }; });
-  useSlowTime(mode);
+  useSlowTime(stage === "wait" ? "earth" : mode);
 
   const { helm, craft } = its_;
   // Back from the map or his menus: whatever he has changed there is so out here too. Has he sent it somewhere else meanwhile, he is where it is on that way; and out of it, where that is none he can steer.
@@ -145,7 +145,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
   }, []);
 
   const name = useRuntimeState("world", (world) => (weapon ? weaponsIn(world).find((one) => one.id === id)?.name : fleetNamed(world, id)?.name) || ""), flying = stage === "fly";
-  return createPortal(<section className="oh-flight oh-seat" data-mode={mode} data-stage={stage} data-steers={flying && mode === "in" ? "" : undefined} aria-label={`Flying with ${name}`}>
+  return createPortal(<section className="oh-flight oh-seat" data-mode={mode} data-stage={stage} data-coming={stage === "wait" ? "" : undefined} data-steers={flying && mode === "in" ? "" : undefined} aria-label={`Flying with ${name}`}>
     <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onMouseDown={(event) => { if (!flying || mode !== "in") return; if (event.button === 0) held.current[weapon ? "power" : "fire"] = true; else if (event.button === 2) { held.current.eyes = { right: 0, up: 0 }; pointer.current = { x: 0, y: 0 }; } }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
     <i className="oh-flight-veil" aria-hidden="true" />
     {stage === "wait" && <p className="oh-flight-word" role="status">Taking the controls</p>}
@@ -154,7 +154,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     {flying && <div className="oh-flight-corner"><p className="oh-flight-speed"><b data-no-translate="">{name}</b>{!weapon && <span>{SHIPS[kind].label}</span>}<span ref={speed} /></p><div className="oh-flight-time"><TimeHere /></div></div>}
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     {flying && mode === "in" && target && <div className="oh-flight-does oh-flight-target" role="status">{target.says.map((line) => <p key={line}>{line}</p>)}</div>}
-    <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{flying ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={out}>Let go</button>}</nav>
+    <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{flying ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={stage === "wait" ? onEnd : out}>{stage === "wait" ? "Stay here" : "Let go"}</button>}</nav>
     {flying && mode === "in" && <FlightKeys drives={drives} weapon={Boolean(weapon)} />}
     {said.error && flying && <p className="oh-flight-talk" role="alert">{said.error}</p>}
   </section>, document.body);

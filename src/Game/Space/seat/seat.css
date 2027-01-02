@@ -10,6 +10,15 @@
 .oh-space-map[data-seat=menus] :is(.oh-space-head, .oh-space-rail) { display: none; }
 .oh-space-map[data-seat=menus] .oh-near-line { display: none; }
 
+/* What he goes to next, while it is made: nothing of it is seen but a line, and where he is goes on under it. Then it comes up over that. */
+.oh-seat { transition: background-color 0s .5s; }
+.oh-seat > canvas:first-child { transition: opacity .5s; }
+.oh-seat[data-coming] { background: none !important; }
+.oh-seat[data-coming] > :not(nav, [role=status]) { opacity: 0 !important; }
+.oh-seat[data-coming] > :is(p[role=status], nav) { bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px)); left: 50%; margin: 0; position: absolute; right: auto; top: auto; transform: translateX(-50%); width: max-content; }
+.oh-seat[data-coming] > p[role=status] { background: rgba(15, 19, 24, .88); border-radius: 12px; bottom: calc(9.6rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; font-size: 1.05rem; max-width: calc(100vw - 2rem); padding: .6rem 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .oh-seat, .oh-seat > canvas:first-child { transition: none; } }
+
 .oh-seat-back { align-items: center; background: #d6a54b; border: 0; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); color: #14181d; cursor: pointer; display: flex; font: 700 1rem Figtree, system-ui, sans-serif; gap: .5rem; left: calc(50% - var(--oh-right-drawer-safe-offset, 0px) / 2); min-height: 2.75rem; padding: .4rem 1.1rem; position: fixed; top: calc(1rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%); white-space: nowrap; z-index: 9991; }
 .oh-seat-back:focus-visible { outline: 3px solid #f4f1ea; outline-offset: 2px; }
 .oh-seat-back kbd { border: 1px solid currentColor; border-radius: 5px; font: 600 .78rem Figtree, system-ui, sans-serif; opacity: .8; padding: .05rem .4rem; }

@@ -55,7 +55,7 @@ export default function Aboard({ ship: id, from = null, bars, onEnd }) {
   useDoing("on foot in his ship"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), it = useRef(null), held = useRef({}), latest = useRef({}), left = useRef({}), begins = useRef(from), tells = useRef(null); useEffect(() => { left.current = { onEnd, bars }; });
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => String(value?.gameDate ?? "").slice(0, 10)), kind = ownShips(world).find((one) => one.id === id)?.kind || "", name = shipCalled(world, id), crew = useMemo(() => crewOf(world, id), [world, id]);
-  const mode = useSeat({ kind: "foot", can: !talk && !things && stage === "walk", closes: () => { if (talk) hush(); else if (things) setThings(false); else return false; return true; }, spot: () => it.current?.walker?.where() || null }), plays = stage === "walk" && mode === "in" && !talk && !things;
+  const mode = useSeat({ kind: "foot", waits: stage === "wait", off: onEnd, can: !talk && !things && stage === "walk", closes: () => { if (talk) hush(); else if (things) setThings(false); else return false; return true; }, spot: () => it.current?.walker?.where() || null }), plays = stage === "walk" && mode === "in" && !talk && !things;
   useEffect(() => { latest.current = { plays, near, mode, talk, says }; });
   const rest = useCallback(() => { held.current = {}; }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
   useEffect(() => { if (plays) { lock(); return; } rest(); freeMouse(); }, [plays, lock, rest]);
@@ -123,12 +123,12 @@ export default function Aboard({ ship: id, from = null, bars, onEnd }) {
     return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); window.removeEventListener("blur", rest); document.removeEventListener("mousedown", onDown); document.removeEventListener("mousemove", onMove); };
   }, [lock, rest, speak]);
   const its = <span data-no-translate={kind === OWN_DESIGN ? undefined : ""}>{name}</span>;
-  return createPortal(<section className="oh-walk oh-seat" data-mode={mode} data-stage={stage} data-steers={plays ? "" : undefined} aria-label={`Aboard: ${name}`}>
+  return createPortal(<section className="oh-walk oh-seat" data-mode={mode} data-stage={stage} data-coming={stage === "wait" ? "" : undefined} data-steers={plays ? "" : undefined} aria-label={`Aboard: ${name}`}>
     <canvas ref={canvas} />
     {stage === "wait" && <p className="oh-walk-word" role="status">Going aboard: {its}</p>}
     {stage === "none" && <p className="oh-walk-word" role="alert">Your ship can&apos;t be drawn: this browser gives the game no 3D.</p>}
     <div className="oh-walk-over" hidden={stage !== "walk" || mode !== "in"}>{near && plays && <TalkHint name={near.id === VESPER ? computerNamed(world) : crew.find((one) => one.id === near.id)?.name || ""} />}{says && plays && <p className="oh-aboard-says" role="status"><b data-no-translate="">{computerNamed(world)}</b> <span data-no-translate="">{says}.</span></p>}{free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}</div>
-    <nav className="oh-walk-ways" hidden={mode !== "in" || Boolean(talk) || things}>{stage === "walk" && <button type="button" onClick={() => setThings(true)}>Your equipment <kbd>I</kbd></button>}{stage === "walk" ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={() => left.current.onEnd()}>Leave</button>}</nav>
+    <nav className="oh-walk-ways" hidden={mode !== "in" || Boolean(talk) || things}>{stage === "walk" && <button type="button" onClick={() => setThings(true)}>Your equipment <kbd>I</kbd></button>}{stage === "walk" ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={() => left.current.onEnd()}>{stage === "wait" ? "Stay here" : "Leave"}</button>}</nav>
     {plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
     {talk?.id === VESPER && <TalkToComputer ship={id} onClose={hush} />}
     {talk && talk.id !== VESPER && <TalkAboard id={talk.id} spot={spotOfRoom(roomAt(it.current.inside, talk.z).key)} onClose={hush} />}
