@@ -16,11 +16,11 @@ from street import fbm, noise
 spec = importlib.util.spec_from_file_location("engine_bake", os.path.join(ENGINE, "bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B); HOUR = B.arg("hour", "night")
 # How much of their light the lamps give, the sun (colour, strength, [height, compass way it comes from]) and the sky (above, low down, where the sun is). The same colours stand in worlds/hurn-street.js.
 HOURS = {
-    "night": dict(lamps=1.0, sun=((.55, .68, 1.), .16, (48, 205)), top=(.022, .045, .125), rim=(.050, .090, .210), warm=(.08, .09, .16)),
-    "dusk": dict(lamps=.65, sun=((1., .50, .24), .9, (16, 20)), top=(.030, .060, .165), rim=(.30, .17, .16), warm=(1.15, .48, .18)),
-    "day": dict(lamps=.25, sun=((1., .90, .76), 4.2, (52, 150)), top=(.13, .27, .60), rim=(.62, .56, .48), warm=(1.2, 1., .75)),
+    "night": dict(lamps=.85, lit=1., sun=((.55, .68, 1.), .10, (48, 205)), top=(.004, .008, .030), rim=(.016, .026, .075), warm=(.03, .03, .07)),
+    "dusk": dict(lamps=.55, lit=.8, sun=((1., .36, .12), 3.2, (17, 62)), top=(.100, .045, .110), rim=(.95, .25, .10), warm=(2.4, .85, .22)),
+    "day": dict(lamps=.16, lit=.05, sun=((1., .90, .74), 8.5, (54, 160)), top=(.20, .38, .74), rim=(1.25, .98, .70), warm=(1.7, 1.4, 1.)),
 }
-NOW = HOURS[HOUR]; FLOOR = .014 if HOUR == "day" else .022   # how much light the paving gives back, in the middle
+NOW = HOURS[HOUR]; FLOOR = .022; street.LIT = NOW["lit"]   # how much light the paving gives back, in the middle
 
 
 def sky(w, h, way=0.):
