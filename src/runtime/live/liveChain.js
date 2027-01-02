@@ -48,7 +48,7 @@ export const makeChain = () => {
       return {};
     },
     async next({ month = false, until = "" }) {
-      const from = lastOf(), { to, stops } = nextStretch(from.world, { from: from.game.gameDate, beats: options.beats, player: from.game.country, month, until, fired: from.game.scriptedEventState || {}, rolls: options.rolls }), cant = cantRun(from, to, options);
+      const from = lastOf(), { to, stops } = nextStretch(from.world, { from: from.game.gameDate, beats: options.beats, player: from.game.country, month, until, fired: from.game.scriptedEventState || {}, rolls: options.rolls, start: from.game.startDate || "" }), cant = cantRun(from, to, options);
       if (cant || to <= from.game.gameDate) return { from: from.game.gameDate, to: from.game.gameDate, stop: { name: cant || `Time stopped: ${stops.name}.` }, events: [] };
       const run = await lived(from, to), had = new Set(openCards(from.world)), card = openCards(run.bundle.world).find((one) => !had.has(one)), cards = cardsCame(run.bundle.world, had);
       ahead.push(run);

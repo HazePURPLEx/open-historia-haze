@@ -52,7 +52,7 @@ export const tieOf = (card, { lover = false } = {}) => {
   if (!card) return "";
   if (card.status === "dead") return "Passed away";
   const stage = card.stage === "girlfriend" && card.hush ? "Secret girlfriend" : STAGE_SAID[card.stage] || "";
-  const own = card.relationship && !saysStage(card) ? card.relationship : "";
+  const own = card.relationship && !saysStage(card) ? card.relationship.replace(/^His\b/, "Your") : "";
   const works = card.group === "secret" ? "Secret agent" : worksForHim(card) ? "Works for you" : "";
   const against = card.standing === "hostile" ? "Against you" : "";
   const away = AWAY_SAID[card.status] || (card.quiet && atWork(card) ? "No word" : "");

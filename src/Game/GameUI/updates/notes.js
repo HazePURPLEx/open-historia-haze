@@ -137,6 +137,21 @@ const NEW_UPDATES = [
   ...(lissOpen() ? LISS_UPDATES : []),
   // runtime/heirs/, GameUI/people/Heirs.jsx
   {
+    id: "2027-01-old-age-and-will",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Old age, and your will",
+      items: [
+        "Some day between 80 and 100 you die of old age. The game stops and asks who carries on. Somebody who has stopped ageing doesn't die of it, and with no family left you live on.",
+        "On the family tree you can name somebody in your will. If you named nobody, you pick when it happens.",
+        "If nobody of your family is 18 yet, time runs on to the day your oldest child turns 18, and they carry on from there.",
+        "One heir gets everything, and there is no tax on what you leave.",
+        "Old age has a switch of its own on the Rules & AI page.",
+      ],
+    }],
+  },
+  {
     id: "2027-01-family-carries-on",
     kind: "minor",
     date: "2027-01-02",

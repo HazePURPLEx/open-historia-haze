@@ -4,9 +4,12 @@
 import { JSON_URLS, readJson } from "../../runtime/assets.js";
 import { assertCampaignUnchanged } from "../../runtime/campaignGuard.js";
 import { mutateCanonicalTurnState } from "../../runtime/gameState.js";
+import { diffGameDays } from "../../runtime/gameDates.js";
+import { byTheGameAlone } from "../../runtime/aiSwitch.js";
+import { diedOn, nextOfAge } from "../../runtime/heirs/end.js";
 import { carriedOn } from "../../runtime/heirs/succession.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
-import { activeCampaignId } from "./gameplay.js";
+import { activeCampaignId, simulateTimelineJump } from "./gameplay.js";
 import { beginSimulation, endSimulation } from "./simulationStatus.js";
 import { keep, readyGame } from "./spaceSkip.js";
 
@@ -30,4 +33,15 @@ export const carryOnAs = async ({ heir, how }) => {
     if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:turn-complete"));
     return { name };
   } finally { endSimulation(); }
+};
+
+/** Nobody of his family is 18 on the day he died: time runs on to the day the oldest child is, worked out by the game alone, and they carry on from there. */
+export const runOnFor = async ({ onProgress } = {}) => {
+  if (inSharedGame()) throw new Error("This can't be done in a shared game.");
+  const { world, game } = await readyGame(), now = { date: game.gameDate, player: game.country };
+  const next = diedOn(world, { ...now, start: game.startDate }) && nextOfAge(world, now.date, now.player);
+  if (!next) throw new Error("There is nobody to wait for.");
+  try { await byTheGameAlone(() => simulateTimelineJump({ days: diffGameDays(now.date, next.on), waitsFor: next.key, onProgress })); }
+  catch (error) { if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:turn-complete")); throw error; }
+  return carryOnAs({ heir: next.key, how: "died" });
 };

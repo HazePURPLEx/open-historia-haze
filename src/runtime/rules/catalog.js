@@ -1061,6 +1061,8 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["239d9a679f",34,"[STATS] <stat> | <new value, or +N / -N> | <why>: when something in the story clearly moves one of his stats. Never write the numbers in the story itself."],
 ["6834321a23",34,"Among characterUpdates: \"home | <country> | <why>\" only when an event has {name} really move to live in another country (never a trip){…} Never put his personal stats on any country's sheet."],
 ["bd53c15451",34,"; and \"stat | <stat> | <new value, or +N / -N> | <why>\" for each of his personal stats an event clearly moved: none for one counted by the game, and for one the game moves, only for anything else."],
+["3a7bca5f42",34,"{player} is a woman: where this says he, him or his of the player, read she, her or hers."],
+["43c5350fa2",34,"{player} carries on from {name}{…}, since {until}. What is written here about who the player was before that day is about {name 2}."],
 ["c0e913be17",35,". {leader} owed you one, and now doesn't"],
 ["61f668417b",35,"An army of his own takes a country on, as a side of its own: [ARMY] do: march | country: <whose land> | name: <which of his, or all> | as: <what it is called, his word>{…}."],
 ["bef39d8399",35,"Formations: {list}, sent by name. [ARMY] do: form | name: … | as: line, spearhead, pincer, wall or reserve | who: <Titans front, Ghosts sides, behind or reserve> | by: <who leads>. Made, or changed even at war."],

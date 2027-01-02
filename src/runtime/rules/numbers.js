@@ -826,7 +826,10 @@ export const SPACE_POWERS = Object.freeze([
   part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
 ]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+// His own end (runtime/heirs/end.js): a rule without a number.
+export const OLD_AGE = "f-self";
 export const FAMILY = Object.freeze([
+  { id: OLD_AGE, usual: 1, only: true, text: "Some day between 80 and 100 you die of old age. The game stops and asks who carries on. A switch turns this off." },
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
   part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
   part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
