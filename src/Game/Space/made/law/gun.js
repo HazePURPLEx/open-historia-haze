@@ -10,6 +10,7 @@ import { createSounds } from "../../arms/sounds.js";
 import { createSparks } from "../../arms/sparks.js";
 import { fitted } from "../look.js";
 import { lit } from "./shown.js";
+import { breathe } from "../../../../runtime/quiet.js";
 
 const BIG = { pistol: 0.7, shotgun: 0.5, rifle: 0.9, long: 1.8, coil: 1.8 }, HARD = { head: 3, body: 1, legs: 0.6 };
 /** `first(from, to)`: what stands between two points, as a part of the way (made/shots.js); `meets(from, way, far)`: whom a shot meets, the nearest first: [{ what, one, far, part }]; `hurts(hit, harm, way)`: does it to them, and gives what they are made of ("wall", "steel", "shield"); `fired(loud)`: he has shot; `struck()`: how it is seen that he has hit; `round`: those near a burst: (at, wide) => [{ what, one, far, at }]. */
@@ -45,7 +46,7 @@ export const createGun = ({ made, walker, first, meets, hurts, near, fired = () 
   return {
     sounds, sparks, blasts, hold, get gun() { return gun; }, get id() { return id; }, /** That he has just hit somebody, 0 to 1. */ get marked() { return marked / 0.14; },
     /** Those he may take later, [{ arm, look }]: made now, and in the scene where nobody sees them, so that nothing stops the picture when he draws one. */
-    async readies(list) { let first = null; for (const { arm, look } of list) { try { const group = await hold.makes(arm, look); first ||= { arm, look, group }; rack.add(group); } catch (error) { console.warn("[city law] a weapon could not be made ready", error); } } /* (The hands and the fire at the muzzle hang on whatever he holds, so one of them is held for a moment.) */ if (first && !gun) { hold.take(first.arm, first.look); lit(root); hold.away(); rack.add(first.group); } lit(root); },
+    async readies(list) { let first = null; for (const { arm, look } of list) { try { await breathe(); const group = await hold.makes(arm, look); first ||= { arm, look, group }; rack.add(group); } catch (error) { console.warn("[city law] a weapon could not be made ready", error); } } /* (The hands and the fire at the muzzle hang on whatever he holds, so one of them is held for a moment.) */ if (first && !gun) { hold.take(first.arm, first.look); lit(root); hold.away(); rack.add(first.group); } lit(root); },
     /** Takes that thing of his in his hands: { id, arm, look }, or puts away what he holds (null). */
     take(one) { quiet(); if (!one) { gun = null; id = ""; hold.away(); return; } if (id !== one.id) { /* (Another weapon may bear the number of one that is no longer his.) */ if (guns.get(one.id)?.kind !== one.arm) guns.set(one.id, createShooter({ kind: one.arm })); gun = guns.get(one.id); id = one.id; Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0 }); } hold.take(one.arm, one.look); lit(root); },
     /** So that sound may be made: a key or the mouse was pressed. */ wake() { sounds.wake?.(); awake = true; },

@@ -2,7 +2,7 @@
 // A room is a shape of its people's (liss/rooms.js) in measures of its own: x to the right as he comes in, y up, z from the front (0) to the back. It stands where the city left a house for it.
 // It is made when he comes near, seen while he is near enough to look in, and costs nothing otherwise.
 import { Group, Mesh } from "three";
-import { nextTask } from "../../../../runtime/nextTask.js";
+import { atOnce, breathe, inBreaths } from "../../../../runtime/quiet.js";
 import { waterShows } from "../inside/insides.js";
 import { howFar, looksWith } from "../inside/seen.js";
 import { createRoomLook } from "./roomLook.js";
@@ -15,13 +15,13 @@ export const isIn = ({ house: { at, turn }, size, from = 0.4 }, x, z) => { const
 /** `made`: made/scene.js's world; `rooms`: [{ id, house: { at, turn }, build: () => ({ size, lamps, calm, solid, clear, floor: geometries, moves(it, seconds, beat) }) }]. */
 export const createRooms = ({ made, rooms }) => {
   const all = rooms.map((one) => ({ ...one, it: null, /* (How far it reaches, for what sees it: inside/seen.js.) */ box: { lo: [-one.size[0] - 1, 0, 0], hi: [one.size[0] + 1, 9, one.size[1] + 1], front: true } })), into = ([x, z], turn, p, to) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(turn), s = Math.sin(turn); return to.set(dx * c + dz * s, p.y, -dx * s + dz * c); };
-  const make = (one) => {
+  const making = function* (one) {
     const kit = one.build(), look = createRoomLook(made.all, kit), group = new Group(), mesh = (g, m, order = 0) => { const it = new Mesh(g, m); it.castShadow = it.receiveShadow = false; it.renderOrder = order; group.add(it); return it; };
     group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; if (kit.solid) mesh(kit.solid, look.solid); /* (Without: the room itself is made/inside/'s, and only what is put into it is made here.) */ if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) mesh(kit.floor, look.floor, 1); if (kit.floor || kit.mirrored) mesh(kit.solid, look.below).scale.y = -1; /* (`mirrored`: in the floor of a hall that is made/inside/'s.) */
-    group.userData.room = [group.position.x, group.position.z, one.house.turn, one.box]; made.scene.add(group); return { kit, look, group, own: kit.fill?.({ group, look, made }) || null };
-  };
+    group.userData.room = [group.position.x, group.position.z, one.house.turn, one.box]; made.scene.add(group); return { kit, look, group, own: (kit.fill?.steps ? yield* kit.fill.steps({ group, look, made }) : kit.fill?.({ group, look, made })) || null };
+  }, make = (one) => atOnce(making(one));
   return {
-    all, make, /** All of them now, one after the other with a breath between, and not as he comes near. */ async prepare(tell = () => {}) { for (const [n, one] of all.entries()) { one.it ||= make(one); one.it.group.visible = false; tell((n + 1) / all.length); await nextTask(); } }, by: (id) => all.find((one) => one.id === id)?.it || null,
+    all, make, /** All of them now, one after the other with a breath between, and not as he comes near. */ async prepare(tell = () => {}) { for (const [n, one] of all.entries()) { one.it ||= await inBreaths(making(one)); one.it.group.visible = false; tell((n + 1) / all.length); await breathe(); } }, by: (id) => all.find((one) => one.id === id)?.it || null,
     /** Before each picture. `beat`: { hit, low, bars } of the music there (music.js), or nothing. */
     show(seconds, beatOf = () => null) {
       const eye = made.camera.position; let water = null, asks = true; for (const one of all) {

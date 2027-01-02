@@ -11,22 +11,21 @@ import { ARMS, armsWithHim } from "../../../../runtime/carriedArms.js";
 import { withItemState } from "../../../../runtime/belongings.js";
 import { normalizeCharacter, purseOf } from "../../../../runtime/character.js";
 import { withOwnChange } from "../../../../runtime/ownChange.js";
-import { cityRules, withCrime } from "../../../../runtime/space/age/crimes.js";
+import { withCrime } from "../../../../runtime/space/age/crimes.js";
 import { ThingsOver } from "../../walk/things/ThingsOver.jsx";
-import { createLaw } from "../law/law.js";
 import { drawLaw, inHand, LawEnd, lawNow, LawScreen } from "../law/LawScreen.jsx";
 import { diffGameDays } from "../../../../runtime/gameDates.js";
-import { guardsOn, longSaid, prisonRules, withArmsBack, withEscape, withTried, withYearsServed } from "../../../../runtime/space/age/prison.js";
+import { guardsOn, longSaid, withArmsBack, withEscape, withTried, withYearsServed } from "../../../../runtime/space/age/prison.js";
 import { ruleNumber } from "../../../../runtime/rules/numbers.js";
 import { fledFrom, heldOn } from "../../../../runtime/space/age/held.js";
-import { createKeep } from "../prison/createKeep.js";
 import { Cell, KeepScreen, keepNow } from "../prison/KeepScreen.jsx";
 import { PRISONS } from "../planet/list.js";
 import { beam } from "../../beam/beam.js";
 import { JobBoard } from "../../JobBoard.jsx";
 import { Trade } from "../../stations/Trade.jsx";
 import { descentNow } from "../travel/passage.js";
-import { createCityWalk } from "./cityWalk.js";
+import { lawsFor, walkFor } from "./walkFor.js";
+import { takesCity } from "../join/cityAhead.js";
 import { drawSign, KINDS } from "./kinds.js";
 import { paintPlace } from "./mapIsle.js";
 import { hoursSaid } from "./places.js";
@@ -142,18 +141,21 @@ export default function CityWalk({ city, options, world, player, when, said, sta
   useEffect(() => { if (!city.keep || stage !== "walk" || leaves.current || heldOn(world, when.date)) return; leaves.current = true; const fled = fledFrom(world, city.keep.people); let free = false, back = false; void Promise.resolve(fled ? null : said.write((was) => { const got = withYearsServed(was, city.keep.people, when); free = got.free; back = armsWithHim(got.world.character).length > armsWithHim(was.character).length; return got; })).then(() => { setOpen(null); setEnded({ plain: true, got: { says: fled ? ["You got away from them", "You are out of prison"] : ["They open your door", free ? "Your years are over" : "You are free", ...(back ? ["What they took from you is yours again"] : [])] }, to: city.keep.out, start: city.keep.docks }); }); }, [city, stage, world, when, said]);
   useEffect(() => { if (!plays) { held.current = {}; freeMouse(); } }, [plays]);
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, told = 0, lands = false, ratio = Math.min(window.devicePixelRatio || 1, 1.5); const walk = walkRef.current = createCityWalk({ canvas: canvas.current, city, calm: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, ...(city.law ? { law: (parts) => createLaw({ ...parts, rules: cityRules(latest.current.world, city.law.people), high: city.law.high, arms: [...armsWithHim(normalizeCharacter(latest.current.world?.character)).map(inHand), ...armsSoldBy(city.law.people).map(({ kind, look }) => ({ arm: kind, look }))], dress: city.law.dress, tell: heard }) } : city.keep ? { law: (parts) => createKeep({ ...parts, keep: city.keep, rules: prisonRules(latest.current.world), times: guardsOn(latest.current.world, "quiet", latest.current.when.date), tell: kept }) } : {}), ...options, sails, comes }), size = () => walk.size(window.innerWidth, window.innerHeight, ratio); size(); window.addEventListener("resize", size);
+    let gone = false, frame = 0, before = 0, told = 0, lands = false, ratio = Math.min(window.devicePixelRatio || 1, 1.5); const { world: world_, when: when_ } = latest.current, given = canvas.current, ahead = options.again || sails ? null : takesCity(city, { comes, world: world_, when: when_ });
+    // (Made while he still flew: it has a canvas of its own, which takes the place of the empty one.)
+    if (ahead) { ahead.hears(heard); given.hidden = true; given.before(ahead.canvas); canvas.current = ahead.canvas; }
+    const walk = walkRef.current = ahead ? ahead.walk : walkFor({ canvas: given, city, options, laws: lawsFor(city, { world: world_, when: when_ }), heard, kept, sails, comes }), size = () => walk.size(window.innerWidth, window.innerHeight, ratio); size(); window.addEventListener("resize", size);
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = Math.max(0, Math.min(0.1, (now - before) / 1000)); before = now; if (latest.current.mode !== "in") return; if (!latest.current.holds) walk.step(real, latest.current.plays ? held.current : {}); walk.draw(real); if (walk.arrival && !lands && walk.arrival.over) { lands = true; setStage("walk"); onReady(walk); } if (card.current) { const at = walk.wareAt; if (at) { const { offsetWidth: w, offsetHeight: h } = card.current, x = Math.min(window.innerWidth - w - 16, Math.max(16, at[0] * window.innerWidth)), map_ = small.current?.getBoundingClientRect(), low = map_?.width && x + w > map_.left - 12 ? map_.top - 14 : window.innerHeight - 110; card.current.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.max(70, Math.min(low - h, at[1] * window.innerHeight - h / 2)))}px)`; } } if (glare.current) glare.current.style.opacity = (walk.boats?.white || 0).toFixed(3); if (city.law && walk.law) drawLaw(on.current, walk.law, walk.me, real);
       if (now - told > 60) { told = now; const hour = latest.current.clock?.(); if (Number.isFinite(hour) && hour !== walk.hour) walk.hour = hour; const got = walk.near(), key = got && (got.ride ? "ride" : got.boat ? `boat ${got.boat}` : `${got.one.id},${got.open},${got.shut}`), laws = walk.law && (city.keep ? keepNow(walk.law) : lawNow(walk.law)), said_ = JSON.stringify(laws); if (said_ !== latest.current.laws) { latest.current.laws = said_; if (city.keep) setKeeps(laws); else setLaw(laws); } if (latest.current.key !== key) { latest.current.key = key; setNear(got); } const lies = walk.ware, own = lies ? `${lies.one.id},${lies.id}` : ""; if (own !== (latest.current.lies || "")) { latest.current.lies = own; latest.current.said.clear?.(); setDone(null); setWare(lies); } if (small.current?.clientWidth) walk.small(small.current, { size: small.current.clientWidth, dpr: Math.min(2, window.devicePixelRatio || 1) }); const to = walk.next, inside = walk.inside(), next = { left: walk.way ? Math.round(walk.way.long / 5) * 5 : 0, chosen: walk.chosen?.name || "", waits: Boolean(walk.waits), stands: walk.line ? walk.line.now(walk.made.all.seconds.value).stays > 0 : false, comes: walk.line ? Math.ceil(walk.line.now(walk.made.all.seconds.value).left) : 0, stop: to ? to.one.name : "", in: to ? Math.max(0, Math.ceil(to.in)) : 0, halt: walk.halt?.name || "", off: Boolean(walk.ride?.off), last: Boolean(to?.last), rides: Boolean(walk.ride), sails: Boolean(walk.boats?.driving), sea: Boolean(walk.boats?.onSea) }; const text = JSON.stringify(next); if (text !== latest.current.text) { latest.current.text = text; setStatus(next); } if (inside !== latest.current.inside) { latest.current.inside = inside; setWhere(inside ? walk.places.by(inside).name : ""); } }
     };
     // How sharp it can be drawn on this computer is tried once, before he sees it: changing it later is a stop, and one sees it.
     const picture = () => new Promise((go) => { const late = window.setTimeout(() => go(0), 1500); requestAnimationFrame((now) => { window.clearTimeout(late); go(now); }); }), fits = async () => { for (let round = 0; round < 3 && !gone; round += 1) { const began = performance.now(); let from = 0, last = 0, many = 0; for (let n = 0; n < 16 && !gone && (n < 6 || performance.now() - began < 1500); n += 1) { last = await picture(); if (!last || gone) return; if (n === 3) from = last; many = n - 3; walk.draw(0.016); } const each = (last - from) / many; if (each < 24 || ratio <= 0.7) return; ratio = Math.max(0.7, ratio * Math.max(0.75, Math.sqrt(18 / each))); size(); } };
-    (async () => { await walk.ready((at) => { if (!gone) setMaking(at); }); if (!gone && !still) await fits(); if (gone) return;
+    (async () => { const tell = (at) => { if (!gone) setMaking(at); }; await (ahead ? ahead.ready(tell) : walk.ready(tell)); const hour = latest.current.clock?.(); if (!gone && Number.isFinite(hour)) walk.hour = hour; if (!gone && !still) await fits(); if (gone) return;
       // (Out of the clouds: his ship is put where they open and that is drawn while he still flies through them, so that the white between lasts no longer than it has to.)
       if (walk.arrival) { const over = descentNow(); walk.arrival.begins(); for (let n = 0; n < 3; n += 1) { walk.draw(0.016); await picture(); if (gone) return; } await over?.ends(); if (gone) return; before = performance.now(); setStage("lands"); frame = requestAnimationFrame(turn); over?.opens(); return; }
       before = performance.now(); setStage("walk"); onReady(walk); if (sails) lock(); frame = requestAnimationFrame(turn); })().catch((error) => { console.error("[city]", error); if (!gone) { setStage("none"); onWrong?.(); } });
-    const over = comes && descentNow(); void over?.over.then(() => { if (!gone && over.wrong) setCovered(false); }); return () => { gone = true; cancelAnimationFrame(frame); window.removeEventListener("resize", size); walkRef.current = null; walk.dispose(); };
+    const over = comes && descentNow(); void over?.over.then(() => { if (!gone && over.wrong) setCovered(false); }); return () => { gone = true; cancelAnimationFrame(frame); window.removeEventListener("resize", size); walkRef.current = null; walk.dispose(); ahead?.canvas.remove(); };
   }, []);
 
   // (Out on the sea his map has the other islands too, and the way there is made ready while he reads it.)

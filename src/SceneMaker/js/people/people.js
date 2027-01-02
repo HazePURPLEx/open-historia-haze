@@ -1,4 +1,5 @@
 // The people: him and her. See CONTRACT.md for what each call does.
+import { breathe, isQuiet, piece } from "../../../runtime/quiet.js";
 import { BackSide, DoubleSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion, RepeatWrapping } from "three";
 import { openPack } from "./data.js"; import { besideNeck, collarDown, rollDown, layDown, lieOn, strapsUp, without } from "./nape.js";
 import { ballRound } from "./sphere.js";
@@ -59,8 +60,8 @@ const slotRules = (slot, f, pos, sleeveless, skirt) => {
 
 // Lets the page draw and answer before going on. Nothing without a page, or with one nobody looks at (a browser holds its clocks back there).
 /** Runs what is done a little at a time (`work`, a generator) so that the page goes on meanwhile. */
-const slowly = async (work, most = 10) => { let from = performance.now(), s = work.next(); while (!s.done) { if (performance.now() - from >= most) { const wait = breath(); if (wait) await wait; from = performance.now(); } s = work.next(); } return s.value; };
-const breath = () => (globalThis.document && !document.hidden ? new Promise((done) => setTimeout(done, 0)) : null);
+const slowly = async (work, most = 10) => { let from = performance.now(), s = work.next(); while (!s.done) { if (performance.now() - from >= piece(most)) { const wait = breath(); if (wait) await wait; from = performance.now(); } s = work.next(); } return s.value; };
+const breath = () => (globalThis.document && !document.hidden ? (isQuiet() ? breathe() : new Promise((done) => setTimeout(done, 0))) : null);
 
 /** What shape a body has now, in two numbers: another one, however little, gives others. */
 const onNow = (f) => { let a = 2166136261, b = 5381; for (const of of [f.pos, f.joints]) { const all = new Uint32Array(of.buffer, of.byteOffset, of.length); for (let i = 0; i < all.length; i++) { a = Math.imul(a ^ all[i], 16777619); b = Math.imul(b, 33) + all[i] | 0; } } return `${a} ${b}`; };
