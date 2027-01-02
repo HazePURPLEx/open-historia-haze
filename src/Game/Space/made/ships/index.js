@@ -9,15 +9,20 @@ import { HEAVY as HURN_HEAVY, LIGHT as HURN_LIGHT } from "./hurn/guns.js";
 import { PASSENGER as HURN_PASSENGER } from "./hurn/passenger.js";
 import { POLICE as HURN_POLICE } from "./hurn/police.js";
 import { TRADER as HURN_TRADER } from "./hurn/trader.js";
+import { GREAT as LISS_GREAT } from "./liss/great.js";
+import { HEAVY as LISS_HEAVY, LIGHT as LISS_LIGHT } from "./liss/guns.js";
+import { PASSENGER as LISS_PASSENGER } from "./liss/passenger.js";
+import { POLICE as LISS_POLICE } from "./liss/police.js";
+import { TRADER as LISS_TRADER } from "./liss/trader.js";
 
-export const SHIPS = Object.freeze({ "hurn/great": HURN_GREAT, "hurn/police": HURN_POLICE, "hurn/trader": HURN_TRADER, "hurn/passenger": HURN_PASSENGER, "hurn/heavy": HURN_HEAVY, "hurn/light": HURN_LIGHT });
+export const SHIPS = Object.freeze({ "hurn/great": HURN_GREAT, "hurn/police": HURN_POLICE, "hurn/trader": HURN_TRADER, "hurn/passenger": HURN_PASSENGER, "hurn/heavy": HURN_HEAVY, "hurn/light": HURN_LIGHT, "liss/great": LISS_GREAT, "liss/police": LISS_POLICE, "liss/trader": LISS_TRADER, "liss/passenger": LISS_PASSENGER, "liss/heavy": LISS_HEAVY, "liss/light": LISS_LIGHT });
 export const isShip = (key) => Boolean(SHIPS[key]);
 // How fine each of its three shapes is, and how many points of the picture it is long at least to be drawn so.
 export const FINE = Object.freeze([[1, 420], [0.4, 90], [0.11, 0]]);
 const kept = new Map();
 // (How much stands close round each point is worked out for something some 400 metres long, and every ship is taken as that large for it.)
 const shaded = (net, long) => { const at = net.attributes.position.array, k = 420 / long; for (let n = 0; n < at.length; n += 1) at[n] *= k; net.boundingBox = null; shadeIn(net, 4.4); for (let n = 0; n < at.length; n += 1) at[n] /= k; net.boundingBox = null; return net; };
-const grained = (net, k = 1) => { const on = net.attributes.stuff.array; for (let n = 0; n < on.length; n += 4) if (on[n] === HULL.plate || on[n] === HULL.edge || on[n] === HULL.stone) { on[n + 1] *= k; on[n + 2] *= k; } return net; };
+const grained = (net, k = 1) => { const on = net.attributes.stuff.array; for (let n = 0; n < on.length; n += 4) if (on[n] === HULL.plate || on[n] === HULL.edge || on[n] === HULL.stone || on[n] === HULL.pearl) { on[n + 1] *= k; on[n + 2] *= k; } return net; };
 
 const netOf = (key, n) => { const list = kept.get(key) || []; kept.set(key, list); return (list[n] ||= grained(shaded(SHIPS[key].shape(createShipClay(FINE[n][0])).done(), SHIPS[key].long), SHIPS[key].grain)); };
 export const shipNow = (key) => ({ ...SHIPS[key], nets: FINE.map((_, n) => netOf(key, n)) });

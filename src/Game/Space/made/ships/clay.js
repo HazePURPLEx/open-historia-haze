@@ -3,8 +3,8 @@
 import { createNet, OF } from "../net.js";
 import { hash, mix } from "../noise.js";
 
-/** What a hull is made of, beside OF: `plate` metal in plates (skin: where on it, in metres), `edge` worn bare metal, `stone` painted or grown and dull, `crust` what cracks over a fire (skin: round it and along it in metres, sway: how open it is), `panes` rows of small lit windows on a dark strip (skin: along and up, in metres), `glazed` dark clear glass with a light behind it, `bay` the inside of an open hangar (sway: how near its lamps), `dark` what lies deep, `own` a field in the colour of its side. */
-export const HULL = Object.freeze({ plate: 30, edge: 31, stone: 32, crust: 33, panes: 34, glazed: 35, bay: 36, dark: 37, own: 38, light: OF.light });
+/** What a hull is made of, beside OF: `plate` metal in plates (skin: where on it, in metres), `edge` worn bare metal, `stone` painted or grown and dull, `crust` what cracks over a fire (skin: round it and along it in metres, sway: how open it is), `panes` rows of small lit windows on a dark strip (skin: along and up, in metres), `glazed` dark clear glass with a light behind it, `bay` the inside of an open hangar (sway: how near its lamps), `dark` what lies deep, `own` a field in the colour of its side, `pearl` smooth painted metal in large plates. (`glazed` and `bay` are warm behind; `glazed` takes its own colour as far as `sway` says, and a `bay` with `sway` below nothing has cold lamps.) */
+export const HULL = Object.freeze({ plate: 30, edge: 31, stone: 32, crust: 33, panes: 34, glazed: 35, bay: 36, dark: 37, own: 38, pearl: 39, light: OF.light });
 const sub = (a, b) => a.map((v, k) => v - b[k]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], between = (a, b, t) => a.map((v, k) => mix(v, b[k], t)), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const TURN = Math.PI * 2;
 
