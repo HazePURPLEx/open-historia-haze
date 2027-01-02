@@ -147,3 +147,27 @@ def homes(n):
         for e in (.02, .5, .95): n.tube(np.stack(np.broadcast_arrays(*on(np.linspace(0, TAU, 33), e)), 1), .035, 6, FRAME, PAINT, .42)
         n.zone = 5; n.sheet(lambda u, v: on(u * TAU, v * np.pi / 2), 36, 8, "#e8f4f4", GLASS, shut=True); outward(n, (0, 0, 1.)); lamp(n, 0, 0, 2.6, 30., .4)
     n.zone = 4; vent(n, -2.9, 4.2, 9.5, .16, .8); n.tube([[-.4, 3.6, 9.3], [-.4, 3.6, 12.2]], .025, 6, FRAME, PAINT); red_lamp(n, -.4, 3.6, 12.25, .06)
+
+
+# --- What the larger buildings take from the houses -------------------------------------------------------------------------------------------------------
+def vaulted(n, x, half, y0, y1, h, dye=EARTH, ribs=5, front=True):
+    """One long vault of earth, glass along its ridge, its ends under pale rims; front: whether its front is a wall of light, else left open."""
+    f = lambda t, k=1.: (x - np.cos(t * np.pi) * half * k, np.maximum(0, np.sin(t * np.pi)) ** .72 * h * k); long = y1 - y0; w = n.r.uniform(0, 9); t = np.linspace(0, 1, 29); n.zone = 3
+    def look(u, v, a, b): z = f(mix(a, b, u))[1]; tone = smooth(-.3, .9, np.sin(z * 1.9 + .5 * np.sin(v * 7 + w))); run = smooth(.4, .95, np.sin(v * 41 + np.sin(z * 2)) * .6 + .5 * np.sin(v * 17 + w)); c = mix(dye, dye * np.array([1.16, 1.24, 1.3]), .45 * tone[..., None]) * (1 - .28 * run[..., None]); return tuple(np.moveaxis(c, -1, 0))
+    for a, b in ((0., .40), (.60, 1.)): n.sheet(lambda u, v: (f(mix(a, b, u))[0], mix(y0, y1, v), f(mix(a, b, u))[1] - .02), 22, int(long / .3), lambda u, v: look(u, v, a, b), PRINT, rough=.88, uv=lambda u, v: (v * long, mix(a, b, u) * (half + h) * 1.5)); outward(n, (x, (y0 + y1) / 2, .5))
+    n.sheet(lambda u, v: (f(mix(.40, .60, u))[0], mix(y0, y1, v), f(mix(.40, .60, u))[1] - .08), 8, 30, CREAM, GLOW, glow=lambda u, v: tuple(c * (.75 + .25 * np.sin(v * 31)) for c in WARM)); face(n, way=(0, 0, 1)); n.zone = 4
+    for q in (.40, .5, .60): a, z = f(np.array(q)); n.box((float(a), (y0 + y1) / 2, float(z) + .02), (.18, long, .15), .03, STEELY, HULL, 1, .5, even=.4)
+    for y in np.linspace(y0, y1, 11)[1:-1]: a, z = f(np.linspace(.40, .60, 7)); n.tube(np.stack([a, np.full(7, y), z], 1), .035, 5, FRAME, PAINT)
+    n.zone = 3
+    for k, y in enumerate(np.linspace(y0, y1, ribs)): a, z = f(t, 1.012); rim = k in (0, ribs - 1); n.tube(np.stack([a, np.full(29, y), z - .35 * (np.abs(t - .5) > .499)], 1), .26 if rim else .18, 10, BROW if rim else dye * .9, PLASTER if rim else PRINT, .8)
+    for s in (-1, 1) if front else (1,):
+        y = y0 + .7 if s < 0 else y1 - .7; n.sheet(lambda u, v: (f(u)[0], y + 0 * u, mix(1.1, np.maximum(1.1, f(u)[1]), v)), 30, 8, CREAM, GLOW, glow=lambda u, v: tuple(c * (.75 + .35 * np.sin(u * 19) * np.sin(u * 7)) * (.5 + .5 * v) for c in WARM)); face(n, way=(0, s, 0)); n.sheet(lambda u, v: (x + mix(-half, half, u), y + s * .06 + 0 * u, mix(-.35, 1.12, v)), 20, 7, dye, PRINT, rough=.88, uv=lambda u, v: (u * 2 * half, v * 1.4)); face(n, way=(0, s, 0)); n.box((x, y + s * .08, 1.14), (2 * half - .3, .34, .12), .03, BROW, PLASTER, 1, .75, even=.35)
+        for a in np.linspace(-.66, .66, 5) * half: top = h * (1 - (a / half) ** 2) ** .36; n.box((x + a, y + s * .05, (1.1 + top) / 2), (.11, .18, top - 1.1), .02, STEELY, HULL, 1, .5, even=.5)
+        n.box((x, y + s * .05, h * .62), (2 * half * .76, .18, .11), .02, STEELY, HULL, 1, .5, even=.5)
+    for s in (-1, 1): row(n, (x + s * (half - .3), y0), (x + s * (half - .3), y1), .5, .6)
+    row(n, (x - half, y1 - .7), (x + half, y1 - .7), .5, .6); front and row(n, (x - half, y0 + .7), (x + half, y0 + .7), .5, .6)
+
+
+def turret(n, r, high, dye=EARTH):
+    """A round tower that narrows as it rises, a pale brow round its flat top."""
+    w = lambda z: r * (1.08 - .16 * np.clip(z / high, 0, 1)); n.zone = 3; cast(n, [(z, float(w(z))) for z in np.linspace(-.4, high - .25, 9)], dye, dusty=1.2); lip(n, float(w(high)), high - .27, .13, .25); n.sheet(lambda u, v: (np.cos(u * TAU) * w(high) * v, np.sin(u * TAU) * w(high) * v, high - .01 + 0 * u), 36, 5, dye * .95, PRINT, rough=.9, shut=True, uv=lambda u, v: (u * 6, v * 2)); face(n, way=(0, 0, 1)); drifts(n, r * 1.06, high, .01, .28); stop(n, 0, 0, r, high)
