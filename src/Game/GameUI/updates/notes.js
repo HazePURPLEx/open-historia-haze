@@ -55,6 +55,36 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle (line.js, parts.js, shields.js, will.js), runtime/space/battleKinds.js, weapons.js
+  {
+    id: "2027-01-fleets-in-lines",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "battleLines",
+      title: "Fleets that fight like fleets",
+      lead: "Battles in space are larger, longer and easier to follow. The great ships hold their lines kilometres apart, and the small ones fight it out between them.",
+      sections: [
+        { icon: "ship", heading: "Ships of a real size", items: [
+          "Large ships are hundreds of metres long now, and the largest over a kilometre. None of them stands still.",
+          "Moons and planets are far larger beside them.",
+        ] },
+        { icon: "swords", heading: "Shields, then parts", items: [
+          "A large ship's shield has four sides. Break one, and hit the hull behind it.",
+          "Then you can shoot out its engines, its heavy guns or what makes its shield. Your own ship can lose parts too, and your crew mends them.",
+        ] },
+        { icon: "chess", heading: "Large fleets have a plan", items: [
+          "They hold their line, go round the other side, or shoot at one ship after another. You are told which.",
+          "A side runs once it has lost too much, not because one ship fell.",
+        ] },
+        { icon: "flag", heading: "Leave it to the fleet", items: [
+          "Press Escape in a battle to go while your ships fight on to the end.",
+          "If your own ship goes down, they fight on too. The rules of a battle are on the Rules & AI page, where you can change them.",
+        ] },
+      ],
+      button: "To the front",
+    }],
+  },
   // runtime/space/owners, Space/rivals
   {
     id: "2027-01-rivals-in-space",
@@ -553,7 +583,7 @@ const NEW_UPDATES = [
       },
     ],
   },
-  // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
+  // Game/Space/made/battle/rays.js; Game/Space/guns/looks.js beamOf
   {
     id: "2027-01-liss-beams",
     kind: "minor",

@@ -6,7 +6,7 @@ import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { withAlways } from "./always.js";
 import { fightsHere, foeOf, oddsSaid, strengthOf, whoCouldGo, withFought, withPiratesAt } from "./bands.js";
-import { bandOf, battlesOf, broughtBy, bySum, drawnSides, forceOf, forceSaid, foughtOn, hisAt, lastFoughtAt, realResult, worthOf } from "./battles.js";
+import { bandOf, battlesOf, broughtBy, bySum, drawnSides, forceOf, forceSaid, hisAt, lastFoughtAt, realResult, withBattle, worthOf } from "./battles.js";
 import { choicesOf, withChoice } from "./choices.js";
 import { fleetsOf, withOrder } from "./fleets.js";
 import { galaxyPrompt } from "./galaxyAdvisor.js";
@@ -79,8 +79,8 @@ test("he goes there himself, they wait for him, and what he flies is written dow
   const ends = (won, how, down = {}) => ({ won, how, seconds: 60, his: 3, hit: { hard: how === "beaten" ? 100 : 20, where: ["guns"] }, sides: [{ party: "you", name: "", ships: fight.sides[0].ships, downed: down, fled: 0 }, { party: "other:pirates", name: "Pirates", ships: fight.sides[1].ships, downed: won === "you" ? fight.sides[1].ships : {}, fled: 0 }] });
   const win = withFought(there, HIM, { fight, result: ends("you", "won"), ship: "own-1" }, on); assert.ok(win.won); assert.match(win.row.says, /^You and Fleet 2 took the pirates' base/); assert.equal(win.battle.flew, true); assert.ok(spaceHolds(win.world, HIM) > spaceHolds(there, HIM)); assert.equal(ageOf(win.world).battles.length, 1); assert.deepEqual(fightsHere(win.world, on), []);
   // With his own ship down his fleet fights on by itself; he wakes at the nearest place that lets him in, and nothing else of his is gone.
-  const down = foughtOn(there, ends("", "beaten"), fight.sides, "x"); assert.equal(down.how, "beaten"); assert.equal(down.won, "you"); const lost = withFought(there, HIM, { fight, result: down, ship: "own-1" }, on); assert.equal(lost.wakes.key, "colony-2"); assert.equal(himOn(lost.world, on).state, "there"); assert.equal(ageOf(lost.world).him.at, "colony-2"); assert.equal(ageOf(lost.world).pilot.ships.length, 1);
-  const alone = foughtOn(there, ends("", "beaten", fight.sides[0].ships), fight.sides, "x"); assert.equal(alone.won, ""); assert.match(withFought(there, HIM, { fight, result: alone, ship: "own-1" }, on).row.says, /lost to the pirates at their base/);
+  const down = ends("you", "beaten"); assert.equal(down.how, "beaten"); assert.equal(down.won, "you"); const lost = withFought(there, HIM, { fight, result: down, ship: "own-1" }, on); assert.equal(lost.wakes.key, "colony-2"); assert.equal(himOn(lost.world, on).state, "there"); assert.equal(ageOf(lost.world).him.at, "colony-2"); assert.equal(ageOf(lost.world).pilot.ships.length, 1);
+  const alone = ends("", "beaten", fight.sides[0].ships); assert.match(withFought(there, HIM, { fight, result: alone, ship: "own-1" }, on).row.says, /lost to the pirates at their base/);
 });
 
 test("he leads a fleet against a raid: they are there together, and in time", () => {
@@ -107,8 +107,8 @@ test("whoever ended the pirates is told at their star, by all their names, with 
   // One they lost is told there too, and brought nothing.
   const lost = run(world({ fleets: [trading, fleet(2, { cruiser: 1 }, null, LAIR)], pirates: lair({ since: "2000-01-01" }) }), DAY, 3), told_ = lastFoughtAt(lost, "yz-ceti", ageOf(lost).on); assert.match(told_.says, /^Fleet 2 lost to the pirates/); assert.equal(told_.brought, 0);
 });
-test("whoever fled before his ship went down doesn't come back for what the others fight out, and is counted once", () => {
-  const world = {}, sides = [{ party: "you", name: "A", ships: { cruiser: 1 }, mends: true }, { party: "other:pirates", name: "Pirates", ships: { gunboat: 1, raider: 6 }, lead: "gunboat" }];
-  const result = { won: "", how: "beaten", seconds: 60, his: 1, hit: { hard: 100, where: [] }, sides: [{ party: "you", name: "A", ships: sides[0].ships, downed: {}, fled: 0 }, { party: "other:pirates", name: "Pirates", ships: sides[1].ships, downed: { gunboat: 1, raider: 1 }, fled: 5, ran: { raider: 5 } }] };
-  const all = foughtOn(world, result, sides, "x"); assert.equal(all.won, "you"); assert.deepEqual(all.sides[1].downed, { gunboat: 1, raider: 1 }); assert.equal(all.sides[1].fled, 5);
+test("he leaves it to his fleet: nobody wakes anywhere, and they bring home some of what fell once he was gone", () => {
+  const sides = [{ party: "you", name: "Fleet 2", ships: { cruiser: 1 }, mends: true }, { party: "other:pirates", name: "Pirates", ships: { gunboat: 4 }, lead: "gunboat" }], start = world({ fleets: [fleet(2, { cruiser: 1 }, null, LAIR)], pirates: lair() }), fight = { what: "war", id: "x", star: "yz-ceti", place: LAIR, at: "YZ Ceti", sides, fleets: ["fleet-2"] };
+  const left = (alone) => withBattle(start, HIM, { fight, ship: "own-1", result: { won: "you", how: "won", seconds: 60, his: 1, left: true, alone: [{}, alone], hit: { hard: 10, where: ["guns"] }, sides: [{ party: "you", name: "Fleet 2", ships: { cruiser: 1 }, downed: {}, fled: 0 }, { party: "other:pirates", name: "Pirates", ships: { gunboat: 4 }, downed: { gunboat: 4 }, fled: 0 }] } }, DAY);
+  const all = left({ gunboat: 4 }); assert.equal(all.wakes, null); assert.equal(all.row.won, "you"); assert.equal(all.row.flew, true); assert.ok(all.row.share); assert.equal(left({}).row.share, undefined);
 });
