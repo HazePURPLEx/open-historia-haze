@@ -2,6 +2,7 @@
 import React, { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFlatMap } from "../PoliticalMap/store.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { SetUpAiButton } from "./setUpAi.jsx";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { createPortal } from "react-dom";
 import {
@@ -1297,6 +1298,7 @@ const FallbackListSection = () => {
         {entries.length === 0 && (
             <div style={{ ...helperStyle, marginTop: 0, marginBottom: "0.7rem" }}>No models yet. Add one to let the game write turns and replies.</div>
         )}
+        <SetUpAiButton style={{ marginBottom: "0.7rem" }} />
         {single && (
             <>
             <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
@@ -2502,6 +2504,17 @@ const PERFORMANCE_MODES = [
     { key: "full", label: "Full" },
 ];
 
+// The same switch as the one on that screen (evening/Evening.jsx).
+const TalkPictureSetting = () => {
+    const on = useMapSettingDefaultOn(MAP_SETTING_KEYS.talkPicture);
+    return (
+        <>
+            <Toggle label="3D picture when you are with somebody" enabled={on} onToggle={() => setMapSetting(MAP_SETTING_KEYS.talkPicture, !on)} />
+            <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On (default): you see them in front of you. Off: you see their photo or initials and what is said, and nothing in 3D is loaded.</div>
+        </>
+    );
+};
+
 const PerformanceModeSetting = () => {
     const [mode, setMode] = useState(() => getDeviceProfileOverride());
     const running = isConstrainedDevice();
@@ -3042,7 +3055,7 @@ const EconomicDisplayCurrencySetting = () => {
     };
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", marginTop: "0.7rem" }}>
-            <label htmlFor="oh-economic-display-currency" style={{ color: "rgba(255,255,255,0.84)", fontSize: "0.88rem", fontWeight: 700 }}>GDP display currency</label>
+            <label htmlFor="oh-economic-display-currency" style={{ color: "rgba(255,255,255,0.84)", fontSize: "0.88rem", fontWeight: 700 }}>Show countries' money in</label>
             <select id="oh-economic-display-currency" value={currency} onChange={change} disabled={saving} style={{ background: "var(--oh-hud-bg)", border: "1px solid var(--oh-hud-border)", borderRadius: 8, color: "white", minHeight: "2.4rem", padding: "0.4rem" }}>
                 {ECONOMIC_DISPLAY_CURRENCIES.map(({ code, name, symbol }) => <option value={code} key={code}>{name} ({code}, {symbol})</option>)}
             </select>
@@ -3193,6 +3206,7 @@ const SettingsWorkspace = ({
                         <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>{"On: the vault door appears every time you start the game. Off: only the first time you start it after an update."}</div>
                     </>
                     )}
+                    <TalkPictureSetting />
                 </SettingsSection>
                 {!isWebsiteBuild(import.meta.env) && (
                 <SettingsSection title="Interface appearance" description="Choose the colours of the main menu, the panels and the popups.">
@@ -3332,6 +3346,12 @@ const SettingsWorkspace = ({
 
             {activeSection === "ai" && (
                 <>
+                <SettingsSection title="With or without AI" description="The game goes on without a key. It has fewer stories then.">
+                    <Toggle label="Play without AI" enabled={mapSettings.playWithoutAi} onToggle={() => updateMapSetting("playWithoutAi", MAP_SETTING_KEYS.playWithoutAi, !mapSettings.playWithoutAi)} />
+                    <div style={{ ...settingsHelper, marginBottom: 0 }}>
+                    Off (default): the AI writes the events of each time skip, and people answer you in their own words. On: the game asks no AI for anything. Time skips still work, and so do your work, money, plans, wars and votes, but nobody writes back, no new stories are written, and your Actions wait on their list until the AI is on again. Nothing is lost when you switch, at any time. A shared game always uses the host's AI.
+                    </div>
+                </SettingsSection>
                 <FallbackListSection />
                 <ConnectionsSection />
                 <ReasoningSection />
@@ -3576,6 +3596,7 @@ const SettingsMenu = ({
         disableIdleRotation: getMapSetting(MAP_SETTING_KEYS.disableIdleRotation),
         disableEventCamera: getMapSetting(MAP_SETTING_KEYS.disableEventCamera),
         // Off by default, so getMapSetting: an absent key reads as off.
+        playWithoutAi: getMapSetting(MAP_SETTING_KEYS.playWithoutAi),
         limitAiGeneration: getMapSetting(MAP_SETTING_KEYS.limitAiGeneration),
         // Off by default too.
         chunkLongJumps: getMapSetting(MAP_SETTING_KEYS.chunkLongJumps),

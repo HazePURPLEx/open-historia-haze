@@ -26,6 +26,8 @@ import { normalizePhone, textThreadWith, withTextsRead } from "../../runtime/pho
 import { normalizeSchedule, whenInDay, withoutPlan } from "../../runtime/schedule.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DM_MAX_CHARS } from "../../runtime/rostraPeople.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { ACCENT, AppBar, Avatar, BADGE, BackGlyph, EDGE, FONT, INK, INK_FAINT, INK_SOFT, LINE, ON_ACCENT, PenGlyph, WASH, text, weekdayOf, when } from "./phoneKit.jsx";
 
 // --- His conversations ---------------------------------------------------------------------------
@@ -189,7 +191,8 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   const turnRunning = useTurnRunning(isOpen);
   const isTouch = useTouchPrimary();
   const messages = thread?.messages ?? [];
-  const canAct = !turnRunning && !inSharedGame() && !gone;
+  const off = useAiOff();
+  const canAct = !turnRunning && !inSharedGame() && !gone && !off;
   // The last text that settled each plan still on his schedule.
   const plans = new Map(normalizeSchedule(schedule).plans.filter((plan) => plan.status === "planned").map((plan) => [plan.id, plan]));
   const planAt = new Map(messages.map((message, index) => [message.plan, index]).filter(([id]) => id && plans.has(id)).map(([id, index]) => [index, plans.get(id)]));
@@ -318,6 +321,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
           )}
         </div>
       )}
+      {!gone && <AiOffNote style={{ flex: "0 0 auto", margin: "0 0.75rem 0.5rem" }} />}
       <div style={{ alignItems: "flex-end", borderTop: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", gap: "0.5rem", padding: "0.55rem 0.75rem" }}>
         <button type="button" className="oh-tap" disabled={!canAct || sending} aria-pressed={photo} aria-label="Send a photo" title="Send a photo" onClick={() => setPhoto((was) => !was)}
           style={{ alignItems: "center", background: photo ? "#2563eb" : WASH, border: "none", borderRadius: 999, color: photo ? "white" : INK_SOFT, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", width: "2rem" }}><PhotoGlyph size={16} /></button>
@@ -332,7 +336,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
             }
           }}
           rows={2}
-          placeholder={canAct ? (photo ? "What's in the photo?" : "Text message") : gone ? "They have passed away." : "You can text again once the time skip has ended."}
+          placeholder={canAct ? (photo ? "What's in the photo?" : "Text message") : gone ? "They have passed away." : off ? "" : "You can text again once the time skip has ended."}
           aria-label="Your text"
           style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
         />

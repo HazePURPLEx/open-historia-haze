@@ -9,7 +9,9 @@ import { knowsNova, NOVA, novaOn, withNovaCapital } from "./nova.js";
 import { NOVA_WORLD } from "./novaWorld.js";
 import { ageOf } from "./record.js";
 import { hisStars, withGate } from "./starMap.js";
-import { STARS, worldsRound } from "./stars.js";
+import { lightYears, STARS, worldsRound } from "./stars.js";
+import { routeOf } from "../map/lanes.js";
+import { withRule } from "../../rules/builtIn.js";
 import { settleSpace } from "../program.js";
 
 const DAY = "2020-01-01", HIM = "Alex Reed", when = { date: DAY, round: 3 };
@@ -28,9 +30,9 @@ test("before the Vault, and in a game without one, nothing gives it away", () =>
   }
   assert.ok(!STARS.some((one) => one.hidden || one.key === "nova")); assert.equal(STARS.length, 40);
 });
-test("from that day it is his to go to, as far as a hundred light years are", () => {
+test("from that day it is his to go to, as far as a hundred light years are, and as the lanes lead there where he goes by them", () => {
   const now = world(), seen = novaOn(now, DAY); assert.equal(seen.since, "2019-06-01"); assert.equal(seen.reached, ""); assert.equal(seen.here, false);
-  const days = (tech) => novaOn(world({ found: [tech] }), DAY).road?.days; assert.ok(Math.abs(days("Warp One") / 365.25 - 10) < 0.6, String(days("Warp One"))); assert.ok(Math.abs(days("Warp Two") - 365) < 25); assert.ok(Math.abs(days("Warp Three") - 36) < 5); assert.equal(novaOn(world({ found: [] }), DAY).road, null);
+  const straight = withRule({}, "n-lanes", ""), days = (tech) => novaOn({ ...world({ found: [tech] }), builtInRules: straight }, DAY).road?.days, more = routeOf("sun", "nova").ly / lightYears("sun", "nova"); assert.ok(more > 1.2 && more < 1.35, String(more)); assert.ok(Math.abs(novaOn(world({ found: ["Warp One"] }), DAY).road.days / days("Warp One") - more) < 0.01); assert.ok(Math.abs(days("Warp One") / 365.25 - 10) < 0.6, String(days("Warp One"))); assert.ok(Math.abs(days("Warp Two") - 365) < 25); assert.ok(Math.abs(days("Warp Three") - 36) < 5); assert.equal(novaOn(world({ found: [] }), DAY).road, null);
   const sent = withOrder(now, HIM, "fleet-1", { do: "go", to: NOVA }, when); assert.ok(!sent.problem, sent.problem); const on = fleetAt(sent.world, "fleet-1", DAY).due; assert.equal(novaOn(sent.world, DAY).fleets[0].on, on);
   const there = settleSpace(sent.world, HIM, DAY, "2020-04-01"), then = novaOn(there.world || there, "2020-04-01"); assert.equal(then.reached, on); assert.ok(then.here && then.fleets[0].there);
 });

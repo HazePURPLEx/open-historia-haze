@@ -6,6 +6,7 @@ import { normalizeGameDate } from "./gameDates.js";
 import { withPlotsBuilt } from "./plots.js";
 import { applyScienceOps, isDiscovered, normalizeScience } from "./science.js";
 import { withAllBuilt } from "./space/age/allBuilt.js";
+import { closedTo, noColony, noRegion } from "./space/age/theirSpace.js";
 import { knows } from "./space/age/knows.js";
 import { withColony } from "./space/age/colony.js";
 import { withBegun, withFull } from "./space/age/galaxy.js";
@@ -44,20 +45,20 @@ const withWorkshopReady = (world, date) => {
 export const withEverythingBuilt = (world, date) => [withAllBuilt, withUnitsReady, withWorkshopReady, withPlotsBuilt].reduce((next, finish) => finish(next, date), world);
 
 // --- Places in space ----------------------------------------------------------------------------------------------------------------------------------
-/** The worlds round a star a colony can still be put on: their keys. */
-export const worldsFor = (world, star, date) => (star === "sun" ? PLACE_KEYS.filter((key) => !["orbit", "earth"].includes(key)) : worldsRound(star).map(({ key }) => key)).filter((key) => !isGone(world, key) && freeBest(world, key, date).length > 0);
+/** The worlds round a star a colony can still be put on, and those in the space of other peoples: their keys. */
+export const worldsFor = (world, star, date) => (star === "sun" ? PLACE_KEYS.filter((key) => !["orbit", "earth"].includes(key)) : worldsRound(star).map(({ key }) => key)).filter((key) => !isGone(world, key) && (freeBest(world, key, date).length > 0 || noColony(world, key, date)));
 export const COLONY_PEOPLE = 1000;
 /** A colony of his on a world, on the best ground still free there. */
 export const withColonyOn = (world, place, date) => {
-  const [land] = freeBest(world, place, date); if (!land) return { world, problem: "There is no room left there." };
+  const [land] = freeBest(world, place, date); if (!land) return { world, problem: noColony(world, place, date) || "There is no room left there." };
   const known = land.named ? land.name : placeName(place), taken = ageOf(world).colonies.some(({ name }) => name === known);
   return withColony(withAgeOn(world, date, () => ({})), { name: taken ? land.name : known, place, site: land.name, spot: { lng: land.lng, lat: land.lat }, land: land.id, good: land.good, people: COLONY_PEOPLE, exact: true }, date);
 };
-/** The regions of the galaxy that aren't his yet. */
-export const regionsLeft = (world) => { const { regions } = ageOf(world); return REGIONS.filter(({ n }) => !regions[n]); };
+/** The regions of the galaxy that are nobody's yet. */
+export const regionsLeft = (world, date) => { const { regions } = ageOf(world), theirs = closedTo(world, date); return REGIONS.filter(({ n }) => !regions[n] && !theirs[n]); };
 /** A region of his, full from today: one, or all of them with no `n`. */
 export const withRegion = (world, n, date) => {
-  const left = regionsLeft(world).filter((one) => !n || one.n === Number(n)); if (!left.length) return { world, problem: "It is yours already." };
+  const left = regionsLeft(world, date).filter((one) => !n || one.n === Number(n)); if (!left.length) return { world, problem: (n && noRegion(world, n, date)) || "It is yours already." };
   return { world: left.reduce((next, one) => withFull(next, one.n), withBegun(withAgeOn(world, date, () => ({})), left.map((one) => [one.n, "door"]), date).world) };
 };
 

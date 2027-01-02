@@ -1,4 +1,4 @@
-/*! Open Historia — sending his own ship by a press on the map: press it, press where it goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — sending his own ship on the map: press it, press where it goes with the right button © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner, 29 December 2026: "my ship should be easily clickable and fly where needed". The same as a fleet (send/fleet.js), and the same trip as "Fly there" on the card of a world: he goes along
 // in it, in as many days (runtime/space/age/pilot.js, withOwnTrip). Pure.
 //   On its way round the Sun it turns where it is, and goes straight there from that spot, as when he steers it himself (fly/system/inGame.js).
@@ -22,9 +22,10 @@ import { daySaid } from "../spaceView.js";
 import { worldMeant } from "./fleet.js";
 import { isLongWay } from "./longWay.js";
 
-const upper = (text) => text.replace(/^the /, "The "), planet = (key) => (key === "moon" ? "earth" : key);
+const upper = (text) => text.replace(/^the /, "The ");
+export const planet = (key) => (key === "moon" ? "earth" : key);
 // Where it is on its road, in AU from the Sun; and how many days it takes from there to a world, straight on.
-const spotOn = (road, date) => wayOf(road)?.(road.share) || planetAt(planet(road.from), date);
+export const spotOn = (road, date) => wayOf(road)?.(road.share) || planetAt(planet(road.from), date);
 const daysFrom = (world, at, to, date) => {
   if (takesNoTime(world, date)) return 1; const engine = engineByHand(world, date), dials = { rocket: ruleNumber(world, "w-rocket"), nuclear: ruleNumber(world, "w-nuclear") }; let days = 1;
   for (let turn = 0; turn < 6; turn += 1) { const goal = planetAt(planet(to), addGameDays(date, days)); if (!goal) return null; days = Math.max(1, Math.round(daysByHand(engine, Math.hypot(goal.x - at.x, goal.y - at.y) * AU_KM, dials))); }
@@ -48,7 +49,7 @@ export const ownSent = (world, on, when, player = "") => {
   if (!round && !days && !(to === "earth" && now?.state === "going")) return { ...said, state: "no", problem: `You are on your way to ${whereSaid(world, road?.to || boundFor(world, date))}. Your ship can go on from there` };
   const sails = (was) => (days ? withOwnCourse(was, to, days, when, null, [at.x, at.y]) : on.to ? withLanding(was, on.to, when, player) : withOwnTrip(was, to, when, goal)), change = (was) => { const one = taken(was); return one.problem ? one : sails(one.world); }, tried = change(world); if (tried.problem) return { ...said, state: "no", problem: tried.problem };
   const due = tried.due || (on.to && himOn(tried.world, date)?.due) || date, way = OWN_HELM.road(tried.world, due > date ? date : due), left = himOn(tried.world, date)?.left;
-  const plan = days ? { from: road.from, to, engine: engineByHand(world, date), leaves: date, arrives: due, by: [at.x, at.y] } : { from: way?.from || round || road?.to || "earth", to, engine: way?.engine || "", leaves: left && left > date ? left : date, arrives: due };
+  const plan = days ? { from: road.from, to, engine: engineByHand(world, date), leaves: date, arrives: due, by: [at.x, at.y] } : { from: way?.from || round || road?.to || "earth", to, engine: way?.engine || "", leaves: left && left > date ? left : date, arrives: due, free: true };
   const lasts = Math.max(0, diffGameDays(date, due));
   return { ...said, state: "goes", due, days: lasts, first: "", asks: isLongWay(lasts), plan: round === to ? null : { ...plan, leavesSaid: "", arrivesSaid: `${upper(said.name)}, ${daySaid(due)}`, aim: true }, acts: [{ key: "go", label: "Fly there", change }] };
 };

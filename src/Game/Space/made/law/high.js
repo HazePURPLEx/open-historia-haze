@@ -7,6 +7,6 @@ export const createHigh = async ({ made, one, folk }) => {
   let first = true; const row = { ...one.row, stays: true, x: one.x, z: one.z, turn: one.turn, acts: { step(body) {
     Object.assign(body, { x: one.x, z: one.z, turn: one.turn, speed: one.v || 0 });
   }, pose() {} } };
-  await folk.fill([row]); const { body } = row; body.view.person.root.traverse((mesh) => { if (mesh.isMesh) mesh.castShadow = !mesh.userData.clear; for (const material of [mesh.material].flat()) if (material) fitted(material, made.all); });
+  await folk.fill([row], () => {}, { wears: (person) => person.root.traverse((mesh) => { if (mesh.isMesh) mesh.castShadow = !mesh.userData.clear; for (const material of [mesh.material].flat()) if (material) fitted(material, made.all); }) }); const { body } = row;
   return { body, step(dt, camera) { if (first) { /* (Her shadow too is made ready before he comes near, so it is left on until then.) */ first = false; return; } body.view.group.visible = one.state !== "gone"; if (one.state === "gone") return; if (one.state === "down" && body.health > 0) folk.hurt(body, 1e6, [one.x - camera.position.x, one.z - camera.position.z]); folk.step(dt, { threat: null, camera, reach: 60 }); body.view.group.position.y = one.y; body.view.group.updateMatrixWorld(true); } };
 };

@@ -4,7 +4,7 @@
 
 These apply to every agent working in this repository: Claude Code, Codex, Copilot and any other. Read them before you change anything. The repo's conventions are in [docs/conventions.md](docs/conventions.md), and the developer documentation starts at [docs/README.md](docs/README.md).
 
-**First read [START-HERE.md](START-HERE.md)**: what the project is and what the owner has decided. **Then read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md)** (`git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board" && git show origin/agents/board:BOARD.md`) and claim your work on it before you change anything: other agents are working at the same time.
+**First read the live [master page](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/MASTER.md)**: what the game is now, what the owner has decided, who works on what and what isn't joined yet (`git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board" && git show origin/agents/board:MASTER.md`). Add one line to its list of changes when you finish a stage. **Then claim your work on the [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md)** before you change anything: other agents are working at the same time. What the owner decided early on is in [START-HERE.md](START-HERE.md).
 
 ## The owner's rules
 
@@ -19,6 +19,7 @@ These hold for every change. Breaking one makes the change wrong, however well i
 - **English only.** Failures in other language packs do not matter.
 - **Fate content** follows one policy, the same for every agent: [docs/agents/fate-content.md](docs/agents/fate-content.md).
 - **The editor:** read [Editor rules](docs/agents/editor-rules.md).
+- **Use the Fate Engine for all current and future designs.** The Fate Engine is the shared builder of the new worlds, `src/Game/Space/made/`: drawing, light, crowds, walking, clock, shops, travel, speed. Start from it, never beside it. What it lacks is added to it, so the next design has it too. Work begun outside it moves onto it before it is shown. No loading screens between places one walks through. If something seems impossible on it, ask the owner before building. It isn't in `try/editor` yet: section 2 of the [master page](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/MASTER.md) names the branch that has its newest state, and its guides.
 
 ## Where work goes
 

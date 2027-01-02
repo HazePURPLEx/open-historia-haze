@@ -5,6 +5,7 @@
 // one made before then fills up as soon as they are there. One that was built anew plate by plate (`built`, scripts/space-age/ship-looks/build.py) is a .bin alone, without a picture to it.
 import * as THREE from "three";
 import { LOOPED, NOISE } from "../works/real/kit.js";
+import { allDirected } from "../directions.js";
 
 export const FOUND = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter", "bastion"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter", "bastion"]);
 // What a design of his own can be made of: four hulls with their guns and engines, and the two other kinds of engines (scripts/space-age/ship-looks/drives.py).
@@ -22,7 +23,7 @@ export const readFound = (buffer) => {
       if (pictured) { uv[n * 2] = view.getUint16(from + 10, true) / 65535; uv[n * 2 + 1] = 1 - view.getUint16(from + 12, true) / 65535; }
     }
     shape.setAttribute("position", new THREE.BufferAttribute(places, 3)); shape.setAttribute("normal", new THREE.BufferAttribute(normals, 3)); if (pictured) shape.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); else { shape.setAttribute("tone", new THREE.BufferAttribute(tone, 3)); shape.setAttribute("stuff", new THREE.BufferAttribute(stuff, much)); } if (lamp) shape.setAttribute("lamp", new THREE.BufferAttribute(lamp, 1));
-    const corners = at + one.points * 18; shape.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer.slice(corners, corners + one.corners * 4)), 1)); if (whose) shape.userData.whose = whose; parts[name] = shape;
+    const corners = at + one.points * 18; shape.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer.slice(corners, corners + one.corners * 4)), 1)); allDirected(places, normals, shape.index.array); if (whose) shape.userData.whose = whose; parts[name] = shape;
   }
   return { ...told, parts };
 };

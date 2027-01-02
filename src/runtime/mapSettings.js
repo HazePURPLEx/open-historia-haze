@@ -39,6 +39,9 @@ export const MAP_SETTING_KEYS = {
     // browser, like the default basemap.
     scenarioTerrain: "map_scenario_terrain",
     hideCountryLabels: "map_hide_country_labels",
+    // What of his he has hidden on the flat map, "robots,vehicles"; unset shows
+    // everything (Game/PoliticalMap/alive/kinds.js).
+    hiddenOnMap: "map_hidden_kinds",
     disableIdleRotation: "map_disable_idle_rotation",
     disableEventCamera: "map_disable_event_camera",
     // The lighter picture of space: "on", "off", or unset for by itself where it
@@ -98,6 +101,8 @@ export const MAP_SETTING_KEYS = {
     // outcome, is held for the player to retry (AI/playerTurnFailures.js). OFF
     // by default: the skip lands and the orders carry over as overdue.
     stopOnPlayerFailures: "ai_stop_on_player_failures",
+    // The game played with no AI at all (runtime/aiSwitch.js). Off unless he turns it on.
+    playWithoutAi: "ai_play_without",
     // The game's music (runtime/ambientMusic.js). ON by default — read with
     // getMapSettingDefaultOn. Settings → General → Sound.
     ambientMusic: "audio_ambient_music",
@@ -131,6 +136,11 @@ export const MAP_SETTING_KEYS = {
     // ON by default, and only while Seasons and weather is on; off, the
     // season's tint and the ice stay. Settings → Map.
     weatherEffects: "map_weather_effects",
+    // The 3D picture while he is with somebody (GameUI/evening/Evening.jsx): "make the
+    // 3d talk thing optional" (the owner, 2027-01-02). ON by default, read with
+    // getMapSettingDefaultOn; off, nothing of it is loaded. On the screen itself, and
+    // in Settings → General → Display.
+    talkPicture: "talk_picture_3d",
     // Translate with my AI (runtime/aiTranslation.js): what the translation
     // model would translate goes to the player's AI provider instead. OFF by
     // default — read with getMapSetting — and offered only in a language whose
@@ -172,7 +182,7 @@ export function getMapSetting(key) {
 // "1" !== null, i.e. off — so every consumer of such a key must come through here.
 //
 // lookupFunctions, liveSkipEvents, idleDiplomacy, ambientMusic,
-// soundEffects, seasonsWeather and weatherEffects ship on;
+// soundEffects, seasonsWeather, weatherEffects and talkPicture ship on;
 // limitAiGeneration and chunkLongJumps, which used to, went default-off in the
 // beta.
 const OFF_IN_LOW_MEMORY = new Set([MAP_SETTING_KEYS.weatherEffects]);
@@ -208,6 +218,7 @@ const SETTING_LABELS = {
     [MAP_SETTING_KEYS.liveSkipEvents]: "Show time skip events as they are written",
     [MAP_SETTING_KEYS.idleDiplomacy]: "Countries write to me between time skips",
     [MAP_SETTING_KEYS.stopOnPlayerFailures]: "Stop when my events fail",
+    [MAP_SETTING_KEYS.playWithoutAi]: "Play without AI",
     [MAP_SETTING_KEYS.ambientMusic]: "Music",
     [MAP_SETTING_KEYS.soundEffects]: "Sound effects",
     // "Every time the game opens" in the panel; named in full here, where the
@@ -215,6 +226,7 @@ const SETTING_LABELS = {
     [MAP_SETTING_KEYS.vaultDoorAlways]: "Vault door every time the game opens",
     [MAP_SETTING_KEYS.seasonsWeather]: "Seasons and weather",
     [MAP_SETTING_KEYS.weatherEffects]: "Weather effects",
+    [MAP_SETTING_KEYS.talkPicture]: "3D picture when you are with somebody",
     [MAP_SETTING_KEYS.defaultBasemapOn]: "Use my default basemap",
     [MAP_SETTING_KEYS.translateWithAi]: "Translate with my AI",
 };

@@ -23,12 +23,12 @@ import { placeSaid } from "../../../runtime/space/places.js";
 import { fireSaid } from "../weapons/fireSaid.js";
 import { creditSaid, daySaid } from "../spaceView.js";
 import { craftOfWeapon, reachOf } from "./weaponCraft.js";
-import { homeWorldOf } from "../../../runtime/space/age/homes.js";
-import { letTimeGo, slowTime } from "../../Live/clock.js";
+import { homeWorldOf, settledFrom } from "../../../runtime/space/age/homes.js";
+import { letTimeGo } from "../../Live/clock.js";
 import { partOfDay } from "../../Live/liveClock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { setMode } from "../seat/seat.js";
-import { useSeat } from "../seat/useSeat.js";
+import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { createPace } from "./pace.js";
 import { createSharpness } from "../sharpness.js";
 import { hourNow } from "../walk/company.js";
@@ -63,9 +63,9 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
   // It goes on by itself from where he has brought it.
   const keep = useCallback(async () => { if (roam.current && fly.current) await roam.current.letGo(fly.current.state.at).catch((error) => console.warn("[fleet]", error)); }, []);
   const out = useCallback(() => { void keep(); latest.current.onEnd(); }, [keep]);
-  const mode = useSeat({ kind: "fleet", can: stage === "fly", onEsc: out });
+  const mode = useSeat({ kind: "fleet", can: stage === "fly" });
   useEffect(() => { latest.current = { ...latest.current, stage, mode, said, bars, seen, onEnd }; });
-  useEffect(() => slowTime(), []);
+  useSlowTime(mode);
 
   const { helm, craft } = its_;
   // Back from the map or his menus: whatever he has changed there is so out here too. Has he sent it somewhere else meanwhile, he is where it is on that way; and out of it, where that is none he can steer.
@@ -107,7 +107,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     };
     (async () => {
       const { world, when: { date } } = today(), road = (weapon && helm.rests(world)) || helm.road(world, date, partOfDay()) || (latest.current.seen && { ...latest.current.seen, left: date, due: date, engine: "torch" }), ship = craft(), at = weapon && !road ? helm.round(world, date) : ""; if ((!road && !at) || !ship) { latest.current.onEnd(); return; }
-      const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "" }; };
+      const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day) }; };
       roam.current = createRoaming({
         helm, room: its_.room(), today, looks, towns: townsOf, hour: hourNow,
         // (Sent somewhere else than it was, it is an order of his, with its Undo. Only the day it will be there changes otherwise.)
@@ -154,7 +154,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     {flying && <div className="oh-flight-corner"><p className="oh-flight-speed"><b data-no-translate="">{name}</b>{!weapon && <span>{SHIPS[kind].label}</span>}<span ref={speed} /></p><div className="oh-flight-time"><TimeHere /></div></div>}
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     {flying && mode === "in" && target && <div className="oh-flight-does oh-flight-target" role="status">{target.says.map((line) => <p key={line}>{line}</p>)}</div>}
-    <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={out}>Let go <kbd>Esc</kbd></button></nav>
+    <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{flying ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={out}>Let go</button>}</nav>
     {flying && mode === "in" && <FlightKeys drives={drives} weapon={Boolean(weapon)} />}
     {said.error && flying && <p className="oh-flight-talk" role="alert">{said.error}</p>}
   </section>, document.body);

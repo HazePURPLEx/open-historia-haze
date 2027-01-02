@@ -16,9 +16,14 @@ export const movesIn = (data, { bones, many, at }) => {
 };
 const shapeIn = (data, { many, at, count, order }) => { const g = new BufferGeometry(), b = new InterleavedBuffer(new Int16Array(data, at, many * 14), 14), bytes = new InterleavedBuffer(new Uint8Array(data, at, many * 28), 28), signed = new InterleavedBuffer(new Int8Array(data, at, many * 28), 28), words = new InterleavedBuffer(new Uint16Array(data, at, many * 14), 14); g.setAttribute("position", new InterleavedBufferAttribute(b, 3, 0)); g.setAttribute("heady", new InterleavedBufferAttribute(b, 1, 3)); g.setAttribute("normal", new InterleavedBufferAttribute(signed, 3, 8, true)); g.setAttribute("onto", new InterleavedBufferAttribute(words, 2, 6, true)); g.setAttribute("dyed", new InterleavedBufferAttribute(bytes, 4, 16, true)); g.setAttribute("bone", new InterleavedBufferAttribute(bytes, 4, 20)); g.setAttribute("much", new InterleavedBufferAttribute(bytes, 4, 24, true)); g.setIndex(new BufferAttribute(new Uint16Array(data, order, count), 1)); return g; };
 
-/** Settles with { moves: { name: { picture, bones, many, clips, neck, chest, hand, wrist } }, looks: [{ name, kind, nth, drawn, tall, top, moves, sheet, levels }], dispose }. `data`: the file. */
-export const readPack = async (data) => {
-  const long = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, long))), body = data.slice(4 + long), moves = {}, held = [];
+const unpacked = async (file) => { const [a, b] = new Uint8Array(file, 0, 2); return a === 0x1f && b === 0x8b ? new Response(new Blob([file]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : file; }, headIn = (data) => { const long = new DataView(data).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, long))), 4 + long]; };
+/** Only who is in it, in the same order: [{ name, kind, nth, drawn, … }]. */
+export const whoIn = async (file) => headIn(await unpacked(file))[0].looks;
+
+/** Settles with { moves: { name: { picture, bones, many, clips, neck, chest, hand, wrist } }, looks: [{ name, kind, nth, drawn, tall, top, moves, sheet, levels }], dispose }. `file`: as it lies there, packed by gzip or not. */
+export const readPack = async (file) => {
+  const data = await unpacked(file); /* (Packed they are little more than half as long.) */
+  const [head, from] = headIn(data), body = data.slice(from), moves = {}, held = [];
   for (const [name, one] of Object.entries(head.moves)) { const picture = movesIn(body, one); held.push(picture); moves[name] = { ...one, name, picture, wide: one.bones * 3, turns: new Int16Array(body, one.at, one.many * one.bones * 7) }; }
   const looks = await Promise.all(head.looks.map(async (one) => {
     const image = await createImageBitmap(new Blob([new Uint8Array(body, one.picture.at, one.picture.long)], { type: "image/webp" })), sheet = new Texture(image); sheet.colorSpace = SRGBColorSpace; sheet.flipY = false; sheet.generateMipmaps = true; sheet.minFilter = LinearMipmapLinearFilter; sheet.magFilter = LinearFilter; sheet.anisotropy = 4; sheet.needsUpdate = true; const levels = one.levels.map((level) => shapeIn(body, level)); held.push(sheet, ...levels); return { ...one, moves: moves[one.moves], sheet, levels };

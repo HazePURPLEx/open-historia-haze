@@ -3,14 +3,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { elsewhereOf } from "./elsewhere.js";
+import { castOf } from "./inPower/index.js";
+import { fromSpaceSaid } from "./space/age/aloft.js";
 import { grown } from "./growing.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { provinceTable, provincesOf } from "./regions/provinces.js";
 import { peopleOf, sharesIn, withReligion } from "./religions/religions.js";
 import { LINKS } from "./rules/numbers.js";
-import { behindHim } from "./takeover.js";
+import { behindHim, behindText } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
 import { runDays } from "./countryDays.js";
+import { asksFor, movesOn } from "./space/age/economy.js";
+import { priceOf } from "./space/program.js";
+import { leaving } from "./links/leaving.js";
 import { openVotes, splitVoteLines, streetsBehind, weighed, withPush } from "./votes.js";
 import { withStand } from "./races.js";
 import { BARS, barValue, LIVES, POWER_CONTROL, waysTo, withYourStatsBegun, yourStatRows } from "./yourStats.js";
@@ -101,7 +106,33 @@ test("each page's list has the figures of the sums themselves, and is empty wher
   assert.deepEqual(elsewhereOf(world, "religions", { ...about, country: KSA }), [], "on another country's card, nothing of Britain");
   assert.equal(elsewhereOf(world, "fame", about).length >= 2, true); assert.ok(elsewhereOf(world, "companies", about).some((one) => one.name === "Your Fame"));
 });
+test("space, his people and his money say what they do on Earth, by the sums themselves, and nothing where he has none", () => {
+  const about = { date: DAY, player }; for (const part of ["space", "people"]) assert.deepEqual(elsewhereOf(game(), part, about), [], part);
+  const space = { hisSpace: { on: DAY, age: { on: DAY, tree: { found: ["Orbital Dock", "Sun Power"].map((name) => ({ name, on: "2016-01-01" })) }, sells: [{ id: "sale-1", country: GB, what: "power", many: 4, since: "2016-01-01", on: "2016-01-01" }] } } }, up = game(space), said = fromSpaceSaid(up, GB, DAY);
+  assert.ok(said); const rows = elsewhereOf(up, "space", about); assert.equal(rows[0].name, GB); assert.match(rows[0].does, /^Power: growth \+\d/); assert.deepEqual(rows[0].to, { screen: "power", place: GB, tab: "country" });
+  assert.equal(rows[1]?.does, `${behindHim(up, GB, about).sum - behindHim(game(), GB, about).sum} points behind you`);
+  const one = castOf(GB, DAY)[0], his = game({ circle: { people: [{ id: "p1", name: one.name, group: "circle", status: "active" }] } }), theirs = elsewhereOf(his, "people", about); assert.ok(theirs.some((each) => each.does === `${row(his, "inside").got} points behind you`), JSON.stringify(theirs));
+});
+test("superweapons that are finished and 1 in 100 colonists stand behind a demand, by his rules, and none of it is told", () => {
+  const aloft = (people, weapons = []) => ({ hisSpace: { on: DAY, age: { on: DAY, colonies: [{ id: "colony-1", name: "Ares", place: "mars", site: "", spot: { lng: 0, lat: 0 }, since: "2015-01-01", people, got: 1, plots: [], next: [] }], weapons } } });
+  const arm = (n, on = "2016-01-01") => ({ id: `weapon-${n}`, kind: "sunderer", name: `The Sunderer ${n}`, at: "sun", since: "2012-01-01", price: 1, months: 1, paid: 1, ...(on ? { on } : {}) });
+  const bare = game(), one = game(aloft(1e8, [arm(1)])), fear = (world, more) => row(world, "fear", more).got;
+  assert.equal(fear(one), fear(bare) + 10); assert.equal(fear(game(aloft(0, [arm(1), arm(2)]))), 20, "never past what the row can count for"); assert.equal(fear(game(aloft(0, [arm(1, "")]))), fear(bare), "not before it is finished"); assert.equal(fear(game(aloft(0, [arm(1, "2030-01-01")]))), fear(bare));
+  assert.equal(row(one, "people").got, 13); assert.equal(row(game(aloft(1e9)), "people").got, 40); assert.equal(row(game(aloft(5000)), "people").got, 0);
+  assert.deepEqual(row(one, "fear").above, ["The Sunderer 1"]); assert.match(row(one, "people").above.join(), /^People of your colonies, 1\.0 million$/); assert.doesNotMatch(behindText(behindHim(one, GB, at)), /colon|Sunderer/);
+  const off = { ...one, ...ruled({ "l-weapon": "", "l-colonists": "" }) }; assert.equal(fear(off), fear(bare)); assert.equal(row(off, "people").got, 0);
+  const masked = (world) => ({ ...world, character: { ...world.character, identities: [{ id: "i1", name: "The Emperor", fame: 50, status: "active" }] } }); assert.equal(fear(masked(one), { as: "The Emperor" }), fear(masked(bare), { as: "The Emperor" }), "a name nobody knows is his");
+});
+test("where life is bad more people leave for his colonies, for less, and by his rules", () => {
+  const colonies = { hisSpace: { on: DAY, site: { name: "Unst, Shetland", lng: -0.77, lat: 60.82, own: true }, age: { on: DAY, colonies: [{ id: "colony-1", name: "Ares", place: "mars", site: "", spot: { lng: 0, lat: 0 }, since: "2015-01-01", people: 4000, got: 1, plots: [], next: [] }] } } };
+  const in_ = (approval, stability, more = {}) => { const world = game({ ...colonies, ...more }); return { ...world, politicalActors: { byPolity: { ...world.politicalActors.byPolity, [GB]: { ...world.politicalActors.byPolity[GB], government: { approval, stability, headOfGovernment: "David Cameron" } } } } }; };
+  const good = in_(40, 60), bad = in_(39, 60), asks = (world) => asksFor(world, world.hisSpace.age.colonies[0], DAY), fare = (world) => priceOf.people(world, "moon", 20, DAY);
+  assert.equal(leaving(good).country, ""); assert.equal(leaving(bad).country, GB); assert.equal(leaving(in_(60, 39)).country, GB);
+  assert.ok(Math.abs(asks(bad) / asks(good) - 1.5) < 1e-9); assert.ok(Math.abs(movesOn(bad, DAY).get("colony-1") / movesOn(good, DAY).get("colony-1") - 1.5) < 1e-9); assert.ok(Math.abs(fare(bad) / fare(good) - 0.9) < 0.002);
+  const off = in_(39, 60, ruled({ "l-unhappy": "" })); assert.equal(asks(off), asks(good)); assert.equal(fare(off), fare(good)); assert.equal(leaving({}).more, 1);
+  assert.ok(elsewhereOf(bad, "space", { date: DAY, player }).some((one) => one.does === "50% more, for 10% less"));
+});
 test("what builds Fame is told by this scenario's own numbers, and a deleted one isn't", () => {
   assert.equal(waysTo("publicProfile", {}).length, 6); assert.equal(waysTo("publicProfile", {})[0].by, "+20");
-  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 11);
+  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 25);
 });

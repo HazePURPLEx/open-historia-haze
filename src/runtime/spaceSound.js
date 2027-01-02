@@ -94,20 +94,21 @@ export const createSpaceSound = ({ makeContext, fetchBytes, read, timers = { set
     // How near a black hole he is: 0 (not at all) to 1.
     hole: (near) => hum.set(near ** 1.5),
     jump: () => once("hyperdrive", LOUD.jump),
-    // A ship he flies. `set` with every picture: { ship, burn (0 to 1.2, as flight.js has it), beam (it is on), way (he is between two worlds) }. The rest once each, as they happen: `far` in the lengths of flight.js, `side` from -1 (left) to 1.
+    // A ship he flies. `set` with every picture: { ship, burn (0 to 1.2, as flight.js has it), beam (it is on), way (he is between two worlds), near (how loud it is where he hears it from outside, 0 to 1) }. The rest once each, as they happen: `far` in the lengths of flight.js, `side` from -1 (left) to 1.
     flight: () => {
       let key = "", flying = null, full = null, beam = null, lit = false, going = null, last = 0, charging = null; const road = lasting("way", LOUD.jump), out = () => { flying?.set(0); full?.set(0); beam?.set(0); road.set(0); timers.clear(going); going = null; charge(0); };
       // (Let go of too soon, it falls silent at once.)
       const charge = (much) => { if (much > 0 && !charging) { if (read().effects <= 0 || !ready()) return; const mine = (charging = { one: null }); void file(ARMS_CHARGE).then((buffer) => { if (charging === mine && !hidden) mine.one = start(ARMS_CHARGE, buffer, desks.effects, { level: LOUD.guns * 0.8 }); }).catch(() => {}); } else if (!(much > 0) && charging) { if (charging.one) stop(charging.one, ctx.currentTime, 0.08); charging = null; } };
       return {
-        set: ({ ship: asked, burn = 0, beam: on = false, way = false }) => {
+        set: ({ ship: asked, burn = 0, beam: on = false, way = false, near = 1 }) => {
           const ship = `${asked}-flying` in ROUNDS ? asked : LIKE[asked] || "kestrel"; // (A ship with no engine of its own here has the small one's.)
           if (ship !== key) { out(); key = ship; flying = lasting(`${ship}-flying`, LOUD.engine); full = lasting(`${ship}-full`, LOUD.engine); beam = lasting("beam", LOUD.guns); }
-          const go = clamp(burn / 0.62), hard = clamp((burn - 0.62) / 0.58); flying.set((0.2 + 0.6 * go) * Math.cos((hard * Math.PI) / 2), 0.75 + 0.25 * go); full.set(Math.sin((hard * Math.PI) / 2), 0.9 + 0.1 * hard); beam.set(on ? 1 : 0); if (on && !lit) once("beam-opens", LOUD.guns); lit = on;
+          const go = clamp(burn / 0.62), hard = clamp((burn - 0.62) / 0.58); flying.set((0.2 + 0.6 * go) * Math.cos((hard * Math.PI) / 2) * near, 0.75 + 0.25 * go); full.set(Math.sin((hard * Math.PI) / 2) * near, 0.9 + 0.1 * hard); beam.set(on ? 1 : 0); if (on && !lit) once("beam-opens", LOUD.guns); lit = on;
           if (way && !going) { once("way-begins", LOUD.jump); going = timers.set(() => road.set(1), WAY_MS); } else if (!way && going) { timers.clear(going); going = null; road.set(0); once("way-ends", LOUD.jump); }
         },
         // (Thirteen bolts a second lie over each other: each is quieter, so that together they are as loud as another gun.)
-        shot: (what, { side = 0, far = 0 } = {}) => once(what === "bolt" ? either("bolt", 3) : what === "missile" ? either("missile", 2) : "slug", LOUD.guns * (what === "bolt" ? 0.45 : 1), { side, far }),
+        // (`rays`: it is one of those who fire light, made/battle/rays.js.)
+        shot: (what, { side = 0, far = 0 } = {}, rays = false) => once(rays ? (what === "bolt" ? either("glint", 3) : either("ray", 2)) : what === "bolt" ? either("bolt", 3) : what === "missile" ? either("missile", 2) : "slug", LOUD.guns * (what === "bolt" ? 0.45 : 1), { side, far }),
         arms: (what, { side = 0, far = 0 } = {}) => { if (ARMS[what]) once(ARMS[what][0], LOUD.guns * ARMS[what][1], { side, far }); }, charge,
         hit: ({ side = 0, far = 0 } = {}) => { const now = ctx?.currentTime ?? 0; if (now - last < HITS_APART) return; last = now; once("hit", LOUD.guns, { side, far }); },
         blast: ({ side = 0, far = 0 } = {}) => once("burst-1", LOUD.guns * 0.8, { side, far }), burst: ({ side = 0, far = 0 } = {}) => once("burst-2", LOUD.guns, { side, far }), bump: () => once("bump", LOUD.guns), stop: out,

@@ -1,7 +1,7 @@
 /*! Open Historia — what a fight on foot sounds like, made of noise and tones as it is heard: no recordings © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 const SHOTS = Object.freeze({ pistol: [0.75, 1900, 0.13, 130, 0.09], shotgun: [1, 1150, 0.3, 78, 0.2], rifle: [0.7, 2500, 0.12, 105, 0.08], long: [1, 1500, 0.42, 62, 0.3] });
 export const createSounds = () => {
-  let ctx = null, out, room, noise, humming = null, blowing = null, nextSiren = 0;
+  let ctx = null, out, room, noise, humming = null, blowing = null, motor = null, nextSiren = 0;
   const start = () => {
     ctx = new AudioContext(); const press = ctx.createDynamicsCompressor(); press.threshold.value = -14; press.ratio.value = 5; press.release.value = 0.16; out = ctx.createGain(); out.gain.value = 0.55; out.connect(press); press.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let n = 0; n < d.length; n += 1) d[n] = Math.random() * 2 - 1;
@@ -22,6 +22,12 @@ export const createSounds = () => {
     shutter() { hiss({ long: 1.5, loud: 0.25, high: 700, low: 60, echo: 0.4 }); tone({ at: 1.45, long: 0.5, loud: 0.6, from: 80, to: 38, echo: 0.5 }); hiss({ at: 1.45, long: 0.1, loud: 0.5, high: 3000, low: 200, echo: 0.6 }); }, gasp() { hiss({ long: 0.55, loud: 0.16, high: 2600, low: 500, q: 2.2, type: "bandpass", fade: 0.2 }); },
     /** Air that streams out past him, 0 to 1. */
     wind(much) { if (!blowing) { if (!much) return; const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise; n.loop = true; f.type = "bandpass"; f.frequency.value = 500; f.Q.value = 0.8; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(out); n.start(); blowing = { f, g }; } const t = ctx.currentTime, k = Math.min(1, much); blowing.g.gain.setTargetAtTime(k ** 0.7 * 0.55, t, 0.15); blowing.f.frequency.setTargetAtTime(350 + 900 * k, t, 0.2); },
+    /** What he drives: { hum: how high its motors sing, loud, rolls: how loud its wheels roll, dull: no air carries it, he hears it through his seat alone }, or null. */
+    engine(is) {
+      const t = ctx.currentTime; if (!is) { if (motor) { const { g, all: them } = motor; motor = null; g.gain.setTargetAtTime(0.0001, t, 0.12); for (const one of them) one.stop(t + 0.8); } return; }
+      if (!motor) { const g = ctx.createGain(), f = ctx.createBiquadFilter(), hums = ctx.createGain(), rolls = ctx.createGain(), low = ctx.createBiquadFilter(), n = ctx.createBufferSource(), o = [[1, "sawtooth", 0.34], [2.02, "triangle", 0.5], [5.9, "sine", 0.12]].map(([k, type, loud]) => { const one = ctx.createOscillator(), v = ctx.createGain(); one.type = type; one.frequency.value = is.hum * k; v.gain.value = loud; one.connect(v); v.connect(hums); one.start(); return [one, k]; }); n.buffer = noise; n.loop = true; low.type = "lowpass"; low.frequency.value = 420; n.connect(low); low.connect(rolls); hums.gain.value = rolls.gain.value = 0; hums.connect(f); rolls.connect(f); f.type = "lowpass"; f.connect(g); g.gain.value = 1; g.connect(out); n.start(); motor = { g, f, hums, rolls, low, o, all: [...o.map(([one]) => one), n] }; }
+      const { f, hums, rolls, low, o } = motor; for (const [one, k] of o) one.frequency.setTargetAtTime(is.hum * k, t, 0.09); hums.gain.setTargetAtTime(is.loud, t, 0.08); rolls.gain.setTargetAtTime(is.rolls, t, 0.05); low.frequency.setTargetAtTime(260 + is.hum * 2.2, t, 0.1); f.frequency.setTargetAtTime(is.dull ? 380 : 2400, t, 0.2);
+    },
     /** The dome's alarm: two notes, over and over. */
     siren(on) { if (!on || ctx.currentTime < nextSiren) return; nextSiren = ctx.currentTime + 1.5; tone({ long: 0.62, loud: 0.1, from: 620, type: "square", echo: 0.5 }); tone({ at: 0.7, long: 0.62, loud: 0.1, from: 465, type: "square", echo: 0.5 }); },
     loading(kind, seconds) { if (kind === "shotgun") return; click(seconds * 0.16, 0.2, 2600); hiss({ at: seconds * 0.2, long: 0.12, loud: 0.05, high: 2600, low: 700 }); click(seconds * 0.7, 0.3, 1900); click(seconds * 0.74, 0.16, 3400); click(seconds * 0.88, 0.24, 2700); }, shell() { click(0, 0.2, 2100); click(0.05, 0.14, 3300); },

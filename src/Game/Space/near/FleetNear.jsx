@@ -1,5 +1,5 @@
 /*! Open Historia — the small card of a fleet he has pressed on the map of space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `to`: where it is still seen to fly to on the map, though it is there by the record. It is picked already: the next press on the map sends it (send/movers.js), and the line says so. While it is still seen flying, that alone is said of where it is. The rest is the same orders as on its page (Fleets.jsx).
+// `to`: where it is still seen to fly to on the map, though it is there by the record. It is picked already: the next press of the right button on the map sends it (send/movers.js), and the line says so. While it is still seen flying, that alone is said of where it is. The rest is the same orders as on its page (Fleets.jsx).
 import React, { useEffect, useState } from "react";
 import { fleetNamed, fleetsOf, shipsSaid, withOrder } from "../../../runtime/space/age/fleets.js";
 import { whereSaid } from "../../../runtime/space/age/roads.js";
@@ -16,8 +16,8 @@ export function FleetNear({ id, world, player, when, said, map, mover, would, to
   // (Which ship he takes is asked for as long as there is a way to fly: there by then, the question is gone, and the card is the strip again.)
   if (picks && !can) setPicks(false);
   useEffect(() => { onWide(open || asks); return () => onWide(false); }, [open, asks, onWide]); if (!fleet) return null;
-  const lacks = fleet.ships.cruiser ? "" : "No Cruiser in it", act = (key) => { if (key === "steer") { const seats = seatsOf(fleet); if (steers || seats.length < 2) map.steer(id, seats[0]); else setPicks(!picks); return; } if (key === "back") { onBack(); return; } if (key === "home") { void said.write((was) => withOrder(was, player, id, { do: "home", from: "earth", to: "" }, when)); return; } said.clear(); setBegin(key); setOpen(true); };
-  const first = [...(can ? [{ key: "steer", icon: "fly", label: steers ? "Back to your ship" : "Take control", on: asks }] : []), ...(onBack ? [{ key: "back", icon: "back", label: "Turn back" }] : [])], shut = () => { setBegin(""); setOpen(false); };
+  const lacks = fleet.ships.cruiser ? "" : "No Cruiser in it", act = (key) => { if (key === "steer") { const seats = seatsOf(fleet); if (steers || seats.length < 2) map.steer(id, seats[0]); else setPicks(!picks); return; } if (key === "back") { onBack(); return; } if (key === "stop") { void said.write(mover.stop.change); return; } if (key === "home") { void said.write((was) => withOrder(was, player, id, { do: "home", from: "earth", to: "" }, when)); return; } said.clear(); setBegin(key); setOpen(true); };
+  const first = [...(can ? [{ key: "steer", icon: "fly", label: steers ? "Back to your ship" : "Take control", on: asks }] : []), ...(onBack ? [{ key: "back", icon: "back", label: "Turn back" }] : []), ...(mover?.stop ? [{ key: "stop", icon: "stop", label: mover.stop.label }] : [])], shut = () => { setBegin(""); setOpen(false); };
   // (Open, it has every order once, on the part below; as the strip, the three most given.)
   return <>
     {tools(open ? shut : null)}

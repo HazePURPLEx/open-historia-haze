@@ -48,11 +48,861 @@
 // `icon` is one of updateKit.jsx ICONS.
 
 import { PAST_UPDATES } from "./notesPast.js";
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
+import { LISS_UPDATES } from "./notesLiss.js";
 import { RELEASES } from "./notesReleases.js";
 
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/evening/WithThem.jsx, runtime/talk/
+  {
+    id: "2027-01-be-with-them",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Be with somebody",
+      items: [
+        "You see whoever you are with through your own eyes, and say or do anything you can think of. They answer with words, with what they do and with their face.",
+        "Press Be with them on somebody's page, or Be here with someone on the map: in a pub, a restaurant, a gym or a shop, at home or at work.",
+        "Do here has things that fit the place: buy a round, make them a tea, shake their hand.",
+        "You can talk at once, and they appear in 3D as soon as the picture is ready. Turn 3D off on the screen or in Settings, and you see only their photo or initials, and the words.",
+        "Rivals and people at work can be met too, not only friends.",
+        "They remember it later, also when you text them.",
+        "It takes the place of Spend the evening. Everything you say or do is one AI request, as a text is.",
+      ],
+    }],
+  },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/business/MoneyUpThere.jsx, Space/ChangeMoney.jsx
+  {
+    id: "2027-01-people-power-and-money",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People, power and money in one place",
+      items: [
+        "People has a page In space: who leads your fleets, who governs your worlds and who works aboard your ships. Press one for their card there, and come back from it to their page.",
+        "Power has a page In space: what waits for your answer, how far each country has come, those of yours who want something of their own and the peoples you have met. A country's own page says how it does in space as well.",
+        "Business, Money now shows your credits beside your money at home, and what everything of yours in space earns and costs in a month. Press a line for its card, or change money right there.",
+        "Under the price of a launch, a base, a station, a ship, a fleet or a district you now see what you have to pay it with.",
+        "A card under Today about space now opens that very question, wherever you are.",
+        "The page of each people you meet says what they want.",
+      ],
+    }],
+  },
+  // PoliticalMap/alive/calendar.js, server/scriptedPlaces.js
+  {
+    id: "2027-01-real-events-on-the-map",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Real events on the map",
+      items: [
+        "The big events of the real world now pop up on the map in the town they happen in, on the day.",
+        "Press one to get involved, read about it or go there.",
+        "They show wherever in the world they happen. Anything else still shows only near you, your people or what you own.",
+      ],
+    }],
+  },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // port/people.js, land/scene.js
+  {
+    id: "2027-01-ports-without-stops",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Space ports without the stops",
+      items: [
+        "At the Earth's space ports the game no longer stops for a moment when you come near the people there, or when the port comes into sight.",
+      ],
+    }],
+  },
+  // runtime/schemes/, GameUI/people/PlansPage.jsx
+  {
+    id: "2027-01-people-with-plans",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "redString",
+      title: "People with plans of their own",
+      lead: "Your friends want things. So do the people who can’t stand you, and so do two families who are about to move in round the corner.",
+      sections: [
+        { icon: "people", heading: "What people want", items: [
+          "A friend may open a café, go after a better job, or ask to come along on your ship. Help them, or don’t: they remember either.",
+          "Somebody who can’t stand you may be after your name, your money, a friend or your crew. You often hear of it first, and can do something about it.",
+        ] },
+        { icon: "flag", heading: "Two families", items: [
+          "Each has a head, grown-up children, a trade and something it wants. Be their friend, their rival, or play one against the other.",
+        ] },
+        { icon: "chess", heading: "Plans of your own", items: [
+          "Win somebody over, dig up what they hide, turn one of a family to your side, or break a family’s hold. Take a friend along for better odds.",
+          "Everything is under People, in “Plans”.",
+        ] },
+        { icon: "ship", heading: "Friends aboard", items: [
+          "Ask a friend to work on your ship. They come for half the pay, and bring their quarrels with them.",
+        ] },
+      ],
+    }],
+  },
+  // GameUI/science/WorkingOn.jsx, Space/ResearchPage.jsx, runtime/space/owners/demandAhead.js
+  {
+    id: "2027-01-research-in-one-place",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Research in one place, and no demand missed",
+      items: [
+        "Research now shows what is under way in space and on Earth together, with how long each takes.",
+        "Press In space there for the whole space tree, and On Earth on the tree to come back.",
+        "A long skip now also ends on the day somebody in space makes a demand on you, so you have the full time to pay, bluff or get ready.",
+        "On the map of space no name is hidden under a button or sticks out from behind a page.",
+      ],
+    }],
+  },
+  // runtime/space/owners/quarrels.js, runtime/powerSpace.js
+  {
+    id: "2027-01-powers-against-rivals",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your powers against rivals",
+      items: [
+        "When a rival sends ships for your land, a power that makes peoples like you can win them over. In Rise to Power that is Magnetism.",
+        "They turn round, and offer to buy the land instead. You can still say no.",
+        "A house of the Hurn that names a price leaves you alone.",
+        "With a power that brings luck, such as Fortune Thread, a bluff is always believed.",
+      ],
+    }],
+  },
+  // PoliticalMap/alive/
+  {
+    id: "2027-01-living-map",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "livingMap",
+      title: "The map is alive",
+      lead: "Everybody in your life and everything you own now stands on the flat map of the Earth, and the map moves while time runs.",
+      sections: [
+        { icon: "people", heading: "Your people", items: [
+          "You, your family, your friends, the people who work for you and your enemies stand in their cities as small faces.",
+          "Press a face to ring them, text them, go there or open their page. Press an enemy and you can cause trouble.",
+          "Anybody who has no town yet is listed under On the map, at Not on the map.",
+        ] },
+        { icon: "star", heading: "What is yours", items: [
+          "Your businesses, homes, plots, buildings, launch sites and vehicles show from the whole world down. Press one to open it.",
+          "On the map lists them all. Press a name to fly there, or take the tick off a kind to hide it.",
+        ] },
+        { icon: "plane", heading: "It moves", items: [
+          "While time runs, planes and ships are on their way, fronts move and night goes over the Earth.",
+          "When something happens near you, your people or what you own, it pops up in that place. Press it to get involved, or leave it.",
+        ] },
+      ],
+    }],
+  },
+  // runtime/powerSpace.js, Game/Space/fly/battle/powers.js, Game/Space/made/powers
+  {
+    id: "2027-01-powers-in-battle",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your powers in space battles",
+      items: [
+        "Three kinds of power now work in a battle you fly yourself. In Rise to Power they are Shield, Lightning and Slow Time.",
+        "Press Z and nothing can hurt your ship for 10 seconds.",
+        "Press G and lightning leaps through up to 5 enemy ships in front of you.",
+        "Press B and everything but you goes 5 times slower for 10 seconds.",
+        "Any power can do one of these: pick it on the power's own page, under what it does in space.",
+        "Every number of them is on the Rules & AI page, where you can change or delete it.",
+      ],
+    }],
+  },
+  // runtime/links/firmsBuild.js, runtime/links/land.js
+  {
+    id: "2027-01-built-by-yours",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your companies build it, your land counts",
+      items: [
+        "Your construction, software, aerospace, robotics, energy and semiconductor companies make everything you build and send up in space 10% cheaper each, 25% at most.",
+        "They are paid for that work: 10% of what you pay goes to each of them.",
+        "Finished offices of yours hold the staff of your companies that work for clients. No rent is paid for them, and the offices still bring theirs.",
+        "People who live in your homes make life in that country better, and your grip on it grows with them.",
+        "Your companies, the Earth in space and the card of your plot each show what they do elsewhere. Every number is on the Rules & AI page.",
+      ],
+    }],
+  },
+  // runtime/heirs/, GameUI/people/Heirs.jsx
+  {
+    id: "2027-01-old-age-and-will",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Old age, and your will",
+      items: [
+        "Some day between 80 and 100 you die of old age. The game stops and asks who carries on. Somebody who has stopped ageing doesn't die of it, and with no family left you live on.",
+        "On the family tree you can name somebody in your will. If you named nobody, you pick when it happens.",
+        "If nobody of your family is 18 yet, time runs on to the day your oldest child turns 18, and they carry on from there.",
+        "One heir gets everything, and there is no tax on what you leave.",
+        "Old age has a switch of its own on the Rules & AI page.",
+      ],
+    }],
+  },
+  // GameUI/advisorPlace.js, GameUI/AdvisorWindow.jsx
+  {
+    id: "2027-01-advisor-window",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A panel you can move, and long messages you can read",
+      items: [
+        "Drag the Advisor by its heading and it comes off the side: put it anywhere on the screen, and pull its edges and corners to make it larger or smaller.",
+        "As a window it takes no room from the map. The game remembers where you left it and how large it was.",
+        "Drag it to the right edge, or press the button beside Close, and it stands at the side again.",
+        "Your own long messages are folded after a few lines. Press Show all of it to read the rest.",
+        "The chat keeps up with a long answer while it is being written, and stays where you are once you scroll up. Newest takes you back down.",
+      ],
+    }],
+  },
+  // runtime/workAndStudy.js, runtime/lifeCards/firstDay.js, runtime/freight.js, GameUI/you/WorkAndStudy.jsx
+  {
+    id: "2027-01-from-nothing",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Starting from nothing",
+      items: [
+        "A job now has a first day. You choose how it goes, and you can meet somebody there who becomes one of your people.",
+        "In the second week work asks something of you: money tonight, or something that lasts longer.",
+        "Jobs lead on to better ones. Months in one job open the next, without the points it asks of others, and a better job may be offered to you.",
+        "New under You, Work and study: work where rockets and satellites are made, from packing parts to directing launches.",
+        "There you may have to get a part to a launch in time. If it's late, the rocket flies without your satellite.",
+        "Without work, look out for the card in the newsagent's window.",
+      ],
+    }],
+  },
+  // runtime/heirs/, GameUI/people/Heirs.jsx
+  {
+    id: "2027-01-family-carries-on",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your family can carry on for you",
+      items: [
+        "Open Love life, press Family tree, and press Carry on as them beside a grown child of yours, or somebody else of your blood. From then on you play them.",
+        "You choose whether you hand over and live on, or die that day. Either way you stay on the family tree.",
+        "Your money, what you owe, homes, companies, everything in space, your projects, your enemies and the people who work for you go on with them.",
+        "Your body, powers, secret names, job, offices, love life, chats and plans stay yours alone.",
+        "Nobody under 18 can carry on. The list says from which day a child can. Undo takes all of it back.",
+      ],
+    }],
+  },
+  {
+    id: "2027-01-eighteen-more-faces",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Eighteen more faces, and coats without holes",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Cleo, Gulnara, Ingeborg, Ivalu, Mahin, Marli and Soledad.",
+        "Eleven more men, from 30 to 66: Amaru, Dariush, Deng, Eirik, Guoliang, Julian, Kathir, Kwabena, Moussa, Rustam and Takeshi.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+        "A long coat or a dressing gown no longer has a hole in the back when somebody lies on their side, and a blazer's hem is clean over a dress.",
+        "People who sit near you in a crowd blink each in their own time, not together.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle (line.js, parts.js, shields.js, will.js), runtime/space/battleKinds.js, weapons.js
+  {
+    id: "2027-01-fleets-in-lines",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "battleLines",
+      title: "Fleets that fight like fleets",
+      lead: "Battles in space are larger, longer and easier to follow. The great ships hold their lines kilometres apart, and the small ones fight it out between them.",
+      sections: [
+        { icon: "ship", heading: "Ships of a real size", items: [
+          "Large ships are hundreds of metres long now, and the largest over a kilometre. None of them stands still.",
+          "Moons and planets are far larger beside them.",
+        ] },
+        { icon: "swords", heading: "Shields, then parts", items: [
+          "A large ship's shield has four sides. Break one, and hit the hull behind it.",
+          "Then you can shoot out its engines, its heavy guns or what makes its shield. Your own ship can lose parts too, and your crew mends them.",
+        ] },
+        { icon: "chess", heading: "Large fleets have a plan", items: [
+          "They hold their line, go round the other side, or shoot at one ship after another. You are told which.",
+          "A side runs once it has lost too much, not because one ship fell.",
+        ] },
+        { icon: "flag", heading: "Leave it to the fleet", items: [
+          "Press Escape in a battle to go while your ships fight on to the end.",
+          "If your own ship goes down, they fight on too. The rules of a battle are on the Rules & AI page, where you can change them.",
+        ] },
+      ],
+      button: "To the front",
+    }],
+  },
+  // runtime/space/map/lanes.js routeOf, runtime/space/age/roads.js, Space/zoom/alongLanes.js
+  {
+    id: "2027-01-fleets-along-the-lanes",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Fleets follow the lanes",
+      items: [
+        "Everybody's fleets now fly from star to star along the lanes, and their line on the map shows the way.",
+        "Most trips between stars take longer than before. You see the day they arrive before you send them.",
+        "Your own ship still flies straight.",
+        "You can turn this off on the Rules & AI page.",
+      ],
+    }],
+  },
+  // runtime/space/owners, Space/rivals
+  {
+    id: "2027-01-rivals-in-space",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "rivalFlags",
+      title: "You aren't alone up there",
+      lead: "In a new game, other countries and companies go to space as well. They save up, build, settle and choose for themselves. The Moon fills up, and some of them will want what is yours.",
+      sections: [
+        { heading: "They want your land", icon: "flag", items: [
+          "A friendly rival asks to buy your land, and takes no for an answer.",
+          "After a skip, What changed begins with what rivals did: land or ships you lost, or the battle you won.",
+          "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
+          "The Hurn may come for tribute once you have met them.",
+        ] },
+        { heading: "The Kessari lend", icon: "coins", items: [
+          "Borrow from them on their own page in space, once you have met them.",
+          "Pay back late, and Ruzhan comes to collect. Pay him, ask for more time, or fight him.",
+        ] },
+        { heading: "You set the numbers", icon: "gear", items: [
+          "All nineteen rules are on the Rules & AI page, under Rivals in space.",
+          "Change any number there, or take a rule out.",
+        ] },
+      ],
+      button: "To the Moon",
+    }],
+  },
+  // Space/zoom/ (lanesOn.js, othersOn.js, lean.js, goodsShown.js), Space/send/, Space/galaxy/Dark.jsx, runtime/space/map/, runtime/dueStops.js
+  {
+    id: "2027-01-lanes-between-the-stars",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "starLanes",
+      title: "Lanes between the stars",
+      lead: "The map of space now reads like a chart: seen from straight above, with lanes from star to star, and dark wherever nobody of yours has been.",
+      sections: [
+        { icon: "map", heading: "A galaxy to find", items: [
+          "Only the nearest stars are known at first. Each place you reach brings its neighbours to light, and a people you meet shows you where it lives.",
+          "Lanes join the stars. Far out lie older roads, and nobody knows who built them.",
+          "Point at a star to see its lanes. Its card lists where they lead.",
+        ] },
+        { icon: "ship", heading: "Left picks, right sends", items: [
+          "Press a ship or a fleet with the left button to pick it, then a world with the right button to send it there.",
+          "Looking at a planet no longer sends anything to it.",
+          "The line of the way stays until the ship arrives, and Stop ends the trip at the nearest world.",
+        ] },
+        { icon: "eye", heading: "Yours is gold, and only yours", items: [
+          "Gold on the map is what is yours and nothing else. Other countries' bases and flags keep their own colours.",
+          "\"You are here\" and \"Find me\" follow you wherever you are.",
+          "Tilt leans the map, Flat lays it down again, and Goods shows or hides who has plenty and who lacks.",
+        ] },
+        { icon: "calendar", heading: "Time waits for you", items: [
+          "Time stops by itself on the last day of a job you took, when a deal asks something of you, on the day you meet somebody and when you arrive.",
+          "It works while time runs, and a long skip stops for it too, except for a meeting, which it asks you about first.",
+          "You can turn it off in the Timeline.",
+        ] },
+      ],
+    }],
+  },
+  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
+  {
+    id: "2027-01-payday",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A payday once a month",
+      items: [
+        "Your wages, rent and bills are now paid once a month, on the 1st. Until then the days are counted up, so a job you leave on the 17th still pays you for its 16 days.",
+        "What you can't pay stays owed and is paid first out of the next money you have on a payday. Counting starts now: nothing from before is added.",
+        "While you owe money, a payday leaves you £300 to live on.",
+        "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
+        "The AI knows when your payday is and what you still owe.",
+        "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
+        "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
+      ],
+    }],
+  },
+  // runtime/links/, runtime/takeover.js, runtime/stepIn.js
+  {
+    id: "2027-01-works-together",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "What you build works together",
+      items: [
+        "The people of your colonies and your finished superweapons count when you demand a country.",
+        "When life is bad in the country your rockets fly from, more people want to move to your colonies, and it costs you less to take them.",
+        "Your YouTube channels, live streams, social media accounts and podcasts can speak for your movements and religions. Some of those who follow them join.",
+        "They can also speak up in a vote once a month, and not only once.",
+        "Rostra has posts about what really happened in your game, on Earth and in space, also when you play without the AI.",
+        "You can change every number of this on the Rules & AI page.",
+      ],
+    }],
+  },
+  // runtime/links/, GameUI/window/Elsewhere.jsx, Space/FromHere.jsx
+  {
+    id: "2027-01-there-and-back",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Earth and space lead to each other",
+      items: [
+        "What you send home from space shows on the next vote of that country, with how many points it gives the government.",
+        "Your bank says which ship brought which money, and a press shows you the ship.",
+        "The find that people need for another world leads you back to that world, and says what is still in the way.",
+        "Your days in space stand in your plans, and the journey and the plans lead to each other.",
+        "Before you send a ship or go yourself, the card says which of the two takes you away from home.",
+        "Earth in space, People and Money now say what they do in the rest of your game.",
+      ],
+    }],
+  },
+  // Game/AI/lifeWords.js
+  {
+    id: "2027-01-one-life",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "The game knows you're one person",
+      items: [
+        "When you play a person, the AI now plans your projects for you, with your own money and your own people. Before, it planned them as if you were a government.",
+        "What a project costs is worked out in the money you really use, not in dollars.",
+        "Suggestions for what to do next are about your life: your people, your companies, your plans.",
+        "What you type as an Action keeps every name, sum and condition you wrote. The AI mends the spelling and adds nothing of its own.",
+        "Scenes, posts, talks and texts know that you live one person's life. If you play a country, nothing changes.",
+      ],
+    }],
+  },
+  // runtime/madeThen.js, runtime/space/age/stationFolk.js
+  {
+    id: "2027-01-mends-after-london",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "A new game under a name you have played before no longer changes your face in the older game.",
+        "Nothing lies over the research and countries pages in space any more: every part of them can be read and pressed.",
+        "People you ask in the peoples' cities don't give you the same answer twice while they have something new to say.",
+      ],
+    }],
+  },
+  // PoliticalMap/city/, PoliticalMap/places/HisCard.jsx
+  {
+    id: "2027-01-london-from-above",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "cityFromAbove",
+      title: "London, seen from above",
+      lead: "Zoom in on London on the map of the Earth and it becomes the city itself, with its streets, parks and buildings. Zoom out and you have the map back.",
+      sections: [
+        { icon: "map", heading: "Press a place and go", items: [
+          "Cafés, pubs, shops, banks, gyms and hotels stand on their own streets. Press one to see what you can do there.",
+          "Press Go there and you are there the same day. Have a drink, take out cash, shop, train or plan something for later.",
+        ] },
+        { icon: "star", heading: "Your home and your work", items: [
+          "Your home and your job are in the city as well. Press one to go there, go home or plan something.",
+          "If one has no place yet, press Not on the map yet and click the building it is in.",
+        ] },
+        { icon: "eye", heading: "Good to know", items: [
+          "London is the first city. Every other town looks as it did.",
+          "The streets come over the internet. Without it you keep the plain map.",
+        ] },
+      ],
+      button: "Close",
+    }],
+  },
+  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
+  {
+    id: "2027-01-new-worlds-begin-as-fate",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New worlds begin as Fate",
+      items: [
+        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
+        "\"Your last order\" in space says where you are going, not just that you are on your way.",
+        "The crew page says \"an engineer\".",
+        "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
+      ],
+    }],
+  },
+  // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
+  {
+    id: "2027-01-one-screen",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "oneScreen",
+      title: "One screen, from your home to the stars",
+      lead: "Earth and space were two games with two sets of buttons. Now there is one screen, and it stays the same wherever you are.",
+      sections: [
+        { icon: "map", heading: "One way up and down", items: [
+          "Home, World, Solar System and Stars stand at the bottom right, on Earth and in space.",
+          "What is yours is listed at the left. Press a home, a person, a world or a fleet to go to it.",
+          "A new game opens at your home, not on the whole world.",
+        ] },
+        { icon: "calendar", heading: "One clock, one money line", items: [
+          "Pause, play, faster and skip ahead are in one place at the top, and run Earth and space together.",
+          "Your money stands beside the date: pounds and credits, and what a full month brings or costs.",
+          "Settings and Exit game are at the top left.",
+        ] },
+        { icon: "eye", heading: "Type it, or pick it", items: [
+          "The box at the bottom is always there. Type what you want to do, or the name of a place, a person or a page to go there.",
+          "Above it stands what waits for your decision today.",
+          "Ships and fleets share one page.",
+        ] },
+        { icon: "star", heading: "You stay where you are", items: [
+          "Loading a game brings you back to the very place you left, in space too.",
+          "Launching something, skipping time and reading the news no longer throw you back to the map of the Earth. News has a button that takes you there.",
+          "If one page breaks, only that page closes, and the game goes on.",
+        ] },
+      ],
+    }],
+  },
+  // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
+  {
+    id: "2027-01-mends-2-january",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "Somebody who invites you can be answered: the yes and no stand open on their page when you press \"Has asked you something\".",
+        "When you rename somebody who is married, their partner's page has the new name too.",
+        "On your phone's calendar you can open, change or cancel a plan that is still to come, and a plan can't be put on a day gone by.",
+        "A group of advisors can still be changed after one of them has retired.",
+        "The Sun's card counts your people at bases and on stations, and the money on it is only what the solar system brings.",
+        "A war that the story settles no longer leaves an event behind asking how it goes.",
+      ],
+    }],
+  },
+  // scripts/scenarios/rise-to-power/ratings.mjs
+  {
+    id: "2027-01-people-fit-their-story",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People are what their story says",
+      items: [
+        "In a new game of Fate: Rise to Power 1.2, the numbers and traits of the people you meet now fit who they are. Before, dice gave them, and nearly everybody came out average.",
+        "Sir Julian Marchbank is ruthless and greedy, Seraphina is as fit as anybody alive, and Harriet rows like it.",
+        "The same goes for their families, for the people in power and for the leaders of other countries.",
+        "Strangers still get theirs by chance, and you can still change anybody's by hand.",
+      ],
+    }],
+  },
+  // runtime/nature/, GameUI/people/Nature.jsx
+  {
+    id: "2027-01-what-people-are-like",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "bornWith",
+      title: "Everybody has traits",
+      lead: "In a new game everybody has five numbers they were born with and a trait that life gave them: you, your family, whoever you know, leaders and governors.",
+      sections: [
+        { heading: "Born with", icon: "people", items: ["Mind, Looks, Body, Health and Reflexes, each from 1 to 10. From 7 up it has a name, such as Genius or Ironblood, and it helps. Nothing under 7 costs anything.", "A child gets half of each number from each parent. Press a number to see which half came from whom."] },
+        { heading: "Made by life", icon: "flame", items: ["Ambitious, Loyal, Brave, Ruthless, Greedy, Kind, Suspicious or Hot-headed.", "Press a trait to see what it does.", "Not doing anything yet: Brave, Kind, Suspicious, Hot-headed and the number for Reflexes. Body only helps your own Fitness so far."] },
+        { heading: "Who you give a job", icon: "coins", items: ["A company grows faster under a clever boss, and a colony's research goes quicker under a clever governor.", "Somebody Greedy makes you more money, and keeps a little of it."] },
+        { heading: "Change what you like", icon: "gear", items: ["Every number and trait can be changed by hand, on anybody's page and under Body and looks on your own. Undo takes it back.", "How good-looking you are is now your Looks: one number in one place.", "How much each one does is on the Rules & AI page, under What people are like."] },
+        { heading: "A calmer page", icon: "eye", items: ["Somebody's page shows less at once: who they are, what they are like, what they want and how you two get on. Press a line to open the rest."] },
+      ],
+    }],
+  },
+  // runtime/family/bornLook.js, SceneMaker/js/people/takesAfter.js.
+  {
+    id: "2027-01-children-take-after",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Children take after their parents",
+      items: [
+        "A child's face, skin, hair, eyes and height now come from both parents. Two white parents have a white child, and the child of a white and a black parent is in between. Brothers and sisters look related, but not the same.",
+        "It is the same with any other race: horns, ears, tails and wings are passed on whole, smaller or not at all, and so is the colour of the skin.",
+        "Hair and eyes can skip a generation, where the game knows the grandparents. A secret child takes after the real father.",
+        "The family tree says how somebody looks and what they are, such as half Liss, and so does the tag after their name.",
+        "Whoever you made a look for, and whoever you are or were with, keeps the face they have.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/carry.js, parts/on-part.js
+  {
+    id: "2027-01-parts-go-anywhere",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Parts go anywhere in the Editor",
+      items: [
+        "Drag any part onto the body, or press it in the list and drag it afterwards. It goes wherever you let it go: there is no list of places it has to keep to.",
+        "Parts stand on other parts too, such as horns on a wing, a gem on a horn or a hand on something you drew.",
+        "Any part can be one or one on each side, anywhere, also on the chin, down the back and on an arm you added.",
+        "Take off a head, an arm or a leg, and what stood there moves to what is left of it instead of hanging in the air.",
+        "Parts can be far smaller and far bigger than before, and somebody can wear up to 200 of each sort.",
+      ],
+    }],
+  },
+  // Space/fly/wonder/afar.js
+  {
+    id: "2027-01-creatures-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [
+      {
+        title: "Great creatures come from afar",
+        items: [
+          "The Maw no longer turns up wherever you fly. It lives in one place in the whole galaxy, far from home, at a star wrapped in dust.",
+          "There it hangs in its own cloud and can be seen from afar. It is slow and heavy, it turns to whoever comes close, and nobody flies through it.",
+          "Swarms of jellyfish drift in from far away instead of appearing before you, once on a visit, and leave the same way.",
+          "The storm on Jupiter comes up from behind the horizon.",
+        ],
+      },
+    ],
+  },
+  // Space/seat/SeatPause.jsx, SeatBack.jsx, kept.js
+  {
+    id: "2027-01-escape-in-space",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Escape and your place in space",
+      items: [
+        "In your ship, on foot, at a station and in a city, Escape now opens a small menu: Go on, Settings, Save, Leave to the map. It never throws you out, however often you press it.",
+        "On the map of space Escape closes what is open there and brings you back to what you were playing. The maps of the Earth come only by their own buttons.",
+        'Look at the maps of the Earth whenever you like: "Back to your ship" or "Back to your walk" brings you to the very spot you left.',
+        "A game you left in space opens in space again, with the same button to go on where you were.",
+      ],
+    }],
+  },
+  // Space/fly/Flight.jsx intoCity, runtime/space/age/greatCities.js cityWord
+  {
+    id: "2027-01-way-into-their-cities",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The way into their cities",
+      items: [
+        "When you land on the home world of one of the older peoples, you are told that their city is there and how to walk in. If you haven't met them yet, you are told that too.",
+        "The button into their city is there on foot as well, beside your ship. When you leave the city, you stand where you stood before.",
+        "The card of a star says which of its worlds is somebody's home.",
+      ],
+    }],
+  },
+  // Space/land/call.js
+  {
+    id: "2027-01-call-your-ship",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Your ship comes when you call it",
+      items: [
+        "Walked too far on a moon, an empty planet or at a colony of yours? Press C, or the button at the top, and your ship flies over to you by itself.",
+        "It comes down on level, free ground 20 to 40 metres from you, or as near as it can, and tells you how far. It never comes down on you, on people or on buildings.",
+        "On the Earth it stays at its space port.",
+      ],
+    }],
+  },
+  // Space/fly/twins.js, Space/land/skies.js, Space/walk/heavensOn.js place, Space/zoom/zoomView.js
+  {
+    id: "2027-01-the-other-world-stays",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The other world stays in the sky",
+      items: [
+        "Where two worlds circle each other, the other one no longer disappears when you land. The whole of it hangs over the horizon just as you saw it from your ship, and the same when you walk into your city there.",
+        "By day you see it pale through the air, and by night with the light of its sun on it.",
+        "Where a star has a second one beside it, that one now sets with the first. It used to shine all night, with dark scraps of cloud in front of it.",
+        "On the map of space, the names of two such worlds no longer lie across each other.",
+      ],
+    }],
+  },
+  // public/space-age/vehicles, suits (scripts/space-age/suits/far.py), Space/directions.js
+  {
+    id: "2027-01-cars-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The same from afar",
+      items: [
+        "Rovers, loaders, barriers and masts in your colonies no longer look black from far off and change as you come closer.",
+        "The black dots with a pale glow round them are gone from them.",
+        "People in space suits look as sharp from across the street as from beside them.",
+      ],
+    }],
+  },
+  // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
+  {
+    id: "2027-01-homes-from-above",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Their worlds from above",
+      items: [
+        "On the map of space you come as near to a people's home world as its globe looks good, and no nearer. The bare ground that showed no city is gone from there.",
+        "To see their cities, press Go there and land, as before.",
+      ],
+    }],
+  },
+  // Live/LiveTime.jsx useBoxes, Live/liveClock.js seeBoxes
+  {
+    id: "2027-01-news-boxes-go",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The news makes room",
+      items: [
+        "The boxes of news under the date go away by themselves, one after the other, once you have had about ten seconds to read them. Why time stopped stays for twenty.",
+        "Each has a ✕ to close it at once. Hold the pointer on them and they stay.",
+        "Nothing is lost: everything that happened is still in Events.",
+      ],
+    }],
+  },
+  // runtime/space/age/theirSpace.js; Game/Space/galaxy/RegionCard.jsx, stars/SendHere.jsx
+  {
+    id: "2026-12-their-space-stays-theirs",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "Another people's space is closed",
+        items: [
+          "No colony can be founded on any world in the space of another people, not only on their home worlds. On the galaxy map it is every region in their colour.",
+          "Your people don't fill such a region either, by a door, by spreading or by the Long Bridge. They go round it.",
+          "A people you haven't met has its space too. Where you can't settle, one line says why.",
+          "The Carina Nebula lies in Hurn space, and it can't be won from them yet.",
+          "The Sun's region and every star near the Earth stay free. The regions and colonies you have already stay yours.",
+        ],
+      },
+    ],
+  },
+  // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
+  {
+    id: "2026-12-who-are-you",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Who are you?",
+      items: [
+        "A new life begins with you: before the first day of Fate: Rise to Power you choose your face, your hair and your name.",
+        "You stand there in 3D and change as you choose. There are sixteen faces, twelve haircuts and eleven hair colours.",
+        "Want more? The full Editor opens from there, with every face, and with eyes, skin, beard, body and clothes.",
+        "You look like that everywhere in the game afterwards, and you can still change it at any time on your You page.",
+      ],
+    }],
+  },
+  // runtime/lifeCards/, GameUI/lifeCards/LifeCardsHost.jsx
+  {
+    id: "2027-01-life-in-cards",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Things happen to you",
+      items: [
+        "Play without AI and small things happen in your life: a neighbour at the door, a wallet on the bus, a letter from your old professor. There are fifty.",
+        "Each is a card with a few choices. You find it at the top of your events after a time skip, and with your Advisor.",
+        "What you choose counts: your bars, your money, a favour owed, somebody new among your people. The card tells you what it brought.",
+        "Many come from what you did: your job, your firm, your robots, your dates. One comes a week at most, and none twice in a year.",
+        "Leave a card alone and it goes by itself. It costs you nothing.",
+      ],
+    }],
+  },
+  // runtime/aiSwitch.js; Game/AI/gameplay.js simulateTimelineJump
+  {
+    id: "2027-01-play-without-ai",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Play with or without AI",
+      items: [
+        "You can play without AI and without a key now. Turn it off or on in Settings, AI, at any time: nothing is lost.",
+        "Time skips work without it. Your work, money, plans, businesses, wars and elections go on, and so do the big events of the world.",
+        "Without AI nobody writes back and no new stories are written. Every place that needs it says so.",
+        "What you write under Actions waits on its list, and is played once the AI is on again.",
+        "No key yet, or the AI can't answer? The game offers to go on without it, instead of stopping.",
+      ],
+    }],
+  },
+  // GameUI/setUpAi.jsx, coverPlace.js, libraryBar.jsx, gameLoadingScreen.jsx, firstSetup.css, apiSetupPrompt.jsx
+  {
+    id: "2026-12-a-clearer-start",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "A clearer start",
+        items: [
+          "Where the game says there is no AI to answer yet, a button “Set up the AI” opens the window that helps you add one. It is on top of Settings, AI too.",
+          "A new story that comes with an update stands first in the list of scenarios.",
+          "The window for a new game speaks of you, one person. The choice of currency says what it is for: countries' money.",
+          "Cover pictures show the whole face, and the first pages are in the same letters as the rest of the game.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/made/battle/rays.js; Game/Space/guns/looks.js beamOf
+  {
+    id: "2027-01-liss-beams",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The Liss fight with light",
+      items: [
+        "In a battle in space the ships of the Liss fire beams of light now, instead of shells and missiles.",
+        "Their guns are lenses between two pearl shells. A beam stands on the gun, burns where it strikes and lights up the hull, and their homing shots bend after their target.",
+        "It has a sound of its own. Nothing else has changed: their shots do as much, reach as far and fly as fast as before.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/seatsOn.js; runtime/space/age/seats.js
+  {
+    id: "2027-01-capitals-and-colonies",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Capitals and colonies on the map of space",
+      items: [
+        "Every capital world has a gold star on the map of space: the Earth, a world you made your capital, and the home of each people you have met.",
+        "Every colony world has a small gold diamond. Yours have a golden stone, and one that rules itself now has a blue-green one.",
+        "The stone in the sign has the colour of the people it belongs to, as on the map of the galaxy. Those of the young peoples are pearls.",
+        "You see them from the whole galaxy down to a single world. The home of a people you haven't met stays hidden.",
+      ],
+    }],
+  },
+  // runtime/space/age/homes.js noColony; Game/Space/SpaceMap.jsx
+  {
+    id: "2027-01-homes-stay-theirs",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The aliens' home worlds stay theirs",
+      items: [
+        "No new colony can be founded on a world where another people lives. Try it, and one line tells you whose home it is.",
+        "This holds for your fleets, your Advisor, your governors and the Worldships of the Mother Yard. Every other world of the same star is still free to settle.",
+        "Zoom in on such a world and you see its own ground, never your domes and streets. It also keeps its own look when you have a colony near it.",
+        "A colony you already have on one stays, with its people and all you built. You run it from its card.",
+      ],
+    }],
+  },
   // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
   {
     id: "2027-01-mining-by-hand",

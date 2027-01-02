@@ -10,7 +10,7 @@ import { doesAt, letsIn, monthOfStation, reachedWorld, SIZES, sizeOf, stationNam
 import { siteOf } from "../../../runtime/space/program.js";
 import { devModeOn } from "../../../runtime/devMode.js";
 import { NewBase } from "../Bases.jsx";
-import { TooFew } from "../ChangeMoney.jsx";
+import { YourPurse } from "../ChangeMoney.jsx";
 import { creditSaid, daySaid } from "../spaceView.js";
 import { useIntoView } from "../intoView.js";
 import { Counter } from "./counters.jsx";
@@ -64,7 +64,7 @@ export function NewStation({ place, form = "", ...shared }) {
         {plan.problem ? <p className="oh-space-under">{plan.problem}</p> : plan.lacks ? <><p className="oh-space-under">You need {plan.lacks} first.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree(plan.lacks)}>Research {plan.lacks}</button></>
           : !site ? <><p className="oh-space-under">Your rockets need a launch site of their own first.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ place: "orbit", form: "site" })}>Build a launch site</button></>
             : <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withStation(was, player, { size, place: key, name }, when), () => { setOpen(false); setName(""); }, { stay: true })}>Build it, {creditSaid(plan.price)}</button>}
-        {poor && !plan.lacks && <TooFew {...{ world, player, when, said, holds }} price={plan.price} />}
+        {!plan.lacks && <YourPurse {...{ world, player, when, said, holds }} price={plan.price} />}
         {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
       </>}
       <button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Not now</button>

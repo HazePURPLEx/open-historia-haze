@@ -24,6 +24,7 @@ import { PLACE_FEED_MAX_TRENDS } from "../../runtime/placeFeed.js";
 import { AIR_ROLES, OPERATION_APPROACHES, WAR_ROOM_ORDERS, WAR_ROOM_STANCES } from "../../runtime/fronts/constants.js";
 import { FRONT_ORDERS_FIELD } from "./nativeFrontLedger.js";
 import { answerInShape } from "./answerShape.js";
+import { TALK_FACES } from "../../runtime/talk/faces.js";
 import { dateWritten } from "../../runtime/storyDate.js";
 import { SEAT_ADVICE_ANSWER_SCHEMA, SEAT_ADVICE_FIELD } from "./seatAdvice.js";
 import { PARTY_ROLES } from "../../runtime/politics.js";
@@ -1691,10 +1692,12 @@ export const PLAYER_RECORD_FIELDS = Object.freeze({
   // here too, and "His holdings" had them left out (review, 2026-12-10).
   characterUpdates: { type: "string", description: "His records' lines, one a line, per the prompt: his holdings, his circle (circle update / add), his government (government update / add), his days away, what the other side of a deal did (deal term / offer / update), press that ran or asks for him (press ran / ask), and where he lives and his personal stats (home | …, stat | …)." },
   scienceUpdates: { type: "string", description: "Science, per the prompt." },
+  // The day an Action of his got him out of a prison in space (runtime/space/age/prisonTold.js, which says what it is for).
+  prisonEscape: { type: "string" },
 });
-export const withPlayerRecords = (tool, { character = false, science = false } = {}) => {
+export const withPlayerRecords = (tool, { character = false, science = false, prison = false } = {}) => {
   const properties = tool?.schema?.properties;
-  if (!properties?.events || (!character && !science)) return tool;
+  if (!properties?.events || (!character && !science && !prison)) return tool;
   return {
     ...tool,
     schema: {
@@ -1703,6 +1706,7 @@ export const withPlayerRecords = (tool, { character = false, science = false } =
         ...properties,
         ...(character ? { characterUpdates: PLAYER_RECORD_FIELDS.characterUpdates } : {}),
         ...(science ? { scienceUpdates: PLAYER_RECORD_FIELDS.scienceUpdates } : {}),
+        ...(prison ? { prisonEscape: PLAYER_RECORD_FIELDS.prisonEscape } : {}),
       },
     },
   };
@@ -4158,6 +4162,13 @@ const PHONE_TEXT_SCHEMA = {
   additionalProperties: false,
 };
 
+// Face to face on the screen of an evening (runtime/talk/told.js `does`) they also say what they do and how they look. Only such a request has the two fields
+// (faceToFaceTool, as its toolTransform): a text, a call and a talk in a street are asked for what they always were. What they are for is in the words of told.js.
+const FACE_TO_FACE_FIELDS = { does: { type: "string" }, face: { type: "string", enum: [...TALK_FACES] } };
+export const faceToFaceTool = (tool) => (tool?.schema?.properties ? { ...tool, schema: { ...tool.schema, properties: { ...tool.schema.properties, ...FACE_TO_FACE_FIELDS }, required: [...tool.schema.required, ...Object.keys(FACE_TO_FACE_FIELDS)] } } : tool);
+// (The check takes an answer with or without them; a face that isn't one is none: phoneReplies.js.)
+const PHONE_TEXT_ANSWER_SCHEMA = { ...PHONE_TEXT_SCHEMA, properties: { ...PHONE_TEXT_SCHEMA.properties, does: { type: "string" }, face: { type: "string" } } };
+
 // The war room (GameUI/warRoom.jsx): what the player's generals answer when he
 // speaks to them over a battlefield, the orders they took and, the first time,
 // what they are called. A general is named by his army ("1st Army"), never by
@@ -4702,7 +4713,7 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   placeFeed: PLACE_FEED_SCHEMA,
   rostraFeed: ROSTRA_FEED_SCHEMA,
   rostraMessage: ROSTRA_MESSAGE_SCHEMA,
-  phoneText: PHONE_TEXT_SCHEMA,
+  phoneText: PHONE_TEXT_ANSWER_SCHEMA,
   phoneGroup: PHONE_GROUP_SCHEMA,
   datingProfiles: DATING_PROFILES_SCHEMA,
   newPerson: NEW_PERSON_SCHEMA,

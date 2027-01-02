@@ -1,4 +1,5 @@
 /*! Open Historia — portions (era diplomacy + mobile panel sizing) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { PageGuard } from "../../runtime/PageGuard.jsx";
 import React, { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, isTouchPrimary, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { EscapeCloses } from "./useEscape.js";
@@ -103,6 +104,8 @@ import { chatInboxSignature, holdChatsInListOrder, nextChatActivityOrdinal, prom
 import "./diplomacyInbox.css";
 import "./notificationInbox.css";
 import { sized } from "../../runtime/interfaceSize.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import {chatMessageCount,isChatUnread,isIncomingDiplomaticMessage,foreignChatSender,notificationPreview,unreadNotificationItems,markNotificationItemsRead} from "./notificationInbox.js";
 
 // Who the player is and when it is: all this panel reads of game.json.
@@ -2376,10 +2379,10 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
             return why;
         };
 
-        const heardBy = countries.filter((country) => !isPlayerCountry(country)).map((country) => country.name), earthWaits = useEarthWaits("text", { names: heardBy, date: gameDate });
+        const heardBy = countries.filter((country) => !isPlayerCountry(country)).map((country) => country.name), earthWaits = useEarthWaits("text", { names: heardBy, date: gameDate }), off = useAiOff();
         const handlePlayerSubmit = async () => {
             const text = playerInput.trim();
-            if (!text || earthWaits || isLoading || writingOwnReply) return;
+            if (!text || off || earthWaits || isLoading || writingOwnReply) return;
             const fromDraft = draftFromRef.current;
             draftFromRef.current = "";
             // In a shared game the line is the host's to take: the composer
@@ -2810,6 +2813,7 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
             ) : !isLoading ? (
                 <div data-diplomacy-composer="modern" style={{ padding: isInstitutionCouncil ? ".65rem 1rem .8rem" : ".72rem 1rem .82rem", borderTop: "1px solid rgba(255,255,255,0.08)", background: isInstitutionCouncil ? "transparent" : "var(--oh-ui-header, rgba(13,13,16,.56))", flexShrink: 0 }}>
                 <EarthWaits kind="text" names={heardBy} date={gameDate} style={{ color: "#fcd9a8", fontSize: ".82rem", lineHeight: 1.45, margin: "0 0 .5rem" }} />
+                <AiOffNote style={{ margin: "0 0 .5rem" }} />
                 {isInstitutionCouncil && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".6rem", marginBottom: ".38rem" }}>
                     <span style={{ fontSize: ".52rem", fontWeight: 850, letterSpacing: ".07em", color: "rgba(255,255,255,.4)", textTransform: "uppercase" }}>Council message</span>
                     <button type="button" className="oh-tap-row" onClick={() => onInstitutionNavigate?.("agenda")} style={{ border: 0, background: "transparent", color: "rgba(231,231,234,.72)", cursor: "pointer", fontSize: ".58rem", fontWeight: 800 }}>Formal business →</button>
@@ -2905,7 +2909,7 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
                     />
                     {/* An inline min-width beats the class's, so the icon-only
                         button is widened to a thumb here, not by oh-tap. */}
-                    <button className="oh-tap" aria-label="Send message" onClick={handlePlayerSubmit} disabled={!playerInput.trim() || Boolean(earthWaits)}
+                    <button className="oh-tap" aria-label="Send message" onClick={handlePlayerSubmit} disabled={!playerInput.trim() || Boolean(earthWaits) || off}
                     style={{ backgroundColor: playerInput.trim() ? (isInstitutionCouncil ? "var(--oh-grey-raised)" : "var(--oh-ui-active, rgba(96,165,250,.24))") : (isInstitutionCouncil ? "rgba(255,255,255,.04)" : "var(--oh-ui-overlay-card, rgba(255,255,255,.05))"), border: isInstitutionCouncil ? "1px solid var(--oh-grey-border-strong)" : "none", borderRadius: "10px", minWidth: isInstitutionCouncil ? "4.3rem" : isTouch ? "2.75rem" : "2.5rem", height: "2.5rem", padding: isInstitutionCouncil ? "0 .7rem" : 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: playerInput.trim() ? "pointer" : "not-allowed", flexShrink: 0, fontSize: isInstitutionCouncil ? ".66rem" : "1rem", fontWeight: 800, color: "white", transition: "background-color 0.2s" }}
                     >{isInstitutionCouncil ? "Send ↗" : <SendIcon />}</button>
                 </div>
@@ -5872,6 +5876,7 @@ const DiplomacyDockIcon = () => (
     </svg>
 );
 
+const PANEL_NAMES = { you: "You", business: "Business", people: "People", power: "Power", plan: "Actions", science: "Science", ships: "Ships" };
 const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, advisorWaits = false, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null, clear = false }) => {
     const actorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
     const [hoveredChat, setHoveredChat]       = useState(false);
@@ -5891,14 +5896,14 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips), own = ownOpen(activePanel, useWhereHeIs()), bar = useRef(null);
     // (On a phone the bar goes sideways: the button of what is open is brought into sight.)
     useEffect(() => { if (mobile) bar.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [mobile, activePanel, own]);
-    const windows = <>
+    const windows = <PageGuard key={activePanel || ""} name={PANEL_NAMES[activePanel] || "This page"} onClose={() => onTogglePanel(activePanel)}>
         {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
         {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
         {activePanel === "plan" && <PlanScreen name={dock.bar ? "Actions" : "Plan"} onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
         {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
         {activePanel === "ships" && <Suspense fallback={null}><ShipsPanel onClose={() => onTogglePanel("ships")} /></Suspense>}
-    </>;
+    </PageGuard>;
     // Played as one person: the bar of six, with the Advisor and the phone (window/BarButton.jsx). On a phone those two stand over the map, and are out
     // of the way of an open screen, which fills the rest.
     if (dock.bar) {
@@ -5907,7 +5912,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
             {/* (All that opens from it, over the date and the map's own buttons; the bar over that.) */}
             <div style={{ position: "relative", zIndex: mobile ? 10000 : 9999 }}>
                 <Chat key={actorEpoch} onPhone hovered={false} setHovered={setHoveredChat} isOpen={false} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={false} onToggleNotifications={() => {}} notificationDockTarget={null} />
-                <Phone hovered={false} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} bar={phoneOnBar} />
+                <PageGuard name="Phone" again={activePanel === "social"} onClose={() => { if (activePanel === "social") onTogglePanel("social"); }}><Phone hovered={false} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} bar={phoneOnBar} /></PageGuard>
                 {windows}
             </div>
             {!clear && <nav className="oh-bar" aria-label="Screens" ref={bar} onWheel={mobile ? (event) => { if (!event.deltaX) event.currentTarget.scrollLeft += event.deltaY; } : undefined} data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>

@@ -73,6 +73,7 @@ registerSettingsSnapshot("Display", () => [
     ["Interface size", `${currentInterfaceSize()}%`],
     // The vault door at every opening, not only after an update.
     ["Show the vault door every time", onOff(getMapSetting(MAP_SETTING_KEYS.vaultDoorAlways))],
+    ["3D picture when you are with somebody", onOff(getMapSettingDefaultOn(MAP_SETTING_KEYS.talkPicture))],
     // The umbrella switch: on exactly when both of the map's motion switches are.
     ["Reduce motion", onOff(getMapSetting(MAP_SETTING_KEYS.disableIdleRotation) && getMapSetting(MAP_SETTING_KEYS.disableEventCamera))],
     // The OS setting, which holds all three motion switches on while it is.
@@ -156,6 +157,7 @@ registerSettingsSnapshot("AI", () => {
     if (picks.length) items.push(...picks);
     else items.push(["Per-task models", "none — every task starts at the top of the list"]);
     items.push(
+        ["Play without AI", onOff(getMapSetting(MAP_SETTING_KEYS.playWithoutAi))],
         ["Model reasoning", onOff(getReasoningEnabled())],
         ["Limit AI generation", onOff(getMapSetting(MAP_SETTING_KEYS.limitAiGeneration))],
         ["Generate long time skips in segments", onOff(getMapSetting(MAP_SETTING_KEYS.chunkLongJumps))],

@@ -28,12 +28,18 @@
 .oh-zoom-names u.left { background: #6bccbd; border-color: #e2fbf6; }
 /* (The flag of whoever has a base there.) */
 .oh-zoom-names u.others { background: #7f8d99; border: 1.5px solid #f4f1ea; border-radius: 3px; height: 14px; left: -12px; top: -9px; width: 21px; }
+/* (A capital, and a colony: zoom/seatsOn.js.) */
+.oh-zoom-names s { background: center / contain no-repeat; height: 17px; left: -8.5px; opacity: 0; pointer-events: none; position: absolute; text-decoration: none; top: -8.5px; width: 17px; will-change: transform, opacity; }
+.oh-zoom-names s.capital { height: 34px; left: -17px; top: -17px; width: 34px; }
 /* (His own ship, and out here the way back into it.) */
 .oh-zoom-names u.ship { background: none; border: 0; height: 32px; left: -16px; top: -16px; width: 32px; }
 .oh-zoom-names u.ship.picked { box-shadow: 0 0 0 2px #d6a54b; }
 .oh-zoom-names u.ship::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 15 11 22 17 14.5 16.5 12 21 9.5 16.5 2 17 9 11Z' fill='%23f0cd8b' stroke='%2314181d' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat; content: ""; inset: 0; position: absolute; transform: rotate(var(--way, 0deg)); }
+.oh-zoom-names u.rover { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f0cd8b' stroke='%2314181d' stroke-width='1.2'%3E%3Cpath d='M3 15V11L8 10 10 6H17L19 10 21 11V15Z'/%3E%3Ccircle cx='7' cy='16' r='3.2'/%3E%3Ccircle cx='17' cy='16' r='3.2'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; border: 0; height: 22px; left: -11px; top: -11px; width: 22px; }
 .oh-zoom-names u[data-on] { box-shadow: 0 0 0 4px rgba(214, 165, 75, .55); }
 .oh-zoom-names em { align-items: flex-end; display: flex; gap: 2px; height: 15px; justify-content: center; margin-top: 1px; }
+.oh-zoom-names small { display: flex; gap: 3px; height: 9px; justify-content: center; margin-top: 2px; }
+.oh-zoom-names small b { border-radius: 50%; height: 8px; width: 8px; }
 .oh-zoom-names b { background: currentColor; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .56); width: 5px; }
 .oh-zoom-names b.spare { color: #6fbf73; }
 .oh-zoom-names b.short { color: #e0604f; }

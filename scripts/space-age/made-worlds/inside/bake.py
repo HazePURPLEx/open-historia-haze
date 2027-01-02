@@ -10,6 +10,7 @@ import numpy as np
 import bpy
 from PIL import Image
 import art
+import grain
 from clay import ART, CLEAR, GLOW, HOLO, MATS, lin
 from squeeze import squeeze
 
@@ -33,13 +34,13 @@ def material(name, how, sheet):
     if how == HOLO: e = N("ShaderNodeEmission"); L(colour, e.inputs[0]); e.inputs[1].default_value = .10; c = N("ShaderNodeBsdfTransparent"); add = N("ShaderNodeAddShader"); L(e.outputs[0], add.inputs[0]); L(c.outputs[0], add.inputs[1]); L(add.outputs[0], out.inputs[0]); return m
     if how == CLEAR:
         g = N("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .04; c = N("ShaderNodeBsdfTransparent"); mix = N("ShaderNodeMixShader"); f = N("ShaderNodeFresnel"); f.inputs[0].default_value = 1.35; path = N("ShaderNodeLightPath"); k = N("ShaderNodeMath"); k.operation = "MULTIPLY"; L(f.outputs[0], k.inputs[0]); L(path.outputs[0], k.inputs[1]); L(k.outputs[0], mix.inputs[0]); L(c.outputs[0], mix.inputs[1]); L(g.outputs[0], mix.inputs[2]); L(mix.outputs[0], out.inputs[0]); return m
-    b = N("ShaderNodeBsdfPrincipled"); L(colour, b.inputs["Base Color"]); L(part.outputs[0], b.inputs["Roughness"]); L(metal, b.inputs["Metallic"]); L(b.outputs[0], out.inputs[0]); return m
+    b = N("ShaderNodeBsdfPrincipled"); L(colour, b.inputs["Base Color"]); L(part.outputs[0], b.inputs["Roughness"]); L(metal, b.inputs["Metallic"]); own = N("ShaderNodeAttribute"); own.attribute_name = "own"; L(own.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1; L(b.outputs[0], out.inputs[0]); return m
 
 
 def mesh(name, j, mat):
     p, t = B(j["p"]), j["t"]; me = bpy.data.meshes.new(name); me.vertices.add(len(p)); me.vertices.foreach_set("co", p.astype("f").ravel()); me.loops.add(len(t) * 3); me.loops.foreach_set("vertex_index", t.astype("i").ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype="i")); me.polygons.foreach_set("use_smooth", np.ones(len(t), bool)); me.update()
     for key, v in (("uv", np.stack([j["uv"][:, 0], 1 - j["uv"][:, 1]], 1)), ("lm", np.stack([j["lm"][:, 0], 1 - j["lm"][:, 1]], 1))): me.uv_layers.new(name=key).data.foreach_set("uv", v[t.ravel()].astype("f").ravel())
-    one = np.ones((len(p), 1)); me.attributes.new("dye", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([j["dye"], one]).astype("f").ravel()); me.attributes.new("how", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([j["how"][:, :3], one]).astype("f").ravel()); me.normals_split_custom_set_from_vertices(B(j["n"]).astype("f")); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); me.materials.append(mat); return o
+    one = np.ones((len(p), 1)); me.attributes.new("dye", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([j["dye"], one]).astype("f").ravel()); me.attributes.new("how", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([j["how"][:, :3], one]).astype("f").ravel()); me.attributes.new("own", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([j["own"], one]).astype("f").ravel()); me.normals_split_custom_set_from_vertices(B(j["n"]).astype("f")); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); me.materials.append(mat); return o
 
 
 def groups(clay, sheet):
@@ -55,7 +56,7 @@ def groups(clay, sheet):
 
 def light(shop, front_strength=1.0):
     for n, l in enumerate(shop["lamps"]):
-        d = bpy.data.lights.new(f"l{n}", "POINT"); d.energy = l["power"]; d.color = lin(l.get("colour", "#ffe4c2")); d.shadow_soft_size = l.get("size", .12); o = bpy.data.objects.new(d.name, d); o.location = B(np.array([l["at"]]) * [-1, 1, 1])[0]; bpy.context.collection.objects.link(o)
+        d = bpy.data.lights.new(f"l{n}", "POINT"); d.energy = l["power"]; c = l.get("colour", "#ffe4c2"); d.color = lin(c) if isinstance(c, str) else c; d.shadow_soft_size = l.get("size", .12); o = bpy.data.objects.new(d.name, d); o.location = B(np.array([l["at"]]) * [-1, 1, 1])[0]; bpy.context.collection.objects.link(o)
 
 
 def eye(at, to, lens=None, fov=60):
@@ -100,9 +101,10 @@ def baked(made, picture_, size, samples):
 
 def calmed(picture_, clay, size):
     """Takes the grain out of baked light: every sheet by itself, near dots that are nearly as bright flow together, in three steps, each twice as wide."""
-    out = picture_.copy(); own = np.zeros((size, size), int)
+    good = grain.cleaned(picture_); out = picture_.copy() if good is None else good; own = np.zeros((size, size), int)
+    if good is None: print("no denoiser here (pip install oidn): the light keeps more of its grain")
     for n, s in enumerate((s for s in clay.sheets if "lm" in s), 1): x0, y0 = np.floor(s["lm"].min(0) * size).astype(int); x1, y1 = np.ceil(s["lm"].max(0) * size).astype(int); own[y0:y1, x0:x1] = n
-    for step in (1, 2, 4, 2, 1):
+    for step in (1, 2, 4, 2, 1) if good is None else ():
         lum = out.mean(2); sum_, all_ = out * 1.0, np.ones((size, size))
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
@@ -111,7 +113,7 @@ def calmed(picture_, clay, size):
         out = sum_ / all_[..., None]
     # (Its colour changes more slowly than how bright it is: that flows together from further off.)
     lum = out.mean(2); tone = out / (lum[..., None] + 1e-4)
-    for step in (1, 2, 4, 8, 4, 2):
+    for step in (1, 2, 4, 8, 4, 2) if good is None else ():
         sum_, all_ = tone * lum[..., None], lum * 1.0
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)): w = (np.roll(own, (dy * step, dx * step), (0, 1)) == own) * np.roll(lum, (dy * step, dx * step), (0, 1)); sum_ += np.roll(tone, (dy * step, dx * step), (0, 1)) * w[..., None]; all_ += w
         tone = sum_ / np.maximum(all_, 1e-6)[..., None]
@@ -149,14 +151,17 @@ webp = lambda a, f, q=88: Image.fromarray(np.clip(np.round(a * 255), 0, 255).ast
 
 def lit(clay, shop, made, folder, name, samples):
     """Lays the light of its lamps and of the day on all of it, and takes what smooth things mirror."""
-    wide = shop.get("sheet", 1024); s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", wide, wide, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
+    wide = shop.get("sheet", 1024); s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", wide, wide, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]; warm = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
     for (_p, how, _s), (o, _j) in made.items(): o.hide_render = how == HOLO
     back.default_value = 0; rgb, points = baked(made, onto, wide, samples); rgb = calmed(rgb, clay, wide); points = {key: evened(v, made[key][1], 10 if shop.get("apart") else 1) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
     for o in lamps: o.hide_render = True
     for n in shine: n.inputs[1].default_value = 0
+    for n in warm: n.inputs["Emission Strength"].default_value = 0
+    points = {key: v + made[key][1]["own"] / np.maximum(made[key][1]["dye"], .04) for key, v in points.items()}  # (What a point gives of itself is written down as light that falls on it.)
     day, points2 = baked(made, onto, wide, max(8, samples // 2)); day = calmed(day, clay, wide); back.default_value = 0
     for o in lamps: o.hide_render = False
     for n in shine: n.inputs[1].default_value = 1
+    for n in warm: n.inputs["Emission Strength"].default_value = 1
     webp(np.hstack([np.sqrt(np.clip(rgb / RANGE, 0, 1)), np.sqrt(np.clip(day, 0, 1))]), os.path.join(folder, f"{name}-light.webp"), 97)
     # What smooth things mirror: all round, from the middle of the room. A hall has a polished floor one looks along: its picture is finer.
     wide_ = 1024 if shop.get("box", {}).get("near") and shop.get("sheet") else 256
@@ -166,9 +171,6 @@ def lit(clay, shop, made, folder, name, samples):
 
 def everything(clay, shop, made, folder, name, samples, panes=False):
     """Bakes lamps and daylight, takes the pictures, writes them all."""
-    # (What the game cannot read is found before the long work, not after it.)
-    for key, (_o, j) in made.items():
-        if key[0] != "street": packed(j, None, None, key[1] in (GLOW, ART + 10))
     if not panes: rgb, points, day, points2 = lit(clay, shop, made, folder, name, samples)
     bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).
@@ -201,7 +203,7 @@ if __name__ == "__main__":
     people, name, folder = sys.argv[1:4]; more = sys.argv[4:]; opt = lambda key, many=1, other=None: more[more.index(key) + 1:more.index(key) + 1 + many] if key in more else other; own = importlib.import_module(people); os.makedirs(folder, exist_ok=True)
     clay = own.build(name); shop = own.SHOPS[name]; dots = clay.laid(shop.get("sheet", 1024)); samples = int(opt("--samples", 1, ["64"])[0]); s = scene(samples, 1120, 630); sheet = sheet_of(os.path.join(folder, "art.webp")); made = groups(clay, sheet); light(shop); s.world.node_tree.nodes["Background"].inputs[0].default_value = (.10, .22, .25, 1); s.world.node_tree.nodes["Background"].inputs[1].default_value = .5
     print("triangles", sum(len(j["t"]) for _, j in made.values()), "dots a metre", round(dots))
-    views = opt("--look", 3); [packed(j, None, None, False, shop.get("box", {}).get("grain", 2048)) for _, j in made.values()]  # (Whether it can be written down at all, before it is lit.)
+    views = opt("--look", 3); [packed(j, None, None, False, shop.get("box", {}).get("grain", 2048)) for key, (_, j) in made.items() if key[0] != "street"]  # (Whether it can be written down at all, before it is lit.)
     if not views: everything(clay, shop, made, folder, name, samples, "--panes" in more)
     if views:
         s.view_settings.view_transform = "AgX"; s.view_settings.exposure = float(opt("--open", 1, ["0"])[0]); eye([float(v) for v in views[1].split(",")], [float(v) for v in views[2].split(",")], fov=float(opt("--fov", 1, ["70"])[0])); s.render.filepath = views[0]; bpy.ops.render.render(write_still=True)

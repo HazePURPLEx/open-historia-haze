@@ -27,9 +27,16 @@ export const createHeap = ({ renderer, scene, look, shade, numbers, lens, row })
   // One heap of points: as large as it will ever be from the start, so that a new shape only adds its own.
   const made = (like) => {
     const g = new InstancedBufferGeometry(), own = {}; for (const [key, one] of Object.entries(like.attributes)) { const each = new BufferAttribute(new one.array.constructor(POINTS * one.itemSize), one.itemSize, one.normalized); own[key] = each; g.setAttribute(key, each); } g.setIndex(new BufferAttribute(new Uint32Array(CORNERS), 1)); g.instanceCount = 0;
-    const mesh = new Mesh(g, look), it = { g, mesh, own, points: 0, corners: 0, lists: passes.map(() => ({ starts: new Int32Array(DRAWS), counts: new Int32Array(DRAWS), times: new Int32Array(DRAWS), names: [], n: 0, from: 0, triangles: 0 })) };
+    const mesh = new Mesh(g, look), it = { g, mesh, own, points: 0, corners: 0, lists: passes.map(() => ({ starts: new Int32Array(DRAWS), counts: new Int32Array(DRAWS), times: new Int32Array(DRAWS), orders: new Float64Array(DRAWS), names: [], n: 0, from: 0, triangles: 0 })) };
     Object.assign(mesh, { frustumCulled: false, matrixAutoUpdate: false, receiveShadow: Boolean(shade), castShadow: Boolean(shade), ...(shade ? { customDepthMaterial: shade } : {}), name: "heap" }); mesh.userData.parts = (camera) => { const list = it.lists[camera === lens ? PICTURE : camera.isOrthographicCamera ? SHADOW : MIRROR]; return list.names.slice(0, list.n).map((name, n) => [name, (list.counts[n] / 3) * list.times[n]]); };
-    mesh.onAfterRender = (_, __, camera, ___, material) => drawn(it.lists[camera === lens ? PICTURE : MIRROR], material); mesh.onAfterShadow = (_, __, ___, ____, _____, material) => drawn(it.lists[SHADOW], material); scene.add(mesh); heaps.push(it); return it;
+    mesh.onAfterRender = (_, __, camera, ___, material) => drawn(it.lists[camera === lens ? PICTURE : MIRROR], material); mesh.onAfterShadow = (_, __, ___, ____, _____, material) => drawnPart(it.lists[SHADOW], material); scene.add(mesh); heaps.push(it); return it;
+  };
+  // (A part of what throws shadows, for inPieces.js. Shapes are told apart by their `order`, which stays the same from picture to picture whatever is in view, so that each falls into one part and no other.)
+  let low = -Infinity, top = Infinity, ends_ = []; const inPart = (order) => order >= low && order < top;
+  const share = (n, of) => {
+    if (n < 0) { low = -Infinity; top = Infinity; return; }
+    if (!n) { const all = []; let sum = 0; for (const { lists } of heaps) { const list = lists[SHADOW]; for (let k = 0; k < list.n; k += 1) { const much = (list.counts[k] / 3) * list.times[k]; all.push([list.orders[k], much]); sum += much; } } all.sort((a, b) => a[0] - b[0]); ends_ = []; let so = 0; for (const [order, much] of all) { if (so + much / 2 > (sum * (ends_.length + 1)) / of && ends_.length < of - 1) ends_.push(order); so += much; } while (ends_.length < of - 1) ends_.push(Infinity); }
+    low = n ? ends_[n - 1] : -Infinity; top = n < of - 1 ? ends_[n] : Infinity;
   };
   // (three.js has set everything up by then, and has itself drawn nothing: `instanceCount` is 0.)
   const drawn = (list, material) => {
@@ -37,12 +44,18 @@ export const createHeap = ({ renderer, scene, look, shade, numbers, lens, row })
     if (many) many.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, list.counts, 0, gl.UNSIGNED_INT, list.starts, 0, list.times, 0, list.n); else for (let n = 0; n < list.n; n += 1) { uniforms.setValue(gl, "draw_", n); gl.drawElementsInstanced(gl.TRIANGLES, list.counts[n], gl.UNSIGNED_INT, list.starts[n], list.times[n]); }
     renderer.info.update(list.triangles * 3, gl.TRIANGLES, 1);
   };
+  const drawnPart = (list, material) => {
+    if (low === -Infinity && top === Infinity) { drawn(list, material); return; } const uniforms = renderer.properties.get(material).currentProgram.getUniforms(); let sum = 0;
+    for (let n = 0; n < list.n; n += 1) { if (!inPart(list.orders[n])) continue; let k = n; while (k < list.n && inPart(list.orders[k])) { sum += (list.counts[k] / 3) * list.times[k]; k += 1; }
+      if (many) { uniforms.setValue(gl, "draws_", list.from + n); many.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, list.counts, n, gl.UNSIGNED_INT, list.starts, n, list.times, n, k - n); } else { uniforms.setValue(gl, "draws_", list.from); for (; n < k; n += 1) { uniforms.setValue(gl, "draw_", n); gl.drawElementsInstanced(gl.TRIANGLES, list.counts[n], gl.UNSIGNED_INT, list.starts[n], list.times[n]); } } n = k; }
+    if (sum) renderer.info.update(sum * 3, gl.TRIANGLES, 1);
+  };
   const lines = (from, to) => { for (let y = from; y < to; y += 1) picture.addUpdateRange(y * WIDTH * NUMBERS, WIDTH * NUMBERS); };
   return {
-    heaps, get picture() { return picture; },
+    heaps, /** Only the n-th of so many parts of what throws shadows, or with -1 all of it. */ share, get picture() { return picture; },
     piece(like, name) {
       const points = like.attributes.position.count, corners = like.index.count; let it = heaps.at(-1); if (!it || it.points + points > POINTS || it.corners + corners > CORNERS) it = made(like); const { g, own } = it;
-      for (const [key, one] of Object.entries(like.attributes)) { own[key].array.set(one.array, it.points * one.itemSize); own[key].addUpdateRange(it.points * one.itemSize, points * one.itemSize); own[key].needsUpdate = true; } const { array } = g.index, from = like.index.array; for (let n = 0; n < corners; n += 1) array[it.corners + n] = from[n] + it.points; g.index.addUpdateRange(it.corners, corners); g.index.needsUpdate = true;
+      for (const [key, one] of Object.entries(like.attributes)) { if (!own[key]) continue; own[key].array.set(one.array, it.points * one.itemSize); own[key].addUpdateRange(it.points * one.itemSize, points * one.itemSize); own[key].needsUpdate = true; } const { array } = g.index, from = like.index.array; for (let n = 0; n < corners; n += 1) array[it.corners + n] = from[n] + it.points; g.index.addUpdateRange(it.corners, corners); g.index.needsUpdate = true;
       const got = { it, name, start: it.corners * 4, count: corners }; it.points += points; it.corners += corners; return got;
     },
     /** `still`: what stands there is as it was for the last picture, and only what moves is put anew, after it. */
@@ -52,7 +65,7 @@ export const createHeap = ({ renderer, scene, look, shade, numbers, lens, row })
     /** Room for so many rows more; gives the numbers and where in them the first goes: each row has 12, of which `row` are used. */
     room(n) { const need = HEADS + Math.ceil((rows + n) / LINE) + 1; if (need > high) { sized(Math.max(need, high * 2)); } return picture.image.data; }, get rows() { return rows; }, at: (n) => (n + LINE * HEADS) * 12,
     puts(list, from) { const { data } = picture.image, o = (rows + LINE * HEADS) * 12; for (let k = 0; k < row; k += 1) data[o + k] = list[from + k]; rows += 1; },
-    draws(pass, { it, name, start, count }, first, times, a, b) { const list = it.lists[pass], n = list.n; if (n >= DRAWS || !times) return; list.starts[n] = start; list.counts[n] = count; list.times[n] = times; list.names[n] = name; (list.heads ||= new Float32Array(DRAWS * 3)).set([first, a, b], n * 3); list.n = n + 1; },
+    draws(pass, { it, name, start, count, order = 0 }, first, times, a, b) { const list = it.lists[pass], n = list.n; if (n >= DRAWS || !times) return; list.starts[n] = start; list.counts[n] = count; list.times[n] = times; list.names[n] = name; list.orders[n] = order; (list.heads ||= new Float32Array(DRAWS * 3)).set([first, a, b], n * 3); list.n = n + 1; },
     ends() {
       heads = 0; const { data } = picture.image; if (rows > kept) lines(HEADS + kept / LINE, HEADS + Math.ceil(rows / LINE));
       for (const it of heaps) for (const list of it.lists) { list.from = heads; list.triangles = 0; for (let n = 0; n < list.n; n += 1) { const o = heads * NUMBERS; data[o] = list.heads[n * 3]; data[o + 1] = list.heads[n * 3 + 1]; data[o + 2] = list.heads[n * 3 + 2]; heads += 1; list.triangles += (list.counts[n] / 3) * list.times[n]; } } if (heads > WIDTH * HEADS) throw new Error(`Too many draws: ${heads}`);

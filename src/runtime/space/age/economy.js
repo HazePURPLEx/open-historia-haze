@@ -16,10 +16,11 @@ import { lessBy, moreBy } from "./gains.js";
 import { auroraFor, buildsFor, drawsMore, exoticSaid, fillsUp, makesMore } from "./exoticGifts.js";
 import { asKept, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
+import { leaving } from "../../links/leaving.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
 import { raidOn, waitsOn, withTaken } from "./raids.js";
-import { aiAt, ledBy } from "./governed.js";
+import { aiAt, ledBy, likeSaid } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES, standing, wideOf } from "./standing.js";
@@ -64,7 +65,7 @@ const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSinc
 let lately = { world: null, date: "", of: [] };
 const goesBy = (world, date) => {
   if (lately.world === world && lately.date === date) return lately.of;
-  const { posts, factions, worlds, regions, tree, holes } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, holes, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on), exoticSaid(world, on), world?.builtInRules], { of: had } = lately;
+  const { posts, factions, worlds, regions, tree, holes } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, holes, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on), exoticSaid(world, on), world?.builtInRules, likeSaid(world)], { of: had } = lately;
   lately = { world, date, of: had.length && now.every((one, n) => one === had[n]) ? had : now }; return lately.of;
 };
 export const flowOf = (world, colony, date, lines = LINES) => {
@@ -198,7 +199,7 @@ export const withRoute = (world, { from, to, line }, date) => {
   if (routesOf(world).some((one) => one.from === from && one.to === to && one.line === line)) return { world, problem: "That route is open already." };
   const days = daysBetween(world, from, to, date); if (days === null) return { world, problem: "Nothing you have can reach it." };
   const last = routesOf(world).reduce((most, { id }) => Math.max(most, Number(String(id).split("-")[1]) || 0), 0), on = addGameDays(date, days);
-  return { world: withAge(world, (age) => ({ routes: [...(age.routes || []), { id: `route-${last + 1}`, from, to, line, on }] })), on };
+  return { world: withAge(world, (age) => ({ routes: [...(age.routes || []), { id: `route-${last + 1}${world?.spaceBook ? `-${world.spaceBook.tag}` : ""}`, from, to, line, on }] })), on };
 };
 export const withoutRoute = (world, id) => ({ world: withAge(world, (age) => ({ routes: (age.routes || []).filter((one) => one.id !== id) })) });
 
@@ -244,13 +245,13 @@ export const heldBy = (world, colony, date) => {
 // Children, in thousandths of a person a month.
 export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * PEOPLE_DIALS.slower[sizeOf(colony)] * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
-export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date) * drawsMore(world, colony.place); };
+export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date) * drawsMore(world, colony.place) * leaving(world).more; };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from
 // his own cities and worlds; the smallest places are filled first. `left(colony)`: how many it still has room for.
 const CITY = STAGES.findIndex(({ key }) => key === "city"), TOWN = CITY - 1;
 export const movesOn = (world, date, left = () => Infinity) => {
   // (Those who have left send nobody, and nobody of his goes to them.)
-  const all = coloniesOf(world, date).filter((one) => !leftWith(world, one.id)), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 * moreBy(world, "come", date) : 0, moves = new Map();
+  const all = coloniesOf(world, date).filter((one) => !leftWith(world, one.id)), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 * moreBy(world, "come", date) * leaving(world).more : 0, moves = new Map();
   // (Whether his people can come to another star goes by his engines, and is the same for all of them.)
   let pool = own + earth, far = null; const reaches = (place) => starAt(place) === SUN || (far ??= Boolean(roadOn(world, "earth", place, date)));
   for (const one of [...all].sort((a, b) => a.people - b.people)) {

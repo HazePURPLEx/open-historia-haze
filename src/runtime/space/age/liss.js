@@ -24,6 +24,7 @@ import { ageOf, told, withAge } from "./record.js";
 import { marksOf, ruleOf, withRule, withVoiceMark } from "./rule.js";
 import { coloniesOf } from "./standing.js";
 import { leftWith } from "./theirs.js";
+import { lissShut } from "../owners/seat.js";
 
 export const LISS = "liss";
 const day = (value) => (typeof value === "string" ? value : ""), goes = () => LINES.filter((line) => line.from && !line.stays), lineOf = (key) => goes().find((line) => line.key === key);
@@ -36,11 +37,11 @@ const regionsOfHis = (world) => Object.keys(ageOf(world).regions).filter((n) => 
 const noneYet = "You haven't met them yet.", count = (value) => Math.round(value).toLocaleString("en-GB");
 
 // --- What stands between them ----------------------------------------------------------------------------------------------------------------------------
-/** All of it on a day, or null before they have met: { mood, reasons, met, treaty, tradeFrom, giftFrom }. `…From`: the day from which he can again, or "" where he can now. */
+/** All of it on a day, or null before they have met: { mood, reasons, met, treaty, shut, tradeFrom, giftFrom }. `shut`: the day their door opens again, or "" (owners/seat.js). `…From`: the day from which he can again, or "" where he can now. */
 export const lissOn = (world, date) => {
   const now = moodOf(world, LISS, date); if (!now) return null;
-  const { met, traded, gave, treaty } = otherBy(world, LISS), from = (last, months) => { const next = last && monthsOn(last, months); return next && next > date ? next : ""; };
-  return { ...now, met, treaty: day(treaty), tradeFrom: from(day(traded), monthsOf(world, treaty ? "trade-treaty" : "trade")), giftFrom: from(day(gave), monthsOf(world, "gift-every")) };
+  const { met, traded, gave, treaty } = otherBy(world, LISS), shut = lissShut(world, date), from = (last, months) => { const next = last && monthsOn(last, months); return next && next > date ? next : ""; };
+  return { ...now, met, treaty: day(treaty), shut, tradeFrom: [from(day(traded), monthsOf(world, treaty ? "trade-treaty" : "trade")), shut].sort().at(-1), giftFrom: from(day(gave), monthsOf(world, "gift-every")) };
 };
 /** The goods there are to trade: [{ key, name }], as he makes them today. */
 export const goodsOfTrade = (world, date) => goes().map((line) => ({ key: line.key, name: goodAt(line, lineStage(world, line, date)) }));
@@ -69,6 +70,7 @@ const row = (date, says) => (age) => told(age, { on: date, what: "liss", id: LIS
 export const withLissTrade = (world, player, { want = "", give = "" } = {}, { date }) => {
   const now = lissOn(world, date), trade = tradeOf(world, want, give, date); if (!now) return { world, problem: noneYet };
   if (!trade) return { world, problem: "Choose what they bring, and something else to give for it." };
+  if (now.shut) return { world, problem: `They have shut their door until ${dayIn(now.shut)}.` };
   if (now.tradeFrom) return { world, problem: `They have traded with you not long ago, and come again from ${dayIn(now.tradeFrom)}.` };
   const good = (key) => goodAt(lineOf(key), lineStage(world, lineOf(key), date)).toLowerCase(), paid = trade.price ? payCredits(world, player, trade.price, `${count(trade.gives - trade.has)} loads of ${good(give)}, for the Liss`, date) : { world };
   if (paid.problem) return { world, problem: paid.problem };
@@ -95,6 +97,7 @@ export const treatyTakes = (world, date) => {
 export const withLissTreaty = (world, { date }) => {
   const now = lissOn(world, date), takes = treatyTakes(world, date); if (!now) return { world, problem: noneYet };
   if (now.treaty) return { world, problem: "You have a treaty with them." };
+  if (now.shut) return { world, problem: `They have shut their door until ${dayIn(now.shut)}.` };
   if (takes.asked) return { world, problem: `They answer on ${dayIn(takes.asked)}.` };
   if (!takes.regions) return { world, problem: `You can ask once you hold ${regionsSaid(lissRule(world, "treaty-regions"))}.` };
   if (takes.again) return { world, problem: `They said no not long ago. You can ask again from ${dayIn(takes.again)}.` };
@@ -103,8 +106,8 @@ export const withLissTreaty = (world, { date }) => {
 };
 // Their answer, on its day: { world, says }.
 const answered = (world, date) => {
-  const { yes, passes, voices } = councilOn(world, date), done = withRule(world, LISS, ({ no }) => ({ asked: undefined, no: passes ? undefined : { ...no, treaty: date } })), of = `${yes} of ${voices.length}`, worth = lissRule(world, "treaty-mood");
-  const says = passes ? `You and the Liss signed a treaty: ${of} Tidemothers voted for it` : `The Liss won't sign a treaty yet: ${of} Tidemothers voted for it`, signed = passes ? withOther(done, LISS, () => ({ treaty: date })) : done;
+  const { yes, passes: most, voices } = councilOn(world, date), shut = lissShut(world, date), passes = most && !shut, done = withRule(world, LISS, ({ no }) => ({ asked: undefined, no: passes ? undefined : { ...no, treaty: date } })), of = `${yes} of ${voices.length}`, worth = lissRule(world, "treaty-mood");
+  const says = shut ? `The Liss sign no treaty while their door is shut, until ${dayIn(shut)}` : passes ? `You and the Liss signed a treaty: ${of} Tidemothers voted for it` : `The Liss won't sign a treaty yet: ${of} Tidemothers voted for it`, signed = passes ? withOther(done, LISS, () => ({ treaty: date })) : done;
   return { world: withAge(passes && worth ? withMark(signed, LISS, "treaty", worth, date) : signed, row(date, says)), says };
 };
 /** What a present for one Tidemother costs; and the day until which she takes no other, "" where she takes one now. */

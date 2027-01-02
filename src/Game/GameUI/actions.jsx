@@ -25,6 +25,7 @@ import { refreshRuntimeState, subscribeRuntime } from "../../runtime/runtimeStor
 import { inSharedGame, requestFromHost, sharedRoundPhase, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { orderRequestFor, rewordRequestFor } from "../../multiplayer/client/sharedOrders.js";
 import { ORDER_MAX_CHARS, ORDER_TITLE_MAX } from "../../multiplayer/game/messages.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { ORDER_GONE_NOTE, happenedOrder, hasOwnTitle, orderEditBlock, queueOrderIn, removeOrderFrom, rewordOrderIn } from "../../runtime/actionEdit.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { getLibraryState } from "../../runtime/library.js";
@@ -40,6 +41,7 @@ import { filedFateLabel } from "../../runtime/filedEvents.js";
 import { keepsPerson } from "../../runtime/person.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { ProjectsBoard, ProjectsTabIcon } from "./projects.jsx";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { isKnownToPlayer, isProjectOpen } from "../../runtime/projects.js";
 import {
     PANEL_HEIGHT_VAR,
@@ -209,6 +211,14 @@ const createManualAction = (input, { happened = false } = {}) => {
         title: summary ? summary.title : input,
         ...(summary || happened ? { happened: true } : {}),
     });
+};
+
+// From the writing box of the main screen (main/WriteBox.jsx): his words queued as they stand, as typed here. Throws where they could not be saved.
+export const queueWritten = async (words) => {
+    const order = createManualAction(words);
+    const saved = await commitActions((stored) => queueOrderIn(stored, order), playerWriteOptions(getRuntimeValue("game"), getLibraryState()?.activeGameId));
+    if (!saved.next) throw new Error(ORDER_NOT_SAVED);
+    logDebugEvent("action", `Order queued: ${order.title || order.text || "(untitled)"}`);
 };
 
 const normalizeSuggestionAction = (action) =>
@@ -1718,6 +1728,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             </div>
         )}
 
+        <AiOffNote style={{ flexShrink: 0, margin: "0 1.25rem 0.6rem" }}><span>You're playing without AI. What you write here waits on the list, and is played once the AI is on again.</span></AiOffNote>
         <div
         style={{
             alignItems: "center",

@@ -9,3 +9,9 @@ test("a piece that is finished and not yet taken is not made again", () => {
   crew.ask(["a", "b"]); crew.ask(["a", "b"]); ends("a"); crew.ask(["a", "b"]); ends("b"); crew.ask(["a", "b"]); assert.deepEqual(names(), ["a", "b"]);
   assert.equal(crew.take().name, "a"); assert.equal(crew.take().name, "b"); assert.equal(crew.take(), undefined); crew.ask(["a"]); assert.deepEqual(names(), ["a", "b", "a"]);
 });
+
+test("one that fails is replaced and its piece made by another; once they fail again and again there is nothing more to wait for", (t) => {
+  t.mock.method(console, "warn", () => {}); const all = [], start = () => { const one = { told: [], postMessage(what) { this.told.push(what); }, terminate() { this.over = true; } }; all.push(one); return one; }, crew = createCrew({ world: { maps: { heights: {}, rivers: {}, base: {} } }, start, many: 1 }), fails = () => all.at(-1).onerror({ message: "no" });
+  crew.ask(["a", "b"]); fails(); assert.equal(all.length, 2); assert.ok(all[0].over && all[1].told[0].world && !crew.lost); crew.ask(["a", "b"]); assert.equal(all[1].told.at(-1).name, "b"); all[1].onmessage({ data: { name: "b" } }); assert.equal(all[1].told.at(-1).name, "a");
+  fails(); assert.ok(!crew.lost); fails(); assert.ok(crew.lost && all.length === 3); crew.dispose();
+});

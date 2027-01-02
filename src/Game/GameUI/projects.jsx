@@ -71,6 +71,8 @@ import { TAG_SEARCH_FROM, searchTags, stepTagFocus, tickedFirst } from "./projec
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { nameInitials } from "../../../server/nameKey.js";
 import { planProject } from "../AI/gameplayLazy.js";
+import { AiOffNote } from "./aiOffNote.jsx";
+import { useAiOff } from "../../runtime/aiSwitch.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 
 // The card seeds are whole sentences, one per variant, handed over in the
@@ -846,6 +848,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
   const [budgetCurrency,setBudgetCurrency]=useState(displayCurrency);
   const [editing, setEditing] = useState(false);
   const [revision, setRevision] = useState("");
+  const aiIsOff = useAiOff();
   const [planning, setPlanning] = useState(false);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState(null);
@@ -970,6 +973,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
       <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: "0.7rem" }}>
       {!draft && (
         <>
+          <AiOffNote><span>You're playing without AI, and a new project needs it to be planned.</span></AiOffNote>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -992,7 +996,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
           {!sharedSession && fundingMode !== "nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={setBudgetAmount} currency={budgetCurrency} onCurrency={setBudgetCurrency} hisMoney={hisMoney} disabled={planning||saving}/>}
           {whoMayKnow}
           <div style={{ alignItems: "center", display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-            <button type="button" className="oh-tap-row" disabled={!name.trim() || planning} style={{ ...accentButtonStyle, opacity: !name.trim() || planning ? 0.5 : 1 }} onClick={plan}>
+            <button type="button" className="oh-tap-row" disabled={!name.trim() || planning || aiIsOff} style={{ ...accentButtonStyle, opacity: !name.trim() || planning || aiIsOff ? 0.5 : 1 }} onClick={plan}>
               {planning ? uiString("Planning…") : uiString("Plan it")}
             </button>
             <button type="button" className="oh-tap-row" disabled={planning || saving} style={ghostButtonStyle} onClick={() => { reset(); onClose(); }}>
@@ -1778,8 +1782,6 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
   }, [creationKey]);
 
   const showOnMap = useCallback(async (project) => {
-    const map = mapRef?.current;
-    if (!map?.flyTo) return;
     let target = project.focus;
     if (!target) {
       try {
@@ -1794,7 +1796,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
     }
     if (!target || !Number.isFinite(target.lng) || !Number.isFinite(target.lat)) return;
     if (flyFlat({ lng: target.lng, lat: target.lat, zoom: 5 })) return;
-    map.flyTo({ center: [target.lng, target.lat], zoom: 5 });
+    mapRef?.current?.flyTo?.({ center: [target.lng, target.lat], zoom: 5 });
   }, [mapRef]);
 
   const nearLimit = projects.length >= PROJECT_BOARD_LIMIT - 10;

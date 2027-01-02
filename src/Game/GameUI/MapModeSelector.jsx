@@ -20,6 +20,7 @@ import { firstWaiting } from "../Space/firstWaiting.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
+import { rivalsWaiting } from "../../runtime/space/owners/waits.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 
@@ -173,7 +174,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const { can: flat } = useFlatMap();
   const player = useRuntimeState("game", selectCountry) || "";
   // How many things up there wait for his answer: what countries ask, and what he is to decide.
-  const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
+  const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0) + rivalsWaiting(world).length) || 0;
   // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
@@ -190,7 +191,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets.
   const apart = isMobile && flat;
   // (Asked for in space, it brings back the card he shut, wherever he is there.)
-  const toSpace = () => openSpace(inSpace ? {} : { ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} });
+  // (And from the Earth's maps it goes to where he is up there; only while he is on the Earth does it rise from the spot under it.)
+  const toSpace = () => { const at = waits || inSpace ? null : whereUp(getRuntimeValue("world")); openSpace(inSpace ? {} : at ? { place: at } : { ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} }); };
+  // (Where he is today, on whichever map that is.)
+  const toHim = () => { const at = whereUp(getRuntimeValue("world")); if (at) openSpace({ place: at }); else { shutSpace(); flyToHim(); } };
   // (With the one Menu button all of these are in its list, menu/Menu.jsx, and only the credit and the legend stand on the map.)
   useOffer("maps", clear ? [
     ["political", "Political", "map", isPolitical && !inSpace],
@@ -198,12 +202,12 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   ].map(([key, label, icon, on]) => ({ key, label, icon, on, count: 0, press: () => { shutSpace(); setMode(key); if (key === "diplomatic") setDiplomaticMapState({ legendOpen: true }); } })).concat(
     player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: toSpace } : [],
     // (On another world Find me goes there on the map of space, and on his way to his ship.)
-    up || whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { const at = whereUp(getRuntimeValue("world")); if (at) openSpace({ place: at }); else { shutSpace(); flyToHim(); } } } : []) : undefined);
+    up || whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: toHim } : []) : undefined);
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && (
     <button
       type="button"
-      onClick={() => { shutSpace(); flyToHim(); }}
+      onClick={toHim}
       title={whereHeIs.label ? `${MAP_MODE_LABELS.findMeTitle}: ${whereHeIs.label}` : MAP_MODE_LABELS.findMeTitle}
       aria-label={MAP_MODE_LABELS.findMeTitle}
       data-oh-theme-hud=""

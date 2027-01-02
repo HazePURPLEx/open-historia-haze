@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EDGE, regionAt, SUN } from "../../../runtime/space/age/galaxyShape.js";
-import { inGalaxy, ln, outwards } from "./levels.js";
+import { inGalaxy, landing, ln, nearHome, outwards, wholeWorld } from "./levels.js";
 
 const WHOLE = ln(150000);
 
@@ -25,4 +25,8 @@ test("the view never leaves the galaxy: a spot past the edge is the last of the 
     const x = out * Math.cos(round * Math.PI / 180), y = out * Math.sin(round * Math.PI / 180), to = inGalaxy(x, y), far = Math.hypot(to.x, to.y);
     assert.ok(regionAt(to.x, to.y), `${round} ${out}`); assert.ok(far > EDGE * 0.92 && far < EDGE * 1.08); assert.ok(Math.abs(to.x * y - to.y * x) < 1e-3 * out * out);
   }
+});
+
+test("to a world others live on he comes nearer than to all of it, and never so near that its ground begins", () => {
+  for (const r of [0.0003, 0.0012]) { assert.ok(nearHome(r) < wholeWorld(r) / 2); assert.ok(nearHome(r) > landing(r) * 1.5, "where the haze and the ground come in (zoomView.js, `close`)"); }
 });

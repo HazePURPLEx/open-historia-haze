@@ -1,17 +1,18 @@
 /*! Open Historia — on foot: what is written over the picture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `foot` is useFoot's. `shown`: he is out and nothing else is before him. The talk and his things come from here too; the frame round it needs the class `oh-walk`.
+// `onCall`: calls his ship to him, where it is far off, else null. `foot` is useFoot's. `shown`: he is out and nothing else is before him. The talk and his things come from here too; the frame round it needs the class `oh-walk`.
 import React from "react";
 import { ARMS } from "../../../runtime/carriedArms.js";
 import { timeNow } from "../../Live/clock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
+import { setMode } from "../seat/seat.js";
 import { TalkHere } from "../talk/TalkHere.jsx";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { SavedThings } from "./things/SavedThings.jsx";
 import { SCOPE } from "./scope.jsx";
 import "./walk.css";
 
-export const FootScreen = ({ foot, plays, shown, colony, leave = "Leave", onLeave }) => {
-  const { near, doors, talk, things, arms, hand, free, said, over, digs } = foot, set = (key) => (box) => { over.current[key] = box; };
+export const FootScreen = ({ foot, plays, shown, colony, onCall = null }) => {
+  const { near, doors, talk, things, arms, hand, free, said, over, digs, drives } = foot, set = (key) => (box) => { over.current[key] = box; };
   return <>
     <div className="oh-walk-over" hidden={!shown}>
       <i className="oh-walk-red" ref={set("red")} /><div className="oh-walk-scope" ref={set("scope")} hidden>{SCOPE}</div>
@@ -22,12 +23,13 @@ export const FootScreen = ({ foot, plays, shown, colony, leave = "Leave", onLeav
       {said && <p className="oh-walk-said" role="status">{said}</p>}
       {free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}
       <div className="oh-walk-bar" data-of="health" ref={set("health")} hidden><span>Health</span><div><i /></div></div>
+      <div className="oh-walk-bar" data-of="suit" ref={set("suit")} hidden><span>Your suit</span><div><i /></div></div>
       <div className="oh-walk-bar" data-of="air" ref={set("air")} hidden><span>Air here <b /></span><div><i /></div></div>
       {arms.length > 0 && !talk && <ul className="oh-walk-arms">{arms.slice(0, 9).map((one, n) => <li key={one.id} data-on={one.id === hand ? "" : undefined}><kbd>{n + 1}</kbd> <span data-no-translate={ARMS[one.arm].name === one.name ? undefined : ""}>{one.name}</span></li>)}</ul>}
     </div>
     {shown && <div className="oh-walk-time"><TimeHere /></div>}
-    <nav className="oh-walk-ways" hidden={!shown || foot.busy}><button type="button" onClick={foot.open}>Your equipment <kbd>I</kbd></button><button type="button" onClick={onLeave}>{leave} <kbd>Esc</kbd></button></nav>
-    {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump {digs && <><kbd>G</kbd> cutter </>}<kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
+    <nav className="oh-walk-ways" hidden={!shown || foot.busy}>{onCall && <button type="button" onClick={onCall}>Call your ship <kbd>C</kbd></button>}<button type="button" onClick={foot.open}>Your equipment <kbd>I</kbd></button><button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button></nav>
+    {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {drives ? <>drive <kbd>Space</kbd> brake </> : <>walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump {digs && <><kbd>G</kbd> cutter </>}</>}<kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
     {talk && <TalkHere one={talk} colony={colony} hour={timeNow().hour} onClose={foot.hush} />}
     {things && <SavedThings onClose={foot.shut} />}
   </>;

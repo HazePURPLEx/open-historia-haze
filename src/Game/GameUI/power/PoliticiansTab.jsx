@@ -12,6 +12,7 @@ import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { EditLook } from "../editLook.jsx";
 import { FacePick, PhotoOr } from "../people/FacePhoto.jsx";
+import { Nature } from "../people/Nature.jsx";
 import { openPersonPage, openTextsWith } from "../personOpen.js";
 import { Belief } from "../people/Belief.jsx";
 
@@ -59,6 +60,7 @@ export function PersonPage({ person, listens, famous = false, date = "", world =
         </div>
       </div>
       <Stands person={person} />
+      {world && <Nature key={person.name} world={world} who={person.name === player ? "you" : person.name} date={date} player={player} />}
     </section>
     <div className="oh-win-two">
       {person.wants && <section className="ohc-card"><small>What they want</small>

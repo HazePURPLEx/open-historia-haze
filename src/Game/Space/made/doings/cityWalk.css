@@ -23,6 +23,8 @@
 .oh-city-corner p span { color: #8ff0e6; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .oh-city-dark { background: #04060a; inset: 0; opacity: 0; pointer-events: none; position: absolute; transition: opacity .22s; }
 .oh-city-dark[data-on] { opacity: 1; }
+/* (Under the clouds he comes down through it is there at once: nothing fades in behind them.) */
+.oh-city[data-stage=lands] > canvas { opacity: 1; transition: none; }
 .oh-city > .oh-city-light { opacity: 1; pointer-events: none; z-index: 3; }
 
 /* While it is made: its map, dim, and lit as far as the work has come. */
@@ -71,6 +73,9 @@
 .oh-city-spot:hover, .oh-city-spot:focus-visible { border-color: #fff; outline: none; }
 .oh-city-about { background: rgba(15, 19, 24, .95); border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; bottom: 1.2rem; max-width: 24rem; padding: 1rem 1.2rem; position: absolute; right: 1.2rem; }
 .oh-city-about .oh-space-go { margin-top: .8rem; }
+.oh-city-about .oh-city-goes { align-items: baseline; display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: 0; }
+.oh-city-stuck { border-bottom: 1px solid rgba(244, 241, 234, .16); margin-bottom: .6rem; padding-bottom: .8rem; }
+.oh-city-stuck p { margin: 0 0 .5rem; }
 /* What he looks at on show: a small card beside it. */
 .oh-city .oh-city-ware { animation: oh-city-ware .16s ease-out; background: var(--back); border: 1px solid var(--gold); border-radius: 12px; display: grid; gap: .5rem; left: 0; padding: .8rem 1rem; position: absolute; top: 0; width: min(19rem, 70vw); }
 @keyframes oh-city-ware { from { opacity: 0; } }
@@ -88,3 +93,6 @@
 @media (prefers-reduced-motion: reduce) { .oh-city .oh-city-ware { animation: none; } }
 @media (max-width: 760px) { .oh-city-map { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .oh-city-list { order: 2; } .oh-city-keys { display: none; } .oh-city-corner, .oh-city-corner button, .oh-city-corner canvas { height: auto; width: 150px; } .oh-city-corner button, .oh-city-corner canvas { height: 150px; } .oh-city .oh-city-hint { bottom: 13rem; } }
 @media (prefers-reduced-motion: reduce) { .oh-city-dark, .oh-city-making-plan canvas + canvas, .oh-city-making > i { transition: none; } .oh-city-where { animation: none; } }
+
+/* The light of a gate a boat sails through (space/boat/gates.js). */
+.oh-city-glare { position: absolute; inset: 0; background: #dcfbf8; opacity: 0; pointer-events: none; }

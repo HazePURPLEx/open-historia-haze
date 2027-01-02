@@ -33,7 +33,7 @@ import { deedLacking } from "./deeds.js";
 import { ageTechs, dayOf, treeOf, wayTo } from "./tree.js";
 import { FIRST } from "./techs.js";
 import { vaultSince } from "./vault.js";
-import { bigFirst, OF_BATTLES, OF_CREW, OF_FACTIONS, OF_OTHERS, OF_FOOT, OF_WEAPONS, OF_WORKS } from "./whatHappened.js";
+import { bigFirst, OF_BATTLES, OF_CREW, OF_CRIMES, OF_FACTIONS, OF_OTHERS, OF_FOOT, OF_RIVALS, OF_WEAPONS, OF_WORKS } from "./whatHappened.js";
 
 export const SHEET_MOST = 1370, ABOUT_MOST = 600;
 
@@ -106,7 +106,7 @@ const untold = ({ says, brought = "" }) => (brought && says.endsWith(brought) ? 
 export const sheetOf = (world, player, date, { factions = TOLD.factions, room = Infinity } = {}) => {
   const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), has = spaceHolds(world, player), month = monthOfAge(world, date).filter((row) => !row.home), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
   const people = coloniesOf(world, date).filter((one) => !one.moon).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${creditsShort(priceOfShip(world, key, date))}`);
-  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !OF_FACTIONS.includes(row.what) && !OF_WORKS.includes(row.what) && !OF_FOOT.includes(row.what) && !OF_CREW.includes(row.what) && !OF_WEAPONS.includes(row.what) && !OF_BATTLES.includes(row.what) && !OF_OTHERS.includes(row.what) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
+  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !OF_FACTIONS.includes(row.what) && !OF_WORKS.includes(row.what) && !OF_FOOT.includes(row.what) && !OF_CREW.includes(row.what) && !OF_CRIMES.includes(row.what) && !OF_WEAPONS.includes(row.what) && !OF_BATTLES.includes(row.what) && !OF_RIVALS.includes(row.what) && !OF_OTHERS.includes(row.what) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
   const sheet = (size) => [
     `[The game's count, ${dayIn(date)}] He is ${where}.${Number.isFinite(holds) && holds !== null ? ` He has ${pounds(holds)} at home and ${has < 1e9 ? creditsWhole(has) : creditsShort(has)}.` : ""} Space brings ${creditsShort(sum(1))} a month and costs ${creditsShort(-sum(-1))}. Prices in space are in credits (cr): 1,000 cr is worth ${pounds(1000 * creditWorth(world))}. People off the Earth: ${short(people)}.`,
     `Fastest: ${(AGE_ENGINES[engine] || ENGINES[engine]).label}. ${researchSaid(world, player, date, size)}`,

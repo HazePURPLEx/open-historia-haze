@@ -88,10 +88,12 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
     lookOf: (ball) => looks.get(ball), at: (ball) => { const { arms = [], gone: went = "" } = lookOf(ball.one.place); return { made: made.get(ball.one.place)?.its || null, arms, gone: went, was: ballsOf(ball.one.place)[0].was }; }, breaks,
     /** What he can land at on a world, as marks.js has them. */
     marks: (place) => lookOf(place).marks,
-    /** The world he is by as land/inGame.js takes one, at its real size and with the giant of a moon where it really stands; null where there is no ground to come down to. */
+    /** The world he is by, or one he is on his way to, as land/inGame.js takes one, at its real size and with the giant of a moon where it really stands; null where there is no ground to come down to, or it isn't made yet. */
     ground: (ball) => {
-      const made_ = ball && !ball.one.giant && !ball.gone && made.get(ball.one.place); if (!made_?.its?.world) return null; const own = made_.its, giant = ballsOf(ball.one.place)[1];
-      return { ...own, marks: lookOf(ball.one.place).marks, balls: [{ r: ball.r, low: ball.low, km: ball.km }, ...(giant ? [{ at: giant.at.toArray(), r: giant.r, low: giant.low, km: giant.km }] : [])], sun: drive.sun.toArray(), ...(giant ? { giant: { ...own.giant, at: giant.at.toArray(), pole: V(0, 1, 0).applyQuaternion(drive.turned(giant, Q())).toArray() } } : {}) };
+      const made_ = ball && !ball.one.giant && !ball.gone && made.get(ball.one.place); if (!made_?.its?.world) return null; const own = made_.its, giant = ballsOf(ball.one.place)[1], by = drive.held && drive.anchor === ball; if (!by && balls[0].one.look) return null;
+      // (From afar: seen from its own middle, and as it is turned.)
+      const back = ball.one.turn.clone().invert(), from = (other) => (by ? other.at.clone() : other.one.at.clone().sub(ball.one.at).applyQuaternion(back)), turned_ = (other) => (by ? drive.turned(other, Q()) : back.clone().multiply(other.one.turn));
+      return { ...own, marks: lookOf(ball.one.place).marks, balls: [{ r: ball.r, low: ball.low, km: ball.km }, ...(giant ? [{ at: from(giant).toArray(), r: giant.r, low: giant.low, km: giant.km }] : [])], sun: (by ? drive.sun : from(balls[0]).normalize()).toArray(), ...(giant ? { giant: { ...own.giant, at: from(giant).toArray(), pole: V(0, 1, 0).applyQuaternion(turned_(giant)).toArray() }, /** Where that one is by now, for the sky over the ground (land/skies.js). */ besideNow: () => { const turn = drive.turned(giant, Q()); return { at: giant.at.clone(), r: giant.r, turn, pole: V(0, 1, 0).applyQuaternion(turn), lies: V(0, 1, 0) }; } } : {}) };
     },
     /** The rest of the worlds, one after the other. And those that he has changed meanwhile, made again. */
     fill: () => { filling ||= fill().finally(() => { filling = null; }); return filling; },

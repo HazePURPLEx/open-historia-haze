@@ -6,6 +6,7 @@ import { seedOf } from "../../../runtime/space/age/madeGround.js";
 import { spotsOn } from "../../../runtime/space/age/spots.js";
 import { starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt } from "../../../runtime/space/places.js";
+import { pullAt } from "../../../runtime/space/pull.js";
 import { heavensOf } from "../walk/heavens.js";
 import { typeOf } from "../world/worldTypes.js";
 import { KINDS } from "./kinds/index.js";
@@ -30,5 +31,5 @@ export const knownOf = (place, at = null) => {
   const first = spotsOn(place)?.[0];
   return { place, name: world.name, /* Half across, in metres, and the first of the places on it that have a name. */ radius: 6371000 * Math.cbrt(world.heavy || 0.3), spot: at || (first ? [first.lng, first.lat] : [0, 0]), kind: !star ? place : world.kind === "giant" ? moonKind(world, type) : type.name, moon: type.moon || "", seed, dice, span, pick: (list) => list[Math.floor(dice() * list.length)], paint: type.paint || ["#3a352f", "#7a7064", "#b0a698", "#5a5248"], seaTint: type.sea, air: bars.air, bars, suns: sky.suns.map((one) => ({ colour: dyed(one.tint), wide: one.wide, off: one.off.map((v) => v / DEG) })), bodies, band: { lean, way, middle: 25, much: Math.min(1.7, sky.band.much), heart: Math.min(1.2, sky.band.heart) }, gas: { from: turnOf(sky.gas.dir), wide: sky.gas.wide, much: Math.min(0.5, sky.gas.much), colours: [dyed(sky.gas.a), dyed(sky.gas.b)] }, skies: sky.air ? [sky.air.low, sky.air.high] : null };
 };
-/** The description of a planet, or null where its kind has none yet. `kind`: another one than its own, to look at. */
-export const madeOf = (place, kind = "", at = null) => { const p = knownOf(place, at), make = KINDS[kind || p.kind]; if (!make) return null; const made = make(p); return { ...made, night: made.night || nightOf(made), place, title: groundName(place) }; };
+/** The description of a planet, with how hard it pulls as the rest of the game has it (runtime/space/pull.js), or null where its kind has none yet. `kind`: another one than its own, to look at. */
+export const madeOf = (place, kind = "", at = null) => { const p = knownOf(place, at), make = KINDS[kind || p.kind]; if (!make) return null; const made = make(p); return { ...made, night: made.night || nightOf(made), pull: pullAt(place), place, title: groundName(place) }; };

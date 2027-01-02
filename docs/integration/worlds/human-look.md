@@ -34,5 +34,5 @@ Branches: `worlds/human-rooms` (the rooms, pull request 29), `worlds/human-finer
 - Shade is evened out over places that look the same way only. Without that, thin straps take the shade of their own backs and get spots.
 - `fast_simplification` tears holes; `lighter.mjs` (meshoptimizer) does not. It has to be in `node_modules` and is not in `package.json`.
 - Caps and leg plates cast no baked shade on what lies under them: the cap slides when the arm hangs, and the pilot has no leg plates.
-- The glb holds two shapes, near and far (`_LOOK`: colour and dust at each point). Its points lie on edges, where all is worn and dark: `bake.py` takes the colour from round about.
+- The glb holds two shapes, near and far, each with three pictures of its own. The far one is made by `far.py` out of the near one and its pictures: run it after `bake.py`. (Until 31 December 2026 it had a colour at each point, `_LOOK`. A large panel has points at its edges only, so the closed rover was nearly black from 26 m on; points without a direction, and colours that fell under 0 between points, came out as no number, and the glow of `walk/finish.js` spread round them.) `directions.test.js` checks that every point of every model has a direction.
 - The glass throws no shadow: `userData.clear` on it, which `arms/people.js` and the test page read.

@@ -3,16 +3,19 @@
 // scripts/space-age/ship-looks/fleet.py. Of each: `<key>.bin`, `<key>-colour.webp`, `<key>-make.webp` (red: what shines, green: how rough, blue: how much of a metal) and `<key>-face.webp` (red and green: which way
 // it faces there, blue: how shut in it is). The map (pictures.js) and a battle (fly/battle/models.js) draw the same ones. Whoever can't have them draws the ship it drew before.
 import * as THREE from "three";
+import { allDirected } from "../directions.js";
+import { TRAVELLERS } from "./travellers.js";
 
 // Which ship of a navy is which.
 export const NAVY = Object.freeze({ flagship: "navy-flagship", cruiser: "navy-cruiser", scout: "navy-escort", fighter: "navy-fighter", freighter: "hauler-freighter", ark: "hauler-ark", builder: "hauler-builder" });
 // The pirates' ships by the names they have in a battle (battleKinds.js `look`): built over the same outline, so whoever has the file draws that and nothing else about them changes (scripts/space-age/ship-looks/pirates.py).
 export const PIRATES = Object.freeze({ raider: "pirate-raider", gunboat: "pirate-gunboat", warship: "pirate-warship", flagship: "pirate-flagship" });
+export { TRAVELLERS };
 // Those that were built plate by plate, and have no pictures.
-const BUILT = Object.freeze([...Object.values(PIRATES), "navy-cruiser", "navy-flagship", "navy-fighter", "navy-escort", "sovereign", "shadow", "saucer", "drone", "hauler-freighter", "hauler-ark", "hauler-builder"]);
+const BUILT = Object.freeze([...TRAVELLERS, ...Object.values(PIRATES), "navy-cruiser", "navy-flagship", "navy-fighter", "navy-escort", "sovereign", "shadow", "saucer", "drone", "hauler-freighter", "hauler-ark", "hauler-builder"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/fleet-ships/`, had = new Map(), going = new Map();
 
-// { long, engines: [{ at, r, tint }], bare (its engines have their own mouths), lamps: [{ at, tint }], glow, smooth (grown or poured as one: no plates are drawn on it), forged (every plate of it is there in its shape, so none are drawn on it, but dirt and scratches are), silk (how far from its middle its wings begin that let the sun through, for whoever has such), parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }. One that was built plate by plate (`built`, build.py there) has no pictures: a part has `stuff` instead (how much of a metal, its own light, how open it lies there, how much of its own lamps falls on it).
+// { long, engines: [{ at, r, tint }], bare (its engines have their own mouths), lamps: [{ at, tint }], glow, shines (the colour its windows and lanterns have from far off), lights: [{ at, r, tint }] (what shines out into the dark round it: fly/traffic draws it), smooth (grown or poured as one: no plates are drawn on it), forged (every plate of it is there in its shape, so none are drawn on it, but dirt and scratches are), silk (how far from its middle its wings begin that let the sun through, for whoever has such), parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }. One that was built plate by plate (`built`, build.py there) has no pictures: a part has `stuff` instead (how much of a metal, its own light, how open it lies there, how much of its own lamps falls on it).
 export const readFleetShip = (buffer) => {
   const view = new DataView(buffer), head = view.getUint32(0, true), told = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))), start = 4 + head, parts = {};
   for (const [name, one] of Object.entries(told.parts)) {
@@ -23,7 +26,7 @@ export const readFleetShip = (buffer) => {
       if (told.built) { for (let k = 0; k < 3; k += 1) part.tone[n * 3 + k] = (view.getUint8(from + 10 + k) / 255) ** 2.2; part.rough[n] = view.getUint8(from + 13) / 255; for (let k = 0; k < 4; k += 1) part.stuff[n * 4 + k] = view.getUint8(from + 14 + k) / 255; continue; }
       const u = view.getUint16(from + 10, true), pictured = u < 65535; part.uv[n * 2] = pictured ? u / 65000 : 9; part.uv[n * 2 + 1] = pictured ? 1 - view.getUint16(from + 12, true) / 65000 : 9; part.rough[n] = view.getUint8(from + 17) / 255;
     }
-    part.corners = new Uint32Array(buffer.slice(at + points * 18, at + points * 18 + one.corners * 4)); parts[name] = part;
+    part.corners = new Uint32Array(buffer.slice(at + points * 18, at + points * 18 + one.corners * 4)); allDirected(part.places, part.normals, part.corners); parts[name] = part;
   }
   return { ...told, parts };
 };

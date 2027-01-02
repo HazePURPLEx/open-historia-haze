@@ -10,6 +10,9 @@ import { stoppedOf } from "../../runtime/space/age/stopped.js";
 import { withTeleport } from "../../runtime/space/age/teleport.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { Stay } from "../Getting/GetRow.jsx";
+import "../GameUI/window/openSpot.js";
+import { goTo } from "../GameUI/window/trail.js";
+import { shutSpace } from "./openSpace.js";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { isLongWay } from "./send/longWay.js";
 import { daySaid, shipSaid, spanSaid } from "./spaceView.js";
@@ -43,6 +46,7 @@ export function GoYourself({ place = "", first = "", to = "", begun = false, onE
     {way.leaves > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(way.leaves)}</b></div>}
     <div className="oh-space-line"><span>{to ? "Aboard" : "You are there"}</span><b data-no-translate="">{way.arrives === date ? "Today" : daySaid(way.arrives)}</b></div>
     {goes?.back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(goes.back.due)}</b></div>}
+    {!now && way.arrives !== date && <p className="oh-space-under">You go yourself, so you are away from home on those days, and your plans say so. To stay at home, send a ship instead.</p>}
     {!shipWithHim(world, date) && shipStays(world).place !== place && <p className="oh-space-under"><span>{shipSaid(world, date)}</span> It doesn't come with you. Once you are there, you can't fly without it.</p>}
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withHim(was, { to: key, along: with_him, stay }, when), shut)}>{to ? "Go aboard" : long ? <><span>Go</span>, <span>{`${spanSaid(lasts)} on the way`}</span></> : "Go"}</button>
@@ -76,6 +80,7 @@ export function WhereYouAre({ world, when, said, only = null }) {
     {["waiting", "going"].includes(now.state) && <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(now.due)}</b></div>}
     {now.back && <div className="oh-space-line"><span>Home on</span><b data-no-translate="">{daySaid(now.back.due)}</b></div>}
     {now.with.length > 0 && !more && <div className="oh-space-line"><span>With you</span><b data-no-translate="">{now.with.map((one) => one.name).join(", ")}</b></div>}
+    <button type="button" className="oh-win-quiet" onClick={() => { shutSpace(); goTo({ screen: "plan", tab: "week" }); }}>See these days in your plans</button>
     {home && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withHimHome(was, when), () => setMore(false))}>{now.state === "waiting" ? "Call it off" : now.state === "going" ? "Turn round" : "Come home"}{home.back && home.back.due > date && now.state !== "waiting" ? `, there on ${daySaid(home.back.due)}` : ""}</button>}
     {now.state !== "coming" && <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => setMore(!more)}>Who is with you, and how long you stay</button>}
     {more && now.state !== "coming" && <>

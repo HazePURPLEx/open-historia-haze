@@ -10,7 +10,7 @@
 .oh-walk-word { font-size: 1.15rem; font-weight: 600; left: 50%; position: absolute; text-align: center; top: 50%; transform: translate(-50%, -50%); width: min(90vw, 36rem); }
 .oh-walk-over { inset: 0; pointer-events: none; position: absolute; }
 
-.oh-walk-ways { display: flex; gap: .5rem; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.oh-walk-ways { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; max-width: calc(100% - 2rem); position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
 .oh-walk-ways button { background: var(--back); border: 1px solid #3f4a55; border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 .98rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .4rem 1rem; }
 .oh-walk-ways button:hover { border-color: var(--gold); }
 .oh-walk-ways button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -19,7 +19,7 @@
 .oh-walk-keys kbd:not(:first-child) { margin-left: .5rem; }
 .oh-walk-keys kbd:nth-child(-n + 4) { margin-left: 0; }
 /* In a narrow window the keys go under the buttons at the top right, and the time up into their place. */
-@media (max-width: 48rem) {
+@media (max-width: 62rem) {
   .oh-walk-time { top: calc(1rem + env(safe-area-inset-top, 0px)); }
   .oh-walk-keys { top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
   .oh-walk-over > :is(.oh-walk-said, .oh-aboard-says) { top: 8rem; }
@@ -34,6 +34,7 @@
 .oh-walk-how { bottom: 8rem; font-weight: 500; top: auto; }
 .oh-walk-bar { background: var(--back); border-radius: 12px; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .5rem .9rem .7rem; position: absolute; width: 13rem; }
 .oh-walk-bar[data-of=air] { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); }
+.oh-walk-bar[data-of=suit] { bottom: calc(9.8rem + env(safe-area-inset-bottom, 0px)); }
 .oh-walk-bar > div { background: #2a323b; border-radius: 5px; height: .6rem; margin-top: .35rem; overflow: hidden; }
 .oh-walk-bar > div i { background: #d9dee2; display: block; height: 100%; }
 .oh-walk-bar[data-low] > div i { background: #d2452f; }

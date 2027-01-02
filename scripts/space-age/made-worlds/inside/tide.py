@@ -166,7 +166,7 @@ def swarm(k):
 def tide(k):
     with k.at((0, 0, -MID)):
         ground(k); hall(k); front(k); behind_bar(k); stage(k); corners(k); swarm(k)
-        for q, z in enumerate(SEATS): T.seats(k, 14.6, z, q * 2 + 1 if q != 1 else 0, lamp=False, dye=[WINE, "#1f6a6e", WINE][q]); T.sea_window(k, 1, z, X, SPRING, "#dfe6e4")
+        for q, z in enumerate(SEATS): T.seats(k, 14.6, z, q * 2 + 1 if q != 1 else 0, dye=[WINE, "#1f6a6e", WINE][q]); T.sea_window(k, 1, z, X, SPRING, "#dfe6e4")
     # (For its light and its reflection only: the sea that moves behind the pipes is rooms.js.)
     k.part = "street"; a, b = lin("#0e5f70", 1.1), lin("#58dfe6", 1.3); k.sheet(lambda u, v: (-9.5 + 19 * u, 3.9 + 3.5 * v, 20.9 - MID + 0 * u), 1, 8, "line", lambda u, v: a + (b - a) * v[:, None], out=(0, 0, -1), small=True); k.flat((-30, -.01, -22), (30, -.01, -22), (-30, -.01, 2.0 - MID), "rough", "#8f9a9c", out=(0, 1, 0), small=True); k.part = "room"
 

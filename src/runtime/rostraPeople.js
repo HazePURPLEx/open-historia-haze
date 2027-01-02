@@ -78,8 +78,8 @@ const readMessage = (raw) => {
     ...(clip(raw?.gift, 120) ? { gift: clip(raw.gift, 120) } : {}),
     ...(raw?.photo === true ? { photo: true } : {}),
     ...(clip(raw?.call, 40) ? { call: clip(raw.call, 40) } : {}),
-    // (Said face to face, and where: its `call` is then the talk it was part of. talk/told.js.)
-    ...(clip(raw?.here, 80) ? { here: clip(raw.here, 80) } : {}),
+    // (Said face to face, and where: its `call` is then the talk it was part of. `done`: it was done and not said. talk/told.js.)
+    ...(clip(raw?.here, 80) ? { here: clip(raw.here, 80), ...(raw?.done === true ? { done: true } : {}) } : {}),
     // The Advisor's draft it was sent from (GameUI/advisorDrafts.js), so the draft says it went.
     ...(clip(raw?.fromDraft, 120) ? { fromDraft: clip(raw.fromDraft, 120) } : {}),
     // A message of his (a gift too) whose answer has not come yet (true, or the id of what he offered them in it), so one cut off can be asked for again.
@@ -242,7 +242,7 @@ export const unreadThreads = (rostra) => normalizeRostra(rostra).threads.filter(
 // i18n-ignore: the model's instructions, never shown.
 export const threadPromptLines = (thread, { player = "the player", most = 24 } = {}) => list(thread?.messages)
   .slice(-most)
-  .map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}${message.here ? ` [said face to face, ${message.here}]` : message.call ? " [said on the phone]" : message.sent ? ` [sent them ${message.sent}]` : message.gift ? ` [had a gift delivered to them: ${message.gift}; the note with it]` : message.photo ? " [a photo, showing]" : ""}: ${message.text}`)
+  .map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}${message.here ? ` [${message.done ? "" : "said "}face to face, ${message.here}]` : message.call ? " [said on the phone]" : message.sent ? ` [sent them ${message.sent}]` : message.gift ? ` [had a gift delivered to them: ${message.gift}; the note with it]` : message.photo ? " [a photo, showing]" : ""}: ${message.text}`)
   .join("\n");
 
 // For the time skip: the private messages of the period (those of this round, which the skip ends) and whom the player

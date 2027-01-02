@@ -62,9 +62,9 @@ export const familyOf = (world, date, player = "") => {
     for (const [one, other] of [[a, b], [b, a]]) unions.set(one, [...list(unions.get(one)), { with: other, how: "", since: "", until: "", ...facts }]);
   };
 
-  add(YOU, player, { born: sheet.born, stopped: sheet.stopped });
+  add(YOU, player, { born: sheet.born, stopped: sheet.stopped, sex: world?.succession?.sex });
   const rowKey = (row) => `r:${row.id}`, rows = [...h.children, ...list(h.family)];
-  for (const row of rows) { const card = cardBy.get(foldName(row.name)); add(rowKey(row), row.name, { born: row.born, died: row.died, sex: row.sex || row.life?.sex, job: row.job, stopped: row.stopped, adopted: row.adopted, record: row, his: h.children.includes(row) }, card && isTheirs(card, row.born) ? card : null); }
+  for (const row of rows) { const card = cardBy.get(foldName(row.name)); add(rowKey(row), row.name, { born: row.born, died: row.died, sex: row.sex || row.life?.sex, job: row.job, stopped: row.stopped, adopted: row.adopted, record: row, his: h.children.includes(row), coming: date && row.born > date ? row.born : "" }, card && isTheirs(card, row.born) ? card : null); }
   // (Somebody with a card, and the very name of one of his family.)
   for (const row of rows) { const card = cardBy.get(foldName(row.name)); if (card && !people.has(`c:${card.id}`) && list(keys.get(foldName(card.name))).every((one) => people.get(one).card !== card)) add(`c:${card.id}`, card.name, { born: card.born, died: card.died }, card); }
   // (Somebody else who goes by his very name, by the day each was born.)
@@ -131,7 +131,7 @@ export const familyOf = (world, date, player = "") => {
 
   for (const one of people.values()) {
     const { card } = one, facts = { ...card, born: one.born || card?.born || "", stopped: one.stopped || card?.stopped || "" };
-    one.born = facts.born; one.died ||= card?.died || ""; one.dead = Boolean(one.died) || card?.status === "dead";
+    one.sex ||= { her: "girl", him: "boy" }[card?.drawn] || ""; one.born = facts.born; one.died ||= card?.died || ""; one.dead = Boolean(one.died) || card?.status === "dead";
     // (An age he hasn't learned of somebody he hardly knows isn't said here either.)
     one.known = !card || Boolean(one.record) || one.key === YOU || knowsAge(card);
     one.age = one.dead || one.coming || !one.known ? null : ageNow(facts, date);
@@ -174,7 +174,7 @@ export const isToYou = (tree, who) => {
   if (parentsIn(tree, YOU).includes(who)) return `Your ${said("mother", "father", "parent")}`;
   if (parentsIn(tree, YOU).some((parent) => childrenIn(tree, parent).includes(who))) return `Your ${said("sister", "brother", "sibling")}`;
   const mine = partnersIn(tree, YOU).find((two) => two.with === who);
-  if (mine) return mine.how === "together" ? (mine.wed ? "Your wife" : "Your girlfriend") : mine.how === "apart" ? "Your ex" : "Has a child with you";
+  if (mine) return mine.how === "together" ? (mine.wed ? said("Your wife", "Your husband", "Your wife") : said("Your girlfriend", "Your boyfriend", "Your girlfriend")) : mine.how === "apart" ? "Your ex" : "Has a child with you";
   if (tree.also.includes(who)) return one.card?.title || "";
   const theirs = partnersIn(tree, who).find((two) => two.how !== "" && lineTo(tree, two.with));
   return theirs ? `${theirs.how === "apart" ? "Was with" : "With"} ${tree.people.get(theirs.with).name}` : "";

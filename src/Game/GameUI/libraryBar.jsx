@@ -4,6 +4,7 @@ import { useClear } from "./menu/clear.js";
 import { useOffer } from "./menu/offers.js";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, SCREEN_HEIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { useCoverPlace } from "./coverPlace.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { uiContrastRatio } from "../../runtime/uiTheme.js";
 import { Presence } from "./presence.jsx";
@@ -55,6 +56,7 @@ import { loadCountryNames, normalizeOwnBasemaps, readJson, writeJson, JSON_URLS 
 import { ownBasemapsFromGame } from "../../Editor/ownBasemaps.js";
 import { LABEL_FONT_SUGGESTIONS } from "../../runtime/mapSettings.js";
 import FactionCreator from "./FactionCreator.jsx";
+import { lifeToChoose } from "./choose/lifeToChoose.js";
 import { groupRegions, isPersonGroup, normalizeGroupAreas, normalizeGroups } from "../../runtime/groups.js";
 import FeaturesSectionEditor from "./FeaturesSectionEditor.jsx";
 import { normalizeStatsEditorValue } from "./StatsSheetEditor.jsx";
@@ -131,6 +133,8 @@ const CommunityPanel = lazy(() => import("./communityHub.jsx"));
 const UpdateHistory = lazy(() => import("./updates/UpdateHistory.jsx"));
 // Lazy so OpenLayers only loads when the country picker map is opened.
 const CountryPickerMap = lazy(() => import("./CountryPickerMap.jsx"));
+// "Who are you?", the last step before a life begins; it brings the 3D with it.
+const ChooseYou = lazy(() => import("./choose/ChooseYou.jsx"));
 
 // The accent a scenario or game falls back to when it carries none: the same
 // default the stores hand out (server/libraryStore.js, web/storeConstants.js).
@@ -1011,13 +1015,14 @@ const ScenarioCard = ({ onClone, onEdit, onPlay, onSelect, onUpdate, scenario, s
   const updateIsPrimary = updateAvailable && !scenario.hubOrigin?.editedAt;
   const isBuiltIn = scenario.id === "default";
   const cardImageUrl = scenario.coverImageUrl || DEFAULT_SCENARIO_COVER;
+  const coverPlace = useCoverPlace(cardImageUrl);
   const touch = useTouchPrimary();
   const suggestions = openSuggestionsOf(scenario).length;
   return (
     <article className={"oh-menu-scenario-card"+(compact?" oh-menu-recent-card":"")} data-selected={selected||undefined}>
       <button type="button" className="oh-menu-scenario-cover" onClick={()=>onSelect(scenario.id)} title={scenario.name} aria-label={scenario.name}>
         <div className="oh-menu-cover-picture" style={{
-          background: `url("${cardImageUrl}") center/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
+          background: `url("${cardImageUrl}") ` + coverPlace + "/cover, " + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
           boxShadow: COVER_TINT,
         }}/>
         <div aria-hidden="true" style={accentGlowStyle(scenario.accentColor,{at:"14% 18%",alpha:"55",reach:"34%"})}/>
@@ -1086,6 +1091,7 @@ const leaveSharedGameFromCard = async () => {
 
 const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete = null, onEdit, onExport, onRecover, resume = false }) => {
   const cardImageUrl = game.coverImageUrl || DEFAULT_SCENARIO_COVER;
+  const coverPlace = useCoverPlace(cardImageUrl);
   const touch = useTouchPrimary(), narrow = useIsMobile();
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   // Which row the pointer is over. These are plain buttons on a translucent
@@ -1152,7 +1158,7 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
     <article className={"oh-menu-game-card"+(resume?" oh-menu-resume-card":" oh-menu-campaign-row")} data-active={active||undefined} data-menu-open={cardMenuOpen||undefined}>
       <div className="oh-menu-game-cover" aria-hidden="true">
         <div className="oh-menu-cover-picture" style={{
-          background: `url("${cardImageUrl}") center/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
+          background: `url("${cardImageUrl}") ` + coverPlace + "/cover, " + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
           boxShadow: COVER_TINT,
         }}/>
         {resume && <div aria-hidden="true" style={accentGlowStyle(game.accentColor,{at:"14% 18%",alpha:"55",reach:"34%"})}/>}
@@ -2565,6 +2571,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setPickerGroups([]);
     setPickerPersonHome("");
     setPickerHomeSet(false);
+    setPickerLife(undefined); setChoosing(null);
     setBypassWarning(null);
     setCountryPicker(scenario);
     setPickerEconomicCurrency("USD");
@@ -2594,6 +2601,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         // Where a person starts out living, as the scenario sets it (runtime/person.js).
         setPickerPersonHome(String(details?.data?.world?.person?.home || ""));
         setPickerHomeSet(details?.data?.world?.startForm?.homeSet === true);
+        lifeToChoose(details?.data).then((life) => { if (isCurrent()) setPickerLife(life); });
         // Load custom region geometry so the map renders the scenario's actual
         // boundaries instead of the stock world seed.
         if (details?.data?.world?.customRegions) {
@@ -2605,7 +2613,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         // the map the player is about to play on rather than the ESRI canvas.
         loadPickerBackground(scenario.id, details?.data?.world?.background, isCurrent);
       })
-      .catch(() => { if (isCurrent()) setCountryOptions([]); });
+      .catch(() => { if (isCurrent()) { setCountryOptions([]); setPickerLife(null); } });
   };
 
   // Hub update detection: scenarios imported straight from the community tab
@@ -3176,13 +3184,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   };
 
 
-  // Blank scenario from the menu's + tile: create (seeded server-side from the
-  // default scenario) and drop straight into its editor, above the menu.
+  // Blank scenario from the menu's + tile: create (on Fate's map and as one
+  // person, server/fateStart.js) and drop straight into its editor, above the menu.
   const handleCreateScenario = async () => {
     setEditorError(null);
     setIsBusy(true);
     try {
-      const details = await createScenario({ name: "New Scenario", setActive: true });
+      const details = await createScenario({ name: "New Scenario", fate: true, setActive: true });
       await openScenarioEditor(details.scenario.id);
     } catch (nextError) {
       setEditorError(nextError.message);
@@ -3698,6 +3706,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // The home a person starts with, where the scenario names one (the "Play as a person" form's default).
   const [pickerPersonHome, setPickerPersonHome] = useState("");
   const [pickerHomeSet, setPickerHomeSet] = useState(false);
+  // The life a person of this scenario begins, where he chooses his face, hair and name on a screen of their own (choose/ChooseYou.jsx): null where he
+  // can't, undefined until it is known. `choosing`: that screen is open, with what was picked before it: { group, difficulty }.
+  const [pickerLife, setPickerLife] = useState(undefined);
+  const [choosing, setChoosing] = useState(null);
   // "Play as a group" only for a scenario with groups switched on
   // (server/gameFeatures.js): a game made from one with them off has none.
   const pickerOffersGroups = isFeatureEnabled(normalizeFeatureSettings(countryPicker?.features), "groups");
@@ -3722,6 +3734,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCountryPicker(null);
     setPlayGameId(null);
     setDifficultyPick(null);
+    setChoosing(null);
     creatorDrafts.clear();
     setPickerEconomicCurrency("USD");
     setCustomRegionData(null);
@@ -4194,6 +4207,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       startGameForFaction(countryPicker, draft.faction, difficultyId, pickerEconomicCurrency);
       return;
     }
+    if (draft?.group?.kind === "person" && pickerLife) {
+      setChoosing({ group: draft.group, difficulty: difficultyId });
+      return;
+    }
     if (draft?.group) {
       startGameForGroup(countryPicker, draft.group, difficultyId, pickerEconomicCurrency);
       return;
@@ -4205,6 +4222,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       startGameForCountry(countryPicker, countryCode, difficultyId, pickerEconomicCurrency);
     }
   };
+
+  // Back from choosing who he is, to the difficulty; and Begin, once his look is kept.
+  const backFromChoosing = () => { setDifficultyPick({ group: choosing.group }); setChoosing(null); };
+  const beginAs = (name) => { setChoosing(null); startGameForGroup(countryPicker, { ...choosing.group, name }, choosing.difficulty, pickerEconomicCurrency); };
 
   const selectedCountryOption = difficultyPick?.countryCode
     ? countryOptions.find((country) => country.code === difficultyPick.countryCode)
@@ -4254,10 +4275,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     });
   }, [activeGameId, archivedGames, gameSearch, gameSort, gameView, visibleGames]);
 
-  const lastUpdatedScenarios = useMemo(
-    () => [...scenarios].sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""))),
-    [scenarios],
-  );
   // "Yours", by the rule the old dedicated shelf used: scenarios the player
   // made or edited themselves — no hubOrigin (made here, or unlinked), or a
   // hub import they have edited (editedAt: the link stays, so they can suggest
@@ -4271,25 +4288,16 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   );
   const yourScenarioIds = useMemo(() => new Set(yourScenarios.map((scenario) => scenario.id)), [yourScenarios]);
 
+  // Newest first by when each was last played or came here, whichever is later: the new story an update brings stands
+  // before the one somebody played last week. (Those played always went first, and it stood behind them all.)
   const recentScenarios = useMemo(() => {
-    const byId = new Map(scenarios.map((scenario) => [scenario.id, scenario]));
-    const seen = new Set();
-    const recent = [];
-    for (const game of lastPlayedGames) {
-      const scenario = byId.get(game.scenarioId);
-      if (!scenario || seen.has(scenario.id)) continue;
-      seen.add(scenario.id);
-      recent.push(scenario);
-      if (recent.length >= (isMobile ? 5 : 6)) break;
+    const at = new Map(scenarios.map((scenario) => [scenario.id, String(scenario.updatedAt ?? "")]));
+    for (const game of visibleGames) {
+      const played = String(game.lastPlayedAt || game.importedAt || game.updatedAt || game.createdAt || "");
+      if (at.has(game.scenarioId) && played > at.get(game.scenarioId)) at.set(game.scenarioId, played);
     }
-    for (const scenario of lastUpdatedScenarios) {
-      if (seen.has(scenario.id)) continue;
-      seen.add(scenario.id);
-      recent.push(scenario);
-      if (recent.length >= (isMobile ? 5 : 6)) break;
-    }
-    return recent;
-  }, [isMobile, lastPlayedGames, lastUpdatedScenarios, scenarios]);
+    return [...scenarios].sort((a, b) => at.get(b.id).localeCompare(at.get(a.id))).slice(0, isMobile ? 5 : 6);
+  }, [isMobile, scenarios, visibleGames]);
 
   const browsedScenarios = useMemo(() => {
     const query = scenarioSearch.trim().toLowerCase();
@@ -4493,7 +4501,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         />
       )}
 
-      <Presence open={Boolean(countryPicker)} value={countryPicker}>
+      {countryPicker && choosing && pickerLife ? <Suspense fallback={null}><ChooseYou life={pickerLife} drafts={creatorDrafts} onBack={backFromChoosing} onBegin={beginAs} /></Suspense> : null}
+      <Presence open={Boolean(countryPicker) && !choosing} value={countryPicker}>
         {(countryPicker) => (
         <div
           onClick={closeCountryPicker}
@@ -4553,7 +4562,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                     </div>
                   );
                 })()}
-                {difficultyPick?.group && (
+                {difficultyPick?.group?.name && (
                   <div style={{ alignItems: "center", display: "flex", fontSize: "0.95rem", fontWeight: 700, gap: "0.6rem", marginBottom: "0.85rem", padding: "0.6rem 0.85rem", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10 }}>
                     <span aria-hidden="true" style={{ background: difficultyPick.group.color || "#a1a1aa", borderRadius: 4, display: "inline-block", height: 20, width: 20 }} />
                     <div style={{ display: "flex", flexDirection: "column" }}>
@@ -4564,8 +4573,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 )}
                 {!playGameId && (
                   <div style={{ marginBottom: "0.85rem" }}>
-                    <label style={{ color: "rgba(255,255,255,0.72)", display: "block", fontSize: "0.76rem", fontWeight: 700, marginBottom: "0.35rem" }}>GDP display currency</label>
-                    <select aria-label="GDP display currency" value={pickerEconomicCurrency} onChange={(event) => setPickerEconomicCurrency(event.target.value)} style={{ ...inputStyle, width: "100%" }}>
+                    <label style={{ color: "rgba(255,255,255,0.72)", display: "block", fontSize: "0.76rem", fontWeight: 700, marginBottom: "0.35rem" }}>Show countries' money in</label>
+                    <select aria-label="Show countries' money in" value={pickerEconomicCurrency} onChange={(event) => setPickerEconomicCurrency(event.target.value)} style={{ ...inputStyle, width: "100%" }}>
                       {ECONOMIC_DISPLAY_CURRENCIES.map(({ code, name, symbol }) => (
                         <option key={code} value={code}>{name} ({code}, {symbol})</option>
                       ))}
@@ -4666,18 +4675,19 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                     {/* One private person (runtime/groups.js kind "person"): the
                         landless polity a group is, told to the AI as a person. */}
                     <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.76rem", lineHeight: 1.45, marginBottom: "0.6rem" }}>
-                      Play one person instead of a country or a group. You own no land and lead no state: the world deals with you as who you are, and what you become is up to you.
+                      You are one person. You own no land and lead no state: the world deals with you as who you are, and what you become is up to you.
                     </div>
-                    <FactionCreator
+                    {pickerLife !== undefined && <FactionCreator
                       drafts={creatorDrafts}
                       mode="person"
+                      nameLater={Boolean(pickerLife)}
                       homeOptions={countryOptions.map((option) => option.name).filter(Boolean)}
                       defaultHome={pickerPersonHome}
                       homeSet={pickerHomeSet}
                       busy={isBusy}
                       onCreate={(created) => pickGroup({ ...created, kind: "person", regionIds: [], existing: false })}
                       onCancel={() => { closeCountryPicker(); setPickerTab("country"); }}
-                    />
+                    />}
                   </div>
                 ) : pickerTab === "group" && pickerOffersGroups && !playGameId ? (
                   <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflowY: "auto" }}>

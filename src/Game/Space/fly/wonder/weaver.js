@@ -50,7 +50,7 @@ export const createWeaver = (made, { r, size = 420, storm = 3300, steps = 140, c
     }); limbs.attributes.position.needsUpdate = true; limbs.attributes.normal.needsUpdate = true;
   };
   return {
-    group: murk.group,
+    group: murk.group, inside: murk.inside,
     put: ({ middle, up: north, ahead, rise, t, much = 1, day: day_ = 0 }) => {
       up.copy(north).normalize(); all.up_.value.copy(up); fore.copy(ahead).addScaledVector(up, -ahead.dot(up)).normalize(); side.copy(up).cross(fore); day = day_; now.copy(up).multiplyScalar(r).add(middle); spot.copy(up).multiplyScalar(r - size * 0.72 + size * 0.50 * rise).add(middle);
       // Its crown leans towards him: out of the cloud come its eyes.
@@ -58,7 +58,7 @@ export const createWeaver = (made, { r, size = 420, storm = 3300, steps = 140, c
       // Flashes, each from somewhere in the storm about it: behind it as often as not, so that it stands before them.
       bolts.forEach((one, n) => { const beat = t * (0.24 + 0.05 * n) + one.seed, k = Math.floor(beat), f = (beat - k) * 4.2; if (one.from !== k) { one.from = k; const own_ = sameDice(k * 31 + n * 7 + 1), a = own_() * 6.283, far = 0.5 + 1.5 * own_(), behind = n % 2 === 0; one.at.copy(now).addScaledVector(side, Math.cos(a) * size * far).addScaledVector(fore, (behind ? -1.1 - own_() : Math.sin(a) * far) * size).addScaledVector(up, size * (0.02 + 0.42 * own_())); one.much = own_() < 0.85 ? 0.6 + own_() : 0; }
         const on = calm ? 0.16 : Math.exp(-f * 2.6) + 0.75 * (f > 0.32 ? Math.exp(-(f - 0.32) * 3.2) : 0) + 0.6 * (f > 0.85 ? Math.exp(-(f - 0.85) * 2.4) : 0); one.on = one.much * on * 1.5; spots[n].set(one.at.x, one.at.y, one.at.z, size * 1.1); tints[n].set(0.62, 0.74, 1).multiplyScalar(one.on * 1.3); });
-      murk.put({ at: now, up, front: fore, much, stands: spot, sunny: day, lights: [...bolts.map((one) => ({ at: one.at, tint: [0.5, 0.64, 1], much: one.on * 0.5, wide: size * 1.5 })), { at: spot, tint: [0.10, 0.22, 0.5], much: 0.05 + 0.03 * Math.sin(t * 0.5), wide: size * 0.9 }] });
+      murk.put({ at: now, up, front: fore, much, stands: spot, sunny: day, balls: [{ at: middle, r: r - 70 }], lights: [...bolts.map((one) => ({ at: one.at, tint: [0.5, 0.64, 1], much: one.on * 0.5, wide: size * 1.5 })), { at: spot, tint: [0.10, 0.22, 0.5], much: 0.05 + 0.03 * Math.sin(t * 0.5), wide: size * 0.9 }] });
     },
     set: (how) => { all.eye.value.copy(how.camera.position); all.sun.value.copy(how.sun); all.day.value = day; all.seconds.value = how.seconds; murk.set(how); },
     dispose: () => { g.dispose(); skin.dispose(); limbs.dispose(); hide.dispose(); murk.dispose(); },

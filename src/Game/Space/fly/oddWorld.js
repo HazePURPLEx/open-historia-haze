@@ -31,7 +31,7 @@ const cache = new Map();
 export const oddFragment = (odd) => {
   if (cache.has(odd)) return cache.get(odd);
   const { head, ground, light, end, reach } = oddParts(odd, TURNED), hit = (text) => text.replace(/\br\s*<\s*1\.(?!\d)/g, "meets").replace(/\br\s*>\s*1\.(?!\d)/g, "!meets");
-  const text = `precision highp float; precision highp int; varying vec3 to; uniform sampler2D heights, clouds, base; uniform vec3 eye, sun, seaTint, hue; uniform vec4 bars; uniform float point, drift, sea, merc, sunny;
+  const text = `precision highp float; precision highp int; varying vec3 to; uniform sampler2D heights, clouds, base; uniform vec3 eye, sun, seaTint, hue; uniform vec4 bars; uniform float point, drift, sea, merc, sunny, bared;
   ${COMMON}
   vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
   ${head}
@@ -39,7 +39,7 @@ export const oddFragment = (odd) => {
     // The line of sight, turned to look straight at the ball: \`r\` is how near to its middle it goes by, and \`EYE\` how far before the middle he is himself.
     vec3 d_ = normalize(to); float along = dot(eye, d_); EYE = -along; vec3 by_ = eye - d_ * along; float r = length(by_), r2 = r * r; to_him = -d_; across_ = r > 1e-5 ? by_ / r : normalize(cross(vec3(.3, .9, .1), to_him)); up_ward = cross(to_him, across_);
     if (EYE < 0. && dot(eye, eye) > ${(reach * reach).toFixed(4)}) discard; vec2 p = vec2(r, 0.); SUN = vec3(dot(sun, across_), dot(sun, up_ward), dot(sun, to_him)); bool meets = r < 1. && EYE > sqrt(max(0., 1. - r2)); float far_off = max(.0004, meets ? EYE - sqrt(1. - r2) : max(EYE, .05)); R = 1. / (point * far_off);
-    float air = bars.x, warm = bars.y, wat = bars.z, life = bars.w, bl = st(.12, .62, air); vec3 tau = mix(vec3(.085,.05,.028), vec3(.0272,.0612,.1564), bl) * pow(air, .45) * 1.05 + .02, sky = mix(vec3(.80,.46,.27), vec3(.30,.52,1.), bl), o = vec3(0.); if (air < .004) tau = vec3(0.); float whole = 0.;
+    float air = bars.x, warm = bars.y, wat = bars.z, life = bars.w, bl = st(.12, .62, air); vec3 tau = mix(vec3(.085,.05,.028), vec3(.0272,.0612,.1564), bl) * pow(air, .45) * 1.05 + .02, sky = mix(vec3(.80,.46,.27), vec3(.30,.52,1.), bl), o = vec3(0.); if (air < .004) tau = vec3(0.); tau *= 1. - bared; float whole = 0.;
     if (meets) {
       float z = sqrt(1. - r2); vec3 n = vec3(p, z), wp = own(n); float la = asin(clamp(wp.y, -1., 1.)), lo = atan(wp.z, wp.x), cla = max(.08, cos(la)), lad = degrees(la); vec2 uv = vec2(lo / (2. * PI) + .5, .5 - la / PI);
       ${LAND}
@@ -56,7 +56,7 @@ export const oddFragment = (odd) => {
       float near_by = 1. - exp(-far_off / .03), pv = (1. / (z + .11) - .55) * near_by; vec3 ti = mix(tau, vec3(tau.y * .9, tau.y, tau.z * .62), bl), ab = 1. - exp(-ti * max(0., pv) * .40), sl = mix(vec3(1.25, .42, .16), vec3(1.1), st(-.06, .34, mu)); o = o * (1. - ab) + ab * mix(sky, vec3(.62, .78, 1.), .55 * bl) * sl * st(-.18, .50, mu) * .85; whole = 1.;
     } else if (r >= 1. || EYE < 0.) { float hgt = EYE > 0. ? r - 1. : length(eye) - 1.; if (hgt < .13) { float mu = dot(normalize(EYE > 0. ? by_ : eye), sun), much_ = EYE > 0. ? 1. : exp(EYE * 9.), d = (exp(-hgt / .0085) * .9 + exp(-hgt / .022) * .10) * much_; vec3 ab = 1. - exp(-tau * 8. * d), sl = mix(vec3(1.25, .42, .16), vec3(1.1), st(-.30, .10, mu)); o = ab * sky * sl * st(-.45, .45, mu) * .95 * (1. - st(.08, .13, hgt)); } }
     ${hit(end)}
-    vec3 c = tone(o * hue * sunny); gl_FragColor = vec4(c, max(whole, max(c.r, max(c.g, c.b))));
+    /* (Low over a world whose ground and sky are drawn by themselves: planet.js, bared.) */ float here_ = 1. - smoothstep(.9, 1., bared); vec3 c = tone(o * hue * sunny) * here_; gl_FragColor = vec4(c, max(whole * here_, max(c.r, max(c.g, c.b))));
   }`;
   const made = { text, reach }; cache.set(odd, made); return made;
 };

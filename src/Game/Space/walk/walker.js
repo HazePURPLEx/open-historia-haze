@@ -7,15 +7,17 @@ export const EYE = 1.68, WALK = 2, RUN = 6;
 // How high a jump goes on the Earth, in metres. The push is the same everywhere, so where a world pulls less he goes higher and stays up longer.
 export const HOP = 0.6;
 const PUSH = Math.sqrt(2 * EARTH * HOP);
+// The pack on his back, where he has one: for how long it burns, in seconds, and how fast he climbs after it at the least.
+const BURN = 0.45, LIFT = 3;
 // How steep a slope can be climbed (metres up for each along), and how deep somebody wades.
 export const WADE = 0.5; // (How deep he goes into water, in metres.)
 const STEEP = 1, STEP = 0.1, DROP = 0.5, AHEAD = 0.3, LOOK = 1.45;
 
-/** `solid`: solid.js; `air`: where there is air, or null for everywhere; `ground(x, z, y)`: how high it is there for somebody whose feet are at y (under a bridge or on it); `sea`: how high the water stands, or sea(x, z) where that isn't the same everywhere; `edge`: how far from the middle the land goes; `gravity`: how hard this world pulls, in metres a second for each second (runtime/space/pull.js). */
 const ASIDE = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
-export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () => 0, sea = -1e9, edge = 1e9, gravity = EARTH }) => {
-  const me = { x, z, y: ground(x, z), turn, up: 0, vx: 0, vz: 0, vy: 0, /** Off the ground. */ air: false, steps: 0 };
-  const level = typeof sea === "function" ? sea : () => sea, wet = (px, pz) => ground(px, pz, me.y) < level(px, pz) - WADE; let free = false, narrow = false;
+/** `solid`: solid.js; `air`: where there is air, or null for everywhere; `ground(x, z, y)`: how high it is there for somebody whose feet are at y (under a bridge or on it); `sea`: how high the water stands, or sea(x, z) where that isn't the same everywhere; `edge`: how far from the middle the land goes; `gravity`: how hard this world pulls, in metres a second for each second (runtime/space/pull.js); `boost`: how many metres higher a second press of the jump key carries him, once for each jump; 0: he has nothing to do it with. */
+export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () => 0, sea = -1e9, edge = 1e9, gravity = EARTH, boost = 0 }) => {
+  const me = { x, z, y: ground(x, z), turn, up: 0, vx: 0, vz: 0, vy: 0, /** Off the ground. */ air: false, steps: 0, /** For how long his pack still burns, and whether it has for this jump. */ burn: 0, burnt: false };
+  const level = typeof sea === "function" ? sea : () => sea, wet = (px, pz) => ground(px, pz, me.y) < level(px, pz) - WADE; let free = false, pressed = false, climb = 0, narrow = false;
   // What holds him up at x, z when his feet are at y: the ground, or something that stands on it.
   const under = (px, pz, y) => Math.max(ground(px, pz, y), solid.floor ? solid.floor(px, pz, y) : -Infinity);
   // (Off the ground, on top of something or in water, he goes by what is at the height of his body.)
@@ -36,6 +38,14 @@ export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () =>
   };
   return {
     me,
+    /** Where he stands and looks, as `stands` takes it. */
+    where: () => ({ ...Object.fromEntries(["x", "y", "z"].map((key) => [key, Math.round(me[key] * 100) / 100])), ...Object.fromEntries(["turn", "up"].map((key) => [key, Math.round(me[key] * 1000) / 1000])) }),
+    /** Puts him where he stood before, and says whether it could: not where something has been built since, nor in water or beyond the edge. */
+    stands(at) {
+      if (!at || ![at.x, at.y, at.z, at.turn, at.up].every(Number.isFinite) || Math.hypot(at.x, at.z) > edge) return false;
+      const to = solid.clear(at.x, at.z, WIDE, at.y, false); if (Math.hypot(to.x - at.x, to.z - at.z) > 1 || ground(to.x, to.z, at.y) < level(to.x, to.z) - WADE) return false;
+      Object.assign(me, { x: to.x, z: to.z, turn: at.turn, up: Math.max(-LOOK, Math.min(LOOK, at.up)), vx: 0, vz: 0, vy: 0, air: false }); me.y = under(to.x, to.z, at.y); return true;
+    },
     look(right, up) { me.turn += right; me.up = Math.max(-LOOK, Math.min(LOOK, me.up + up)); },
     /** `held`: { ahead, back, left, right, fast, jump }. */
     step(dt, held = {}) {
@@ -50,9 +60,11 @@ export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () =>
       }
       if (many && solid.pockets && Math.hypot(me.x - fromX, me.z - fromZ) < 0.01) out(dx, dz);
       if (many) { const kept = 1 / Math.max(dt, 1e-4); if (Math.hypot(me.x - fromX, me.z - fromZ) < Math.hypot(dx, dz) * 0.5) { me.vx = (me.x - fromX) * kept; me.vz = (me.z - fromZ) * kept; } }
-      if (held.jump && !me.air) { me.air = true; me.vy = PUSH; }
+      if (held.jump && !me.air) { me.air = true; me.vy = PUSH; } else if (boost && held.jump && !pressed && me.air && !me.burnt) { me.burnt = true; me.burn = BURN; climb = gravity + (Math.max(LIFT, Math.sqrt(2 * gravity * boost)) - Math.min(0, me.vy)) / BURN; }
+      pressed = Boolean(held.jump);
       const from = me.y, floor = under(me.x, me.z, from); if (!me.air && floor < me.y - DROP) { me.air = true; me.vy = 0; }
-      if (!me.air) { me.y += (floor - me.y) * (1 - Math.exp(-dt * 14)); return me; }
+      if (!me.air) { me.burn = 0; me.burnt = false; me.y += (floor - me.y) * (1 - Math.exp(-dt * 14)); return me; }
+      if (me.burn > 0) { me.vy += climb * Math.min(dt, me.burn); me.burn = Math.max(0, me.burn - dt); }
       me.y += me.vy * dt - (gravity * dt * dt) / 2; me.vy -= gravity * dt; if (me.vy > 0 && solid.over?.(me.x, me.z, me.y)) { me.y = from; me.vy = 0; }
       if (me.y <= floor) { me.y = floor; if (me.vy <= 0) { me.air = false; me.vy = 0; } } return me;
     },

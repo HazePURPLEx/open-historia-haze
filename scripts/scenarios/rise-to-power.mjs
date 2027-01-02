@@ -7,6 +7,8 @@ import JSZip from "jszip";
 import { yourStatRows } from "../../src/runtime/yourStats.js";
 import { BREXIT } from "./rise-to-power/brexit.mjs";
 import { withFamilies } from "./rise-to-power/families.mjs";
+import { ratingsOf } from "./rise-to-power/ratings.mjs";
+import { withTowns } from "./rise-to-power/towns.mjs";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
@@ -55,6 +57,8 @@ direction.rulesSummary = text("summary.md");
 // (The Mayor's, the referendum's, May's and Trump's days stay in the calendar: the game reads them for the days its own votes are counted, votes.js.)
 // What Britain votes on after the referendum joins them.
 direction.scriptedEvents.push(...BREXIT);
+// And where each of them happens, for the map.
+direction.scriptedEvents = withTowns(direction.scriptedEvents);
 
 // The words 6.6 gives the AI for its jobs: only that the game counts the votes.
 const tasks = pack.data.prompts.guidance.tasks;
@@ -71,7 +75,7 @@ const RING = ["Teleportation", "Bio-Adaptive Camouflage", "Plasma Swords", "Ligh
 for (const name of RING) Object.assign(power(name), { settings: "Off, On", setting: "On" });
 for (const name of ["Kinetic Engine", "Regeneration Protocol", "Fortune Thread"]) Object.assign(power(name), { settings: "Off, On", setting: "On" });
 // What they do up in space, where it isn't what they do on the Earth (src/runtime/powerSpace.js).
-for (const [name, space] of [["Kinetic Engine", "fly"], ["Past Lives", "lead"], ["Fortune Thread", "luck"], ["Magnetism", "liked"]]) power(name).space = space;
+for (const [name, space] of [["Kinetic Engine", "fly"], ["Past Lives", "lead"], ["Fortune Thread", "luck"], ["Magnetism", "liked"], ["Shield", "bubble"], ["Lightning", "leaps"], ["Slow Time", "slows"]]) power(name).space = space;
 power("Gemini Engine").notes = "Woke with the ring, in the last night of 2015. Reads as an unusually gifted man, never inhuman.";
 him.identities = [{ ...him.identities[0], cover: "A man of lightning nobody has seen yet", exposure: "unknown: nobody has heard of him", status: "dormant", fame: 0, notes: "Waiting to be used. When and where he first appears is up to the player. His fame moves with what he does as the Emperor; his own Public profile does not, until someone links them." }];
 // How he looks, set as his own text has it (6'1", lean and athletic, very defined), so that training counts from the first day ("yes", HazePURPLEx, 2026-12-25; B-173).
@@ -90,6 +94,8 @@ Object.assign(jax, { human: false, ageless: true, grown: "adult" });
 if (people.some((one) => one !== jax && !one.born)) throw new Error("Somebody has no date of birth.");
 // Their mothers and fathers, brothers and sisters, whom they are with and their children (HazePURPLEx, 2026-12-30), for the family tree.
 withFamilies(people);
+// What each of them is like, and everybody in power (HazePURPLEx, 2027-01-01), in place of the dice.
+world.nature = { start: ratingsOf(world) };
 // (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
 world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
 

@@ -34,6 +34,7 @@ import { vaultSince } from "./vault.js";
 import { youngGreet } from "./young.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { isFull, spacePower } from "../../powerSpace.js";
+import { cantLeave } from "./held.js";
 import { homeOf } from "./homes.js";
 import { othersOf, withMark } from "./others.js";
 import { shipWithHim, withShipAlong } from "./shipStays.js";
@@ -106,21 +107,24 @@ export const withHimAboard = (world, date) => (ageOf(world).him?.at === "flagshi
 
 // --- The way ------------------------------------------------------------------------------------------------------------------------------------------
 // (One he flies himself does as well: pilot.js.)
-export const hasShip = (world, date) => (Boolean(ageOf(world).pilot) && shipWithHim(world, date)) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
+// (His own ship keeps to no lane; one of his fleets does.)
+const shipHis = (world, date) => Boolean(ageOf(world).pilot) && shipWithHim(world, date);
+export const hasShip = (world, date) => shipHis(world, date) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
 // How he would get to a place from where he is, on a ship of his own, for nothing: { leaves, arrives, engine } or { problem }.
 export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);
   if (!to) return { problem: "That is not there any more." };
   if (to === NOVA && !vaultSince(world, date)) return { problem: "Choose where." };
+  const held = cantLeave(world, date); if (held) return { problem: held };
   if (!hasShip(world, date) && !devModeOn(world)) return ageOf(world).pilot ? { problem: "Your ship isn't here." } : { problem: "You need a ship of your own first. Any will do.", ship: true };
   if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
   const from = startOf(world, now, date);
   if (from === to) return { leaves: date, arrives: date, engine: "" };
-  return roadOn(world, from, to, date) || { problem: "No ship of yours can reach it yet." };
+  return roadOn(world, from, to, date, { free: shipHis(world, date) }) || { problem: "No ship of yours can reach it yet." };
 };
 const startOf = (world, now, date) => (!now || (now.state === "waiting" && !now.from) ? "earth" : worldOf(world, now.state === "waiting" ? now.from : now.at, date));
 // The way home from a place, for whoever is ready on a day: whatever he has takes him.
-const homeFrom = (world, place, date) => (place === "earth" ? { left: date, due: date } : ((road) => (road ? { left: road.leaves, due: road.arrives } : { left: date, due: date }))(roadOn(world, place, "earth", date)));
+const homeFrom = (world, place, date) => (place === "earth" ? { left: date, due: date } : ((road) => (road ? { left: road.leaves, due: road.arrives } : { left: date, due: date }))(roadOn(world, place, "earth", date, { free: shipHis(world, date) })));
 
 // --- Pressing a button ----------------------------------------------------------------------------------------------------------------------------------
 // He goes. `stay`: a number of days there, "open" (till he says) or "lives". { world, him } or { world, problem }.
@@ -140,6 +144,7 @@ export const withHimHome = (world, when) => {
   const { date } = when, now = himOn(world, date), { him } = ageOf(world);
   if (!now) return { world, problem: "You are on the Earth." };
   if (now.state === "coming") return { world, problem: "You are on your way home." };
+  const held = cantLeave(world, date); if (held) return { world, problem: held };
   const { off: _off, ...kept } = him || {};
   const back = now.state === "waiting" && !him.from ? null : now.state === "waiting" ? homeFrom(world, worldOf(world, him.from, date), date) : now.state === "going" ? { left: date, due: addGameDays(date, Math.max(0, diffGameDays(him.left, date))) } : homeFrom(world, worldOf(world, him.at, date), date);
   const at = now.state === "waiting" && him.from ? him.from : him.at, next = !back || back.due <= date ? null : { ...kept, at, ...(now.state === "going" ? { turned: true } : {}), left: now.state === "waiting" ? date : him.left, due: now.state === "there" ? him.due : date, back };
@@ -151,6 +156,7 @@ export const withHisCourse = (world, to, days, when, off = null, by = null) => {
   const { date } = when, { him } = ageOf(world), now = himOn(world, date), due = addGameDays(date, Math.max(1, Math.round(days)));
   if (to === "earth" && !now) return { world };
   if (to !== "earth" && !worldOf(world, to, date)) return { world, problem: "That is not there any more." };
+  const held = cantLeave(world, date); if (held) return { world, problem: held };
   const under = now && ["going", "coming"].includes(now.state), left = !under ? date : now.state === "coming" ? him.back.left : him.left, { back: _back, lives: _lives, there: _there, turned: _turned, from: _from, off: _off, by: _by, on: _on, ...rest } = him || {}, from = !now ? "" : now.state === "going" ? him.from || "" : now.state === "waiting" ? him.from || "" : him.at;
   const next = to === "earth" ? { ...rest, ...(from && now.state === "going" ? { from } : {}), ...(now.state === "going" ? { turned: true, due: date } : { there: true }), back: { left: now.state === "coming" ? left : date, due } } : { ...rest, at: to, since: date, left, due, flown: true, ...(from ? { from } : {}) };
   return { world: withHisDays(withAgeOn(withShipAlong(world, date), date, () => ({ him: off ? { ...next, off } : by ? { ...next, by, on: date } : next })), date), due };
@@ -217,5 +223,6 @@ export const himPart = {
     else if (now.at === "flagship") next = withHisDays(next, day);
     return { world: next, happened };
   },
-  moved: (was, now) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? [now.him.there ? "You are there" : "You are going yourself"] : now.him ? ["Who is with you, or how long you stay"] : [was.him?.there || cameHome(was, now) ? "You are home on the Earth" : "You stay on the Earth"]),
+  // (Where to is said with it, as "Your last order" on his ship's card shows no more than this.)
+  moved: (was, now, world) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? [`You ${now.him.there ? "went" : "are going"} to ${now.him.at === "flagship" ? "the flagship" : whereSaid(world, worldOf(world, now.him.at, now.him.due))}`] : now.him ? ["Who is with you, or how long you stay"] : [was.him?.there || cameHome(was, now) ? "You are home on the Earth" : "You stay on the Earth"]),
 };

@@ -17,6 +17,7 @@ import { sheetOf } from "./galaxyAdvisor.js";
 import { spaceLine } from "./spaceLine.js";
 import { regionOfStar, starOf, worldsRound } from "./stars.js";
 import { LINES, stepName } from "./techs.js";
+import { closedTo } from "./theirSpace.js";
 import { reachOf, workDone } from "./workDone.js";
 import { bigFirst } from "./whatHappened.js";
 import { readingOf, standsAt, withReading, WORKS, workPrice, worksAt, worksFor, worksOf, withWork, yearOfSpace } from "./works.js";
@@ -108,8 +109,8 @@ test("the Star Well and the Cage of Light serve the seven regions they reach, an
   assert.deepEqual(flow(stood(stood(at, "cage", starIn(far)), "well", starIn(far))), flow(at)); assert.deepEqual(flow(stood(at, "cage", starIn(home), { on: "2070-01-01" })), flow(at));
 });
 
-test("the Long Bridge begins every region that touches its own, on one day and for nothing", () => {
-  const at = near(world(), "bridge", starIn(TWO)), now = same(at, 40), all = Object.keys(ageOf(now).regions).map(Number); for (const n of reachOf(TWO)) assert.ok(all.includes(n), n); assert.equal(told(now, "work").length, 1); assert.equal(told(now, "region").length, 0);
+test("the Long Bridge begins every free region that touches its own, on one day and for nothing", () => {
+  const at = near(world(), "bridge", starIn(TWO)), now = same(at, 40), all = Object.keys(ageOf(now).regions).map(Number); const theirs = closedTo(now, DAY); for (const n of reachOf(TWO)) assert.equal(all.includes(n), !theirs[n], n); assert.ok([...reachOf(TWO)].some((n) => theirs[n]) && [...reachOf(TWO)].some((n) => !theirs[n])); assert.equal(told(now, "work").length, 1); assert.equal(told(now, "region").length, 0);
 });
 
 test("the Great Library finishes one thing each New Year's Day: what he chose, or the furthest along, and a step past a line's end once in three years", () => {

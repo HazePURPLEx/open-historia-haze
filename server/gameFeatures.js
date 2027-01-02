@@ -10,6 +10,7 @@
 // isFeatureEnabled (client: isActiveFeatureEnabled in src/runtime/gameFeatures.js).
 
 import { scriptedImpactFields } from "./scriptedImpacts.js";
+import { scriptedPlaceFields } from "./scriptedPlaces.js";
 import { scriptedVoteFields, votedOutcomeFields } from "./scriptedVotes.js";
 import { nameId } from "./nameId.js";
 import { firstSentence, withoutFinalTerminal } from "./sentences.js";
@@ -160,13 +161,13 @@ export const FEATURE_DEFINITIONS = Object.freeze([
       }),
       // "did you look at the ingame set up menu" (HazePURPLEx, 2026-12-21): native event cards, switched in the game's
       // own setup instead of a hidden switch (src/runtime/nativeEvents/host/session.js). Only a scenario with a pack
-      // of its own (the Roboticist) ever gets cards; anywhere else this does nothing.
+      // of its own (the Roboticist) gets those; the small cards of daily life (src/runtime/lifeCards) come in every one.
       Object.freeze({
         key: "nativeEvents",
         type: "toggle",
         label: "Event cards",
         defaultValue: true,
-        description: "In a scenario with event cards of its own, such as the Roboticist, short moments come up from what you are doing, each a card with choices, in the Advisor and on the timeline. They are planned on your device: no AI request, and nothing about them is sent to the AI. Off: no new cards, and any waiting are hidden.",
+        description: "Short moments come up from what you are doing, each a card with choices, in the Advisor and on the timeline. A scenario such as the Roboticist has some of its own. The small ones of daily life come in any life, at most one a week, and with the AI on only while time runs by itself. They are planned on your device: no AI request, and no card is sent to the AI; what a choice brings stands on your records like anything else. Off: no new cards, and any waiting are hidden.",
       }),
     ]),
   }),
@@ -539,6 +540,7 @@ export const normalizeScriptedEvents = (value) => {
       ...voted,
       ...(outcomes.length ? { outcomes } : {}),
       ...scriptedImpactFields(entry),
+      ...scriptedPlaceFields(entry),
     });
   }
   return events.sort((left, right) => scriptedEventDateKey(left.date) - scriptedEventDateKey(right.date));

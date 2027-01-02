@@ -25,7 +25,9 @@ import { FALLBACK_SUGGESTION_TOPICS, fallbackTurnText } from "../../runtime/fall
 import { describePuppetBriefing, puppetBriefingFor } from "../../runtime/puppets.js";
 import { regionTypeRules, regionTypesHaveRules, waterTypeIds } from "../../runtime/regionTypes.js";
 import { answerableDemandOf, demandCheckContext, demandCheckPrompt, interpretDemandCheck, openDemandOf } from "../../runtime/demandCheck.js";
-import { NATIVE_GAME_MASTER_PROMPT, guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { GAMEPLAY_PROMPT_DEFAULTS, NATIVE_GAME_MASTER_PROMPT, guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { personFundsOf } from "../../runtime/personFunds.js";
+import { LIFE_FIGURES, hisMeansLines, lifePlanRequest, lifePlanRules, lifePlanSuffix, lifePlanTool, lifeTemplate } from "./lifeWords.js";
 import { notePromptsOverLimit } from "../../runtime/promptLimitNotice.js";
 import {
   normalizePrehistoryEvent,
@@ -271,6 +273,7 @@ import {
   withPlayerRecords,
   decodeGameMasterTransportPayload,
   decodePregameHistoryTransportPayload,
+  faceToFaceTool,
   foldJumpTool,
   mergePregameHistoryTransportSections,
   extractPregameHistoryStableRetrySections,
@@ -325,9 +328,12 @@ const directLawRule = (world, game) => {
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
+import { demandAhead } from "../../runtime/space/owners/demandAhead.js";
 import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
-import { withSpacePosts } from "../../runtime/space/age/posts.js";
+import { heldOn } from "../../runtime/space/age/held.js";
+import { outOn, prisonLine, withWrittenEscape } from "../../runtime/space/age/prisonTold.js";
+import { withGamePosts } from "../../runtime/links/posts.js";
 import { spaceLineSteps } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
@@ -349,7 +355,7 @@ import { isRobotRole, personNamed, robotNamed, robotTexting, SHIP_COMPUTER } fro
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
-import { ruleNumber } from "../../runtime/rules/numbers.js";
+import { ruleHolds, ruleNumber } from "../../runtime/rules/numbers.js";
 import { roomIn } from "../../runtime/waiting.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
@@ -364,6 +370,7 @@ import { stoppedBetween } from "../../runtime/stateContracts.js";
 import { keepsVentures, plansOfPeriod, routinesOf, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { recordChangeFor, withRecordChange } from "../../runtime/recordChanges.js";
 import { grown } from "../../runtime/growing.js";
+import { owesInAll } from "../../runtime/payday.js";
 import { statsAtWork, withUnpaid } from "../../runtime/yourStats.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { booksDaysIn, businessSteps, nextBooks } from "../../runtime/businessDays.js";
@@ -373,11 +380,14 @@ import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
+import { landLifeCards } from "../../runtime/lifeCards/deal.js";
+import { settleFreight } from "../../runtime/freight.js";
+import { landSchemes } from "../../runtime/schemes/deal.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
-import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan, apartOn, upThereSaid } from "../../runtime/schedule.js";
+import { dayPlan, nextPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan, apartOn, upThereSaid } from "../../runtime/schedule.js";
 import { buildRecap, withBarsAgain, withRecap, withVotesTold } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, leavesText, marksOf, nightToKeep, normalizeNights, usedAlready, withNightKept, withNightWords } from "../../runtime/sceneNights.js";
@@ -407,6 +417,7 @@ import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage, withLeftOnRead } from "../../runtime/rostraPeople.js";
+import { DIED, diedOn, whoCarriesOn, withDied } from "../../runtime/heirs/end.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
@@ -436,7 +447,7 @@ import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswe
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
 import { crewLine } from "../../runtime/space/age/crewed.js";
 import { computerSpeaks, computerTold, isComputer } from "../../runtime/space/age/vesper.js";
-import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
+import { answerWhatHeDid, cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
 import { colonyBy } from "../../runtime/space/age/standing.js";
 import { thereWithHim } from "../../runtime/space/age/together.js";
 import { groupEndsWithHis, groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupLeft, withGroupMessages } from "../../runtime/phoneGroups.js";
@@ -792,6 +803,7 @@ import { AI_FIRST_BYTE_TIMEOUT_MS, AI_IDLE_TIMEOUT_MS, createIdleDeadline, runWi
 import { REPAIR_STOP_TIME_BUDGET, runBoundedRepairCall } from "./repairCall.js";
 import { isDebugLogVerbose, logDebugEvent } from "../../runtime/debugLog.js";
 import { isFallbackListConfigured } from "./providerConfig.js";
+import { aiOff } from "../../runtime/aiSwitch.js";
 import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaignGuard.js";
 import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge, theDayHeLeft, undoableTurns } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
@@ -956,12 +968,18 @@ const rostraPersonsOf = (world, game) => humanCountriesOf(game)
   .filter((country) => playerIsPerson(world, country))
   .map((country) => ({ name: toCountryName(country) || country, home: homeOf(world) || "", office: publicOffice(world, toCountryName(country) || country)?.role || "" }));
 
+// A turn the game worked out alone, as he plays without the AI: what is kept of a turn only for the AI's next answer is left as it stood.
+const BY_THE_GAME = "game";
+const byTheGame = (generation) => normalizeString(generation?.source) === BY_THE_GAME;
+// Whether the game may ask the AI anything by itself: a model is set up, and he isn't playing without (runtime/aiSwitch.js).
+const mayAsk = () => isFallbackListConfigured() && !aiOff();
+
 // The names of his accounts, which nobody else posts from (runtime/rostraNetwork.js), in one person's game.
 const ownAccountNames = (world, game) => (playerIsPerson(world, normalizeString(game?.country)) ? rostraAccounts(world, normalizeString(game?.country)).map((account) => account.name) : []);
 // Whether the request after a skip writes the period's posts alone (runtime/rostraLife.js): one person's game, not
 // shared, with a model set up and a request left today. Where it is not, the skip writes them as in any other game.
 const rostraWrittenApart = (world, game) => {
-  if (typeof window === "undefined" || inSharedGame() || hostingSharedGame() || !isActiveFeatureEnabled("socialMedia") || !isFallbackListConfigured()) return false;
+  if (typeof window === "undefined" || inSharedGame() || hostingSharedGame() || !isActiveFeatureEnabled("socialMedia") || !mayAsk()) return false;
   if (!playerIsPerson(world, normalizeString(game?.country))) return false;
   const day = requestDay();
   return Boolean(day.noLimit || day.left > 0);
@@ -1977,7 +1995,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // In one person's game the period's posts are written by the request after the skip, and not by the skip
   // (runtime/rostraLife.js), where that request may be made.
   variables.rostraApart = rostraWrittenApart(bundle.world, bundle.game);
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || keepsDeals(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || keepsDeals(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world), prison: Boolean(heldOn(bundle.world, normalizeString(bundle.game?.gameDate))) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3655,7 +3673,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), payday: ruleHolds(world, "pay-day"), engineRun: engineRunOf(world) });
     // (With it his plots on the Atlas, where he has any.)
     const land = plotsBlock(world, normalizeString(game?.gameDate), { skip: true });
     if (holdings || land) blocks.push([holdings, land].filter(Boolean).join("\n"));
@@ -3831,6 +3849,10 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate), from = normalizeString(variables?.periodFrom) || origin;
     const space = await besideThePage(spaceLineSteps(world, playerName, { date: origin, from, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) }), BESIDE.rest, BESIDE.most);
     if (space) blocks.push(space);
+    // While he sits in a prison up there, and in no other skip: that he does, and where the answer says that an Action of his got him out
+    // (runtime/space/age/prisonTold.js; the owner saw the words).
+    const prison = variables?.playerRecords?.prison ? prisonLine(world, origin) : "";
+    if (prison) blocks.push(prison);
   }
 
   // What is in motion: storylines, pressures, economies and the diplomatic
@@ -4119,6 +4141,8 @@ const PLAYER_GROUP_TASKS = new Set([
   "actions", "chatActions", "descriptionToAction", "interactiveCreation", "interactiveExecutor",
   "interactiveSummary", "idleDiplomacy", "gameMaster", "warRoom",
 ]);
+// And, where the player is one person, these two, which were told nothing of it (lifeWords.js).
+const LIFE_TASKS = new Set(["projectPlan", "goalProgress"]);
 
 // The statistics a task's prompt and its output function are built with: the
 // scenario's own sheet or indices where it has them. Read by
@@ -4215,13 +4239,21 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
 // skip can weigh what it adds to it before the prompt is built (fitSkipRiders).
 const jumpToolSent = async (taskKey, variables) => taskToolFor(taskKey, await loadTaskStatContract(taskKey), variables);
 
+const playsOnePerson = async (variables) => {
+  if (typeof variables?.playerIsPerson === "boolean") return variables.playerIsPerson;
+  const bundle = await readGameStateBundle().catch(() => null);
+  return Boolean(bundle) && playerIsPerson(bundle.world, bundle.game?.country);
+};
 const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, reminders = true, promptPack = null } = {}) => {
   const prompts = promptPack ?? await loadPromptCatalog();
   const { statSheetDefinition, customFullStatSheet, customStatRows, customStatKeys, statIndexRows, statIndexKeys, customStatIndices } = await loadTaskStatContract(taskKey, variables?.nativeBackendCalibration);
   // The GM operational contract is native behaviour: a campaign's frozen
   // gameMaster prompt would silently roll the transaction semantics back.
   // Groups switched off for this game: the contract without its groups rule.
-  const promptTemplate = withoutEspionageWords(taskKey === "gameMaster"
+  // One person's life is told as one (lifeWords.js), whichever of a task's texts is sent and whoever put its variables together.
+  const life = await playsOnePerson(variables);
+  const inLife = (template) => (life ? lifeTemplate(taskKey, template, GAMEPLAY_PROMPT_DEFAULTS[taskKey]) : template);
+  const promptTemplate = withoutEspionageWords(inLife(taskKey === "gameMaster"
     ? (isActiveFeatureEnabled("groups") ? NATIVE_GAME_MASTER_PROMPT : gameMasterPromptWithoutGroups())
     : taskKey === "countryStatSheet" && variables?.nativeBackendCalibration === NATIVE_BACKEND_CALIBRATION
       ? "You are the statistics bureau of an alternate-history strategy game. Current date: ${ORIGIN_ROUND_DATE}. Language: ${language}. Propose a native territorial population and GDP baseline for explicit player review. The required standard response envelope is transport only: no independent custom readings, fiscal rates, politics or other indicators will be replaced. Use the native calibration contract below. Simulation rules: ${HISTORICAL_PRESET_SIMULATION_RULES}"
@@ -4229,7 +4261,7 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
       ? "You are the statistics bureau of an alternate-history strategy game. Current date: ${ORIGIN_ROUND_DATE}. Language: ${language}. Assess only changed national readings supported by the fresh evidence. The established territorial ledger and elapsed native progression are authoritative. Return the scoped patch tool, including an empty patch if no change is justified. Simulation rules: ${HISTORICAL_PRESET_SIMULATION_RULES}"
     : taskKey === "countryStatSheet" && customFullStatSheet && variables?.statsCustomAssessment
       ? "You are the statistics bureau of an alternate-history strategy game. Current date: ${ORIGIN_ROUND_DATE}. Language: ${language}. Treat campaign evidence as canon. Use the scoped assessment tool; never invent a full modern sheet. Simulation rules: ${HISTORICAL_PRESET_SIMULATION_RULES}"
-      : guardPromptTemplate(taskKey, prompts.tasks[taskKey], prompts.bypassLengthLimit === true));
+      : guardPromptTemplate(taskKey, prompts.tasks[taskKey], prompts.bypassLengthLimit === true)));
   // A time skip's live records go INTO its template, at ${JUMP_LIVE_STATE}.
   const jumpTask = JUMP_TASK_KEYS.has(taskKey);
   if (jumpTask) {
@@ -4295,7 +4327,7 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
   // The player leads a group rather than a country (runtime/groups.js): every
   // task about the player's side is told what it is; a time skip has it in its
   // live records.
-  if (!jumpTask && PLAYER_GROUP_TASKS.has(taskKey) && normalizeString(variables.playerGroupContext)) {
+  if (!jumpTask && (PLAYER_GROUP_TASKS.has(taskKey) || (life && LIFE_TASKS.has(taskKey))) && normalizeString(variables.playerGroupContext)) {
     systemPrompt = `${systemPrompt}\n\n${variables.playerGroupContext}`;
   }
 
@@ -4539,7 +4571,8 @@ Judge whether the selected government has a genuine reason to speak at this mome
   }
 
   if (["actions", "interactiveCreation", "interactiveExecutor"].includes(taskKey)) {
-    const reputationContext = normalizeString(variables.playerPolityReputationContext);
+    // (Suggestions for one person leave out a state's standing and its army: lifeWords.js.)
+    const reputationContext = life && taskKey === "actions" ? "" : normalizeString(variables.playerPolityReputationContext);
     if (reputationContext) {
       systemPrompt = `${systemPrompt}\n\n[International Reputation]\n${reputationContext}\nLow international reputation should reduce trade, trust, and coalition support, and should make nearby rivals more likely to sanction, isolate, or form balancing alliances. High reputation should improve access, trust, and coalition-building. When events this turn change how the world regards a polity, record the new value by including a "reputation" field (an integer 0-100) on that polity's impacts.polityChanges entry: aggression, broken treaties, and atrocities lower it; cooperation, aid, and honored commitments raise it. Only include reputation when it actually changes.`;
     }
@@ -4556,7 +4589,7 @@ Judge whether the selected government has a genuine reason to speak at this mome
 
   // How each fights a war (runtime/militaryStanding.js): an order is judged against it, and what it delivers moves it.
   if (["actions", "interactiveCreation", "interactiveExecutor"].includes(taskKey)) {
-    const militaryContext = normalizeString(variables.playerPolityMilitaryContext);
+    const militaryContext = life && taskKey === "actions" ? "" : normalizeString(variables.playerPolityMilitaryContext);
     if (militaryContext) systemPrompt = `${systemPrompt}\n\n[Military Strength]\n${militaryContext}\n${MILITARY_CHANGE_RULE}`;
   }
 
@@ -4875,7 +4908,14 @@ const runJsonTask = async (taskKey, {
   // The prompt pack, when it is not the active game's: a scenario's, for a task
   // run in the Workshop (generateScenarioPrehistory).
   promptPack = null,
+  // The answer where the game has it itself: it is checked like the AI's, and no prompt is built and nothing asked.
+  given = null,
 }) => {
+  if (given) {
+    const problem = await validatePayload?.(given, { attempt: 1, finalAttempt: true });
+    if (problem) throw new Error(`The game couldn't work this out without the AI: ${problem}`);
+    return { generation: { source: BY_THE_GAME, fallbackReason: "" }, payload: given, removed: [] };
+  }
   const { prompts, promptTemplate, staticPromptPrefix, sharedPromptPrefix, systemPrompt: baseSystemPrompt, statContract } = await buildTaskSystemPrompt(taskKey, { variables, lookups, promptPack });
   const systemPrompt = systemPromptSuffix ? `${baseSystemPrompt}\n\n${systemPromptSuffix}` : baseSystemPrompt;
   const customTurnRows = statContract.customFullStatSheet && JUMP_TASK_KEYS.has(taskKey) ? flattenStatSheetRows(statContract.statSheetDefinition) : null;
@@ -6142,10 +6182,11 @@ const afterJumpWritten = async (applied, { applyArgs, signal, phases = null, dat
     if (error?.name !== "AbortError") logDebugEvent("turn", `History fold: the request after the skip failed (${error?.message || error}); it is asked again after the next skip.`, undefined, { problem: true });
   });
   // And the player's polls the skip left unanswered (answerPollsAfterSkip): one small request, never awaited.
-  void answerPollsAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate) }).catch((error) => {
+  // (Neither for days that nobody played: `waitsFor`.)
+  if (!applyArgs.result?.left) void answerPollsAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate) }).catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra polls: the request after the skip failed (${error?.message || error}); they stay open for the next skip.`, undefined, { problem: true });
   });
-  void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
+  if (!applyArgs.result?.left) void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra: the period's further posts could not be written: ${error?.message || error}`);
   });
   // Where the skip's time and requests went, in one line (skipPhases.js),
@@ -10318,6 +10359,11 @@ const applySimulationResult = async ({
   let nextActions = result.clearActions
     ? settleActorActions(normalizeActions(baseActions), freshEvents, baseGame, baseWorld, { round: nextGame.round })
     : normalizeActions(baseActions);
+  // Worked out without the AI: what he wrote waits as it stood, never late, as nobody was there to play it. (A unit's own orders are the units' to carry out.)
+  if (byTheGame(result.generation)) {
+    const waits = new Map(normalizeActions(baseActions).filter((action) => !action.unitRevert).map((action) => [action.id, action]));
+    nextActions = nextActions.map((action) => waits.get(action.id) ?? action);
+  }
   // An order the skip narrated but never CITED stays queued, because nothing in
   // the answer says it was carried out. The model is told at the top of its next
   // turn, where the same orders are listed as overdue — a model that forgets
@@ -10325,7 +10371,7 @@ const applySimulationResult = async ({
   const carriedOrders = playerActionsFor(nextActions,baseGame,baseWorld).filter((action) => action.status === "planned" && action.overdue === true).length;
   // A published statement the skip told no answer to, by its id in an event's impacts.statementIds
   // (runtime/publicCommunications.js settleStatements): carried to the next skip, which is told to answer it first.
-  const statementsLeft = result.mode === "jump" || result.mode === "auto"
+  const statementsLeft = (result.mode === "jump" || result.mode === "auto") && !byTheGame(result.generation)
     ? settleStatements({ pending: pendingPublicStatements(priorEvents, baseWorld, baseGame), events: freshEvents, world: baseWorld })
     : null;
   const unansweredStatements = (statementsLeft ?? []).length;
@@ -10338,7 +10384,7 @@ const applySimulationResult = async ({
       countedNote(unansweredStatements, "unansweredStatementsOne", "unansweredStatementsMany"),
     );
   }
-  if (carriedOrders) {
+  if (carriedOrders && !byTheGame(result.generation)) {
     noteReceipt(
       receipt,
       "short",
@@ -11453,11 +11499,11 @@ const applySimulationResult = async ({
     // (Told on "Your week": a skip that began with nothing left paid no bill, and nothing said so.)
     if (fortuneOf(worldWithImpacts, player) !== null) billsUnpaid = Number(settled.unpaid) || 0;
     billsPaid = !(Number(settled.unpaid) > 0) && (settled.upkeep || 0) + (settled.regular || 0) + (settled.mortgages || 0) > 0;
-    if (Number(settled.unpaid) > 0) worldWithImpacts = withUnpaid(worldWithImpacts, normalizeString(nextGame.gameDate));
+    if (Number(settled.unpaid) > 0) worldWithImpacts = withUnpaid(worldWithImpacts, settled.unpaidOn);
     // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
     // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
     if (keepsPerson(worldWithImpacts)) {
-      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: !away && Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
+      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), behind: away ? 0 : settled.behind });
       worldWithImpacts = drifted.world;
       if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
     }
@@ -11720,11 +11766,11 @@ const applySimulationResult = async ({
     if (ran.notes.length || told.changed) worldWithImpacts = told.world;
     if (ran.notes.length || told.notes.length) logDebugEvent("turn", `Press: ${[...ran.notes, ...told.notes].join("; ")}.`, undefined, { verbose: true });
   }
-  // This skip's tax (character.js settleTaxes): his on what he earned, each company's on its profit, after his period
-  // and his ventures have paid in and out.
+  // This skip's tax (character.js settleTaxes): each company's on its profit, after his period and his ventures have
+  // paid in and out. His own is taken once, further down, when space and the Net have paid as well.
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
-    const taxed = settleTaxes(worldWithImpacts, player, { date: normalizeString(nextGame.gameDate) });
+    const taxed = settleTaxes(worldWithImpacts, player, { date: normalizeString(nextGame.gameDate), own: false });
     worldWithImpacts = taxed.world;
     if (taxed.notes.length) logDebugEvent("turn", `Tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
     // What his companies are worth now, by what their ventures make (character.js withCompanyWorths).
@@ -11780,13 +11826,19 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => `${entry.name}${entry.unapplied?.length ? ` (effects not applied, not on the sheet: ${entry.unapplied.join(", ")})` : ""}`).join(", ") || "no breakthroughs"}; begun automatically: ${settled.started?.map((entry) => entry.tech).join(", ") || "none"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
+  // An Action of his that got him out of prison (runtime/space/age/prisonTold.js): he is free from the day the answer gives, before what comes about up
+  // there in these days is worked out.
+  const outOfPrisonOn = result.prisonEscape ? outOn(result.prisonEscape, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) : "";
+  if (outOfPrisonOn) {
+    const freed = withWrittenEscape(worldWithImpacts, outOfPrisonOn, { from: outOfPrisonOn, to: outOfPrisonOn });
+    worldWithImpacts = freed.world;
+    if (freed.says.length) logDebugEvent("turn", `Prison: ${freed.says.join(". ")}.`, undefined, { verbose: true });
+  }
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   readIn(worldWithImpacts, { ...baseGame, ...nextGame });
   const inSpace = await besideThePage(spaceDays(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }), BESIDE.rest, BESIDE.most);
   worldWithImpacts = inSpace.world;
-  // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
-  if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is. (And as he left it, while he was away in space.)
   if (!away) {
@@ -11797,11 +11849,11 @@ const applySimulationResult = async ({
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
   }
-  // And the tax on what space and the Net just brought him, in the same skip: left till the next, a week would be billed for a year.
+  // And his own tax, on all that his paydays, his ventures, space and the Net brought him (payday.js): with his payday, where these days had one.
   {
-    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
+    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate) });
     worldWithImpacts = taxed.world;
-    if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+    if (taxed.notes.length) logDebugEvent("turn", `His own tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // The builders on his plots, out of what the period left him: last, so that his bills come first and all that came in counts, however long the skip.
   {
@@ -11894,7 +11946,7 @@ const applySimulationResult = async ({
   // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
   // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
   if (result.mode !== "interactive") {
-    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: billsUnpaid, research: inSpace.research, home: Boolean(away), from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: Math.min(billsUnpaid, owesInAll(worldWithImpacts.character)), research: inSpace.research, home: Boolean(away), from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
     if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
   }
   // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay
@@ -11916,6 +11968,21 @@ const applySimulationResult = async ({
     else if (native.accepted.length) logDebugEvent("turn", `Native events: ${native.accepted.length} card(s) from ${from} to ${normalizeString(nextGame.gameDate)}.`, undefined, { verbose: true });
   } catch (error) {
     logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
+  }
+  // The small cards of daily life (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI. With the AI on new ones
+  // come only while the clock runs (liveTime.js): a skip only lets go of those that have waited too long.
+  if (!away) worldWithImpacts = settleFreight(worldWithImpacts, growing.to);
+  try {
+    const without = aiOff();
+    if (nativeEventsSwitchOn() && !away && (without || worldWithImpacts.lifeCards)) worldWithImpacts = landLifeCards(worldWithImpacts, { ai: !without, deals: without, player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
+  } catch (error) {
+    logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
+  }
+  // What people are up to around him (runtime/schemes/deal.js), under the same setting, with the AI and without: it is asked nothing and told nothing of it.
+  try {
+    if (nativeEventsSwitchOn() && !away) worldWithImpacts = landSchemes(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId });
+  } catch (error) {
+    logDebugEvent("turn", `People's plans: the days left them as they were (${error?.message || error}).`, undefined, { verbose: true });
   }
 
   let nextWorld = worldWithImpacts;
@@ -12077,7 +12144,7 @@ const applySimulationResult = async ({
     if (nextChat) { nextChats.unshift(nextChat); generatedChats.push(nextChat); }
   }
 
-  if (result.mode === "jump" || result.mode === "auto") {
+  if ((result.mode === "jump" || result.mode === "auto") && !byTheGame(result.generation)) {
     // What the next skip reads as changed since this one: the world this one
     // started from, as its prompt read it (promptContext.js buildPromptFocus),
     // and the polity lore the cached opening carries, renewed now and then
@@ -12267,6 +12334,9 @@ const applySimulationResult = async ({
     if (result.mode !== "interactive") nextWorld = withVotesTold(nextWorld, baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
   }
 
+  // Big moments of his on Rostra, on the Earth and up there (runtime/links/posts.js): written by the game, by no request.
+  if (isActiveFeatureEnabled("socialMedia")) nextWorld = withGamePosts(baseWorld, nextWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
+
   // Permanent compact Stats history: snapshots only the numeric sheets that
   // already exist, so it adds no AI work when tracking is off or not due.
   nextWorld = captureCountryStatsHistory(nextWorld, {
@@ -12408,7 +12478,7 @@ const applySimulationResult = async ({
     // (Coming home from space takes back the coming home alone: the game as it was that day, the Earth still stopped.)
     game: away ? away.game : baseGame,
     // As it is stored: with nothing lent (runtime/seatBoards.js).
-    world: away ? away.left ?? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
+    world: away ? away.left ?? away.world : withBoardsHome(result.left ?? baseWorld, { before: baseWorld, game: baseGame }),
     events: baseEvents,
     actions: away ? away.actions : baseActions,
     chat: baseChats,
@@ -12435,6 +12505,7 @@ const applySimulationResult = async ({
         lawUpdates: result.lawUpdates,
         characterUpdates: result.characterUpdates,
         scienceUpdates: result.scienceUpdates,
+        prisonEscape: outOfPrisonOn,
         loop: result.loop,
         clearActions: result.clearActions,
         mode: result.mode,
@@ -13205,7 +13276,7 @@ const repairSkipStorylineMotion = async ({ context, state, signal } = {}) => {
   if (!payloads.length) return none;
   // A canned fallback means the model is not answering; repair calls to the same
   // provider would only fail again after costing their wait.
-  if (normalizeString(state?.generation?.source) === "fallback") return none;
+  if (normalizeString(state?.generation?.source) === "fallback" || byTheGame(state?.generation)) return none;
   // No repair is asked for inside a time skip (requestBudget.js SKIP_SPENDERS):
   // each is a request of its own, to move a storyline the skip left still, and
   // a skip is one request in every mode. Every issue is settled as skipped
@@ -14976,7 +15047,7 @@ const ROSTRA_WAVE_WRITE_TRIES = 6;
 // which Rostra alone can spend, and a log of 2026-12-08 showed the fold falling back onto the skip for that. Where no
 // request may be made (a shared game's guest, no models, the day's requests spent) the skip still carries it.
 export const historyFoldsOnItsOwn = () => {
-  if (typeof window === "undefined" || inSharedGame() || !isFallbackListConfigured()) return false;
+  if (typeof window === "undefined" || inSharedGame() || !mayAsk()) return false;
   const day = requestDay();
   return Boolean(day.noLimit || day.left > 0);
 };
@@ -15048,7 +15119,7 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
 const POLL_EVENTS_SHOWN = 12;
 export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
   const onRequest = countAfterSkip();
-  if (!isActiveFeatureEnabled("socialMedia") || inSharedGame() || typeof window === "undefined" || !isFallbackListConfigured()) return { answered: 0 };
+  if (!isActiveFeatureEnabled("socialMedia") || inSharedGame() || typeof window === "undefined" || !mayAsk()) return { answered: 0 };
   const campaign = activeCampaignId();
   await waitForSimulationIdle({ signal });
   if (leftCampaign(campaign)) return { answered: 0 };
@@ -15105,7 +15176,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
   const onRequest = countAfterSkip();
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame()) return { kept: 0 };
   // (`asked`: he pressed for them himself, so a missing key is told him by the request, not passed over in silence.)
-  if (typeof window === "undefined" || (!asked && !isFallbackListConfigured())) return { kept: 0 };
+  if (typeof window === "undefined" || (!asked && !mayAsk())) return { kept: 0 };
   const campaign = activeCampaignId();
   {
     // (The only writer of one person's posts is an ordinary request, not one of the day's few background ones.)
@@ -15304,7 +15375,9 @@ const withPhoneText = (latest, phone) => ({ ...latest, phone, ...(latest?.househ
 // What a scenario's rules for its chats say of someone, for a text from them or a scene with them: all of it that names
 // them for a channel the household keeps private (JAX), and for anyone else their own entry alone (runtime/rulesAbout.js
 // ownRules), the rest being the Advisor's. That entry is how they began, so their card and records come before it.
-const rulesOfPerson = (world, name, said) => {
+// (Said before either of them where somebody of his family has carried on since they were written: runtime/heirs/end.js.)
+const rulesOfPerson = (world, name, said, player) => { const rules = writtenOfPerson(world, name, said); return rules && [whoCarriesOn(world, player), rules].filter(Boolean).join("\n"); };
+const writtenOfPerson = (world, name, said) => {
   const told = chatOnlyRules(world, { conversation: true, speakingAs: name });
   if (told) { const about = rulesAbout(rulesForTurn(told), namesOf(name)); return about && `${said}\n${about}`; }
   const own = ownRules(rulesForTurn(normalizeString(world?.chatRules)), name);
@@ -15357,7 +15430,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const card = computer ? own.join("") : author ? [cardLineOf(world, author, { date: normalizeString(bundle.game?.gameDate) }), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
-  const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
+  const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):", country) : "";
   const places = placesOfHisLife(world);
   // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
   const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
@@ -15420,13 +15493,14 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 // their conversation; `ringing`, its first moment, when they pick up or do not. { replied, reply, ended }
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
 // He says something to somebody he is standing in front of, in a city of his (Game/Space/talk): the same person as on the phone, out of the same conversation.
-// `talk`: this meeting's id; `here`: { colony, place, spot, hour, stranger, dealer } (runtime/talk/told.js). { replied, reply, ended, off }: `off`, a dealer came down.
-export const speakFaceToFace = async ({ person, text, talk, here, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work").replace(" with him", "")} in ${here.place}` } });
+// `talk`: this meeting's id; `here`: { colony, place, spot, hour, stranger, dealer } (runtime/talk/told.js). `done`: he does it and doesn't say it.
+// { replied, reply, ended, does, face, off }: what they do and how they look, where `here.does` asked for it; `off`, a dealer came down.
+export const speakFaceToFace = async ({ person, text, talk, here, done = false, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, done, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work").replace(" with him", "")} in ${here.place}` } });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
 // `again`: he presses Send on the same words once more, no answer having come: they are in the conversation already.
 // `offer`: what he is offering them in it, a drug's id or that of a drink or a smoke of his (runtime/drugs.js takeable; GameUI/phoneShop.jsx): whether they take it is theirs to say.
-export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false, here = null } = {}) => {
+export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false, here = null, done = false } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -15440,7 +15514,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), aboard = !built && isComputer(bundle.world, author), robot = built ? { robot: built.id } : aboard ? { robot: SHIP_COMPUTER } : {};
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
   if (!built && !aboard && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
-  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(here ? { here: here.said } : {}), ...(fromDraft ? { fromDraft } : {}) })));
+  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(here ? { here: here.said, ...(done ? { done } : {}) } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   // (Read, and left at that: it is waiting for nothing.)
   const leftOnRead = async () => {
     if (!call) await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withTextLeft(latest.phone, author) }));
@@ -15455,15 +15529,17 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return leftOnRead();
   const thread = textThreadWith(bundle.world?.phone, author);
-  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), here, ask: here ? `He is in front of you. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), here, ask: here && done ? answerWhatHeDid(author) : here ? `He is in front of you. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
   const { payload: said } = await runJsonTask("phoneText", {
     signal,
-    userMessage: here ? `${him} has spoken to you. Answer.` : `${him} has texted you. Answer.`,
+    ...(here?.does ? { toolTransform: faceToFaceTool } : {}),
+    userMessage: here && done ? "Answer." : here ? `${him} has spoken to you. Answer.` : `${him} has texted you. Answer.`,
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
-  const heard = warmerIn(said?.records), machine = built || aboard, payload = machine ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
-  if (!reply) return leftOnRead();
+  const heard = warmerIn(said?.records), machine = built || aboard, payload = machine ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text), { does, face } = here?.does ? readTextAnswer(payload) : {};
+  // (Somebody in front of him may answer with what they do and no word.)
+  if (!reply && !does) return leftOnRead();
   const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, here, went: machine ? "" : heard.word, told: machine ? "" : heard.told, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = withoutDeals(offer ? withoutTakes(payload?.records) : normalizeArray(payload?.records)).map(normalizeString).filter(Boolean).join("\n");
@@ -15485,8 +15561,8 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
       return done ? withRecordChange(latest, { ...latest, character: done.character }, { source: `Text from ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
     });
   } else if (lines && !leftCampaign(campaign)) await fileHouseholdReply(lines, { speaker: author, source: `Text from ${author}` });
-  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"${did.length ? ` (${did.join("; ")})` : ""}`);
-  return { replied: true, reply, ended: payload?.endsCall === true, ...(off ? { off } : {}) };
+  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply || does}"${did.length ? ` (${did.join("; ")})` : ""}`);
+  return { replied: true, reply, ended: payload?.endsCall === true, ...(here?.does ? { does, face } : {}), ...(off ? { off } : {}) };
 };
 // A group chat (runtime/phoneGroups.js): he writes, and whoever in it would answer does, all in ONE request of the
 // phoneGroup task. Each is told of their own past with him alone, and that the rest of it is not theirs to know.
@@ -15659,7 +15735,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const beatNow = scene.beats.at(-1);
   const detail = ending ? null : detailOfBeat(scene, forms, { world, asked: move, last: lastNights, heat: Math.max(beatNow?.him ?? 0, ...(beatNow?.women || []).map((woman) => woman.pct ?? 0)) });
   const impact = ending ? null : impactOf(scene, world.household, { asked: move });
-  const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):")).filter(Boolean).join("\n\n");
+  const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):", country)).filter(Boolean).join("\n\n");
   const variables = await buildTemplateVariables(bundle, { taskKey });
   return {
     ...variables,
@@ -16058,7 +16134,7 @@ const movePeopleNotesToPhone = (world, chats, { date = "", round = 0, alsoFrom =
 };
 let phoneTextInFlight = false;
 export const sendPhoneTextFirst = async ({ signal } = {}) => {
-  if (phoneTextInFlight || isSimulationBusy() || earthWaitsFor() || inSharedGame()) return null;
+  if (phoneTextInFlight || isSimulationBusy() || earthWaitsFor() || inSharedGame() || aiOff()) return null;
   phoneTextInFlight = true;
   try {
     const campaign = activeCampaignId();
@@ -16135,15 +16211,22 @@ const projectMeansText = (world, owner, statDefinition) => {
   const lines = [`${owner}.`];
   const gdp = Number(sheet?.economy?.gdp);
   const currency = normalizeString(sheet?.economy?.currency);
-  if (currency) lines.push(`Domestic currency: ${currency}; not the accounting unit for GDP or Project costs.`);
-  if (means.mode === "nonmonetary") {
-    lines.push("This scenario uses non-monetary Project funding; set monthlyCost to 0. Work consumes time and capacity, with no recorded cash payments.");
-  } else if (gdp > 0) {
-    lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
+  const person = playerIsPerson(world, owner);
+  // (A person whose scenario keeps no Fortune is paid for as a country is, if at all: personFunds.js.)
+  if (person && means.mode !== "nonmonetary" && (personFundsOf(world, owner) !== undefined || !(means.budget > 0))) {
+    lines.splice(0, 1, ...hisMeansLines(world, owner, means));
   } else {
-    lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
+    if (person) lines.splice(0, 1, `${owner}, one person, not a country.`);
+    if (currency) lines.push(`Domestic currency: ${currency}; not the accounting unit for GDP or Project costs.`);
+    if (means.mode === "nonmonetary") {
+      lines.push("This scenario uses non-monetary Project funding; set monthlyCost to 0. Work consumes time and capacity, with no recorded cash payments.");
+    } else if (gdp > 0) {
+      lines.push(`Canonical GDP ${readableFigure(gdp)} USD a year. Project budget ${readableFigure(means.budget)} USD a month, of which its running projects take ${readableFigure(means.committed)} USD; one project may cost at most ${readableFigure(means.budget * COST_SHARE_OF_BUDGET_MOST)} USD a month. All these amounts use constant 2026 USD accounting, not domestic currency.`);
+    } else {
+      lines.push("Its economy is not assessed: its projects work at their planned pace and nothing is paid. Give monthlyCost in constant 2026 USD, what it would really cost, not an invented domestic-currency amount.");
+    }
+    lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   }
-  lines.push(`How fast it can work, from its economy and stability: ${means.capacity} (1 is an ordinary state).`);
   const figures = [];
   if (Number.isFinite(Number(sheet?.stability))) figures.push(`stability ${sheet.stability}`);
   for (const [key, value] of Object.entries(sheet?.indices ?? {})) figures.push(`indices.${key} ${value}`);
@@ -16156,6 +16239,7 @@ const projectMeansText = (world, owner, statDefinition) => {
     if (typeof value==="number" && (!independent || independent.has(key))) figures.push(`customStats.${key} ${value}`);
   }
   const targets = describeProjectStatTargets(statDefinition);
+  if (person && (targets || figures.length)) lines.push(LIFE_FIGURES);
   if (targets) lines.push(`Scenario Project metric targets: ${targets}. Native bindings are one canonical source, not additional custom effects.`);
   lines.push(figures.length ? `Its figures now: ${figures.join(", ")}.` : "Its sheet has no figures yet: a stat effect on it changes nothing.");
   const types = normalizeArray(world.unitTypes).map((type) => normalizeString(type?.name)).filter(Boolean);
@@ -16212,14 +16296,18 @@ export const planProject = async ({ name = "", goal = "", previousDraft = null, 
   const owner = projectsHost(bundle.game);
   const statDefinition = await loadStatSheetDefinition();
   const variables = await buildTemplateVariables(bundle, { taskKey: "projectPlan" });
+  const person = playerIsPerson(world, owner);
+  const request = buildProjectPlanRequest({ name: wanted, goal, previousDraft, revision, monthlyCeilingMinor });
+  const suffix = "Prioritize the government's requested objective and the relevant assessed scenario metrics. Do not pad the plan with unrelated gains. Describe the undertaking and any unmet objective honestly; the effect rows, not numerical promises in prose, specify the mechanical benefits. If an exact target is unrealistic or unsupported, explain the limitation instead of promising it. Use annual GDP growth points for native growth, not a duplicate monthly display (annual rate = ((1 + monthly rate/100)^12 - 1) * 100). On revision preserve unaffected objectives and follow the newest requested change.";
   assertScope();
   const { payload } = await runJsonTask("projectPlan", {
     signal,
-    userMessage: buildProjectPlanRequest({ name: wanted, goal, previousDraft, revision, monthlyCeilingMinor }),
-    systemPromptSuffix: "Prioritize the government's requested objective and the relevant assessed scenario metrics. Do not pad the plan with unrelated gains. Describe the undertaking and any unmet objective honestly; the effect rows, not numerical promises in prose, specify the mechanical benefits. If an exact target is unrealistic or unsupported, explain the limitation instead of promising it. Use annual GDP growth points for native growth, not a duplicate monthly display (annual rate = ((1 + monthly rate/100)^12 - 1) * 100). On revision preserve unaffected objectives and follow the newest requested change.",
+    userMessage: person ? lifePlanRequest(request) : request,
+    systemPromptSuffix: person ? lifePlanSuffix(suffix) : suffix,
+    ...(person ? { toolTransform: lifePlanTool } : {}),
     variables: {
       ...variables,
-      projectPlanRules: PROJECT_PLAN_RULES,
+      projectPlanRules: person ? lifePlanRules(PROJECT_PLAN_RULES) : PROJECT_PLAN_RULES,
       projectMeans: projectMeansText(world, owner, statDefinition),
       projectsSummary: buildProjectsSummaryText(world, bundle.game, { compact: true }),
     },
@@ -16850,7 +16938,7 @@ const revealInProgress = async () => {
 // Called on a timer by the UI. Picks ONE live agent and has it report, or does
 // nothing at all — every failure is silent, exactly like the diplomacy drip.
 export const maybeGatherIntelligence = async ({ chance = SPY_REPORT_CHANCE } = {}) => {
-  if (spyReportInFlight || isSimulationBusy() || earthWaitsFor()) return null;
+  if (spyReportInFlight || isSimulationBusy() || earthWaitsFor() || aiOff()) return null;
   if (!isActiveFeatureEnabled("espionage")) return null;
   // Nobody pressed anything: this is background work (requestBudget.js),
   // always on, under the day's fixed cap ("same with background spy stuff",
@@ -16976,7 +17064,7 @@ const firstReadingsInFlight = new Map();
 const firstReadingKey = (kind, name) => `${activeCampaignId()}|${kind}|${name.toLowerCase()}`;
 const firstReading = (kind, target, reason, work) => {
   const name = normalizeString(target);
-  if (!name || typeof window === "undefined" || !isFallbackListConfigured()) return Promise.resolve(null);
+  if (!name || typeof window === "undefined" || !mayAsk()) return Promise.resolve(null);
   // The player opened a tab or read a report; they did not ask for a model call,
   // and a first reading is up to two. That makes it background work
   // (requestBudget.js): always on, under the day's fixed cap. Past the cap a
@@ -19872,7 +19960,7 @@ export const runPostTurnInstitutionBallots = async ({
   const results = [];
   let applied = 0;
   let answered = false;
-  if (work.length && !signal?.aborted) {
+  if (work.length && !signal?.aborted && !aiOff()) {
     try {
       const actors = [...new Set(work.flatMap((item) => item.actors))];
       const politicalDecisionSet = buildBoundedPoliticalDecisionContextSet(bundle.world, {
@@ -21104,7 +21192,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
     : null;
   const reportProgress = (segmentIndex) => {
     state.phases.enter("writing", {
-      label: writingLabel,
+      label: context.withoutAi ? "Working out the days" : writingLabel,
       detail: segmentCount > 1 ? `part ${segmentIndex + 1} of ${segmentCount}` : "",
     });
   };
@@ -21457,7 +21545,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
         skipTargetDate: targetDate,
         // A retry of the player's failed events writes none of his records (the amend below empties them): it is not
         // shown them or asked for them (buildJumpLiveState).
-        ...(context.amend ? { amendRetry: true, playerRecords: { character: false, science: false } } : {}),
+        ...(context.amend ? { amendRetry: true, playerRecords: { character: false, science: false, prison: false } } : {}),
         ...(segmentCount > 1 ? { targetDate: segmentTarget, targetDateReadable: formatDateReadable(segmentTarget) } : {}),
         ...(segmentIndex > 0 ? {
           // [This Round] lists what is left of his orders: one an earlier part told is among its events, not to be done again.
@@ -21585,6 +21673,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
         lookups: segmentLookups,
         // The skip itself always runs; asking again is what the budget weighs.
         ...spend,
+        // Played without the AI (runtime/aiSwitch.js): an answer with nothing in it, through the same check, so the scenario's own events, the votes, the
+        // wars and everything of his are worked out as in any skip, and no story is told beside them.
+        given: context.withoutAi ? { events: [], stopDate: segmentTarget, summary: "", clearActions: false, diplomaticOutreach: [], storylineUpdates: "", characterUpdates: [], scienceUpdates: [], lawUpdates: [] } : null,
         // Keep the first usable generated turn; invalid optional effects are omitted.
         salvage: true,
         fixedJumpWindow: mode === "jump" ? {mode,originDate:state.segmentOrigin,targetDate:segmentTarget} : null,
@@ -22012,7 +22103,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
       }
       // This metadata is constructed by the accepted native validator alone.
       payload.scriptedNativeOutcomes = segmentNativeOutcomes;
-      payload.electionAttention = context.amend ? [] : electionAttention.selected.map(row => ({ ...row, originDate: state.segmentOrigin }));
+      payload.electionAttention = context.amend || context.withoutAi ? [] : electionAttention.selected.map(row => ({ ...row, originDate: state.segmentOrigin }));
       // The agents' reports leave the payload here (foldedTurnReview files
       // them); nothing between this and the write reads the field.
       if (payload && typeof payload === "object" && AGENT_REPORTS_FIELD in payload) {
@@ -22096,8 +22187,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
         if (authored.error) throw timelineTransactionHoldError("Fallback authored impacts could not be applied: "+authored.error);
       }
 
-      // Only now is the answer taken, so only now does its draft count.
-      if (segmentGeneration?.source !== "fallback") {
+      // Only now is the answer taken, so only now does its draft count. (The next skip's AI is told nothing of an answer that wasn't one.)
+      if (segmentGeneration?.source !== "fallback" && !byTheGame(segmentGeneration)) {
         mergeReceipts(state.receipt, segmentDraft);
         for (const complaint of segmentComplaints.slice(0, 2)) {
           noteReceipt(state.receipt, "redone", firstComplaintLine(complaint), receiptPlayerNote("redone"));
@@ -23057,7 +23148,7 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   // An event that says it built something (`builds`) and placed nothing: the structure director is asked for it, the
   // one request after a skip, and only then (askSkipStructures).
   const { events: toPlace, unplaced } = markUnplacedBuilds(markOrderedEvents(merged.events, playerActionsFor(bundle.actions,bundle.game,bundle.world)));
-  if (unplaced > 0 && !review.parts?.structures && normalizeString(state.generation?.source) !== "fallback") {
+  if (unplaced > 0 && !review.parts?.structures && normalizeString(state.generation?.source) !== "fallback" && !byTheGame(state.generation)) {
     await askSkipStructures({ bundle, events: toPlace, stopDate: normalizeString(merged.stopDate) || targetDate, signal, state, review });
   }
   state.phases?.enter("placing");
@@ -23078,10 +23169,14 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   });
 
   // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
-  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+  // (In a life, only what will be kept of them: a war of the story's own without an Action of his is left out as the turn is written, and was told of here all the same. BUGS.md B-599.)
+  const kept = state.life?.tally && !byTheGame(state.generation)
+    ? withLifeOrderLevers({ warUpdates: merged.warUpdates, events: builtEvents }, playerActionsFor(normalizeActions(bundle.actions), bundle.game, bundle.world).filter((action) => action.status === "planned").map((action) => action.id)).result
+    : { warUpdates: merged.warUpdates, events: builtEvents };
+  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(kept.warUpdates).length || merged.loop.given.wars.length)) {
     const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
-    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
-    const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
+    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(kept.warUpdates), events: kept.events, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
+    const { ops } = warOpsOf(bundle.world, asTold, { events: kept.events, to: days.to });
     if (ops.length || merged.loop.given.wars.length) {
       const story = (await runDaysSlowly(bundle.world, days, BESIDE)).world, passed = (await runDaysSlowly(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }, BESIDE)).world;
       builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));
@@ -23093,7 +23188,7 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     events: builtEvents,
     // The country his home stands in, by the map: one he moved into without saying so (person.js withHome).
     ...(state.life?.home ? { lifeHome: state.life.home } : {}),
-    ...(state.life?.tally ? { lifeMix: { short: state.life.tally.short, counts: state.life.tally.counts } } : {}),
+    ...(state.life?.tally && !byTheGame(state.generation) ? { lifeMix: { short: state.life.tally.short, counts: state.life.tally.counts } } : {}),
     structureLinks,
     mode,
     outreach: merged.diplomaticOutreach,
@@ -23127,10 +23222,14 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     recordsAnswered: merged.recordsAnswered,
     // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
     scienceUpdates: merged.scienceUpdates,
+    // The day an Action of his got him out of prison (runtime/space/age/prisonTold.js).
+    ...(merged.prisonEscape ? { prisonEscape: merged.prisonEscape } : {}),
     // What the day-by-day loop is given for the period (runtime/countryDays.js).
     ...(merged.loop ? { loop: merged.loop } : {}),
     // Coming home from space (runtime/space/age/homecoming.js): the days he was away for, and the game as he left it.
     ...(context.away ? { away: context.away } : {}),
+    // The game as it was before he was written down as dead, which is what Undo brings back (`waitsFor`).
+    ...(context.left ? { left: context.left } : {}),
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,
@@ -23160,7 +23259,7 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     // A canned turn is never held: the fallback page already says the model is
     // not answering. Nor once the player chose to keep the turn as it is.
     holdOnPlayerFailures: Boolean(context.stopOnPlayerFailures) && !state.playerFailuresAccepted
-      && normalizeString(state.generation?.source) !== "fallback",
+      && normalizeString(state.generation?.source) !== "fallback" && !byTheGame(state.generation),
     acknowledgedFailures: state.acknowledgedFailures ?? [],
   };
   const applyArgs = {
@@ -23225,6 +23324,13 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   }
 };
 
+// How far the next day is that something waits on, a plan of his or an event of the scenario's calendar, at most a year away; a month where nothing does.
+const daysToWhatComes = ({ world, game }) => {
+  const from = normalizeString(game?.gameDate), plan = nextPlan(world?.schedule, from)?.days, fired = game?.scriptedEventState || {};
+  const ahead = [plan, ...calendarBeats().filter((beat) => isGameDate(beat?.date) && beat.date > from && !fired[beat.id]).map((beat) => diffGameDays(from, beat.date))].filter((days) => days > 0 && days <= 365);
+  return ahead.length ? Math.min(...ahead) : 30;
+};
+
 // The years he was away in space, worked out before anything is asked (runtime/space/age/homecoming.js): the page is let breathe, and told how far it is.
 // (`fly`: he goes home first, where the way takes no time. Undo has him where he was.)
 const yearsAway = async (read, { phases, signal, fly = false }) => {
@@ -23248,7 +23354,7 @@ const yearsAway = async (read, { phases, signal, fly = false }) => {
 // turn"): its round fails instead, says why on every screen, and is tried
 // again (multiplayer/host/round.js).
 // `told`: the length in days as the AI is told it, where that isn't `days` (runtime/jumpDates.js jumpDaysTold).
-export const simulateTimelineJump = async ({ days, told = days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false } = {}) => {
+export const simulateTimelineJump = async ({ days, told = days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false, waitsFor = "" } = {}) => {
   // Starting a fresh turn abandons any jump still held on a failed segment. Its
   // state was captured against a world snapshot this one is about to re-read, so
   // applying it later would write a turn built on stale ground.
@@ -23259,6 +23365,8 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
       throw new Error("The campaign changed while the time skip was being prepared.");
     }
   };
+  // Read once, at the start: the switch pressed while a skip is on its way counts from the next.
+  const withoutAi = aiOff();
   discardHeldTurns();
   // A kept skip too, and its stored copy: this skip starts from the campaign
   // as it stands, and a new round makes the kept one stale anyway.
@@ -23281,21 +23389,31 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   const stopped = stoppedOf(read.world);
   if (stopped && !home) throw new Error(EARTH_WAITS.skip);
   if (home && !stopped) throw new Error("The Earth isn't stopped.");
-  const { bundle, away } = home ? await yearsAway(read, { phases, signal, fly: home === "fly" }) : { bundle: read, away: null };
+  // He has died of old age (runtime/heirs/end.js): time goes on once somebody of his family carries on, or to the day they can (`waitsFor`, its days worked out without the AI: carryOn.js).
+  const died = votesHere(read) ? diedOn(read.world, { date: normalizeString(read.game.gameDate), player: normalizeString(read.game.country), start: normalizeString(read.game.startDate) }) : "";
+  if (died && !waitsFor) throw new Error(DIED);
+  const { bundle, away } = home ? await yearsAway(read, { phases, signal, fly: home === "fly" }) : { bundle: waitsFor ? { ...read, world: withDied(read.world, died) } : read, away: null };
   assertPreparingCampaign();
   if (away) days = Math.min(365, Math.max(1, diffGameDays(away.from, away.to)));
+  // Auto-jump, where no AI is there to choose its day: to the next thing that is known to come, or a month on.
+  if (withoutAi && mode === "auto") { days = told = daysToWhatComes(bundle); mode = "jump"; }
   // Fractional days are allowed so sub-day skips (e.g. 6h = 0.25) work; the game
   // date only advances in whole days, so a sub-day skip keeps the same date.
   // It ends on the day of a vote he has a part in, where it would pass it: "a skip should stop on election days so it plays
   // out" (HazePURPLEx, 2026-12-22; runtime/votes.js). A skip that picks its own stop goes no further than that day.
-  const { vote: voteDay, days: safeDays } = !away && votesHere(bundle)
-    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country) })
+  const { vote: voteDay, days: daysThen } = !away && !waitsFor && votesHere(bundle)
+    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country), start: normalizeString(bundle.game.startDate) })
     : { vote: null, days: Math.max(0, Number(days) || 0) };
+  // (Or on the day somebody in space makes a demand on him, where that comes sooner: runtime/space/owners/demandAhead.js.)
+  const startsOn = normalizeString(bundle.game.gameDate), demand = !away && !waitsFor && daysThen >= 1 && votesHere(bundle) ? await besideThePage(demandAhead(bundle.world, normalizeString(bundle.game.country), { from: startsOn, to: jumpTargetDate(startsOn, daysThen) }), BESIDE.rest, BESIDE.most) : null;
+  assertPreparingCampaign();
+  if (demand) logDebugEvent("turn", `The skip ends on ${demand.date}: ${demand.name}.`);
+  const safeDays = demand ? diffGameDays(startsOn, demand.date) : daysThen;
   if (safeDays <= 0) {
     throw new Error("Choose a time-skip amount greater than zero.");
   }
   // (And on the day a country catches him on the Net, which stops it the same way: runtime/net/program.js netStop.)
-  if (voteDay) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
+  if (voteDay && !demand) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
   // Time stands still while the player is in an interactive event: the scene is
   // a moment, and a skip would leave it half played at a date long gone.
   if (hasSceneInProgress(bundle.world)) {
@@ -23379,6 +23497,7 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   // validated exactly as it always was.
   // (A segment is a request: by whoever pays for the skip, skipRules.)
   const segmentDays = (skipRules().segmented
+    && !withoutAi
     && !away
     && mode !== "auto"
     && dateStep >= SEGMENTED_JUMP_MIN_DAYS)
@@ -23403,10 +23522,12 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   // is HELD rather than swapped for a canned round.
   const jumpContext = {
     ...(away ? { away } : {}),
+    ...(waitsFor ? { left: read.world } : {}),
     baseColors,
     bundle,
     // Captured before any async read, not from whichever campaign is open now.
     campaignId,
+    withoutAi,
     cannedTurn: cannedTurn === true && mode === "jump" && plannedActionCount === 0,
     dateStep,
     mode,
@@ -23428,6 +23549,8 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   };
   const jumpState = {
     generatedSoFar: [],
+    // (And no agent's work is decided that nobody would tell.)
+    ...(withoutAi ? { folded: false, covertOperations: [] } : {}),
     generation: { source: "ai", fallbackReason: "" },
     nextSegment: 0,
     segmentOrigin: originDate,
@@ -26103,6 +26226,7 @@ export const maybeGeneratePregameHistory = async ({ waitForIdle = false, signal 
     // a pre-history the scenario keeps is its author's own, written above
     // whatever the switch says.
     if (!isActiveFeatureEnabled("pregameHistory")) return null;
+    if (aiOff()) return null;
 
     // The backstory now doubles as the round-zero bootstrap of the war and
     // diplomacy ledgers: a campaign that opens mid-war starts with that war on
@@ -26411,7 +26535,7 @@ const appendSightingEvent = async (bundle, sighting, unitOps, campaign = "") => 
 };
 
 export const maybeSendIdleDiplomacy = async () => {
-  if (idleDiplomacyInFlight || isSimulationBusy() || earthWaitsFor()) return null;
+  if (idleDiplomacyInFlight || isSimulationBusy() || earthWaitsFor() || aiOff()) return null;
   // One cadence, the feature's own (see the comment above idleDiplomacyInFlight),
   // for the whole pulse: zero when the player turned "Countries write to me
   // between time skips" off, or idle diplomacy is off for this game, and then

@@ -39,6 +39,8 @@ const sways = (x, t, { stand, wide }, much) => { x.fill(0); const s = s_(t, 4), 
 
 /** How a rifle is held: at the shoulder, both hands in one line before the eye, or low across the body. (figures.js puts it between the hands.) */
 const shoulders = (x) => { hand(x, 1, [-0.10, -0.12, 0.42], { elbow: 26, bend: 6, palm: 60, shape: "hold" }); hand(x, 0, [-0.44, -0.08, 0.80], { elbow: 10, bend: 4, palm: 90, shape: "hold" }); x[YAW] += 10 * RAD; x[CT] -= 24 * RAD; x[NT] += 14 * RAD; x[NN] += 7 * RAD; x[NK] -= 6 * RAD; };
+/** The same from right in front of somebody: the rifle at the cheek, its muzzle on the face of whoever stands there. */
+const cheek = (x) => { hand(x, 1, [-0.13, -0.05, 0.36], { elbow: 40, bend: 6, palm: 60, shape: "hold" }); hand(x, 0, [-0.40, -0.02, 0.66], { elbow: 14, bend: 4, palm: 40, shape: "hold" }); x[YAW] += 14 * RAD; x[CT] -= 22 * RAD; x[NT] += 8 * RAD; x[NN] += 5 * RAD; x[NK] -= 7 * RAD; };
 const low = (x, bob = 0) => { hand(x, 1, [0.02, -0.62 + bob, 0.36], { elbow: 24, bend: 4, palm: 50, shape: "hold" }); hand(x, 0, [-0.12, -0.70 + bob, 0.58], { elbow: 14, bend: 4, palm: 80, shape: "hold" }); };
 /** Lying where they fell, and falling so (`way`: 1 on the front, -1 on the back). Without a wound to be seen. */
 const down = (x, way, build) => lies(x, way, build, way > 0 ? 0.62 : 0.34, (row) => (build.body ? build.body.rest(row) - 0.02 : 0.12)), from_ = new Float64Array(SIZE), to_ = new Float64Array(SIZE), fall = (way) => ({ many: 16, seconds: 0.95, once: true, row(x, t, build) { stands(from_, 0, build, {}); falls(x, from_, down(to_, way, build), t); } }), lain = (way) => ({ many: 2, seconds: 9, row(x, t, build) { down(x, way, build); } });
@@ -84,6 +86,7 @@ export const clipsFor = (drawn) => {
     fallsFront: fall(1), fallsBack: fall(-1), liesFront: lain(1), liesBack: lain(-1),
     // With a rifle.
     aims: still(6, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.3 }); foot(x, 0, b.wide + 0.03, 0.20, { turn: 6, knee: 12 }); foot(x, 1, b.wide + 0.05, -0.17, { turn: 32, knee: 6 }); x[HY] -= 0.025; x[LEAN] += 5 * RAD; shoulders(x); }), aimsWalk: gait(1.15, (x) => { swings(0.35)(x); x[CT] = 0; x[NT] = 0; x[LEAN] += 4 * RAD; x[HY] -= 0.02; shoulders(x); }),
+    covers: still(6, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.3 }); foot(x, 0, b.wide + 0.03, 0.20, { turn: 6, knee: 12 }); foot(x, 1, b.wide + 0.05, -0.17, { turn: 32, knee: 6 }); x[HY] -= 0.025; x[LEAN] += 5 * RAD; cheek(x); }),
     rifle: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.6 }); low(x); head(x, 20 * s_(t, 1), 1); }), rifleRuns: gait(3.6, (x, t) => { x[CT] *= 0.4; low(x, 0.02 * s_(t, 2)); }),
     // An evening out: with a glass, and dancing (8 beats in 4 seconds; written down closer together, or the beat would be lost).
     drinks: still(9, (x, t, b) => { stands(x, t, b, { on: -1, deep: 1.1 }); sips(x, t, [-0.10, -0.50, 0.44]); head(x, 14 * s_(t, 1, 0.55), 1 - 5 * sip(t)); }), bars: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 1.2 }); x[LEAN] += 7 * RAD; hand(x, 0, [-0.06, -0.47, 0.50], { elbow: 30, bend: 0, palm: 15, shape: "relaxed" }); sips(x, t, [-0.02, -0.44, 0.52]); head(x, 26 * s_(t, 1, 0.5), 4 - 9 * sip(t)); }),
