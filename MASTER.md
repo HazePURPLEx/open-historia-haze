@@ -180,13 +180,10 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **2 January**
-<<<<<<< HEAD
+- 15:40 · Roads and the eleven buildings of the new colonies are finished as trial code: `claude/project-thread-gttijh`, `bd345aed8`, `docs/integration/worlds/colony-roads-and-buildings.md`. The game doesn't load them yet; they go out with the other new worlds.
 - 15:40 · The 27 kinds of empty planets, the giants' moons and the Sun's planets are connected to the game, switched off: `claude/project-thread-w0timo`, `7e2e0bc5b`. Not joined yet.
 - 15:30 · The new main screen is in `try/editor` (`ff8bc9b25`; back to `db6afbec4`) and is out as Windows 0.0.73 (`38f49435f`, pull request 432). With it, switched off: owners in space with books of their own. Whoever builds on an older base: merge `try/editor` first.
-=======
 - 15:26 · The Hurn trial street stands on `claude/project-thread-s7558d` (`docs/integration/worlds/hurn-street.md`): night, dusk and day, no people yet. Not joined; waits for the owner's look.
-- 15:30 · The new main screen is in `try/editor` (`ff8bc9b25`; back to `db6afbec4`) and goes out as Windows 0.0.73 (`38f49435f`, pull request 432, being built). With it, switched off: owners in space with books of their own. Whoever builds on an older base: merge `try/editor` first.
->>>>>>> cdf976e4bfc24d3c5368ea4be2ac275be79ed6fa
 - 15:10 · New ground for the 18 special planets is drawn on the Fate Engine: `claude/project-thread-dqzh7u`, commit `f60fb02a`, new files only, not connected, waits for the owner's yes to the pictures. Handoff: `docs/integration/worlds/special-planets.md`.
 - 15:10 · Windows 0.0.72 is out: the scenario's people have ratings that fit them (429), and six mends (378, 379, 382, 384, 389, and a war that isn't kept). `try/editor` `db6afbec4`.
 - 14:50 · The Ordin trial street stands on `claude/project-thread-h3qfo8`, and the Ouranth trial street on `claude/project-thread-nvq2ja` (`docs/integration/worlds/ouranth-street.md`). Neither is joined; both wait for the owner's look.
