@@ -41,6 +41,7 @@ import { RelicsHere } from "./Wares.jsx";
 import { WorkIt } from "./weapons/AtWork.jsx";
 import { DestroyIt, FreezeIt, GoneCard, MoonCard } from "./weapons/Weapons.jsx";
 import { typeOf } from "./world/worldTypes.js";
+import { YouHave } from "./ChangeMoney.jsx";
 
 export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
@@ -149,13 +150,14 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
         {!engines && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
         {ways.length > 1 && !engines && <div className="oh-space-line"><span>With a</span><button type="button" className="oh-win-quiet" aria-expanded={false} onClick={() => setEngines(true)}>{ENGINES[way.engine].label}</button></div>}
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
+        <p className="oh-space-under">{crew ? "They go without you" : "It goes without you"}, and your plans stay as they are.</p>
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}
         {!near && <SeeWay map={map} plan={roadFor(place, way)} />}
         {!crew && <label className="oh-space-tick"><input type="checkbox" checked={home} onChange={(event) => setHome(event.target.checked)} /><span>Have it bring back what it finds</span></label>}
         <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={newName(world)} onChange={(event) => setName(event.target.value)} /></label>
         <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withCraft(was, player, { kind, to: place, engine: way.engine, home, people: 4, name }, when), () => setName(""))}>{way.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
-        {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+        <YouHave holds={holds} home />
         <NeedsSite world={world} go={go} />
         {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
       </>}

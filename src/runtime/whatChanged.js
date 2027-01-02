@@ -13,6 +13,7 @@
 // next to be compared with: what he does in a chat between two skips moves them there and then, and no card told him of a Prime
 // Minister shot (BUGS.md B-56, his own game, 2026-12-23). Shown at the end of the skip's events
 // (GameUI/whatChanged.jsx). The AI is sent none of it. Pure.
+import { rivalsChanged } from "./space/owners/changed.js";
 import { businessChanged } from "./businessDays.js";
 import { PART_KEYS } from "./countryParts.js";
 import { normalizeSums } from "./countrySums.js";
@@ -31,6 +32,8 @@ import { warsChanged } from "./warsTold.js";
 const LINES_MOST = 3;
 // In the order he reads them: what touches him first.
 export const SYSTEMS = Object.freeze([
+  // (First of all: a land of his may be gone.)
+  { system: "rivals", title: "Rivals in space", lines: rivalsChanged },
   { system: "business", title: "Your business", lines: businessChanged },
   { system: "plots", title: "Your plots", lines: plotsChanged },
   // (High up: a country that has caught him waits for his answer, by a day.)
@@ -75,12 +78,12 @@ export const withWhatChanged = (before, after, { from = "", to = "", round = 0, 
   }
   return { ...after, whatChanged: { from, to, round, parts, was, ...(end.length ? { end } : {}), ...(away ? { away } : {}) } };
 };
-// After a skip of space only (space/age/stopped.js): what each of his places reports (space/age/reports.js), and whoever was born to somebody who is with him. The countries' own stay as
+// After a skip of space only (space/age/stopped.js): what each of his places reports (space/age/reports.js), what rivals did, and whoever was born to somebody who is with him. The countries' own stay as
 // the last skip on Earth left them, whose day `earth` is.
 const bornSaid = ({ mother, children }) => `${mother} had ${children.length > 1 ? (children.length === 2 ? "twins" : `${children.length} children`) : { female: "a daughter", male: "a son" }[children[0]?.life?.sex] || "a child"}.`;
 export const withSpaceChanged = (before, after, { from = "", to = "", round = 0, births = [], ofAge = [] } = {}) => {
   const last = before?.whatChanged, lines = [...new Set(births.map((birth) => clean(`${bornSaid(birth).slice(0, -1)} on ${birth.born}.`)))].slice(0, AWAY.lines), reports = reportsOf(before, after, { from, to, ofAge });
-  const parts = [...(lines.length ? [{ system: "family", lines }] : []), ...(reports.length ? [{ system: "space", lines: [], reports }] : [])];
+  const rivals = [...new Set(rivalsChanged(before, after, { from, to }).map(clean))].slice(0, AWAY.lines), parts = [...(rivals.length ? [{ system: "rivals", lines: rivals }] : []), ...(lines.length ? [{ system: "family", lines }] : []), ...(reports.length ? [{ system: "space", lines: [], reports }] : [])];
   return { ...after, whatChanged: { from, to, round, parts, was: last?.was || {}, ...(last?.end ? { end: last.end } : {}), earth: last?.earth || last?.to || from } };
 };
 // The page for the turn that ended on `date`: [{ system, title, lines, reports }], empty for one with nothing to say. `reports`: after a skip of space, and the

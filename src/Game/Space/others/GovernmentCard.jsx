@@ -10,6 +10,8 @@ import { placeName } from "../../../runtime/space/places.js";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { creditSaid, daySaid } from "../spaceView.js";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { Aim } from "./Aim.jsx";
+import { KessariLoan } from "../rivals/RivalCard.jsx";
 import { PowerLife } from "./PowerLife.jsx";
 import { Voice } from "./Voices.jsx";
 import "../factions.css";
@@ -47,6 +49,7 @@ export function GovernmentCard({ id, world, player, when, said, go }) {
       <FaceToFace id={id} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
+      <Aim id={id} />
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
       {now.reasons.map((row) => <div className="oh-space-line" key={row.kind}><span>{WHY[row.kind]}{row.till && <em className="oh-people-till">{`until ${daySaid(row.till)}`}</em>}</span><b data-no-translate="">{pointsSaid(row)}</b></div>)}
       <div className="oh-space-line"><span>Who rules</span><b>{now.who.name}</b></div>
@@ -61,6 +64,7 @@ export function GovernmentCard({ id, world, player, when, said, go }) {
       <small>Who decides</small>
       {now.voices.map((one) => { const rules = one.id === now.who.id; return <Voice key={one.id} share={now.bars} name={one.name} under={one.under} lean={now.bars ? one.weight : one.lean} yes={now.bars ? rules : one.yes} from={now.bars || ["sign", "seen", "gifts"].includes(now.way) ? null : now.from} says={now.bars ? (rules ? (id === "kessari" ? "Has the chair" : "The brightest") : "") : now.way === "sign" ? "Signs" : ["seen", "gifts"].includes(now.way) ? "" : one.yes ? `Yes, ${one.lean}` : `No, ${one.lean}`} reasons={id === "kessari" ? [] : one.reasons}>{does(one.id)}</Voice>; })}
     </article>}
+    {id === "kessari" && <KessariLoan {...{ world, player, when, said }} />}
     {free.length > 0 && <article><small>What you can do</small>{free}</article>}
     <Treaty {...{ world, player, when, said, now }} />
     <PowerLife {...{ world, player, when, said, go, id }} self={name.replace(/^The/, "the")} />

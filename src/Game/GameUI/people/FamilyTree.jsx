@@ -1,8 +1,8 @@
 /*! Open Historia — the family tree © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "we need a family tree system i think?" (HazePURPLEx, 2026-12-28; his yes to its pictures, the same day). His family over the generations, and
 // anybody else's as far as the game knows it: who is whose from family/tree.js, where everybody stands from family/layout.js. Pressed, somebody is on
-// the panel beside it. A long line is drawn along the one he follows, and the others are a button each. Nothing on it is sent to the AI, and nothing
-// is changed by it.
+// the panel beside it. A long line is drawn along the one he follows, and the others are a button each. Nothing on it is sent to the AI. The one
+// thing that changes the game from here is who goes on for him (Heirs.jsx).
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
 import { LYING, placed } from "../../../runtime/family/layout.js";
@@ -13,6 +13,7 @@ import { saidSex } from "../../../runtime/expectingRecords.js";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { useOwnRaces } from "../raceTag.jsx";
 import { OwnFaceOr, PhotoOr } from "./FacePhoto.jsx";
+import { Heirs } from "./Heirs.jsx";
 import { Nature } from "./Nature.jsx";
 import { initials } from "./PersonPage.jsx";
 import { fold, officesOf } from "./model.js";
@@ -21,19 +22,19 @@ import "./family.css";
 const readable = (date) => (isGameDate(date) ? formatGameDateReadable(date, "D MMMM YYYY") : date);
 const year = (date) => String(date || "").replace(/-\d\d-\d\d$/, "");
 // What the two of them are, under whoever is beside: "Wife since 2027", "Together 2018 to 2024"; `short`: "Apart since 2024".
-const twoSaid = (two, mine, short = false) => {
+const twoSaid = (two, mine, short = false, sex = "") => {
   const since = year(two.since), until = year(two.until);
   if (two.how === "apart" && short && until) return `Apart since ${until}`;
   if (two.how === "apart") return since && until ? `Together ${since} to ${until}` : until ? `Together till ${until}` : "Not together now";
   if (two.how !== "together") return "";
-  return mine ? `${two.wed ? "Wife" : "Girlfriend"}${since ? ` since ${since}` : ""}` : since ? `Together since ${since}` : "Together";
+  return mine ? `${sex === "boy" ? (two.wed ? "Husband" : "Boyfriend") : two.wed ? "Wife" : "Girlfriend"}${since ? ` since ${since}` : ""}` : since ? `Together since ${since}` : "Together";
 };
 const Rounds = ({ one, big = false }) => <span className="ft-face" data-big={big ? "" : undefined} data-dead={one.dead ? "" : undefined} data-coming={one.coming ? "" : undefined} aria-hidden="true">
   {one.coming ? "…" : one.key === YOU ? <OwnFaceOr name={one.name}>{initials(one.name) || "You"}</OwnFaceOr> : <PhotoOr name={one.name}>{initials(one.name) || "?"}</PhotoOr>}
 </span>;
 const Named = ({ one }) => (one.coming ? "On the way" : one.name ? <span data-no-translate>{one.name}</span> : one.key === YOU ? "You" : "Not yet named");
 const linesOf = (one, card, focus) => {
-  const two = card.two ? twoSaid(card.two, card.of === YOU, true) : "";
+  const two = card.two ? twoSaid(card.two, card.of === YOU, true, one.sex) : "";
   if (one.coming) return isGameDate(one.coming) ? `Due ${formatGameDateReadable(one.coming, "MMMM YYYY")}` : "";
   return [one.key === YOU ? "You" : "", yearsSaid(one), one.adopted ? "Adopted" : "", one.step === focus ? saidSex(one.sex, "Stepdaughter", "Stepson", "Stepchild") : "", two].filter(Boolean).join(" · ");
 };
@@ -118,6 +119,7 @@ function Beside({ tree, one, family, mine, world, date, player, page, show, onOp
       {(page || onWho || one.key === YOU) && <div className="oh-person-press">{page && <button type="button" data-strong onClick={() => onOpen(one.name)}>Open their page</button>}{onWho && <button type="button" onClick={onWho}>{one.key === YOU ? "See your family" : "See their family"}</button>}</div>}
       {!one.coming && (one.name || one.key === YOU) && <Nature key={one.key} world={world} who={one.key} date={date} player={player} />}
     </article>
+    {mine && !one.coming && <Heirs key={`heir:${one.key}`} world={world} date={date} player={player} who={one.key} you={YOU} show={show} />}
     {line?.length > 2 && <article className="ohc-card"><small>From you to them</small><p className="ft-line">{line.map((key, at) => <React.Fragment key={key}>{at ? " › " : ""}<button type="button" className="oh-link" onClick={() => show(key)}>{key === YOU ? "You" : <Named one={tree.people.get(key)} />}</button></React.Fragment>)}</p></article>}
     {facts && <article className="ohc-card"><small>Family</small>
       {one.born && one.known && <Line label="Born"><span data-no-translate>{readable(one.born)}</span></Line>}
@@ -126,7 +128,7 @@ function Beside({ tree, one, family, mine, world, date, player, page, show, onOp
       {looks && <Line label="Looks"><span data-no-translate>{looks}</span></Line>}
       {!one.coming && races.some((race) => race.id !== "human") && <Line label="Race"><span data-no-translate>{mixedSaid(races) || races[0].name}</span></Line>}
       {record.raisedBy && <Line label="Raised by"><span data-no-translate>{record.raisedBy}</span></Line>}
-      {two.map((each) => <Line key={each.with} label={each.how === "together" ? "With" : each.how === "apart" ? "Was with" : "Has a child with"}><Who tree={tree} keys={[each.with]} show={show} />{each.how && twoSaid(each, one.key === YOU) !== "Together" && <em>{twoSaid(each, one.key === YOU)}</em>}</Line>)}
+      {two.map((each) => <Line key={each.with} label={each.how === "together" ? "With" : each.how === "apart" ? "Was with" : "Has a child with"}><Who tree={tree} keys={[each.with]} show={show} />{each.how && twoSaid(each, one.key === YOU) !== "Together" && <em>{twoSaid(each, one.key === YOU, false, tree.people.get(each.with)?.sex)}</em>}</Line>)}
       {beside.length > 0 && <Line label="Brothers and sisters"><Who tree={tree} keys={beside} show={show} /></Line>}
       {[["Children", (kid) => childKind(tree, kid, one.key) !== "step"], ["Stepchildren", (kid) => childKind(tree, kid, one.key) === "step"]].map(([label, theirs]) => [label, kids.filter(theirs)]).map(([label, keys]) => keys.length > 0 && <Line key={label} label={label}><Who tree={tree} keys={keys} show={show} /></Line>)}
     </article>}

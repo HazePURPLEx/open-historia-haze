@@ -33,11 +33,13 @@ export const withHimAt = (world, place, { town = "", stay = 1 } = {}, { date }) 
 const DRINK = "there-drink-";
 export const drinkCosts = (world) => ruleNumber(world, "n-drink");
 export const drinksToday = (world, date) => amountOf(world, "", "drink", date);
-/** A drink at the bar: paid out of his bank, or in cash where that has too little, and drunk. { world, paid } or { world, problem }. */
-export const withDrink = (world, player, where, { date }) => {
-  const cost = drinkCosts(world), { name, bank, cash } = purseOf(world, player), inCash = !(Number(bank) >= cost);
+/** A round for the two of them is two of them. */
+export const roundCosts = (world) => 2 * drinkCosts(world);
+/** A drink at the bar: paid out of his bank, or in cash where that has too little, and drunk. `round`: one for whoever he is with too. { world, paid } or { world, problem }. */
+export const withDrink = (world, player, where, { date, round = false }) => {
+  const cost = round ? roundCosts(world) : drinkCosts(world), { name, bank, cash } = purseOf(world, player), inCash = !(Number(bank) >= cost);
   if (inCash && !(Number(cash) >= cost)) return { world, paid: 0, problem: "You don't have that much." };
-  const out = withMoneyOut(world, player, { amount: cost, text: `A drink at ${where}`, date, from: name, cash: inCash });
+  const out = withMoneyOut(world, player, { amount: cost, text: `${round ? "A round" : "A drink"} at ${where}`, date, from: name, cash: inCash });
   if (cost > 0 && !(out.paid > 0)) return { world, paid: 0, problem: "You don't have that much." };
   // One line in his week for all he has at one bar that day.
   const drunkOut = normalizeSchedule(out.world.schedule).plans.filter((one) => one.date === date && one.id.startsWith(DRINK)), had = drunkOut.find((one) => same(one.where, where)), many = (Number.parseInt(had?.what, 10) || (had ? 1 : 0)) + 1, id = had?.id || `${DRINK}${date}-${drunkOut.length + 1}`;

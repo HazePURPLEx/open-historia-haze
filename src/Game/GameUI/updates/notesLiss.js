@@ -1,7 +1,9 @@
 /*! Open Historia — the notices of what waits with the Liss until they are opened © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Told only in a game in which the Liss can be visited (runtime/space/madeSwitch.js). On the day they open for everybody, move these to the top of notes.js with new dates, and with new ids if other notices have gone out meanwhile: whoever has seen a newer one is shown none below it.
+import { madeOpen } from "../../../runtime/space/madeSwitch.js";
+
 export const LISS_UPDATES = [
-  // Game/Space/made/; Game/Space/boat/; runtime/space/age/crimes.js, prison.js, cityGoods.js, cityHomes.js
+  // Game/Space/made/; Game/Space/boat/; runtime/space/age/crimes.js, prison.js, cityGoods.js, cityHomes.js; runtime/space/owners/wants.js, seat.js; Game/Space/rivals/LissWant.jsx
   {
     id: "2027-01-the-liss",
     kind: "major",
@@ -30,6 +32,37 @@ export const LISS_UPDATES = [
           ] },
         ],
       },
+      // Game/Space/made/join/kindsIn.js
+      ...(madeOpen() ? [{
+        theme: "planets",
+        scene: "journeys",
+        title: "Ground worth landing on",
+        lead: "Mars, Mercury, Venus, Ceres, Pluto, the moons of the giants and the empty planets of other stars have new land. Each kind has a look of its own, and it looks the same from space as it does under your feet.",
+        sections: [
+          { heading: "Round our Sun", icon: "sun", items: [
+            "Banded canyons on Mars, white peaks on Venus under an orange sky, bright craters on the moons of Jupiter and Saturn.",
+            "Your colonies stand where they stood, on level ground.",
+          ] },
+          { heading: "At other stars", icon: "star", items: [
+            "Rivers of fire, salt flats, copper hills, sulphur, blue glaciers, warm seas with islands and many more: 27 kinds of planets.",
+            "Moons come in amber, scorched, struck, furrowed and dyed stone, with their giant over the horizon.",
+          ] },
+          { heading: "Eighteen worlds of their own", icon: "map", items: [
+            "Each is found in one place only. Five stand alone: a warm eye of sea in a world of ice, an aurora over fjords, fields of diamond, a world broken in pieces and a red twin with a giant in its sky.",
+            "Thirteen more have one theme each: towers of blue glass, rose lakes, hot springs in steps, a coral land, forests of giant mushrooms, a sea of lilies and a yard of cranes that somebody left.",
+          ] },
+          // Game/Space/made/beasts/
+          { heading: "Life in the great swamp", icon: "leaf", items: [
+            "Herds of tall reedwalkers graze in the shallows of Delta Pavonis III. Walk slowly and you get close. Run or shoot, and they are gone.",
+            "Mirelurks hunt. By day they keep to the water, by night they come on land in pairs. Jaws open means a bite is coming, so step back.",
+            "Little lampkins follow you about. When one puts out its light, a hunter is near.",
+            "A bite wears out your suit, and it mends by itself when nothing bites you. If it gives out, you wake where you landed and lose nothing.",
+          ] },
+          { heading: "Good to know", icon: "eye", items: [
+            "Lava, acid and brine are ground you can walk on. They don't hurt you.",
+          ] },
+        ],
+      }] : []),
       {
         theme: "theLiss",
         scene: "city",
@@ -43,6 +76,11 @@ export const LISS_UPDATES = [
           { heading: "Their law", icon: "swords", items: [
             "Guards answer a crime in the city. Pay, give yourself up, fight or get away.",
             "Whoever has killed goes to a prison under the sea. Wait there, or find the way out.",
+          ] },
+          { heading: "What they want of you", icon: "people", items: [
+            "In a new game with rivals the Liss ask things of you: leave a young people alone, or pay whoever comes for your land and keep the peace.",
+            "Do it, and their seven Tidemothers may vote you a seat at their Long Table. Then warships of theirs stand beside yours.",
+            "Say no too often, and they shut their door for a few years.",
           ] },
         ],
         button: "To the Liss",

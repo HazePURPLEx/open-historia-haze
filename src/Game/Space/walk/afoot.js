@@ -21,6 +21,7 @@ import { beforeDoors } from "./seatInside.js";
 import { createWalker, EYE } from "./walker.js";
 import { createWalkers } from "./walkers.js";
 import { joinsReady } from "../zoom/madeReady.js";
+import { createLife, homesOn, LIVES, livesOn } from "../made/join/beastsIn.js";
 
 /** How wide he sees, in degrees: going about, and while he talks to somebody. */
 export const SEES = 65; const TALKS = 42, BESIDE = 6, ROOM = 0.55;
@@ -34,10 +35,10 @@ const beforeIt = ({ x, z }) => ({ x, z: z + 40 });
 const FILES = import.meta.env?.BASE_URL || "/", GUARDS = Object.freeze([0, 1].map((n) => Object.freeze({ name: `guard ${n}`, drawn: "him", race: "found", body: "aurora", built: true })));
 
 /** `walk`: scene.js createWalk of `city` (plan.js cityOf), its Sun as it stands at `hour` (talk/night.js sunAt; 11.5 is half past eleven); `place`: which world; `people`: everybodyNow's; `made`: the looks he saved; `looks(one)`: how one of them looks there, or null; `base`: where the scene maker keeps its people;
-    `rules`, `airless`: what his glass and air go by, and the plots whose domes have none (runtime/space/age/onFoot.js); `solid`: walk.solid(), if somebody has it already; `at`: { x, z, turn }, where he steps out, or null for a street where somebody is; `outdoors`: { solid, ground, sea, edge } where the ground is somebody else's (land/), and `rides(walker)`: he may drive there (land/rover.js); `guards`: whether two of the guard robots walk there; `calm`: Reduce motion; `mines`: { room, took } (dig/dig.js), where he can mine; `tell(what, more)`: fight.js's. */
+    `rules`, `airless`: what his glass and air go by, and the plots whose domes have none (runtime/space/age/onFoot.js); `solid`: walk.solid(), if somebody has it already; `at`: { x, z, turn }, where he steps out, or null for a street where somebody is; `off(x, z)`: how far off his town is; `dice`, `hours`: this game's own (runtime/space/age/fixedPlaces.js) and the hour by the game's clock (weather.js hourOf), for the animals, and `site()`: what everything is counted from (land/way.js); `outdoors`: { solid, ground, sea, edge, off, back } where the ground is somebody else's (land/; `back`: where he got out), and `rides(walker)`: he may drive there (land/rover.js); `guards`: whether two of the guard robots walk there; `calm`: Reduce motion; `mines`: { room, took } (dig/dig.js), where he can mine; `tell(what, more)`: fight.js's. */
 export const createAfoot = (how) => { const work = makeAfoot(how); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a piece at a time. */
-export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, people = [], made = [], looks = () => null, guards = false, base, hour, rules = LEAK, airless = [], at = null, outdoors = null, calm = false, mines = null, tell = () => {} }) {
+export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, people = [], made = [], looks = () => null, guards = false, base, hour, rules = LEAK, airless = [], at = null, outdoors = null, calm = false, mines = null, off = undefined, dice = "", hours = 0, site = null, tell = () => {} }) {
   const { ground, sea, edge } = outdoors || walk, town = createTown({ walk, city, solid, people, hour, made, posts: false, light: !outdoors }); yield; const { folk } = town, air = createAir(city, rules, airless), sounds = createSounds();
   const taken = (x, z) => { const to = solid.clear(x, z, 1); return Math.hypot(to.x - x, to.z - z) > 1e-6; }, under = (x, z) => !city.domes.length || (air.under(x, z) >= 0 && air.airAt(x, z) > 0.9), breathes = (x, z) => (city.domes.length ? under(x, z) : !needsSuit(city));
   // (Nobody is where there is no air but in a suit: before the first dome stands on such a world all others are indoors.)
@@ -57,7 +58,9 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
   yield; const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun, airy: walk.all.airy, ready }) : null;
   // What stops a shot: the houses and what stands between them, not the glass (arms/glass.js) and not the ground.
   const solids = []; walk.town.traverse((mesh) => { if (mesh.isMesh && mesh.castShadow && !mesh.isInstancedMesh && mesh.geometry.attributes.stuff) solids.push(mesh); }); walk.camera.near = 0.1;
-  const fight = createFight({ walk, walker, clear: barred.clear, solids, sounds, city, air, people: () => bodies, tell, rocket: rules.rocket, blade: rules.blade }); if (mines) dig = createDig({ walk, walker, fight, sounds, place, soil: soilOf(place), at: begins, clear: (outdoors?.solid || solid).clear, sea, seed: 1 + Math.abs(Math.round(begins.x / 40) * 7919 + Math.round(begins.z / 40) * 104729) % 1000003, ready, calm, ...mines }); let talks = null, sees = SEES, shots = 0; const head = new Vector3();
+  // (The animals of a world that has any: made/join/beastsIn.js. Whoever shoots one has killed nobody.)
+  const since = performance.now(), life = livesOn(place, city.bars) ? createLife({ life: LIVES[place], walk, walker, clear: (outdoors?.solid || solid).clear, ground, sea, off: outdoors?.off || off, back: () => outdoors?.back?.() || begins, ready, calm, bitten: () => { sounds.bite(); tell("bitten"); }, out: () => tell(outdoors ? "out" : "outHome"), ...(outdoors?.site || site ? { homes: homesOn({ place, dice, site: outdoors?.site || site }) } : {}), /* (An hour of theirs goes by in a minute of his.) */ clock: () => hours * 60 + (performance.now() - since) / 1000 }) : null, folk_ = life ? life.withThem(bodies) : bodies;
+  const fight = createFight({ walk, walker, clear: barred.clear, solids, sounds, city, air, people: () => folk_, tell: life ? (what, more) => { if (what !== "man" || !life.his(more)) tell(what, more); } : tell, rocket: rules.rocket, blade: rules.blade }); if (mines) dig = createDig({ walk, walker, fight, sounds, place, soil: soilOf(place), at: begins, clear: (outdoors?.solid || solid).clear, sea, seed: 1 + Math.abs(Math.round(begins.x / 40) * 7919 + Math.round(begins.z / 40) * 104729) % 1000003, ready, calm, ...mines }); let talks = null, sees = SEES, shots = 0; const head = new Vector3();
   // Whoever goes home, and whoever comes instead of them, does it where he doesn't look.
   const seen = (one) => { const { me } = walker, dx = one.x - me.x, dz = one.z - me.z, far = Math.hypot(dx, dz); return far < 8 || (far < 70 && dx * Math.sin(me.turn) - dz * Math.cos(me.turn) > far * 0.35); }, sameWay = (a, b) => a.spot.at === b.spot.at || ["street", "park"].includes(a.spot.at) === ["street", "park"].includes(b.spot.at) && ["street", "park"].includes(a.spot.at); let coming = [], going = [], brings = false, waits = false;
   const change = () => {
@@ -66,7 +69,7 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
     if (brings) return; const next = coming.find((row) => !folk.some((one) => one.name === row.name)); if (!next) return; coming = coming.filter((row) => row !== next); brings = true; folk.push(next); void bodies.fill([next], () => { waits = true; }, { awaits: true }).catch((error) => { console.warn("[walk] somebody could not be fetched", error); folk.splice(folk.indexOf(next), 1); }).then(() => { brings = false; });
   };
   return {
-    walk, walker, town, folk, fight, air, locks, sounds, bodies, dig,
+    walk, walker, town, folk, fight, air, locks, sounds, bodies, dig, life,
     /** It is another hour: the light of it, where the sun isn't somebody else's. */
     light(now) { if (!outdoors) town.night.at(now); },
     /** Others are about now: `next` is everybodyNow's, for this hour. Those who stay do, and nobody goes or comes before his eyes. */
@@ -88,12 +91,12 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
     step(dt, held, { tall = 900, full = true } = {}) {
       const { me } = walker, { camera } = walk; if (going.length || coming.length || waits) change(); if (locks) walk.dressed(locks, locks.step(dt, me)); sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5));
       for (const one of folk) if (one.body) { one.x = one.body.x; one.z = one.body.z; }
-      if (talks) { town.face(dt, me, talks); held = {}; } fight.step(dt, held, { fov: sees, tall }); if (!fight.gun) { camera.fov = sees; if (calm) { camera.position.y = me.y + EYE; camera.updateMatrixWorld(); } camera.updateProjectionMatrix(); }
+      if (talks) { town.face(dt, me, talks); held = {}; } life?.step(dt, Boolean(talks || walker.rides)); fight.step(dt, held, { fov: sees, tall }); if (!fight.gun) { camera.fov = sees; if (calm) { camera.position.y = me.y + EYE; camera.updateMatrixWorld(); } camera.updateProjectionMatrix(); }
       if (outdoors?.rides) sounds.engine(walker.sound); dig?.step(dt, held, { fov: sees }); keepers?.step(dt, me, camera); for (const one of machines) one.step(dt, me, bodies.all); if (!calm) walk.all.seconds.value += dt; town.follow(me); shots += 1; walk.follow(me.x, me.z, shots % (full ? 2 : 4) === 0);
     },
-    /** And its picture. */ draw() { walk.render(outdoors ? 1 : town.night.eye); },
+    /** And its picture. */ draw() { life?.show(); walk.render(outdoors ? 1 : town.night.eye); },
     /** What he can see of himself: how much air there is where he stands, 0 to 1, and whether he has his suit on. */
     get breath() { return locks && locks.suit > 0.5 ? 1 : air.under(walker.me.x, walker.me.z) < 0 ? 1 : air.airAt(walker.me.x, walker.me.z); },
-    dispose() { dig?.dispose(); bodies.dispose(); keepers?.dispose(); for (const one of machines) one.dispose(); sounds.dispose(); town.dispose(); fight.dispose(); },
+    dispose() { life?.dispose(); dig?.dispose(); bodies.dispose(); keepers?.dispose(); for (const one of machines) one.dispose(); sounds.dispose(); town.dispose(); fight.dispose(); },
   };
 };

@@ -18,9 +18,9 @@ const run = (state, seconds) => { for (let n = 0; n < seconds / dt && !state.ove
 const turretsOf = (state) => state.ships.filter(({ kind }) => kind === "turret");
 
 test("a turret stands where it is put, turns to whoever is its enemy, and shoots them", () => {
-  const state = make({ ours: { cruiser: 1, fighter: 6 } }), stood = turretsOf(state).map(({ at }) => at.clone()); let shots = 0; assert.equal(stood.length, 2);
-  for (let n = 0; n < 40 / dt; n += 1) { state.events.length = 0; stepBattle(state, null, dt); shots += state.events.filter(({ kind, ship }) => kind === "shot" && ship.kind === "turret").length; }
-  turretsOf(state).forEach((one, n) => assert.ok(one.at.equals(stood[n]))); assert.ok(shots > 10, `${shots}`); assert.ok(state.ships.some((one) => one.side === 0 && (one.gone || one.shield < one.full || one.hull < one.k.hull)));
+  const state = make({ ours: { cruiser: 1, fighter: 6 } }), stood = turretsOf(state).map(({ at }) => at.clone()); let shots = 0, met = 0; assert.equal(stood.length, 2);
+  for (let n = 0; n < 40 / dt; n += 1) { state.events.length = 0; stepBattle(state, null, dt); shots += state.events.filter(({ kind, ship }) => kind === "shot" && ship.kind === "turret").length; met += state.events.filter(({ kind, ship, from }) => kind === "hit" && ship.side === 0 && from === 1).length; }
+  turretsOf(state).forEach((one, n) => assert.ok(one.at.equals(stood[n]))); assert.ok(shots > 10, `${shots}`); assert.ok(met > 0);
 });
 test("whoever isn't its enemy is never shot at, near as they come", () => {
   const state = make({ more: { against: [] } }); state.ships.filter(({ side }) => side === 0).forEach((one, n) => { one.at.set(440 + n * 6, 3040, n * 5); one.slot.copy(one.at); });

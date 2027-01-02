@@ -17,7 +17,7 @@ test("a company's head office: its upkeep and its rent to him come out of the co
   const c = normalizeCharacter(world.character);
   assert.equal(premisesPayerOf(c, c.possessions[0])?.name, "Z Corpo Ltd");
   assert.equal(yearlyUpkeep(c), 0, "not his to pay");
-  const after = settleCharacterPeriod(world, P, "2016-03-01", "2016-03-11").world;
+  const after = settleCharacterPeriod(world, P, "2016-03-22", "2016-04-01").world;
   const company = after.character.businesses[0];
   // Ten days: 1,000 upkeep and 2,000 rent out of the company; the rent into his Fortune.
   assert.equal(company.bank, 100000 - 1000 - 2000);

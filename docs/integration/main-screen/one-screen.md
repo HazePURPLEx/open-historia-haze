@@ -56,3 +56,41 @@ Update notice `2027-01-one-screen`, a major one with a theme of its own.
 - After the base is ready: tilting the space map, right click sends, lanes, and the title "Fleets" on the page "Ships" (`SpaceMap.jsx`).
 - A person who switches to a country can't switch back in Cheats: its list holds countries only. Older than this work.
 - Not checked: Windows itself, a shared game, a country played with units of its own, and the tests of the 3D editor after the merge.
+
+## Research in one place (2 January 2027)
+
+- Science, "Working on": what is under way on the space tree and its lines of the Earth stands there too, soonest first, each with the days it takes (`runtime/space/age/underWay.js`). A press opens it where it is.
+- Science has "In space" among its pages. It opens the space tree, which stays as wide as the window, over the map. The tree's first row has "On Earth", which opens Science.
+- Nothing about research itself changed, and the AI is told nothing new.
+
+## People in one place (2 January 2027)
+
+- People has a page "In space", right after those one hasn't met: who leads a fleet or governs a world, who works aboard the ships, and how many fleets have nobody to lead them (`runtime/space/age/upThere.js`, `GameUI/people/UpThere.jsx`). It is there only while somebody is. A press opens their card in space.
+- Somebody who is among one's People and up there as well has both on their page, with "Show in space"; their card in space has "See him among your people", and the list there "All your people".
+- "People in space" in the list of all pages opens that page. "Crew" stays, since one hires there.
+- The card of one of them in space stays the only one where something is done with them. Nothing is told to the AI.
+
+![People in space](pictures/people-in-space.jpg)
+![Somebody's page, with what they do in space](pictures/person-in-space.jpg)
+
+## Power in one place (2 January 2027)
+
+- Power has a page "In space", while something of one's own is up there or somebody there has to do with one: what waits for an answer, how far each country has come (with its homes, in a game with others in it), the companies with homes there, one's own people who want something of their own, and the peoples one has met (`runtime/space/age/powerUpThere.js`, `GameUI/power/UpThereTab.jsx`). A press opens the card in space, which stays the only place where something is done about it. Nothing is in it of a star that is still dark.
+- A country's own page under Power says how far it has come in space, and its card in space has "How it does on Earth".
+- "Countries", "Factions" and "Aliens" stay in the list of all pages.
+- Mended, found by the playtest: a card under Today about space (who governs a world, a fleet without a leader, a sea, a find) did nothing with the map already open. It now opens the Earth's page with that very question first (`askedOnEarth` in `Space/openSpace.js`).
+
+![Power, in space](pictures/power-in-space.jpg)
+![A card under Today opens its question](pictures/today-opens-the-choice.jpg)
+
+## Money in one place (2 January 2027)
+
+- Business, Money has the money of space right under what one is worth: one's credits, and what everything up there earns and costs in a month, a line for each thing (`runtime/space/age/moneyUpThere.js`, `GameUI/business/MoneyUpThere.jsx`). What is paid in credits is one list, and what space brings at home another: the two purses stay two, and no sum adds them up. A press on a line opens its card in space.
+- "Change money" is there as well, the same as at a market (`Space/ChangeMoney.jsx`), with its Undo. "Your credits" in space leads back with "All your money".
+- Under the price of a launch, a satellite, a base, a station, a ship, a fleet, a gate, a district, settlers or a superweapon stands what one has in the purse that pays for it, and no longer only when it is too little.
+- No sum, price or rule has changed, and nothing of it is told to the AI.
+
+Done without asking: what one sells to many countries is one line with how many they are; the six largest lines are shown first, and "Show all" gives the rest. Whoever plays a country has one purse for both, so no credits stand there.
+
+![Money, with space beside it](pictures/money-together.jpg)
+![What one has stands under the price](pictures/money-under-the-price.jpg)

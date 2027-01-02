@@ -74,15 +74,6 @@ export const bySum = (world, sides, seed) => {
   });
   return { won: sides[first].party, how: out[1 - first].fled ? "fled" : "won", seconds: 0, sides: out, his: 0, hit: { hard: 0, where: [] } };
 };
-/** What is left of a side of his once his own ship is down fights on by the same sum: the result of the whole of it. (`ran` of a side, by kind: those who had fled by then, or were on their way. They don't come back for it.) */
-export const foughtOn = (world, result, sides, seed) => {
-  if (result.how !== "beaten") return result;
-  const left = sides.map((side, n) => { const { downed, ships, ran = {} } = result.sides[n], still = Object.fromEntries(Object.entries(ships).map(([kind, many]) => [kind, many - (downed[kind] || 0) - (ran[kind] || 0)]).filter(([, many]) => many > 0)); return { ...side, ships: still }; }), any = left.map(({ ships }) => Object.keys(ships).length > 0);
-  if (!any[0]) return { ...result, won: "" };
-  const rest = any[1] ? bySum(world, left, seed) : { won: sides[0].party, sides: left.map((one) => ({ downed: {}, fled: 0, party: one.party })) };
-  return { ...result, won: rest.won, sides: result.sides.map((one, n) => ({ ...one, downed: sums(one.downed, rest.sides[n].downed), fled: one.fled + rest.sides[n].fled })) };
-};
-const sums = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((kind) => [kind, (a[kind] || 0) + (b[kind] || 0)]).filter(([, many]) => many > 0));
 // How large a battle can be drawn: past so many ships on a side one stands for several, on both sides alike.
 const DRAWN = 110, LARGE = 14;
 /** The sides as they are flown, and how many of the real ones each ship there stands for: { sides, each }. */
@@ -91,12 +82,15 @@ export const drawnSides = (sides) => {
   return { each, sides: sides.map((side) => ({ ...side, ships: Object.fromEntries(Object.entries(side.ships).map(([kind, many]) => [kind, Math.max(1, Math.round(many / each))])) })) };
 };
 /** What came of one so flown, for the real ships. */
-export const realResult = (result, sides, each) => (each === 1 ? result : { ...result, sides: result.sides.map((one, n) => ({ ...one, ships: sides[n].ships, downed: Object.fromEntries(Object.entries(one.downed).filter(([kind, many]) => many > 0 && sides[n].ships[kind]).map(([kind, many]) => [kind, Math.min(sides[n].ships[kind], many >= one.ships[kind] ? sides[n].ships[kind] : Math.round(many * each))])), fled: Math.round(one.fled * each), ...(one.ran ? { ran: Object.fromEntries(Object.entries(one.ran).map(([kind, many]) => [kind, Math.round(many * each)])) } : {}) })) });
+export const realResult = (result, sides, each) => (each === 1 ? result : { ...result, ...(result.alone ? { alone: result.alone.map((one) => Object.fromEntries(Object.entries(one).map(([kind, many]) => [kind, Math.round(many * each)]))) } : {}), sides: result.sides.map((one, n) => ({ ...one, ships: sides[n].ships, downed: Object.fromEntries(Object.entries(one.downed).filter(([kind, many]) => many > 0 && sides[n].ships[kind]).map(([kind, many]) => [kind, Math.min(sides[n].ships[kind], many >= one.ships[kind] ? sides[n].ships[kind] : Math.round(many * each))])), fled: Math.round(one.fled * each), ...(one.ran ? { ran: Object.fromEntries(Object.entries(one.ran).map(([kind, many]) => [kind, Math.round(many * each)])) } : {}) })) });
 
 // --- What a battle is flown by (Game/Space/fly/battle), out of the scenario's Rules & AI page ------------------------------------------------------------------
 export const battleRules = (world) => {
   const n = (id) => ruleNumber(world, id);
   return { his: n("b-shots"), lance: n("b-beam") / 100, aim: n("b-aim") / 1000, mendsAfter: Math.max(0.1, n("b-mends")), waits: n("b-waits"), power: 1 + n("b-power") / 100, less: 1 - n("b-less") / 100, faster: 1 + n("b-bastion") / 100,
+    line: n("b-line") / 100, bare: n("b-bare") / 100, back: n("b-broken"), grows: n("b-grows") / 100, cripples: n("b-crippled") / 100, slows: n("b-lame") / 100, hisPart: n("b-part") / 100, crewMends: n("b-crew"), gives: n("b-gives") / 100, leads: n("b-leads") / 100, weaker: 1 - n("b-weaker") / 100, hopeless: n("b-hopeless"), outnumbers: n("b-outnumber"), atOnce: n("b-at-once"), plans: n("b-plans"),
+    powers: { bubble: { lasts: n("h-bubble"), rests: n("h-bubble-rests") }, leaps: { lasts: 0, rests: n("h-leaps-rests"), most: n("h-leaps"), reach: (n("h-leaps-reach") * 1000) / METRES, leap: (n("h-leaps-next") * 1000) / METRES, beside: (n("h-leaps-beside") * Math.PI) / 180, harm: n("h-leaps-harm"), large: n("h-leaps-large") },
+      slows: { lasts: n("h-slows-lasts"), rests: n("h-slows-rests"), by: n("h-slows") } },
     posts: { turret: { hull: n("b-turret-holds"), harm: n("b-turret-harm"), reach: (n("b-turret-reach") * 1000) / METRES }, drone: { hull: n("b-drone-holds"), harm: n("b-drone-harm"), keeps: (n("b-drone-far") * 1000) / METRES } } };
 };
 
@@ -134,8 +128,8 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
   const row = { id, on: date, at: { world: fight.place, star: fight.star }, sides: [...fleets.map((one) => ({ party: ours.party, name: one.name, fleet: one.id, ships: warshipsIn(one.ships) })), ...(ship ? [{ party: YOU, vessel: ship, ships: {} }] : []), { party: theirs.party, name: theirs.name, ships: theirs.ships }], for: { what: fight.what, id: fight.id }, ...(fight.beside ? { beside: ours.party } : {}), won: won ? YOU : result.won, how: result.how, flew: Boolean(ship), ...(downed.length ? { downed } : {}), ...(result.hit.hard ? { hit: result.hit } : {}), ...(money ? { money } : {}) };
   const name = theirs.name === "Pirates" ? "the pirates" : theirs.name;
   let next = withDropped(world, fight.fleets, ours.downed, date); if (money) next = withCreditsFor(next, player, { amount: money, text: `What was left of ${name}, at ${fight.at}`, date }).world;
-  // (Nobody of his was there to pick up what drifts about, or he went down before it was over: his fleets bring some of it.)
-  if (won && row.sides[0].fleet && (!ship || result.how === "beaten") && !fight.beside && dropsLoot(world, theirs.party)) { const { world: with_, share } = withShare(next, { downed: theirs.downed, base: fight.kind === "base" }, sameDice(hash(`loot ${fight.id} ${date}`)), date); next = with_; if (share) row.share = share; }
+  // (Nobody of his was there to pick up what drifts about, or he went down or left before it was over: his fleets bring some of it, and of what fell before he left nothing.)
+  if (won && row.sides[0].fleet && (!ship || result.left || result.how === "beaten") && !fight.beside && dropsLoot(world, theirs.party)) { const { world: with_, share } = withShare(next, { downed: result.left ? result.alone[1] : theirs.downed, base: fight.kind === "base" }, sameDice(hash(`loot ${fight.id} ${date}`)), date); next = with_; if (share) row.share = share; }
   next = withAge(next, ({ battles }) => ({ battles: [...battles, row].slice(-KEPT) }));
   const wakes = ship && result.how === "beaten" ? wakesAt(next, fight.place, date, player) : null;
   return { world: wakes ? withWoken(next, wakes, date) : next, row, wakes: wakes && { ...wakes, lost: list(ageOf(next).pilot?.hold).length > 0 } };

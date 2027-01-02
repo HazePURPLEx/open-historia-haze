@@ -107,7 +107,7 @@ export const createSpaceSound = ({ makeContext, fetchBytes, read, timers = { set
           if (way && !going) { once("way-begins", LOUD.jump); going = timers.set(() => road.set(1), WAY_MS); } else if (!way && going) { timers.clear(going); going = null; road.set(0); once("way-ends", LOUD.jump); }
         },
         // (Thirteen bolts a second lie over each other: each is quieter, so that together they are as loud as another gun.)
-        // (`rays`: it is one of those who fire light, fly/battle/rays.js.)
+        // (`rays`: it is one of those who fire light, made/battle/rays.js.)
         shot: (what, { side = 0, far = 0 } = {}, rays = false) => once(rays ? (what === "bolt" ? either("glint", 3) : either("ray", 2)) : what === "bolt" ? either("bolt", 3) : what === "missile" ? either("missile", 2) : "slug", LOUD.guns * (what === "bolt" ? 0.45 : 1), { side, far }),
         arms: (what, { side = 0, far = 0 } = {}) => { if (ARMS[what]) once(ARMS[what][0], LOUD.guns * ARMS[what][1], { side, far }); }, charge,
         hit: ({ side = 0, far = 0 } = {}) => { const now = ctx?.currentTime ?? 0; if (now - last < HITS_APART) return; last = now; once("hit", LOUD.guns, { side, far }); },

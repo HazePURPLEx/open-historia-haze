@@ -23,7 +23,7 @@ const LEVELS = [[LOCAL, "Hackney"], [REGIONAL, "London"], [NATIONAL, GB], [WORLD
 
 test("money: a mortgage costs a tenth less in interest where she is, and its payment stays", () => {
   const houses = (item = {}) => start({ character: { settings: { fortuneStat: "fortune" }, possessions: [{ id: "h", name: "Flat", category: "Properties", value: 300000, owed: 200000, rate: 5, years: 25, ...item }] } });
-  const month = (world) => { const done = settleCharacterPeriod({ ...world, stats: { [player]: { fortune: 100000 } } }, player, "2016-01-01", "2016-01-31"), flat = done.world.character.possessions[0]; return { paid: done.mortgages, interest: flat.owed - 200000 + (done.mortgages || 0) }; };
+  const month = (world) => { const done = settleCharacterPeriod({ ...world, stats: { [player]: { fortune: 100000 } } }, player, "2016-01-02", "2016-02-01"), flat = done.world.character.possessions[0]; return { paid: done.mortgages, interest: flat.owed - 200000 + (done.mortgages || 0) }; };
   const was = month(houses()); assert.ok(was.interest > 700, `${was.interest}`);
   for (const [level, place] of LEVELS) { const now = month(inside(houses(), "money", level, place)); near(now.interest / was.interest, 0.9, 0.001); assert.equal(now.paid, was.paid); }
   for (const [level, place] of ELSEWHERE) assert.deepEqual(month(inside(houses(), "money", level, place)), was);

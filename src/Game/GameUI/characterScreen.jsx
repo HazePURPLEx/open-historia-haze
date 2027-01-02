@@ -24,6 +24,7 @@ import { ACCENT, ACCENT_SOFT, FAINT, GREEN, INK, LINE, RED, SOFT } from "./chara
 import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { Link } from "./window/Link.jsx";
+import { ShipsBehind, useTripsBehind } from "./window/ShipsBehind.jsx";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule, upThere } from "../../runtime/schedule.js";
 import { hasYourStats, isYourBar } from "../../runtime/yourStats.js";
@@ -196,6 +197,7 @@ const POWERS_SHOWN = 8;
 export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, year, posts = [], onPowers = null }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
   const { in: income, out: costs, tax } = year;
+  const trips = useTripsBehind(sheet.ledger);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
   const worn = sheet.possessions.filter((item) => seenOn(item, sheet.possessions));
@@ -258,7 +260,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           {/* A cash line moves his pocket, not his bank: its amount is its cash. */}
           {newestFirst(sheet.ledger).slice(0, 6).map((line, index) => {
             const sum = line.amount || line.cash || 0;
-            return <Line key={`${line.date}${index}`} whole left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
+            return <React.Fragment key={`${line.date}${index}`}><Line whole left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} /><ShipsBehind trips={trips.get(line)} fmt={fmt} /></React.Fragment>;
           })}
         </Card>
       </div>

@@ -89,7 +89,8 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   assert.match(gameplay, /phoneTextsPromptBlock\(world, \{ round: Number\(game\?\.round\) \|\| 0, player: leaderOf/);
   assert.match(read("../Game/AI/main.jsx"), /phoneTextsPromptBlock\(worldData/);
   const schemas = read("../Game/AI/gameplaySchemas.js");
-  assert.match(schemas, /phoneText: PHONE_TEXT_SCHEMA,/);
+  // (What may come back; what is asked for is the tool. Face to face two more may come: what they do and their face.)
+  assert.match(schemas, /phoneText: PHONE_TEXT_ANSWER_SCHEMA,/);
   assert.match(schemas, /phoneText: PHONE_TEXT_TOOL,/);
   const prompts = JSON.parse(read("../Game/AI/defaultPrompts.json"));
   assert.match(prompts.tasks.phoneText, /\$\{phoneTextCard\}/);

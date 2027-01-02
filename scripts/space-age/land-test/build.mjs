@@ -11,8 +11,11 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive:
 await build({ ...how, entryPoints: [path.join(here, "page.js")], outfile: path.join(out, "page.js"), alias: { ship: path.join(root, "src/Game/Space/fly/ships.js") }, nodePaths: [path.join(root, "node_modules")] });
 await build({ ...how, entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: out });
 await build({ ...how, entryPoints: [path.join(root, "src/Game/Space/open/worker.js")], outfile: path.join(out, "ground-worker.js") });
+// (Where made/join/beastsIn.js looks for it from the page.)
+await build({ ...how, entryPoints: [path.join(root, "src/Game/Space/made/beasts/growWorker.js")], outfile: path.join(out, "beasts/growWorker.js") });
 fs.copyFileSync(path.join(here, "index.html"), path.join(out, "index.html")); for (const world of ["mars", "moon"]) fs.cpSync(path.join(root, "public", world), path.join(out, world), { recursive: true });
 fs.cpSync(path.join(root, "public/earth"), path.join(out, "earth"), { recursive: true });
+for (const own of ["space/giants", "venus"]) fs.cpSync(path.join(root, "public", own), path.join(out, own), { recursive: true });
 for (const own of ["wild", "ground", "surfaces", "parts", "found-ships", "suits", "hold", "shell", "made", "vehicles"]) fs.cpSync(path.join(root, "public/space-age", own), path.join(out, "space-age", own), { recursive: true });
 for (const file of JSON.parse(fs.readFileSync(path.join(here, "people.json"), "utf8"))) { fs.mkdirSync(path.dirname(path.join(out, "assets", file)), { recursive: true }); fs.copyFileSync(path.join(from, file), path.join(out, "assets", file)); }
 console.log(out);

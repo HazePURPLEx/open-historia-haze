@@ -1,5 +1,5 @@
 /*! Open Historia — the cards that come to him: when, and what each choice brings © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For a life played without the AI. Each card, by its key (its words are texts.js's):
+// Each card, by its key (its words are texts.js's):
 //
 //   when(life)   what it is about, where it fits that day (life.js), else null: { who, name, job, firm, … }; `who` is somebody's id, `name` their first name
 //   options      [key, { does, costs, said, needs: [bar, least], firm }]: `costs` is paid first (`said`: its label says it already); under `needs` he can't choose it;
@@ -8,12 +8,15 @@
 //   yours        comes of something he did, and so sooner than the rest
 //   day(life)    comes on its very day, and no other card in the week before
 //   follows      comes only after another (effects.js later); `comes`: what it brings by itself, whatever he chooses
+//   soon         he has only days to answer it: time running by itself stops on its day, and a skip brings it in its last days (deal.js SOON)
 //   keeps        how many days it waits for him, where that is more than KEEPS (deal.js)
 //
 // A new one: its words in texts.js, a row here, and `node --test src/runtime/lifeCards`.
 import { FIRM, GRAHAM, HARRIET, JULIAN } from "./life.js";
-import { all, closer, comesLater, does, eveningWith, gain, home, knows, later, learns, life, lot, maskKnown, meets, nextCountsDouble, owesHim, owns, pay, paysBack, raise, up, wages } from "./effects.js";
-import { addGameDays, addGameMonths } from "../gameDates.js";
+import { all, closer, comesLater, does, eveningWith, gain, held, home, knows, later, learns, life, lot, maskKnown, meets, meetsThen, nextCountsDouble, ordered, owesHim, owns, pay, paysBack, raise, sent, takesOn, up, wages } from "./effects.js";
+import { addGameDays, addGameMonths, formatGameDateReadable } from "../gameDates.js";
+import { TOLD } from "../yourStats.js";
+import { LOADS, NEXT_FLIGHT, TAKES } from "../freight.js";
 
 const first = (name) => String(name).split(" ")[0];
 const about = (person) => (person ? { who: person.id, name: first(person.name), full: person.name } : null);
@@ -27,6 +30,13 @@ const adult = { ages: [24, 62] };
 const nextMay = (date) => { const may = `${date.slice(0, -6)}-05-19`; return may > addGameDays(date, 7) ? may : addGameMonths(may, 12); };
 const RADIOS = owns("A box of radio parts", "Gear", "From the market. Good parts for the next project.");
 const OFFICE = ["office", "sales", "research", "software", "adviser", "reporter"], BENCH = ["lab", "robots"];
+// Somebody from where he works: met there, and back a week or so later for one drink.
+const WORKMATE = { title: "From work", ages: [20, 58] };
+const mate = (met, more = {}) => meetsThen(meets({ ...WORKMATE, met, ...more }), "oneDrink", 17);
+// What a job brings comes only while he still has it (firstDay.js says when).
+const atWork = (he, facts) => yes(he.working(facts.job), facts);
+const said = (date) => formatGameDateReadable(date, "D MMMM");
+const WHEEL = "A steering wheel for a satellite", SITE = "The launch site";
 const card = (key, when, options, more = {}) => Object.freeze({ key, when, options: Object.freeze(options), once: false, yours: false, ...more });
 
 export const CARDS = Object.freeze([
@@ -53,7 +63,7 @@ export const CARDS = Object.freeze([
     ["nine", nothing], ["help", so(meets({ drawn: "him", title: "Lives upstairs", met: "Over a drill, on a Sunday", owes: "you hung his shelf", ...adult }))], ["music", so(life("warlord"))]]),
   card("parcel", (he) => yes(he.neighbours && he.about), [["round", so(meets({ drawn: "her", title: "Teaches the piano at number nine", met: "You signed for her metronome", ...adult }))], ["open", nothing], ["mat", nothing]]),
   card("cat", (he) => yes(he.home && he.neighbours && he.about), [["feed", { costs: 12, ...so(owns("A grey cat", "Other", "It has one white foot. It came in through the window.")) }], ["notice", nothing], ["out", nothing]]),
-  card("twoYears", (he, _facts, kept) => yes(he.rented && !he.unpaidLately && he.since(kept[`home:${he.home.id}`]) >= 90), [
+  card("twoYears", (he, _facts, kept) => yes(he.rented && !he.unpaidLately && he.since(kept[`home:${he.home.id}`]) >= 90, { home: he.home?.id }), [
     ["sign", so(home((one, date) => ({ notes: [one.notes, `The rent stays as it is until ${addGameMonths(date, 24)}.`].filter(Boolean).join(" ") })))],
     ["less", { ...so(up("business")), else: ["reputation", 40, "lessWon", so(up("business"), home((one) => ({ upkeep: Math.max(1, one.upkeep - 240) })))] }], ["leave", nothing]], { yours: true }),
   card("first", (he) => yes(he.funds > 500, {}), [
@@ -88,6 +98,25 @@ export const CARDS = Object.freeze([
     ["help", { costs: 20, ...so(up("reputation"), life("paragon")) }], ["box", { costs: 50, said: true, ...so(life("paragon")) }], ["bird", so(meets({ drawn: "him", ages: [30, 50], title: "Came out of the war with his family", met: "At the community centre", notes: "Has a bird called President." }))]]),
   card("photo", (he) => yes(he.inNews && he.about), [["bad", so(up("charm", 1))], ["sign", so(up("publicProfile"))], ["window", nothing]], { yours: true }),
   card("virus", (he) => yes(he.jax && he.about), [["jax", so(life("paragon"))], ["talk", nothing], ["hang", nothing]]),
+  // --- What a job from the page Work and study brings (firstDay.js) ------------------------------------------------------------------------------------------
+  card("firstFloor", atWork, [["ask", so(mate("On your first shift"))], ["alone", so(up("intellect"))], ["carry", so(up("fitness"))]], { follows: true }),
+  card("firstCounter", atWork, [["kind", so(up("charm"))], ["ask", so(mate("Behind the counter, on your first day"))], ["buy", { costs: 8, said: true, ...so(owns("A kettle", "Other", "You don’t sell kettles. This one works.")) }]], { follows: true }),
+  card("firstDesk", atWork, [["round", so(up("connections"))], ["tea", so(mate("Over the first cup of tea"))], ["read", so(up("business"))]], { follows: true }),
+  card("firstBench", atWork, [["knock", so(mate("Through a glass door, on your first day"))], ["badge", so(up("reputation"))], ["follow", so(life("warlord"))]], { follows: true }),
+  card("firstSpace", atWork, [["how", so(mate("At lunch, over how a rocket gets there", { title: "Works with rockets" }))], ["breaks", so(up("intellect"))], ["nice", nothing]], { follows: true }),
+  card("double", atWork, [["stay", so(gain(70))], ["train", so(up("leadership", TOLD.medium))], ["home", nothing]], { follows: true }),
+  card("till", atWork, [["pay", { costs: 20, said: true, ...so(up("reputation", TOLD.medium)) }], ["count", so(up("business"))], ["me", nothing]], { follows: true }),
+  card("nought", atWork, [["ring", so(up("connections"))], ["tell", so(meets({ ...WORKMATE, met: "Over a nought too many", owes: "you kept quiet about a nought" }))], ["boss", so(up("business"), life("warlord"))]], { follows: true }),
+  card("oneDrink", (he, facts) => { const one = he.people.find((each) => each.id === facts.who); return yes(he.about && one && he.working(facts.job), { ...facts, name: one && first(one.name) }); }, [["go", { costs: 15, said: true, ...so(closer()) }], ["lend", { costs: 60, said: true, ...so(owesHim("you lent them the last of their rent")) }], ["home", nothing]], { follows: true }),
+  // (A better job, offered without the points it asks of anybody else: what the one he has leads on to.)
+  card("opening", (he, facts) => { const job = he.working(facts.job), next = job && he.next(job); return yes(next, { ...facts, ...next }); }, [
+    ["take", so(takesOn())], ["raise", { ...nothing, else: ["business", 30, "raiseWon", so(raise(1200))] }], ["pass", so(meets({ ...WORKMATE, met: "You told them of a job", owes: "you let them have the job" }))]], { follows: true }),
+  // A delivery that has to catch a rocket, and what came of it, read from the delivery itself (freight.js).
+  card("crate", (he, facts) => yes(he.working(facts.job), { ...facts, order: `wheel-${he.date}`, closes: said(addGameDays(he.date, LOADS)), leaves: said(addGameDays(he.date, LOADS + 1)), slow: said(addGameDays(he.date, TAKES.ordinary)) }), [
+    ["drive", so(gain(20), sent("express"), comesDown(1))], ["extra", so(gain(60), sent("ordinary"), comesDown(1))], ["ring", { needs: ["connections", 15], ...so(held(1), sent("ordinary"), comesDown(2)) }]], { follows: true, soon: true, comes: ordered(WHEEL, SITE) }),
+  card("flew", (he, facts) => yes(he.order(facts.order)?.state === "flown", { ...facts, came: true }), [["dish", so(gain(120), up("intellect"))], ["watch", so(up("connections"))]], { follows: true }),
+  card("stayed", (he, facts) => { const order = he.order(facts.order); return yes(order && order.state !== "flown" && order.missed.length, { ...facts, came: true, again: order?.missed.length ? said(addGameDays(order.missed[0].on, NEXT_FLIGHT + 1)) : "" }); }, [["see", so(up("reputation"), flies(NEXT_FLIGHT - 7))], ["bench", so(up("intellect"), flies(NEXT_FLIGHT - 7))]], { follows: true }),
+  card("window", (he) => yes(he.city && he.about && !he.jobs.length && !he.running.length), [["in", so(gain(55), up("fitness"))], ["ask", so(up("connections"), meets({ drawn: "", ages: [35, 70], title: "Has the newsagent’s on your street", met: "You asked who was hiring", notes: "Knows who is looking for people." }))], ["walk", nothing]], { yours: true }),
   // --- Rise to Power ----------------------------------------------------------------------------------------------------------------------------------------
   card("yearToday", (he) => yes(he.rise && he.date === "2016-02-19" && he.about), [["go", { costs: 38 }], ["work", nothing], ["candle", nothing]], { once: true, day: true, keeps: 45 }),
   card("chemist", (he) => yes(he.rise && he.julian && he.london && he.about && he.met(GRAHAM) !== true && !he.gone(GRAHAM)), [
@@ -117,6 +146,13 @@ export const CARDS = Object.freeze([
     ["be", so(up("connections"), life("architect"))], ["not", so(meets({ drawn: "her", title: "Had the list at the wrong party", met: "At a party neither of you belonged to", ...adult }))],
     ["coat", so(life("warlord"), owns("Rupert's coat", "Wardrobe", "Better than yours."))]]),
 ]);
+// With the AI on, people of his are its to speak for, and the story it has told may have gone another way. So then none come about his mother or father, his
+// friends, whom he loves or loved, Sir Julian and his own, Harriet and JAX; nor the one where money lent comes back with a card, which one skip could pass by.
+export const WITHOUT_AI = new Set(["first", "printerMum", "printerDad", "piano", "jumper", "chapter", "busy", "rye", "virus", "yearToday", "chemist", "brother", "rowing", "genius", "watch", "shareholder", "meeting", "outside", "breakfast", "oneDrink"]);
+export const comesWith = (key, ai) => !ai || !WITHOUT_AI.has(key);
 export const cardOf = (key) => CARDS.find((one) => one.key === key) || null;
+// What came of the delivery: a week after the day it was to fly, whichever of the two it is.
+function comesDown(held) { const on = (facts) => (date) => addGameDays(facts.order.slice(-10), LOADS + 8 + held - 1) > date ? addGameDays(facts.order.slice(-10), LOADS + 8 + held - 1) : addGameDays(date, 1); return (world, told) => all(later("flew", on(told.facts)), later("stayed", on(told.facts)))(world, told); }
+function flies(days) { return later("flew", days + 7); }
 function meetsGraham(met) { return knows(GRAHAM, { group: "people", title: "Has a chemist's shop in Croydon", role: "Sir Julian Marchbank's brother", where: "Croydon, London", born: "1963-09-25", met, standing: "warm" }); }
 function meetsHarriet(world, told) { return knows(HARRIET, { met: "On the next rowing machine", standing: "warm" })(world, told); }

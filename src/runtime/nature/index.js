@@ -36,7 +36,7 @@ export const hasNatures = (world) => typeof world?.nature?.seed === "string" && 
 // By blood: nobody's parents are those who adopted them, or a step-parent. The mother first.
 const bloodOf = (tree, key) => {
   const one = tree.people.get(key); if (!one || one.adopted) return [null, null];
-  const both = parentsIn(tree, key).filter((parent) => parent !== one.step), sexOf = (parent) => (parent === YOU ? "boy" : tree.people.get(parent).sex), out = [null, null];
+  const both = parentsIn(tree, key).filter((parent) => parent !== one.step), sexOf = (parent) => tree.people.get(parent).sex || (parent === YOU ? "boy" : ""), out = [null, null];
   for (const parent of both) { const at = { girl: 0, boy: 1 }[sexOf(parent)]; if (at !== undefined && !out[at]) out[at] = parent; }
   for (const parent of both) if (!out.includes(parent)) out[out[0] ? 1 : 0] = parent;
   return out;
@@ -113,6 +113,8 @@ const findIn = (book, who) => {
   return { key, row: book.people.get(key), one: tree.people.get(key) || { key, name, sex: "", card: null, born: "" } };
 };
 
+/** What is kept of somebody, whole, for when they are kept under another key (heirs/succession.js). */
+export const keptRowOf = (world, who) => { const found = hasNatures(world) && findIn(bookOf(world), who); return found ? { ...found.row, name: foldName(found.one.name) } : null; };
 /** Keeps what was settled at a birth, so that nothing that changes later changes it. The same world where there is nothing new. */
 export const withNatures = (world, { player = "", keep = "" } = {}) => {
   if (!hasNatures(world)) return world;

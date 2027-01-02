@@ -7,6 +7,7 @@ import { assertCampaignUnchanged } from "../../runtime/campaignGuard.js";
 import { addGameDays } from "../../runtime/gameDates.js";
 import { mutateCanonicalTurnState, mutateWorldState, readGameStateBundle, readInterceptsState } from "../../runtime/gameState.js";
 import { playerIsPerson } from "../../runtime/groups.js";
+import { dueStop } from "../../runtime/dueStops.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { withOwnTrip } from "../../runtime/space/age/pilot.js";
 import { ageOf } from "../../runtime/space/age/record.js";
@@ -79,7 +80,9 @@ const spaceOnly = async (bundle, to, { onProgress, signal, campaignId, start = b
 export const skipInSpace = async ({ step = 0, days = 0, onProgress, signal } = {}) => {
   const campaignId = activeCampaignId(), bundle = await readyGame(), way = stoppedOf(bundle.world) && (days ? { to: addGameDays(bundle.game.gameDate, days) } : stepsAhead(bundle.world, bundle.game.gameDate)[step]);
   if (!way) throw new Error("The Earth isn't stopped.");
-  return busy(() => skipTo(bundle, way.to, { onProgress, signal, campaignId }));
+  // (No further than a day on which something of his up there falls due: runtime/dueStops.js.)
+  const { hisSpace, spaceOwners, spaceShared, builtInRules } = bundle.world, due = dueStop({ hisSpace, spaceOwners, spaceShared, builtInRules }, { from: bundle.game.gameDate, to: way.to });
+  return busy(() => skipTo(bundle, due?.date || way.to, { onProgress, signal, campaignId }));
 };
 
 // The Earth goes on: from up there, or once he is home (`fly`), a turn of space only of its own where the way takes time. Then all it missed, in one skip.
