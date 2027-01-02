@@ -153,22 +153,19 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
         // vTint: where it lies on the flat hand, in tenths of a metre; x: 1 on its back to -1 inside; y: how far along a finger, 0 to 3 (0: no finger, -5: the sleeve); w: how open it lies to the light.
         vec3 p=vTint*100.;float side=vStuff.x,part=vStuff.y,a_=fwidth(side)*.75+.004,ap=fwidth(part)*.75+.002,mm=length(fwidth(p))+1e-4,near=1.-smoothstep(.25,.9,mm);vec2 u=p.xz+vec2(p.y*.6,p.y*.35);metal_=0.;
         vec4 fold=texture2D(grain,u*.0075),skin_=texture2D(grain,u*.045),hair=texture2D(grain,u*.19);float weave=(sin(u.x*7.)*sin(u.y*7.))*near;
-        if(part<-1.){relief=(fold.r-.5)*1.3+(skin_.g-.5)*.22+weave*.03;c=vec3(.245,.236,.212)*(.84+.32*fold.g)*(1.+weave*.06);rough_=.93;}
+        if(part<-1.){relief=(fold.r-.5)*1.3+(skin_.g-.5)*.22+weave*.03;c=vec3(.285,.272,.242)*(.84+.32*fold.g)*(1.+weave*.06);rough_=.93;}
         else{
           float cap=smoothstep(2.44-ap,2.44+ap,part),in_=max(smoothstep(a_,-a_,side+.04),cap)*smoothstep(7.,5.,p.z),d=(side+.04)*9.5;
           // Cloth on its back.
-          vec3 cloth=vec3(.205,.198,.180)*(.82+.36*fold.g)*(1.+weave*.07);float h=(fold.r-.5)*.9+(skin_.g-.5)*.16+weave*.03;
-          // Leather inside it: pores, and the lines a hand folds along.
-          vec3 hide=vec3(.047,.039,.032)*(.72+.6*skin_.r);float lines=exp(-pow((p.z+74.+p.x*.28)/1.5,2.))*step(0.,-side)+exp(-pow((p.z+58.-p.x*.42)/1.5,2.))*step(0.,-side);h=mix(h,(skin_.r-.5)*.30+(hair.r-.5)*.12*near-lines*.5,in_);c=mix(cloth,hide,in_);rough_=mix(.92,.60+.18*(skin_.g-.5),in_);
+          vec3 cloth=vec3(.275,.262,.232)*(.82+.36*fold.g)*(1.+weave*.07);float h=(fold.r-.5)*.9+(skin_.g-.5)*.16+weave*.03;
+          // Inside it a closer, smoother cloth, a little darker, with the lines a hand folds along.
+          vec3 hide=vec3(.168,.158,.138)*(.84+.32*skin_.r);float lines=exp(-pow((p.z+74.+p.x*.28)/1.5,2.))*step(0.,-side)+exp(-pow((p.z+58.-p.x*.42)/1.5,2.))*step(0.,-side);h=mix(h,(fold.r-.5)*.5+(skin_.r-.5)*.16-lines*.35,in_);c=mix(cloth,hide,in_);rough_=mix(.92,.80+.12*(skin_.g-.5),in_);
           // The seam between them and round the caps of the fingers, with its stitches.
-          /* (Between two fingers the place along a finger leaps from one to the other: nothing is sewn there.) */ float one_=smoothstep(.13,.07,fwidth(part)/mm),hand=smoothstep(-1.,-6.,p.z)*smoothstep(26.,36.,length(p-vec3(-31.,-4.,-62.))),cut=exp(-pow(d/.55,2.))*(1.-cap)*hand+exp(-pow((part-2.44)*20./.55,2.))*step(-.04,side)*one_,run=abs(p.z)+abs(p.x)*.6,sew=(smoothstep(.45,.15,abs(abs(d)-1.7))*(1.-cap)*hand)*smoothstep(-.2,.2,sin(run*2.2))*near;h-=cut*.55;c*=1.-.62*cut;c=mix(c,vec3(.30,.285,.25),sew*.75);
-          // Three seams along the back of the hand, and folds across the joints.
-          float back=smoothstep(.45,.75,side)*(1.-step(.3,part)),fan=p.x*(1.+(p.z+20.)*-.0035),rib=(exp(-pow((fan+9.)/.6,2.))+exp(-pow((fan-8.)/.6,2.))+exp(-pow((fan-25.)/.6,2.)))*back*smoothstep(-80.,-74.,p.z)*smoothstep(-18.,-24.,p.z);h-=rib*.5;c*=1.-.45*rib;
+          /* (Between two fingers the place along a finger leaps from one to the other: nothing is sewn there.) */ float one_=smoothstep(.13,.07,fwidth(part)/mm),hand=smoothstep(-1.,-6.,p.z)*smoothstep(26.,36.,length(p-vec3(-31.,-4.,-62.))),cut=exp(-pow(d/.55,2.))*(1.-cap)*hand+exp(-pow((part-2.44)*20./.55,2.))*step(-.04,side)*one_,run=abs(p.z)+abs(p.x)*.6,sew=(smoothstep(.45,.15,abs(abs(d)-1.7))*(1.-cap)*hand)*smoothstep(-.2,.2,sin(run*2.2))*near;h-=cut*.55;c*=1.-.45*cut;c=mix(c,vec3(.27,.26,.235),sew*.4);
+          // Folds across the joints.
           float q=min(abs(part-1.02),abs(part-2.)),bends=smoothstep(.20,.03,q)*step(.3,part)*one_,crease=pow(.5+.5*sin(part*40.+fold.r*5.+p.x*.15),3.);h-=bends*crease*.14*(1.-.4*in_);c*=1.-.10*bends*crease;
-          // One guard over the knuckles, of hard rubber, with an edge.
-          float gz=(p.z+98.-.0055*(p.x-3.)*(p.x-3.))/14.,gx=(p.x-9.)/40.,g1=min(1.-gz*gz*gz*gz,1.-pow(abs(gx),6.)),ag=fwidth(g1)*.75+.01,gum=smoothstep(.22-ag,.22+ag,g1)*step(.2,side)*step(p.x,48.)*(1.-step(1.,part));c=mix(c,vec3(.024,.025,.027)*(.8+.4*skin_.r),gum);rough_=mix(rough_,.48+.15*(skin_.g-.5),gum);h=mix(h,(skin_.r-.5)*.10,gum);c*=1.-.5*exp(-pow((g1-.20)/.06,2.))*step(.2,side)*step(part,1.);
-          // The strap round the wrist.
-          float az=fwidth(p.z)*.75+.05,strap=smoothstep(8.+az,8.-az,abs(p.z));c=mix(c,vec3(.033,.034,.037)*(1.+.25*sin(p.z*3.4)*near),strap);rough_=mix(rough_,.72,strap);h=mix(h,sin(p.z*3.4)*.06*near,strap);c*=1.-.45*exp(-pow((abs(p.z)-8.6)/.7,2.));
+          // The knitted cuff round the wrist.
+          float az=fwidth(p.z)*.75+.05,strap=smoothstep(8.+az,8.-az,abs(p.z));c=mix(c,vec3(.150,.143,.128)*(1.+.25*sin(p.z*3.4)*near),strap);rough_=mix(rough_,.72,strap);h=mix(h,sin(p.z*3.4)*.06*near,strap);c*=1.-.45*exp(-pow((abs(p.z)-8.6)/.7,2.));
           relief=h;
         }
         // (Dust of the places he walks in, and what one finger takes of the light of another.)

@@ -105,7 +105,7 @@ GRAPHICS=low SIZE=1280x720 node scripts/space-age/made-worlds/firstPlay.mjs <fol
 
 ## Hands
 
-`arms/handShape.js` bends one hand (`handCage.js`, made by `scripts/space-age/arms/hand.mjs` from the scene maker's own man) into a hold of `arms/hands.js` (its fingers are straight and even, so 0 degrees at a joint is straight): the grip of a gun, the hand under a rifle, both hands on a pistol, a fist for the sword and the scanner, open, and reaching. `scripts/space-age/arms/holds.mjs right|fist|under|both` works a hold out anew when a handle changes. The glove (cloth, leather, seams, knuckle guard) is `KIND.glove` in `arms/kit.js`. While his left hand reaches for something it leaves the weapon, so there are never three.
+`arms/handShape.js` bends one hand (`handCage.js`, made by `scripts/space-age/arms/hand.mjs <right.glb>` from a modelled and rigged hand, the WebXR Input Profiles' generic hand, MIT licence, see `arms/CREDITS.md`) into a hold of `arms/hands.js` (its fingers are straight and even, so 0 degrees at a joint is straight): the grip of a gun, the hand under a rifle, both hands on a pistol, a fist for the sword and the scanner, open, and reaching. `scripts/space-age/arms/holds.mjs right|fist|under|both` works a hold out anew when a handle changes; look at it from his own eyes, not only from the side: under a rifle the wrist hangs below the weapon, or the sleeve stands before the hand. The glove (one cloth, a little darker inside the hand, a knitted cuff) is `KIND.glove` in `arms/kit.js`. While his left hand reaches for something it leaves the weapon, so there are never three.
 
 ## Lightning on the ground
 
