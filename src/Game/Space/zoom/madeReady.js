@@ -1,6 +1,7 @@
 /*! Open Historia — having the graphics card make things ready beside the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The first time something is drawn, the graphics card has to make ready what it is drawn with. On Windows that can take many seconds, and whoever draws with it before it is done makes the whole game stand still.
 import { nextTask } from "../../../runtime/nextTask.js";
+import { breathe, isQuiet, piece } from "../../../runtime/quiet.js";
 import { BackSide, DoubleSide, FrontSide, HalfFloatType, MeshDepthMaterial, MeshDistanceMaterial, WebGLRenderTarget } from "three";
 
 /** Settles once `list` (meshes) can be drawn with at once, in `scene`; the game goes on meanwhile. Where it can't be made ready beforehand it is as it was: made as it is drawn. */
@@ -23,12 +24,12 @@ export const cardDone = async (renderer, most = 120) => {
 // That is asked of the graphics card itself: with `mipmapsAutoUpdate` changed between two pieces three.js would begin a new, empty pile, and what went over before were lost.)
 const MOST = 6 << 20;
 export const inLayers = async (renderer, picture, gone = () => false) => {
-  const { data, depth } = picture.image, each = data.byteLength / depth, some = Math.max(1, Math.floor(MOST / each)), auto = picture.mipmapsAutoUpdate; if (depth <= some) { renderer.initTexture(picture); return; }
+  const { data, depth } = picture.image, each = data.byteLength / depth, some = Math.max(1, Math.floor((isQuiet() ? MOST / 3 : MOST) / each)), auto = picture.mipmapsAutoUpdate; if (depth <= some) { renderer.initTexture(picture); return; }
   for (let at = 0; at < depth; at += some) {
     if (gone()) { /* (Half of it is there: whoever draws it all the same gets it whole.) */ picture.clearLayerUpdates(); picture.needsUpdate = true; break; }
     for (let n = at; n < Math.min(depth, at + some); n += 1) picture.addLayerUpdate(n); picture.mipmapsAutoUpdate = false; if (at) picture.needsUpdate = true; renderer.initTexture(picture);
     if (auto && picture.generateMipmaps && at + some >= depth) { const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(picture).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
-    await cardDone(renderer);
+    await cardDone(renderer); if (isQuiet()) await breathe();
   }
   picture.mipmapsAutoUpdate = auto;
 };
@@ -40,7 +41,7 @@ export const picturesReady = async (renderer, list, gone = () => false) => {
   for (const [n, picture] of rows.entries()) {
     const made = await soon; if (gone()) { made?.close(); return; } soon = n + 1 < rows.length ? unpacked(rows[n + 1]) : null; if (there(picture)) { made?.close(); continue; }
     if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else if (picture.isDataArrayTexture && picture.image.data) await inLayers(renderer, picture, gone); else renderer.initTexture(picture);
-    await cardDone(renderer);
+    await cardDone(renderer); if (isQuiet()) await breathe();
   }
 };
 // Whatever throws a shadow is drawn once more, as its light sees it, with a material three.js only picks as it draws that: the same ones here (WebGLShadowMap.js getDepthMaterial), so that they are ready by then too.
@@ -61,10 +62,10 @@ const drawnWith = async (renderer, list, scene, camera, gone, { as = (work) => w
   // (Asked for in the name of `scene`, not by it: three.js keeps the lamps it counted last for each, and would draw the next shadows for the lamps that are still to come.)
   const all = [...list, ...shadesOf(renderer, list, scene)], made = new Set(), stands = Object.create(scene), small = new WebGLRenderTarget(8, 8, { type: HalfFloatType });
   for (let at = 0; at < all.length && !gone();) {
-    if (at) await nextTask(); if (gone()) break;
+    if (at) await breathe(); if (gone()) break;
     as(() => {
-      const was = renderer.getRenderTarget(), until = performance.now() + STRETCH; renderer.setRenderTarget(screen ? null : small);
-      try { do { const some = all.slice(at, at + SOME), kept = goesOn(renderer, some); at += SOME; renderer.compile({ traverse: (take) => some.forEach(take), traverseVisible: () => {} }, camera, stands); kept(); } while (at < all.length && performance.now() < until); } catch (error) { console.warn("made ready", error); } finally { renderer.setRenderTarget(was); }
+      const was = renderer.getRenderTarget(), until = performance.now() + piece(STRETCH); renderer.setRenderTarget(screen ? null : small);
+      try { do { const some = all.slice(at, at + (isQuiet() ? 1 : SOME)), kept = goesOn(renderer, some); at += some.length; renderer.compile({ traverse: (take) => some.forEach(take), traverseVisible: () => {} }, camera, stands); kept(); } while (at < all.length && performance.now() < until); } catch (error) { console.warn("made ready", error); } finally { renderer.setRenderTarget(was); }
     });
   }
   small.dispose(); for (const { material } of all) for (const one of [material].flat()) for (const program of renderer.properties.get(one).programs?.values() || []) made.add(program);

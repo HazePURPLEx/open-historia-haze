@@ -1,0 +1,65 @@
+# The trial app for the made worlds (scripts/space-age/trial-app) as one zip on a pre-release of its own. Nothing else.
+# It never touches desktop-stable, desktop-test, desktop-beta or their chunks, and no app asks for updates under this tag. Runs when this file is pushed on the branch below, and never publishes over a trial that is out.
+name: Trial app (Windows, one zip)
+
+on:
+  push:
+    branches: [claude/project-thread-bhg7mh]
+    paths: [.github/workflows/trial-app.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trial-app
+
+env:
+  TAG: fate-worlds-trial-4
+  NAME: Fate Worlds Trial 4
+  FILE: Fate-Worlds-Trial-4.zip
+  # (Not called ZIP: the program zip reads its own options from a variable of that name.)
+  ELECTRON: 44.1.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Not if it is out already
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is out already."; exit 1; fi
+      - run: npm ci --no-audit --no-fund
+      - name: Build the game with the made worlds switched on
+        run: npx vite build --outDir "$RUNNER_TEMP/game"
+        env:
+          VITE_MADE_WORLDS: "1"
+          NODE_OPTIONS: --max-old-space-size=8000
+      - name: Put the app together
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/electron/electron/releases/download/v$ELECTRON"
+          curl -fsSLO "$base/electron-v$ELECTRON-win32-x64.zip"
+          curl -fsSL "$base/SHASUMS256.txt" | tr -d '*' | grep " electron-v$ELECTRON-win32-x64.zip$" | sha256sum -c
+          mkdir electron app && unzip -q "electron-v$ELECTRON-win32-x64.zip" -d electron
+          tar xJf "$GITHUB_WORKSPACE/scripts/space-age/trial-app/first-game.tar.xz"
+          node "$GITHUB_WORKSPACE/scripts/space-age/trial-app/build.mjs" game electron "app/$NAME" first
+          cd app
+          zip -q -r -n .bin:.webp:.jpg:.png:.mp3:.ogg:.gz:.br:.avif:.woff2 "../$FILE" "$NAME"
+          cd ..
+          unzip -tq "$FILE"
+          test "$(stat -c %s "$FILE")" -lt 2147483648
+          unzip -l "$FILE" | tail -1
+          sha256sum "$FILE"
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$RUNNER_TEMP/$FILE" --prerelease --latest=false --target "$GITHUB_SHA" --title "$NAME (Windows, for trying out)" --notes "A trial of the new worlds, for Windows. It is an app of its own, not an update: it doesn't touch an installed game, and no installed game takes it for an update.
+
+          Unpack the zip, then start \`$NAME.exe\`. Two games are ready in it: at the home of the Liss, and at the Moon."

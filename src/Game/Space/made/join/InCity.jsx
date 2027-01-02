@@ -10,7 +10,6 @@ import { heldOn } from "../../../../runtime/space/age/held.js";
 import { himOn } from "../../../../runtime/space/age/him.js";
 import { fliesRound, flownShip } from "../../../../runtime/space/age/pilot.js";
 import { stationBy } from "../../../../runtime/space/age/stations.js";
-import { MAKER_BASE } from "../../../GameUI/makerReady.js";
 import { goOn, holdTime, hourExactly, letTimeGo, passTime, timeNow } from "../../../Live/clock.js";
 import { liveSpeed } from "../../../Live/liveClock.js";
 import { addGameDays } from "../../../../runtime/gameDates.js";
@@ -20,6 +19,7 @@ import { useSeat, useSlowTime } from "../../seat/useSeat.js";
 import Sea from "../../boat/Sea.jsx";
 import CityWalk from "../doings/CityWalk.jsx";
 import { craftFor } from "../../fly/craft.js";
+import { cityOptions } from "./cityOptions.js";
 import { descentNow } from "../travel/passage.js";
 import "../../../GameUI/window/window.css";
 import "../../../GameUI/power/power.css";
@@ -27,9 +27,6 @@ import "../../space.css";
 import "../../walk/walk.css";
 import "../../stations/station.css";
 import "./inCity.css";
-
-const BASE = import.meta.env?.BASE_URL || "/", GRAPHICS = import.meta.env?.VITE_MADE_GRAPHICS || "high";
-const packOf = (name) => fetch(`${BASE}space-age/made/${name}`).then((got) => { if (!got.ok) throw new Error(`${name}: ${got.status}`); return got.arrayBuffer(); });
 
 /** `station`: the id of the one it lies under, or `place`: the world of a town he landed at; `under`: cities.js's; `said`: as at every counter; `from`: where he stood before, { isle: the key of the place, and made/doings/cityWalk.js `where` }, or null; `falls`: he comes down out of the sky in his ship, under what travel/passage.js draws; `onUp()`: back up to the station or his ship; `onEnd()`: back to the map. */
 export default function InCity({ station: id = "", place = "", under, said, from = null, falls = false, onUp, onEnd: leaves }) {
@@ -51,10 +48,7 @@ export default function InCity({ station: id = "", place = "", under, said, from
   // (He is no longer there: he has gone home, or a turn was taken back.)
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   useEffect(() => {
-    let gone = false; (async () => { const { city, one, many, crowd, town, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }); if (gone) return;
-      // (The same thing each time it is asked for the same place; the light goes on from the hour it is when he comes there.)
-      const residents = (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }), had = new Map(), optionsOf = (key) => ({ base: BASE, moves: true, get clock() { return hourExactly(); }, graphics: GRAPHICS, ...(key === city ? { start: under.from, folk, crowd: crowd({ file: packOf, residents }), ...(many ? { many } : {}) } : town(key, { file: packOf, residents })) });
-      setIts({ city, one, options: (key) => { if (!had.has(key)) had.set(key, optionsOf(key)); return had.get(key); } });
+    let gone = false; (async () => { const all = await cityOptions(under); if (!gone) setIts(all);
     })().catch((error) => { console.warn("[city]", error); if (!gone) latest.current.onEnd(); }); return () => { gone = true; };
   }, [under]);
   const began = useCallback((it, isle = its.city) => { walk.current = { it, isle }; setReady(true); }, [its]); if (!its || !(row || place)) return null;

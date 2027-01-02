@@ -1,14 +1,15 @@
 /*! Open Historia — his weapon and the law of a city on the screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For doings/CityWalk.jsx. The cross, the red edge, the scope and his health are drawn as they are wherever he walks (walk/walk.css); new are how badly they want him, the shield of a high person, and what it cost him.
 import React, { useEffect, useRef } from "react";
-import { ARMS, armLookOf } from "../../../../runtime/carriedArms.js";
+import { ARMS } from "../../../../runtime/carriedArms.js";
 import { creditsWhole } from "../../../../runtime/space/coins.js";
 import { SCOPE } from "../../walk/scope.jsx";
+import { inHand } from "./inHand.js";
 import "./law.css";
 
 const SAYS = { 1: "You fired a weapon", 2: "You hurt somebody", 3: "You killed somebody", 4: "Their best guards are after you", 5: "You attacked one of their high people" }, SEES = 65;
 /** What law.js needs of a weapon of his. */
-export const inHand = (item) => ({ id: item.id, arm: item.arm, look: armLookOf(item) });
+export { inHand };
 /** What the screen says of the law just now, for React: only whole numbers, so that it changes seldom. */
 export const lawNow = (law) => { const { watch } = law; if (!watch) return null; const her = watch.highs.find((one) => one.state === "backs"); return { step: watch.step, face: watch.face, warned: watch.warned === null ? null : Math.ceil(watch.warned), seen: watch.seen, left: Math.ceil(watch.left), hands: watch.hands, taken: watch.taken || Boolean(watch.over), high: her ? { name: her.name, part: Math.round((her.shield.left / her.shield.holds) * 50) / 50, beam: Math.max(0, Math.ceil(her.beams)), walks: Boolean(her.house) } : null }; };
 /** Written straight on to the page with every picture: `on`: { cross, red, scope, health }, elements. */

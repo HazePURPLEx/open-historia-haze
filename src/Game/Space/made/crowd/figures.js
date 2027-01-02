@@ -3,7 +3,8 @@
 // (pack.js), two moments of it at once, so that one clip passes into another. Their shadows are thrown flat on what they stand on, once however many lie over each other, and not where it is dark already.
 import { BufferAttribute, BufferGeometry, CustomBlending, DstColorFactor, Frustum, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, KeepStencilOp, Matrix4, Mesh, MeshLambertMaterial, NotEqualStencilFunc, PlaneGeometry, Quaternion, ReplaceStencilOp, ShadowMaterial, Sphere, Vector3, ZeroFactor } from "three";
 import { createArm } from "../../arms/models.js";
-import { batchLooks, batchShader } from "./batches.js";
+import { batchingLooks, batchShader } from "./batches.js";
+import { atOnce } from "../../../../runtime/quiet.js";
 import { fitted } from "../look.js";
 
 export const ROW = 12;
@@ -85,15 +86,17 @@ const heldOn = (moves, what, arm = null) => {
 };
 
 /** `made`: made/scene.js's world (its renderer with a stencil, for the shadows); `pack`: pack.js's; `most`: how many people at most; `arm`: { kind, look }, the rifle their guards carry (arms/models.js). */
-export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
+export const createFigures = (how) => atOnce(makingFigures(how));
+/** The same in pieces, for whoever can wait (runtime/quiet.js). */
+export const makingFigures = function* ({ made, pack, most, arm: arm_ = null }) {
   const arm = arm_ && createArm(arm_.kind, { stuff: new MeshLambertMaterial(), look: arm_.look });
   const { scene, camera, all } = made, held = [], group = [], plain = [];
   const many = (g, room, material, { order = 0, takes = true } = {}) => { const own = new InstancedBufferGeometry(); for (const [key, value] of Object.entries(g.attributes)) own.setAttribute(key, value); own.setIndex(g.index); const it = { own, room: 0, n: 0, list: null, buffer: null, mesh: new Mesh(own, material) }; grow(it, room); it.mesh.userData.dry = order > 0; Object.assign(it.mesh, { frustumCulled: false, matrixAutoUpdate: false, receiveShadow: takes, renderOrder: order, visible: false }); scene.add(it.mesh); group.push(it.mesh); held.push(own); plain.push(it); return it; };
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list); const buffer = new InstancedInterleavedBuffer(list, ROW); buffer.setUsage(35048); ["aAt", "aHow", "aRows"].forEach((key, n) => it.own.setAttribute(key, new InterleavedBufferAttribute(buffer, 4, n * 4))); Object.assign(it, { list, buffer, room }); it.own.instanceCount = 0; };
   const sets = pack.looks.map(look => ({ look, nets: [], shades: [] }));
-  const streams = batchLooks({ made, sets, most, group, held, skinOf, shadeOf });
+  const streams = yield* batchingLooks({ made, sets, most, group, held, skinOf, shadeOf });
   for (const set of sets) {
-    const { look } = set;
+    yield; const { look } = set;
     if (!set.nets.length) {
       const near = skinOf(all, look, 4), far = skinOf(all, look, 1);
       held.push(near, far);
@@ -104,7 +107,7 @@ export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
     held.push(shade);
     set.shades = [3, 2].map(n => many(look.levels.at(-n), 8, shade, { order: 2 }));
   }
-  const carried = {}; for (const moves of Object.values(pack.moves)) if (moves.hands) { const material = skinOf(all, { moves, sheet: pack.looks[0].sheet }, 1); held.push(material); for (const what of Object.keys(HELD_IN)) if (moves.clips[HELD_IN[what]] && (arm || !ARMED.includes(what))) { const g = heldOn(moves, what, ARMED.includes(what) ? arm : null); held.push(g); carried[moves.name + what] = many(g, 8, material); } }
+  const carried = {}; for (const moves of Object.values(pack.moves)) if (moves.hands) { const material = skinOf(all, { moves, sheet: pack.looks[0].sheet }, 1); held.push(material); for (const what of Object.keys(HELD_IN)) if (moves.clips[HELD_IN[what]] && (arm || !ARMED.includes(what))) { yield; const g = heldOn(moves, what, ARMED.includes(what) ? arm : null); held.push(g); carried[moves.name + what] = many(g, 8, material); } }
   // The dim place under whoever stands there, where the sky's own light doesn't come.
   const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dim = new ShadowMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); dim.toneMapped = false; dim.onBeforeCompile = (s) => { Object.assign(s.uniforms, { eyeAt: all.eye }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aAt,aHow;uniform vec3 eyeAt;varying vec2 vOn;varying float vThere;").replace("#include <begin_vertex>", "vOn=uv*2.-1.;vec3 transformed=position*.95+aAt.xyz+vec3(0.,.012,0.);vThere=1.-smoothstep(30.,55.,distance(transformed,eyeAt));transformed+=normalize(eyeAt-transformed)*.02;"); s.fragmentShader = s.fragmentShader.replace("uniform vec3 color;", "uniform vec3 color;varying vec2 vOn;varying float vThere;").replace(/gl_FragColor = [^;]*;/, "float r_=1.-length(vOn);if(r_<0.)discard;gl_FragColor=vec4(.03,.035,.05,.52*pow(r_,1.5)*vThere);").replace("#include <colorspace_fragment>", "").replace("#include <tonemapping_fragment>", ""); }; dim.customProgramCacheKey = () => "crowd-dim"; held.push(flat, dim);
   const feet = many(flat, 64, dim, { order: 1, takes: false });

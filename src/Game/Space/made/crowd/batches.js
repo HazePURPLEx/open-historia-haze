@@ -1,8 +1,9 @@
 /*! Open Historia — made worlds, crowds: submit looks sharing one rig together, AGPL-3.0-or-later (see LICENSE). */
+import { atOnce } from "../../../../runtime/quiet.js";
 import { BatchedMesh, DataArrayTexture, Matrix4, Sphere } from "three";
 
 // Keep each original sheet's UVs, edges and mip chain. Build once when the pack opens.
-function sheets(looks) {
+function* sheets(looks) {
   const first = looks[0].sheet, { width, height } = first.image;
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -10,11 +11,12 @@ function sheets(looks) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
   const stride = width * height * 4, data = new Uint8Array(stride * looks.length);
-  looks.forEach(({ sheet }, i) => {
+  for (const [i, { sheet }] of looks.entries()) {
+    yield;
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(sheet.image, 0, 0);
     data.set(ctx.getImageData(0, 0, width, height).data, stride * i);
-  });
+  }
   const texture = new DataArrayTexture(data, width, height, looks.length);
   for (const key of ["colorSpace", "minFilter", "magFilter", "anisotropy", "generateMipmaps"]) texture[key] = first[key];
   texture.needsUpdate = true;
@@ -36,7 +38,7 @@ export function batchShader(s) {
     .replace("texture2D(sheet,vOnto*1.0000153)", "texture(sheet,vec3(vOnto*1.0000153,vSheet))");
 }
 
-function batch(sets, levels, capacity, material, group, held, scene) {
+function* batch(sets, levels, capacity, material, group, held, scene) {
   const shadow = material.isShadowMaterial;
   let vertices = 0, indices = 0;
   for (const { look } of sets) for (const level of levels) {
@@ -74,17 +76,19 @@ function batch(sets, levels, capacity, material, group, held, scene) {
       used = 0;
     },
   };
-  sets.forEach(({ look, nets, shades }, layer) => {
+  for (const [layer, { look, nets, shades }] of sets.entries()) {
     const targets = shadow ? shades : nets;
     for (const level of levels) {
+      yield;
       const g = look.levels[level];
       targets[shadow ? level - levels[0] : level] = { stream, id: mesh.addGeometry(g), layer, list: matrix.elements, triangles: g.index.count / 3 };
     }
-  });
+  }
   return stream;
 }
 
-export function batchLooks({ made, sets, most, group, held, skinOf, shadeOf }) {
+// In pieces, for whoever can wait (runtime/quiet.js).
+export function* batchingLooks({ made, sets, most, group, held, skinOf, shadeOf }) {
   const streams = [];
   // Without the extension Three would issue one draw per person. Keep instancing there.
   if (!made.renderer?.extensions?.has("WEBGL_multi_draw")) return streams;
@@ -100,13 +104,14 @@ export function batchLooks({ made, sets, most, group, held, skinOf, shadeOf }) {
     if (same.length < 2) continue;
     // Four finenesses, or five with one for face to face; all of a group have as many.
     const last = same[0].look.levels.length - 1, near = Array.from({ length: last }, (_, n) => n);
-    const sheet = sheets(same.map(set => set.look));
+    const sheet = yield* sheets(same.map(set => set.look));
     if (!sheet) continue;
     held.push(sheet);
     const skin = bones => skinOf(made.all, { moves, sheet }, bones);
-    streams.push(batch(same, near, most * 2, skin(4), group, held, made.scene),
-      batch(same, [last], most, skin(1), group, held, made.scene),
-      batch(same, [last - 2, last - 1], most, shadeOf(made.all, { moves }, true), group, held, made.scene));
+    streams.push(yield* batch(same, near, most * 2, skin(4), group, held, made.scene),
+      yield* batch(same, [last], most, skin(1), group, held, made.scene),
+      yield* batch(same, [last - 2, last - 1], most, shadeOf(made.all, { moves }, true), group, held, made.scene));
   }
   return streams;
 }
+export const batchLooks = (how) => atOnce(batchingLooks(how));

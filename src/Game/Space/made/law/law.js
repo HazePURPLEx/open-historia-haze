@@ -5,6 +5,7 @@ import { createDrones } from "./drones.js";
 import { createGun } from "./gun.js";
 import { createHigh } from "./high.js";
 import { createWatch } from "./watch.js";
+import { inBreaths } from "../../../../runtime/quiet.js";
 
 export const ME = Object.freeze({ health: 100, after: 5, each: 14 }), FOV = 65;
 const PEARL = "#d9f4f2", STUN = Object.freeze({ color: [0.5, 5.2, 4.8], life: 0.16, wide: 0.014 });
@@ -27,7 +28,7 @@ export const createLaw = ({ made, walker, rules, high = [], arms = [], folk = nu
   const api = {
     him, highs, drones, gun, get watch() { return watch; }, rules,
     /** Once the people of the streets are there; before that nobody answers to anything. */
-    async people(crowd) { mind = crowd.mind; shots.ready(me.x, me.z, 400); await gun.readies(arms); if (gone) return; watch = createWatch({ mind, drones, rules, open, him, me: ME, highs, may: (x, z) => made.land.besides(x, z) < -0.3 && !solid(x, 1, z), ground: (x, z, y) => made.ground(x, z, y + 1), tell: heard }); if (folk) for (const one of highs) { const own = await folk({ made }); if (gone) return; const drawn = await createHigh({ made, one, folk: own }); if (gone) { own.dispose?.(); return; } shown.set(one, { ...drawn, own, shield: createShieldLook({ made, tall: one.tall }) }); } },
+    async people(crowd) { mind = crowd.mind; await inBreaths(shots.readies(me.x, me.z, 400)); if (gone) return; await gun.readies(arms); if (gone) return; watch = createWatch({ mind, drones, rules, open, him, me: ME, highs, may: (x, z) => made.land.besides(x, z) < -0.3 && !solid(x, 1, z), ground: (x, z, y) => made.ground(x, z, y + 1), tell: heard }); if (folk) for (const one of highs) { const own = await folk({ made }); if (gone) return; const drawn = await createHigh({ made, one, folk: own }); if (gone) { own.dispose?.(); return; } shown.set(one, { ...drawn, own, shield: createShieldLook({ made, tall: one.tall }) }); } },
     /** Takes that weapon of his in his hands: { id, arm, look }, or null. */ take(one) { if (one && riding) return false; gun.take(one); if (one && watch?.hands) watch.gives(false); return true; },
     shut: (one) => Boolean(watch?.shut(one.kind)), /** He puts up his hands, or takes them down. */ gives(on) { if (on) gun.take(null); watch?.gives(on); }, get stands() { return Boolean(watch?.hands) || Boolean(watch?.over); },
     /** He is on a train, or off it. */ rides(on) { riding = on; if (on && gun.gun) { gun.take(null); tell("lays"); } watch?.jumped(); }, /** He came out of a teleporter. */ jumped() { watch?.jumped(); }, leaves() { watch?.leaves(); }, again() { watch?.again(); drones.clear(); },

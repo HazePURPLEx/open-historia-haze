@@ -3,24 +3,16 @@
 // draw. `group` stands where the planet stands, turned as it is, with its half width for size / 1000; everything inside is in mil.
 import { Camera, DepthTexture, Group, LessEqualCompare, LinearFilter, Matrix4, Vector3, WebGLRenderTarget } from "three";
 import { hash } from "../../noise.js";
-import { shipShapes } from "../../kitShips.js";
-import { shadeIn } from "./clay.js";
-import { createDefences, SHAPES } from "./defences.js";
-import { GATE, PIECES_OF, pieceOf } from "./kit.js";
-import { createMany, createPaint, FINE, METRE, parted, rowsOf } from "./many.js";
+import { createDefences } from "./defences.js";
+import { GATE, PIECES_OF } from "./kit.js";
+import { createMany, createPaint, METRE, rowsOf } from "./many.js";
+import { LOOKS, makeShapes } from "./shapes.js";
 import { DOOR, LOOKS as SHIPS } from "./sailing.js";
 import { AXIS, frameOf, OUT, PLAN, pointOf, UNIT } from "./plan.js";
 
-// Every shape there is, made once and kept: the flight, the map and the sky over an island draw the same ones. A breath between any two, so that nothing stands still meanwhile.
-const LOOKS = { ferry: 9, carrier: 16, great: 60 }; let made = null;
-const breath = () => new Promise((done) => { setTimeout(done); });
-export const shapesReady = () => {
-  if (!made) made = (async () => {
-    const all = {}, ships = shipShapes(), rows = [...PIECES_OF.map((kind) => [kind, (fine) => pieceOf(kind, fine)]), ...Object.keys(LOOKS).map((key) => [key, (fine) => shadeIn(ships[key][0](fine), key === "great" ? 5 : 1.6)]), ...Object.entries(SHAPES)];
-    for (const [name, make] of rows) { all[name] = []; for (const [fine] of FINE) { all[name].push(parted(make(fine))); await breath(); } } return all;
-  })().catch((error) => { made = null; throw error; });
-  return made;
-};
+// Every shape there is, made once and kept: the flight, the map and the sky over an island draw the same ones.
+let made = null;
+export const shapesReady = () => { if (!made) made = makeShapes().catch((error) => { made = null; throw error; }); return made; };
 
 /** Ships that lie at the ring, always: { look, rows }: in a gate along its inner side. (Those in the harbours come and go: sailing.js.) */
 export const berths = () => PLAN.flatMap(({ n, kind, a }) => {
