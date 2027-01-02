@@ -7,6 +7,8 @@
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
+import { runsSaid } from "../../runtime/nature/atWork.js";
+import { natureSaid } from "../../runtime/nature/index.js";
 import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, boostOf, monthInAll, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf, venturesOwners } from "../../runtime/ventures.js";
 import { toYou } from "./household.jsx";
 import { dayOf, field as kitField, pill as kitPill, soft } from "./window/kit.js";
@@ -44,6 +46,11 @@ const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.peo
 
 // What one director does for what the company owns: their rating (a choice to change it) and its effect, or why it
 // does nothing yet (unpaid, no account, or him: the owner adds no bonus as its director).
+// What whoever runs it is like does for it (runtime/nature/atWork.js), before he picks them and after.
+const Runs = ({ name, role }) => {
+  const ceo = directorRoleOf(role) === "ceo" && Boolean(name) && name !== "him" && name !== "__other", like = useRuntimeState("world", (world) => (ceo ? natureSaid(world, { name }, "") : "")), does = useRuntimeState("world", (world) => (ceo ? runsSaid(world, name) : ""));
+  return like ? <span style={{ ...soft, display: "block" }}>{like}{does ? `: ${does}` : ""}</span> : null;
+};
 const DirectorEffect = ({ director, account, locked, rate, help }) => {
   if (isSocialManager(director) && director.name !== "him") {
     const why = !account ? "no account to pay them, so no posts" : !(director.salary > 0) ? "unpaid, so no posts" : "posts for you after every time skip";
@@ -183,6 +190,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.95rem" }}>
               <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span>
                 <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} help={(word) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | helps: ${word || "nothing"}`)} />
+                {company.account && director.salary > 0 && <Runs name={director.name} role={director.role} />}
               </span>
               {paying?.name === director.name ? (
                 <span style={{ alignItems: "center", display: "flex", gap: "0.3rem" }}>
@@ -223,6 +231,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
               )}
               <input type="number" min="0" value={adding.salary} onChange={(event) => setAdding({ ...adding, salary: event.target.value })} placeholder="Salary a year" aria-label="Salary a year" style={field} />
               <button type="button" disabled={busy} style={pill} onClick={() => saveDirector(adding)}>Save</button>
+              <Runs name={adding.who} role={adding.role} />
               <button type="button" style={{ ...pill, border: "none" }} onClick={() => setAdding(null)}>Cancel</button>
             </div>
           ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "Director", otherRole: "", helps: "", rating: String(RATING_USUAL), salary: "" })}>+ Add a director</button>)}

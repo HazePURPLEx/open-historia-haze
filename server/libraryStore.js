@@ -10,7 +10,7 @@ import {seedScenarioStatBaselines,assertScenarioBaselineDefinition,assertScenari
 import { assertTreasuryIntakeReview } from "./treasuryIntakeReview.js";
 import { assertExpectedRuntimeWorldGame } from "./runtimeWorldWriteGuard.js";
 import { actorTransitionSidecars, assertActorTransitionRequest, assertRuntimeActorWrite, assertControlSession, assertUnchangedControl, assertTransitionBase, TRANSITION_BASE_KEYS } from "./runtimeActorTransition.js";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { scenarioRecordSeed } from "./scenarioRecords.js";
 import { applyUnitOrderCommit, isUnitOrderCommit, validateUnitOrderJournal } from "./runtimeUnitOrder.js";
 import { standInOf } from "./sharedGameStandIn.js";
@@ -2603,7 +2603,8 @@ const createGame = ({
     const statsDefinition = readJsonFile(getGameJsonPath(resolvedGameId, "stats"), null);
     const openingWorld = seedScenarioStatBaselines(freshWorld, readJsonFile(getScenarioJsonPath(nextScenarioId, "world"), JSON_ASSET_DEFAULTS.world), statsDefinition);
     const growthSeed = seedCustomStatGrowth(openingWorld, statsDefinition);
-    if (growthSeed !== freshWorld) writeJsonFile(getGameJsonPath(resolvedGameId, "world"), growthSeed);
+    // The game's own number, which what everybody in it is like is worked out from (src/runtime/nature/index.js). Made here and never later.
+    writeJsonFile(getGameJsonPath(resolvedGameId, "world"), { ...growthSeed, nature: { ...growthSeed.nature, seed: randomUUID() } });
     // The scenario's claim alone is not consent to run a cash-settling game.
     // Check the new-game request against its CURRENT authored source.
     assertTreasuryIntakeReview(

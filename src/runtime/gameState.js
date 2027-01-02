@@ -1,4 +1,6 @@
 /*! Open Historia — portions (troop deployments + era troop types) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// (What people are like, put where the records ask for it: nature/asked.js.)
+import "./nature/atWork.js";
 import { takeLimits } from "./rules/numbers.js";
 import { generationText } from "./generationLimits.js";
 import { normalizeBuiltInRules } from "./rules/builtIn.js";

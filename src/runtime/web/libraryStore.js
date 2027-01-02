@@ -1593,6 +1593,8 @@ const createGame = async (body = {}) => {
     const statsDefinition=typeof record.stats === "string" ? parseJsonValue(record.stats, null) : record.stats;
     record.json.world=seedScenarioStatBaselines(record.json.world,sourceTreasuryWorld,statsDefinition??null);
     record.json.world = seedCustomStatGrowth(record.json.world, statsDefinition);
+    // The game's own number, which what everybody in it is like is worked out from (../nature/index.js). Made here and never later.
+    record.json.world = { ...record.json.world, nature: { ...record.json.world.nature, seed: crypto.randomUUID() } };
     assertTreasuryIntakeReview(sourceTreasuryWorld, sourceScenarioSummary.id,
       record.json.game?.gameDate, body.treasuryReview);
   }

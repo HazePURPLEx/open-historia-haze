@@ -1,0 +1,17 @@
+await p.evaluate(()=>{ C.updateMatrixWorld(true); for(const o of [...C.children])if(o!==NET)C.remove(o);
+ const ray=new T.Raycaster(); const hit=(o,d)=>{const M=C.matrixWorld;const O=new T.Vector3(...o).applyMatrix4(M),D=new T.Vector3(...d).transformDirection(M);ray.set(O,D);const h=ray.intersectObject(C,false)[0];if(!h)return null;return {p:C.worldToLocal(h.point.clone()),n:h.face.normal.clone()};};
+ let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+ // crystals
+ const cm=new T.MeshPhysicalMaterial({color:"#14706f",roughness:.10,metalness:0,clearcoat:1,clearcoatRoughness:.08,emissive:"#0fb9ad",emissiveIntensity:.22,flatShading:true});
+ cm.onBeforeCompile=(s)=>{s.fragmentShader=s.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\nfloat fr_=pow(1.-abs(dot(normal,normalize(vViewPosition))),1.6);totalEmissiveRadiance*=.10+1.5*fr_+.5*smoothstep(.4,0.,fract(vViewPosition.y*9.+vViewPosition.x*5.))*.35;diffuseColor.rgb*=.5+.9*fr_;");};
+ const crystal=(len,r)=>{const g=new T.CylinderGeometry(r*.86,r,len,6,1),top=new T.ConeGeometry(r*.86,len*.36,6,1);const P=g.attributes.position;g.translate(0,len/2,0);top.translate(0,len+len*.18,0);const a=new T.Mesh(g,cm),b=new T.Mesh(top,cm);a.castShadow=b.castShadow=true;const G=new T.Group();G.add(a,b);return G;};
+ const row=[[-.80,.20],[-.55,.30],[-.28,.42],[0,.56],[.22,.62],[.42,.46]];
+ for(const [z,L] of row){const h=hit([0,3,z],[0,-1,0]);if(!h)continue;for(let i=0;i<7;i++){const main=i===0,l=L*(main?1:.25+.5*rnd()),g=crystal(l,l*(.10+.03*rnd())+.012);const a=rnd()*6.28,sp=main?0:.05+.09*rnd();g.position.set(h.p.x+Math.cos(a)*sp,h.p.y-.07,h.p.z+Math.sin(a)*sp);const dir=new T.Vector3(Math.cos(a)*sp*4.5,1,-.55+Math.sin(a)*sp*3).normalize();g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);g.rotateY(rnd()*6);C.add(g);}}
+ for(const s of [1,-1])for(let i=0;i<9;i++){const h=hit([s*(.62+.22*rnd()),3,.34+.24*rnd()],[0,-1,0]);if(!h)continue;const l=.08+.20*rnd(),g=crystal(l,l*.13+.01);g.position.copy(h.p).y-=.04;g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(s*(.3+.5*rnd()),1,-.3+.4*rnd()).normalize());C.add(g);}
+ // eyes
+ const em=new T.MeshPhysicalMaterial({color:"#ffb240",roughness:.08,clearcoat:1,emissive:"#ff8a1a",emissiveIntensity:.85});em.onBeforeCompile=(s)=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vE;").replace("#include <begin_vertex>","#include <begin_vertex>\nvE=normalize(position);");s.fragmentShader=s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vE;").replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+ float r_=length(vE.xy*vec2(1.9,.62)),q_=atan(vE.y,vE.x);float pup=smoothstep(.20,.26,r_);float iris=.55+.45*sin(q_*46.+sin(q_*13.)*2.)*.5;float rim_=smoothstep(.98,.60,length(vE.xy));totalEmissiveRadiance*=pup*iris*rim_;diffuseColor.rgb*=pup*rim_;`);};
+ const eyes=[];for(const s of [1,-1])for(const [x,y,r] of [[.082,2.345,.040],[.152,2.335,.030],[.118,2.275,.020]]){const h=hit([s*x,y,2.2],[0,0,-1]);if(!h)continue;const e=new T.Mesh(new T.SphereGeometry(r,40,28),em);e.position.copy(h.p);e.position.addScaledVector(h.n,-r*.35);C.add(e);e.lookAt(C.localToWorld(h.p.clone().add(new T.Vector3(s*.35,-.15,1.4))));eyes.push([h.p.toArray()]);
+}
+ window.hit=hit;window.em=em;window.crystal=crystal;window.cm=cm; return eyes;});
+return "adorned";

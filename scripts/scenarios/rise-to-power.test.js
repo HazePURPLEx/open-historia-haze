@@ -120,3 +120,15 @@ test("his bars: ten, his three lives and his Power control, and what the game co
   const said = (one, block) => block(one, { player: "Zed Smith" }).length;
   for (const block of [advisorPersonBlock, skipPersonBlock]) assert.ok(said(world, block) < said(old.pack.data.world, block) - 6000, `${said(world, block)} of ${said(old.pack.data.world, block)}`);
 });
+test("everybody in it is as they are described: a rating of their own, no Looks for a child, none for the player or his parents", async () => {
+  const { natureOf } = await import("../../src/runtime/nature/index.js"), { FAMILY, IN_POWER, MAIN } = await import("./rise-to-power/ratings.mjs"), { castOf, COUNTRIES_WITH_A_CAST } = await import("../../src/runtime/inPower/index.js");
+  const { start } = world.nature, GENES = ["mind", "looks", "body", "health", "reflexes"], game = { ...world, nature: { ...world.nature, seed: "one" } };
+  for (const [name, numbers, life] of [...MAIN, ...FAMILY, ...IN_POWER]) { const one = natureOf(game, name, START); assert.deepEqual(GENES.filter((gene) => one.genes[gene]).map((gene) => one.genes[gene].n), numbers.filter((_, at) => one.genes[GENES[at]]), name); assert.deepEqual([...one.life].sort(), [...life].sort(), name); }
+  for (const [name] of [...MAIN, ...FAMILY].filter(([name]) => name !== "Mira Dragović")) assert.ok(natureOf(game, name, START).genes.looks, name);
+  for (const name of ["Beatrix Marchbank", "Rufus Marchbank"]) { assert.equal(start[name], undefined); assert.ok(!natureOf(game, name, START).genes.looks, name); }
+  // Real people: nothing of their Looks or Health is written, and nothing that says ill of them.
+  for (const one of COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).filter((one) => one.real)) { const row = start[one.name]; assert.ok(row && !row.looks && !row.health && row.mind >= 6 && row.life.every((key) => ["ambitious", "brave", "loyal"].includes(key)), one.name); }
+  for (const actor of Object.values(world.politicalActors.byPolity)) { const name = actor.leader?.name; if (name && name !== "JAX") assert.ok(start[name]?.life, name); }
+  assert.ok(!Object.keys(start).some((name) => /surname|^you$/i.test(name)));
+  assert.deepEqual(natureOf({ ...game, nature: { seed: "one" } }, "you", START), natureOf(game, "you", START), "the player's own are as they were");
+});

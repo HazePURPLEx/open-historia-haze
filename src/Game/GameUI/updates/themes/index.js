@@ -14,6 +14,7 @@
 // A banner naming a theme that is not here is shown in the decorated default
 // (UpdateNotice.jsx DefaultBanner), its way between pages in its palette.
 
+import { BORN_CHROME } from "./bornWithChrome.js";
 import { lazy } from "react";
 
 import { AI_OVERHAUL_CHROME } from "./aiOverhaulChrome.js";
@@ -106,6 +107,7 @@ export const THEMES = Object.freeze({
   wonders: { Page: lazy(() => import("./Wonders.jsx")), chrome: WONDERS_CHROME },
   yourShip: { Page: lazy(() => import("./YourShip.jsx")), chrome: YOUR_SHIP_CHROME },
   theCrew: { Page: lazy(() => import("./TheCrew.jsx")), chrome: THE_CREW_CHROME },
+  bornWith: { Page: lazy(() => import("./BornWith.jsx")), chrome: BORN_CHROME },
   mosaic: { Page: lazy(() => import("./Mosaic.jsx")), chrome: MOSAIC_CHROME },
   familyOak: { Page: lazy(() => import("./FamilyOak.jsx")), chrome: OAK_CHROME },
   homes: { Page: lazy(() => import("./Homes.jsx")), chrome: HOMES_CHROME },
