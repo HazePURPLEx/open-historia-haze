@@ -34,7 +34,7 @@ export function Yours() {
         : one.note ? <em data-calls={one.calls ? "" : undefined}>{one.note}{one.due && <>, <span data-no-translate="">{formatGameDateShort(one.due)}</span></>}</em> : null;
   return <nav className="oh-main-box oh-main-yours oh-along" aria-label="Yours">
     {parts.map(({ key, title, all, many: had, rows }) => <section key={key}>
-      {title && (all || had > rows.length || whole ? <button type="button" className="oh-main-head" onClick={all ? () => page(all.page) : () => setWhole(!whole)} aria-expanded={all ? undefined : whole}><span>{title}</span>{had > rows.length ? <i data-no-translate="">{had}</i> : null}</button> : <h2>{title}</h2>)}
+      {title && (all || had > rows.length || whole ? <button type="button" className="oh-main-head" onClick={all ? () => page(all.page) : () => setWhole(!whole)} aria-expanded={all ? undefined : whole}><span>{title}</span>{had > rows.length ? <i>{`See all ${had}`}</i> : null}</button> : <h2>{title}</h2>)}
       {rows.map((one) => <button type="button" key={one.key} onClick={go(one.go)}>
         <span className="oh-main-face" aria-hidden="true">{one.face ? <PhotoOr name={one.face}><b data-no-translate="">{initials(one.face)}</b></PhotoOr> : <Icon name={one.icon} />}</span>
         <span data-no-translate={one.key === "nowork" ? undefined : ""}>{one.name}</span>{note(one)}{one.calls && !one.note && <u role="img" aria-label="Waits for you" />}

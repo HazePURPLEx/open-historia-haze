@@ -19,6 +19,7 @@ import { seenOn } from "../../../runtime/space/age/starMap.js";
 import { coloniesOf } from "../../../runtime/space/age/standing.js";
 import { stationBy } from "../../../runtime/space/age/stations.js";
 import { lightYears, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { sightOf } from "../../../runtime/space/map/sight.js";
 import { sentBy } from "./fleet.js";
 import { ownSent } from "./ownShip.js";
 
@@ -71,7 +72,7 @@ export const boundOn = (groups, seen) => {
 
 const plain = (text) => String(text ?? "").normalize("NFD").replace(/[̀-ͯ'’]/g, "").toLowerCase().trim();
 const MOST = 30, FROM = 3;
-/** Those of all the places whose name has the words in it, the ones that begin with them first: his own, the worlds of every star on the list, and every star that has a name in the galaxy. */
+/** Those of all the places whose name has the words in it, the ones that begin with them first: his own, the worlds of every star on the list, and every star in the galaxy he knows of. */
 export const placesNamed = (world, groups, words) => {
   const said = plain(words).replace(/^the /, ""); if (!said) return [];
   const near = groups.flatMap(({ rows }) => rows), all = new Map(), add = (one) => {
@@ -80,6 +81,6 @@ export const placesNamed = (world, groups, words) => {
     if (at >= 0 && !all.has(key)) all.set(key, { one, at: name === said ? 0 : at ? 2 : 1 });
   };
   for (const one of near) { add(one); if (one.star) one.worlds.forEach(add); }
-  if (said.length >= FROM) for (let n = 1; n <= REGION_COUNT && all.size < MOST * 2; n += 1) for (const one of starsIn(n)) if (plain(one.name).includes(said)) add(starRow(world, one));
+  if (said.length >= FROM) for (let n = 1; n <= REGION_COUNT && all.size < MOST * 2; n += 1) for (const one of starsIn(n)) if (plain(one.name).includes(said) && sightOf(world, one.key) !== "dark") add(starRow(world, one));
   return [...all.values()].sort((a, b) => a.at - b.at).slice(0, MOST).map(({ one }) => one);
 };
