@@ -1,7 +1,7 @@
 /*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Color, ShaderLib } from "three";
+import { Color, Quaternion, ShaderLib, Vector3 } from "three";
 import { placeAt } from "../../../../runtime/space/places.js";
 import { heightTo } from "../../world/worldMaps.js";
 import { groundOfWorld } from "../../open/real.js";
@@ -12,7 +12,7 @@ import { airsOf } from "./airs.js";
 import { byLowSun, onGlobe } from "./arrive.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
-import { lit } from "./things.js";
+import { createThings, lit } from "./things.js";
 import { thingLook, thingShade } from "../look.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
@@ -22,7 +22,7 @@ const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)
 // (A level ball in place of the world's own land.)
 const level = () => { const it = { high: 0, water: -1e9, hue: [0.1, 0.1, 0.1], patch: [1, 0], dent: 0 }; return { radius: R, sea: -1e9, at: () => { it.high = 100; return it; } }; };
 
-test("nothing of it is asked for unless the game was built for it", () => { const bare = { air: 0, life: 0 }; assert.equal(madeOn("moon", bare), null); assert.ok(madeOn("moon", bare, true)); assert.equal(madeOn("mars", bare, true), null); assert.equal(madeOn("moon", { air: 0.4, life: 0 }, true), null); });
+test("nothing of it is asked for unless the game was built for it", () => { const bare = { air: 0, life: 0 }; assert.equal(madeOn("moon", bare), null); assert.ok(madeOn("moon", bare, true)); assert.equal(madeOn("mars", bare), null); assert.ok(madeOn("moon", bare, true).name === "The Moon"); assert.equal(madeOn("moon", { air: 0.4, life: 0 }, true), null); });
 test("every place of a globe lies in a chart, the nearest one first, and comes back to where it was", () => {
   const charts = chartsOf(R), back = [0, 0, 0]; let two = 0;
   for (let n = 0; n < 4000; n += 1) { const p = way(n), at = charts.at(...p); assert.ok(at.many >= 1 && at.many <= 4); assert.ok(Math.abs(at.much.slice(0, at.many).reduce((a, b) => a + b) - 1) < 1e-9); if (at.many > 1) two += 1; for (let k = 0; k < at.many; k += 1) { assert.ok(at.much[k] <= at.much[0] + 1e-9); charts.back(at.id[k], at.x[k], at.z[k], back); assert.ok(Math.hypot(...back.map((v, m) => v - p[m])) * R < 1e-3); } }
@@ -64,7 +64,7 @@ test("its stones lie on the ground wherever on it he is, however far that chart 
 });
 test("a world with a sea has shores wherever its map has land, and open sea where it has none", () => {
   const radius = 4600000, sea = -1900, heights = groundOfWorld({ ...halves(radius, sea), made: madeOn(SEA, barsOf(SEA), true) }); let wet = 0, dry = 0, far = 0;
-  for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); if (heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3).high > sea) far += 1; }
+  for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); const out = heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3); if (out.high > sea) far += 1; assert.equal(out.water, sea, "there is water over the deepest floor too"); }
   assert.ok(wet > 40 && dry > 200, `${wet} wet, ${dry} dry`); assert.equal(far, 0);
 });
 test("a planet's air has its description's colours, haze and light, whether thin or thick, and the Moon keeps the game's", () => {
@@ -107,8 +107,8 @@ test("whoever knows the Liss may land in their town on the ice, and it has its p
 test("the card of that world says who lives there; without the switch, or for whoever doesn't know them, it says what it always did", async () => {
   const ICE = "p:r165-3:4", DAY = "2016-01-01", { withKnown } = await import("../../../../runtime/space/age/others.js"), { withColonyOn } = await import("../../../../runtime/devTools.js"), { nearSaid } = await import("../../near/nearSaid.js"), world = withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
   const { card } = townOn(world, ICE, DAY, true); assert.match(card.near, /The Liss live here/); assert.ok(card.says && card.is && card.lands === "Ismere"); assert.equal(nearSaid(world, "", { place: ICE, star: "r165-3", level: 1 }, DAY).says, "Nobody lives here");
-  // (With people of his own there he flies down to them as he always did.)
-  const { world: his, problem } = withColonyOn(world, ICE, DAY); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
+  // (With people of his own there, from before their space was closed to others, he flies down to them as he always did.)
+  const { world: far, problem } = withColonyOn(world, "p:trappist-1:1", DAY), his = JSON.parse(JSON.stringify(far).replaceAll("p:trappist-1:1", ICE)); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
 });
 test("what lies about on the ground of the game finds its rows beside it, and is told all that it asks for", () => {
   const from = (lib) => ({ uniforms: {}, vertexShader: ShaderLib[lib].vertexShader, fragmentShader: ShaderLib[lib].fragmentShader }), reach = { value: { x: 0, y: 60 } };
@@ -123,4 +123,10 @@ test("whoever has no clothes of a made city's own looks as their people do, also
   const { looksBy } = await import("./peopleIn.js"), plain = (kind) => `as every ${kind}`;
   assert.equal(await looksBy(async (row) => (row.kind === "liss" ? "in armour" : null), "/", plain)({ kind: "liss" }), "in armour");
   assert.equal(await looksBy(async (row) => (row.kind === "liss" ? "in armour" : null), "/", plain)({ kind: "found" }), "as every found"); assert.equal(await looksBy(null, "/", plain)({ kind: "found" }), "as every found");
+});
+test("however many of a shape lie round him, all of them are drawn", () => {
+  const heights = madeOver(level(), JOINED.moon, { cuts }), asked = [], crew = { ask: (names) => asked.push(...names.splice(0, 40)), take: () => { const name = asked.shift(); if (!name) return null; const [, kind, id, i, j, size] = name.split("/"); return { name, things: heights.things(kind, Number(id), Number(i), Number(j), Number(size)) }; } }, turn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...way(700)));
+  const things = createThings({ all: { toSun: { value: new Vector3(0, 1, 0) }, seconds: { value: 0 } }, heights, radius: R, crew }), gone = new Map(); for (const { geometry } of things.meshes) geometry.addEventListener("dispose", () => gone.set(geometry, geometry.attributes.dyeAt.data.count)); const before = things.meshes.map(({ geometry }) => geometry.attributes.dyeAt.data);
+  things.from({ site: { turn, high: 0 }, keepOff: () => 1e9 }); for (let n = 0; n < 6; n += 1) things.near(0, 0); things.before({ shadowMap: {} }, null, { position: new Vector3(0, 2, 0) });
+  let many = 0; things.meshes.forEach(({ geometry, count }, n) => { const { data } = geometry.attributes.dyeAt; assert.ok(count <= data.count); if (data === before[n]) return; many += 1; /* (three has to let go of the shape before it gets a larger buffer, or it goes on drawing as many as the first one held.) */ assert.ok(gone.has(geometry)); }); assert.ok(many > 0, "nothing lay there often enough"); things.dispose();
 });

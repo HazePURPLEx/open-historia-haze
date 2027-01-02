@@ -503,11 +503,12 @@ export const homeSentence = (world, name) => {
 };
 
 // A time skip's drift of his stats (driftOf), from `from` to `to`, before the skip's own lines move them:
-// { world, notes }. `unpaid`: how much of what he owed this period went unpaid, 0 to 1, or true for all of it (character.js settleCharacterPeriod).
+// { world, notes }. `unpaid`: how much of what he owed this period went unpaid, 0 to 1, or true for all of it; or, in `behind`, how many months
+// of bills that was, as they are paid by the month (character.js settleCharacterPeriod).
 // The drift runs from the day it last moved the stat (`driftFrom`, kept on his person): a whole-number stat drifting
 // 2 a month never moved in weekly skips, each step rounding back to where it was (HazePURPLEx, 2026-12-15: Public
 // profile never fell). Its days add up until they make a whole step.
-export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } = {}) => {
+export const settlePersonDrift = (world, { from = "", to = "", behind = 0, unpaid = behind > 0 } = {}) => {
   if (!isRecord(world?.person)) return { world, notes: [] };
   const person = normalizePerson(world.person);
   if (from === to && !unpaid) return { world, notes: [] };
@@ -545,7 +546,7 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
     }
     if (unpaid && rule.unpaid > 0) {
       const unit = 10 ** -(Number.isInteger(stat.decimals) ? stat.decimals : 2);
-      const all = withPowerEffects(world?.character, stat, rule.unpaid * months * Math.min(1, Number(unpaid))) + (owed[key] || 0), whole = Math.floor(all / unit + 1e-9) * unit;
+      const all = withPowerEffects(world?.character, stat, rule.unpaid * (behind > 0 ? behind : months * Math.min(1, Number(unpaid)))) + (owed[key] || 0), whole = Math.floor(all / unit + 1e-9) * unit;
       now += whole;
       owed[key] = Math.round((all - whole) * 10000) / 10000;
     }

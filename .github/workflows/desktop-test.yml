@@ -59,8 +59,11 @@ jobs:
           node scripts/fetch-fmg.mjs --required
           node scripts/build-speech-helpers.mjs --win --required
 
+      # A bigger heap for Node, as in desktop-installer.yml: 4 GB ran out on 2 January 2027.
       - name: Build the game
         run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       - name: Build the installer
         run: node scripts/package-desktop.mjs --win --config electron-builder.test.yml --publish never

@@ -11,16 +11,18 @@ import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
 import { fleetsSeen, warsSeen } from "../../../runtime/space/age/powers.js";
 import { POWERS } from "../../../runtime/space/age/others.js";
+import { starsIn } from "../../../runtime/space/age/farStars.js";
 import { REGIONS } from "../../../runtime/space/age/galaxyShape.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
 import { fleetsOf } from "../../../runtime/space/age/aloft.js";
 import { ownAsFleet, OWN_SHIP } from "../../../runtime/space/age/ownWay.js";
-import { whereSaid } from "../../../runtime/space/age/roads.js";
+import { byLanes, whereSaid } from "../../../runtime/space/age/roads.js";
 import { drawMarks, inkOf } from "../ships/drawFleet.js";
 import { alongWay, endsAt, flightOn, glideOfOwn, glidesOf, goneBy, seenAt as seenOn, sentAtOnce, tookBack } from "../ships/glide.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { sized } from "../../../runtime/interfaceSize.js";
 import { daySaid, skyOf, spanSaid } from "../spaceView.js";
+import { alongLanes, pointsOf } from "./alongLanes.js";
 import { clamp, ln, outOf, REACH, smooth, wholeWorld } from "./levels.js";
 import { weaponsSeen } from "../weapons/onMap.js";
 import { drawWorks, plannedWork, withLinks, worksDrawn, worksNear } from "./worksOn.js";
@@ -40,9 +42,9 @@ const near = (key) => (key === "orbit" ? "earth" : key);
 
 // --- The sums, for the tests too ------------------------------------------------------------------------------------------------------------------
 // A road over the ground, as a way from 0 to 1: { x, y } in light years. `spot(key)`: where a place or a star is, `sun` the Sun.
-// Among the Sun's planets it is the road it really takes; to a star, and between the worlds of another, straight there.
+// Among the Sun's planets it is the road it really takes; to a star by the lanes with `lanes`, and without them, and between the worlds of another, straight there.
 // `by`: it runs from there, [x, y] in AU, and not from a world.
-export const roadOver = ({ from, to, engine, leaves, arrives, craft = false, by = null }, { spot, sun }) => {
+export const roadOver = ({ from, to, engine, leaves, arrives, craft = false, by = null }, { spot, sun, lanes = false }) => {
   const a = near(from), b = near(to), far = starOf(a) || starOf(b), moon = !by && [a, b].includes("moon") && [a, b].includes("earth");
   if (!far && !moon) {
     const days = Math.max(1, diffGameDays(leaves, arrives)), planet = (key) => (key === "moon" ? "earth" : key), way = craft ? (share) => shipAt({ from: planet(a), to: planet(b), engine, leaves, arrives }, leaves, days * share) : wayOf({ from: a, to: b, engine, left: leaves, due: arrives, by });
@@ -50,6 +52,7 @@ export const roadOver = ({ from, to, engine, leaves, arrives, craft = false, by 
     return (share) => { const p = way(share); if (!p) return null; const au = Math.hypot(p.x, p.y) || 1e-9, out = outOf(au); return { x: sun.x + (p.x / au) * out, y: sun.y + (p.y / au) * out }; };
   }
   const p = spot(a), q = spot(b); if (!p || !q) return null;
+  const by_lane = lanes && starOf(a) !== starOf(b) && leaves !== arrives ? alongLanes(starOf(a), starOf(b), { from: p, to: q, spot }) : null; if (by_lane) return by_lane;
   const bow = moon || starOf(a) === starOf(b) ? 0.16 : 0, dx = q.x - p.x, dy = q.y - p.y;
   return (share) => { const off = Math.sin(share * Math.PI) * bow; return { x: p.x + dx * share - dy * off, y: p.y + dy * share + dx * off }; };
 };
@@ -70,7 +73,7 @@ const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsaf
 // The fleets of the great peoples on their way to a star they fight over, and those stars: who waits there, and on which day they fight (powers.js).
 const warsOf = (world, date) => {
   const fleets = fleetsSeen(world, date), colour = (id, name) => (name ? POWERS[id].light : "#bfc5cb");
-  return { going: fleets.filter(({ due }) => due > date).map((one) => ({ from: one.from, star: one.star, share: diffGameDays(one.left, date) / Math.max(1, diffGameDays(one.left, one.due)), ships: one.ships, name: one.name, colour: colour(one.of, one.name) })), stars: warsSeen(world, date).map(({ star }) => ({ star, fights: fleets.find((one) => one.star === star && one.meets > date)?.meets || "", there: fleets.filter((one) => one.star === star && one.due <= date).map((one) => ({ name: one.name, ships: one.ships, colour: colour(one.of, one.name) })) })) };
+  return { going: fleets.filter(({ due }) => due > date).map((one) => ({ from: one.from, out: starsIn(one.from)[0]?.key || "", star: one.star, share: diffGameDays(one.left, date) / Math.max(1, diffGameDays(one.left, one.due)), ships: one.ships, name: one.name, colour: colour(one.of, one.name) })), stars: warsSeen(world, date).map(({ star }) => ({ star, fights: fleets.find((one) => one.star === star && one.meets > date)?.meets || "", there: fleets.filter((one) => one.star === star && one.due <= date).map((one) => ({ name: one.name, ships: one.ships, colour: colour(one.of, one.name) })) })) };
 };
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed. onAloft({ id: place }): the fleets that are still seen on their way to where the record has them already.
 export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } = {}) => {
@@ -135,11 +138,11 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
       g.stroke(); g.setLineDash([]);
     };
     // Each road is worked out once, and again when what it goes between has moved on the ground (he has come to another star).
-    const roadOfOne = (id, trip) => { const a = spot(trip.from), b = spot(trip.to), as = `${trip.from}|${trip.to}|${trip.leaves}|${trip.arrives}|${trip.by || ""}|${a?.x}|${b?.x}`, had = kept.get(id); if (had?.as === as) return had; const way = roadOver(trip, { spot, sun }), points = way ? Array.from({ length: 49 }, (_, n) => way(n / 48)).filter(Boolean) : [], one = { as, way, points, far: Boolean((starOf(trip.from) || "") !== (starOf(trip.to) || "")) }; kept.set(id, one); return one; };
+    const lanes = byLanes(what.world), roadOfOne = (id, trip) => { const a = spot(trip.from), b = spot(trip.to), as = `${trip.from}|${trip.to}|${trip.leaves}|${trip.arrives}|${trip.by || ""}|${a?.x}|${b?.x}|${lanes && !trip.free}`, had = kept.get(id); if (had?.as === as) return had; const way = roadOver(trip, { spot, sun, lanes: lanes && !trip.free && !trip.craft }), points = way ? pointsOf(way, 48) : [], one = { as, way, points, far: Boolean((starOf(trip.from) || "") !== (starOf(trip.to) || "")) }; kept.set(id, one); return one; };
     // (From one world to another beside it, seen from close by, as the Earth and its Moon are: too near for a road round the Sun, so a trip there has one of its own.)
-    const beside = ({ from, to }) => { if (among > 0.5) return false; const [a, b] = [from, to].map((key) => { const p = spotOf(near(key)); return p && seen(p); }); return Boolean(a && b && inside(a) && inside(b) && Math.hypot(a.x - b.x, a.y - b.y) > 34); };
+    const beside = ({ from, to, leaves, arrives, free }) => { if (among > 0.5 || (lanes && !free && leaves !== arrives && (starOf(from) || "") !== (starOf(to) || ""))) return false; const [a, b] = [from, to].map((key) => { const p = spotOf(near(key)); return p && seen(p); }); return Boolean(a && b && inside(a) && inside(b) && Math.hypot(a.x - b.x, a.y - b.y) > 34); };
     const longOf = (road) => { const a = seen(road.points[0]), b = seen(road.points.at(-1)); return a.deep < 0.1 || b.deep < 0.1 ? Infinity : Math.hypot(a.x - b.x, a.y - b.y); };
-    const split = (road, share, one, { before, after, thick = 1.4, dash = [3, 5] }) => { const n = Math.ceil(share * 48), at = road.way(share); line([...road.points.slice(0, n), at], before, thick); line([at, ...road.points.slice(n)], after, Math.max(1, thick - 0.3), dash); };
+    const split = (road, share, one, { before, after, thick = 1.4, dash = [3, 5] }) => { const at = road.way(share); line([...road.points.filter((p) => p.share < share), at], before, thick); line([at, ...road.points.filter((p) => p.share >= share)], after, Math.max(1, thick - 0.3), dash); };
 
     // --- The great works, and the one he is thinking of.
     { const plan = plannedWork(), all = plan ? [...works, withLinks(what.world, plan)] : works; if (all.length) for (const { star, ...at } of drawWorks(all, { g, view, seen, spotOf, H, inside, say, seconds, rest, sizes })) hits.push({ ...at, what: { star, level: 2 } }); }
@@ -155,18 +158,18 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
         if (close < 0.98 && inside(it) && !drawn.some((p) => Math.hypot(p.x - it.x, p.y - it.y) < 12)) { drawn.push(it); circle(it.x, it.y, 14, `rgba(${GATE},${(1 - close) * rest})`, 1.6, dash); }
       }
       // (A gold ring round every star where people of his live.)
-      if (close < 0.98) for (const [key, one] of Object.entries(stars)) { if (key !== "sun" && !one.colonies.length) continue; const p = spotOf(key), it = p && seen(p); if (it && inside(it)) circle(it.x, it.y, 10.5, `rgba(${GOLD},${(1 - close) * rest})`, 1.8); }
+      if (close < 0.98) for (const [key, one] of Object.entries(stars)) { if (!one.colonies.length) continue; const p = spotOf(key), it = p && seen(p); if (it && inside(it)) circle(it.x, it.y, 10.5, `rgba(${GOLD},${(1 - close) * rest})`, 1.8); }
     }
 
     // --- The routes between his stars (a fleet that trades is on its own road), red where pirates can get at them; and the star those live at.
     if (apart > 0.02) {
       const close = smooth(ln(0.7), ln(0.25), l), much = apart * rest * (1 - 0.6 * close);
-      for (const one of roads.routes) { const a = spotOf(one.from), b = spotOf(one.to); if (a && b) { const ink = one.unsafe ? RED : GOLD; line([a, b], `rgba(${ink},${0.12 * much})`, 5); line([a, b], `rgba(${ink},${0.8 * much})`, 1.4, [2, 5]); } }
+      for (const one of roads.routes) { const a = spotOf(one.from), b = spotOf(one.to); if (a && b) { const ink = one.unsafe ? RED : GOLD, way = lanes && alongLanes(one.from, one.to, { from: a, to: b, spot: spotOf }), all = way ? pointsOf(way, 1) : [a, b]; line(all, `rgba(${ink},${0.12 * much})`, 5); line(all, `rgba(${ink},${0.8 * much})`, 1.4, [2, 5]); } }
       for (const base of roads.bases) { const p = spotOf(base), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: base, level: 2 } }); }
       // (What the great peoples fight over: a ring, those who are there, and the day they fight. From far off there is only room for the ring and the ships.)
       const counts = view.far < 26000;
       for (const one of wars.stars) { const p = spotOf(one.star), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 11, `rgba(${RED},${alpha})`, 2); one.there.forEach(({ colour, name, ships: here }, n) => { const x = at.x + (n ? 1 : -1) * 20; g.globalAlpha = alpha; g.fillStyle = colour; for (let k = 0; k < Math.min(5, Math.ceil(here / 40)); k += 1) { g.beginPath(); g.moveTo(x - (n ? -1 : 1) * k * 7, at.y - 4); g.lineTo(x - (n ? -1 : 1) * k * 7 + 3.5, at.y + 4); g.lineTo(x - (n ? -1 : 1) * k * 7 - 3.5, at.y + 4); g.fill(); } g.globalAlpha = 1; if (name && counts) say(`${here.toLocaleString("en-GB")} of ${name.replace("The", "the")}`, x, at.y + 18, { size: 11.5, colour, alpha, align: n ? "left" : "right" }); }); if (counts) say(one.fights ? `They fight on ${daySaid(one.fights)}` : "They fight over this star", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 12.5, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: one.star, level: 2 } }); }
-      for (const one of wars.going) { const b = spotOf(one.star), a = REGIONS[one.from - 1]; if (!a || !b) continue; const now = { x: a.x + (b.x - a.x) * one.share, y: a.y + (b.y - a.y) * one.share }, at = seen(now), next = seen(b); g.globalAlpha = 0.6 * much; line([now, b], one.colour, 1.4, [3, 5]); g.globalAlpha = 1; if (!inside(at) || close >= 0.98) continue; const turn = Math.atan2(next.y - at.y, next.x - at.x), alpha = (1 - close) * rest; g.save(); g.translate(at.x, at.y); g.rotate(turn); g.globalAlpha = alpha; g.fillStyle = one.colour; for (const [x, y] of [[6, 0], [-3, -6], [-3, 6]]) { g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x - 5, y - 3.6); g.lineTo(x - 5, y + 3.6); g.fill(); } g.restore(); g.globalAlpha = 1; if (counts) say(`${one.ships.toLocaleString("en-GB")} warships${one.name ? ` of ${one.name.replace("The", "the")}` : ""}`, at.x, at.y + 19, { size: 12, colour: one.colour, alpha }); hits.push({ x: at.x, y: at.y, r: 14, what: { star: one.star, level: 2 } }); }
+      for (const one of wars.going) { const b = spotOf(one.star), a = REGIONS[one.from - 1]; if (!a || !b) continue; const way = (lanes && one.out && alongLanes(one.out, one.star, { from: a, to: b, spot: spotOf })) || ((share) => ({ x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share })), now = way(one.share), at = seen(now), next = seen(way(Math.min(1, one.share + 0.01))); g.globalAlpha = 0.6 * much; line([now, ...pointsOf(way, 1).filter((p) => p.share > one.share)], one.colour, 1.4, [3, 5]); g.globalAlpha = 1; if (!inside(at) || close >= 0.98) continue; const turn = Math.atan2(next.y - at.y, next.x - at.x), alpha = (1 - close) * rest; g.save(); g.translate(at.x, at.y); g.rotate(turn); g.globalAlpha = alpha; g.fillStyle = one.colour; for (const [x, y] of [[6, 0], [-3, -6], [-3, 6]]) { g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x - 5, y - 3.6); g.lineTo(x - 5, y + 3.6); g.fill(); } g.restore(); g.globalAlpha = 1; if (counts) say(`${one.ships.toLocaleString("en-GB")} warships${one.name ? ` of ${one.name.replace("The", "the")}` : ""}`, at.x, at.y + 19, { size: 12, colour: one.colour, alpha }); hits.push({ x: at.x, y: at.y, r: 14, what: { star: one.star, level: 2 } }); }
     }
 
     // --- The fleets of the great peoples that have come to a star, among its worlds: one flock to each, on either side.
@@ -198,10 +201,10 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     // --- A flight he is thinking of.
     if (plan) {
       // (A superweapon sets off from where it lies, which may be beside the star. Close to the very world it goes to, a giant above all, nothing of the road is seen but its end, which says nothing there: SeeWay.jsx goes out to it.)
-      const close = !plan.weapon && plan.aim && beside(plan), its = close ? spot(plan.from) : plan.weapon && weapons.find(({ id }) => id === plan.weapon)?.ground, goal = its && spot(plan.to), curve = goal && ((t) => { const dx = goal.x - its.x, dy = goal.y - its.y, bow = Math.sin(t * Math.PI) * 0.14; return { x: its.x + dx * t - dy * bow, y: its.y + dy * t + dx * bow }; }), road = curve ? { way: curve, points: Array.from({ length: 49 }, (_, n) => curve(n / 48)), far: Boolean((starOf(plan.from) || "") !== (starOf(plan.to) || "")) } : roadOfOne("plan", plan), by = plan.aim || plan.weapon ? 0 : spot(plan.to)?.size || 0, much = close ? 1 : Math.max(road.far ? apart : among, 0) * (by ? smooth(ln(wholeWorld(by) * 1.6), ln(wholeWorld(by) * 2.6), l) : 1);
+      const close = !plan.weapon && plan.aim && beside(plan), its = close ? spot(plan.from) : plan.weapon && weapons.find(({ id }) => id === plan.weapon)?.ground, goal = its && spot(plan.to), curve = goal && ((t) => { const dx = goal.x - its.x, dy = goal.y - its.y, bow = Math.sin(t * Math.PI) * 0.14; return { x: its.x + dx * t - dy * bow, y: its.y + dy * t + dx * bow }; }), road = curve ? { way: curve, points: pointsOf(curve, 48), far: Boolean((starOf(plan.from) || "") !== (starOf(plan.to) || "")) } : roadOfOne("plan", plan), by = plan.aim || plan.weapon ? 0 : spot(plan.to)?.size || 0, much = close ? 1 : Math.max(road.far ? apart : among, 0) * (by ? smooth(ln(wholeWorld(by) * 1.6), ln(wholeWorld(by) * 2.6), l) : 1);
       if (road.way && much > 0.02) {
-        plan.begun ??= seconds; const t = still || plan.aim ? 1 : clamp((seconds - plan.begun) / PLAN, 0, 1), n = Math.max(1, Math.round(48 * ease(t)));
-        line(road.points.slice(0, n + 1), `rgba(${GOLD},${much})`, 2, [6, 5]); if (t >= 1 && !still) { const p = seen(road.way((seconds / 2.6) % 1)); if (inside(p)) light(p.x, p.y, 1.8, { alpha: much }); }
+        plan.begun ??= seconds; const t = still || plan.aim ? 1 : clamp((seconds - plan.begun) / PLAN, 0, 1), upTo = Math.max(0.02, ease(t));
+        line([...road.points.filter((p) => p.share < upTo), road.way(upTo)], `rgba(${GOLD},${much})`, 2, [6, 5]); if (t >= 1 && !still) { const p = seen(road.way((seconds / 2.6) % 1)); if (inside(p)) light(p.x, p.y, 1.8, { alpha: much }); }
         const ends = [[road.points[0], plan.leavesSaid, near(plan.from)], ...(t >= 1 ? [[road.points.at(-1), plan.arrivesSaid, near(plan.to)]] : [])].map(([p, text, key]) => ({ ...seen(p), text, r: clamp(((spotOf(key)?.size || 0) / view.far) * seen(p).k, 5, close ? H : 60) + 5 })), beside = ends.length > 1 && Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) < 70;
         ends.forEach((one, k) => { if (!inside(one) || (plan.aim && !k)) return; const low = beside && k === 1 && !plan.aim; circle(one.x, one.y, one.r, `rgba(${GOLD},${much})`); if (one.text) say(one.text, low ? one.x - one.r - 8 : one.x, low ? one.y : one.y - one.r - 12, { colour: LIT, must: true, bold: 700, size: 13, align: low ? "right" : "center", alpha: much }); });
       }
@@ -222,7 +225,7 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     const waiting = [], flying = [];
     ownSeen = false; inDock = 0;
     for (const one of own ? [...sky.fleets, own] : sky.fleets) {
-      const on = gliding(one.id), leg = on ? on.leg : one.leg, share = on ? on.share : shareOn(leg, what.date), road = share === null ? null : roadOfOne(`fleet:${one.id}`, { from: leg.from, to: leg.to, engine: leg.engine, leaves: leg.left, arrives: leg.due, by: leg.by });
+      const on = gliding(one.id), leg = on ? on.leg : one.leg, share = on ? on.share : shareOn(leg, what.date), road = share === null ? null : roadOfOne(`fleet:${one.id}`, { from: leg.from, to: leg.to, engine: leg.engine, leaves: leg.left, arrives: leg.due, by: leg.by, free: one.own });
       // (A road too short to see from here is a spot.)
       if (road?.way && longOf(road) > 34) { const at = road.way(share), much = road.far ? apart : among; if (much > 0.02 && one.own) ownSeen = true; if (much > 0.02) flying.push({ one, says: one.flying && leg.left === one.leg?.left && leg.to === one.leg.to ? one.says : on ? `To ${whereSaid(what.world, leg.to)}` : "", road, share, at: seen(at), ground: at, much: much * rest }); continue; }
       // (His own ship at a world, or too far off for its road to be seen, is zoomView.js's: pinShip.)

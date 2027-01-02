@@ -1378,7 +1378,8 @@ const createScenario = async (body = {}) => {
   record.meta = {
     accentColor: trimmed(body.accentColor) || DEFAULT_SCENARIO_META.accentColor,
     coverImageContentType: sourceSummary?.coverImageContentType ?? null,
-    features: normalizeFeatureSettings(body.features ?? sourceSummary?.features),
+    // (Made from nothing with "Create Scenario": as one person, like the server's. The web build doesn't carry Fate's map.)
+    features: normalizeFeatureSettings(body.features ?? sourceSummary?.features ?? (body.fate ? { startAs: { country: false, group: false, person: true } } : undefined)),
     countryNameOverrides: body.countryNameOverrides && typeof body.countryNameOverrides === "object" ? body.countryNameOverrides : {},
     createdAt,
     description: trimmed(body.description) || trimmed(body.subtitle) || trimmed(body.name) || DEFAULT_SCENARIO_META.description,
@@ -1593,6 +1594,9 @@ const createGame = async (body = {}) => {
     const statsDefinition=typeof record.stats === "string" ? parseJsonValue(record.stats, null) : record.stats;
     record.json.world=seedScenarioStatBaselines(record.json.world,sourceTreasuryWorld,statsDefinition??null);
     record.json.world = seedCustomStatGrowth(record.json.world, statsDefinition);
+    // The game's own number, which what everybody in it is like is worked out from (../nature/index.js). Made here and never later.
+    // (And it begins with others in space: src/runtime/space/owners/begin.js.)
+    record.json.world = { ...record.json.world, nature: { ...record.json.world.nature, seed: crypto.randomUUID() }, spaceRivals: true };
     assertTreasuryIntakeReview(sourceTreasuryWorld, sourceScenarioSummary.id,
       record.json.game?.gameDate, body.treasuryReview);
   }

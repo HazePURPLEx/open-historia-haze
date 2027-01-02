@@ -1782,8 +1782,6 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
   }, [creationKey]);
 
   const showOnMap = useCallback(async (project) => {
-    const map = mapRef?.current;
-    if (!map?.flyTo) return;
     let target = project.focus;
     if (!target) {
       try {
@@ -1798,7 +1796,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
     }
     if (!target || !Number.isFinite(target.lng) || !Number.isFinite(target.lat)) return;
     if (flyFlat({ lng: target.lng, lat: target.lat, zoom: 5 })) return;
-    map.flyTo({ center: [target.lng, target.lat], zoom: 5 });
+    mapRef?.current?.flyTo?.({ center: [target.lng, target.lat], zoom: 5 });
   }, [mapRef]);
 
   const nearLimit = projects.length >= PROJECT_BOARD_LIMIT - 10;

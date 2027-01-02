@@ -191,7 +191,8 @@ export const reviseAdvisorGroup = (entries, groupId, changes) => {
   if (!current) throw new Error("Unknown Advisor group.");
   const name = clean(changes?.name, 100);
   if (!name) throw new Error("Advisor groups require a name.");
-  const members = validatedGroupMembers(entries, changes?.memberIds ?? current.memberIds);
+  // (The same people under another name need no check: one of them may have retired since.)
+  const wanted = array(changes?.memberIds ?? current.memberIds), members = JSON.stringify(wanted) === JSON.stringify(current.memberIds) ? wanted : validatedGroupMembers(entries, wanted);
   if (advisorMessagesFor(entries, groupId).length
       && JSON.stringify(members) !== JSON.stringify(current.memberIds)) {
     throw new Error("Established group membership is fixed to preserve speaker identity. Create another group.");

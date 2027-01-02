@@ -11,12 +11,12 @@ import { himOn } from "../../../../runtime/space/age/him.js";
 import { fliesRound, flownShip } from "../../../../runtime/space/age/pilot.js";
 import { stationBy } from "../../../../runtime/space/age/stations.js";
 import { MAKER_BASE } from "../../../GameUI/makerReady.js";
-import { goOn, holdTime, hourExactly, letTimeGo, passTime, slowTime, timeNow } from "../../../Live/clock.js";
+import { goOn, holdTime, hourExactly, letTimeGo, passTime, timeNow } from "../../../Live/clock.js";
 import { liveSpeed } from "../../../Live/liveClock.js";
 import { addGameDays } from "../../../../runtime/gameDates.js";
 import { pressSpaceTime } from "../../spaceTimePress.js";
 import { setMode } from "../../seat/seat.js";
-import { useSeat } from "../../seat/useSeat.js";
+import { useSeat, useSlowTime } from "../../seat/useSeat.js";
 import Sea from "../../boat/Sea.jsx";
 import CityWalk from "../doings/CityWalk.jsx";
 import { craftFor } from "../../fly/craft.js";
@@ -31,16 +31,16 @@ import "./inCity.css";
 const BASE = import.meta.env?.BASE_URL || "/", GRAPHICS = import.meta.env?.VITE_MADE_GRAPHICS || "high";
 const packOf = (name) => fetch(`${BASE}space-age/made/${name}`).then((got) => { if (!got.ok) throw new Error(`${name}: ${got.status}`); return got.arrayBuffer(); });
 
-/** `station`: the id of the one it lies under, or `place`: the world of a town he landed at; `under`: cities.js's; `said`: as at every counter; `falls`: he comes down out of the sky in his ship, under what travel/passage.js draws; `onUp()`: back up to the station or his ship; `onEnd()`: back to the map. */
-export default function InCity({ station: id = "", place = "", under, said, falls = false, onUp, onEnd: leaves }) {
-  const [its, setIts] = useState(null), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [days, setDays] = useState(0), [goes, setGoes] = useState(false), latest = useRef({});
+/** `station`: the id of the one it lies under, or `place`: the world of a town he landed at; `under`: cities.js's; `said`: as at every counter; `from`: where he stood before, { isle: the key of the place, and made/doings/cityWalk.js `where` }, or null; `falls`: he comes down out of the sky in his ship, under what travel/passage.js draws; `onUp()`: back up to the station or his ship; `onEnd()`: back to the map. */
+export default function InCity({ station: id = "", place = "", under, said, from = null, falls = false, onUp, onEnd: leaves }) {
+  const [its, setIts] = useState(null), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [days, setDays] = useState(0), [goes, setGoes] = useState(false), latest = useRef({}), walk = useRef(null), spot = useRef(from?.isle ? from : null);
   const onEnd = useCallback(() => { descentNow()?.dispose(); leaves(); }, [leaves]);
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", player = useRuntimeState("game", (game) => String(game?.country ?? "")) || "", round = useRuntimeState("game", (game) => Number(game?.round) || 0), when = useMemo(() => ({ date, round }), [date, round]);
   const [comes] = useState(() => { const now = falls && getRuntimeValue("world"); return now && flownShip(now) ? craftFor(now) : null; });
   const row = stationBy(world, id, date), stays = place ? fliesRound(world, date) === place : Boolean(row) && himOn(world, date)?.at === id;
   useDoing("on foot in a city"); useDoing(ready ? "" : "opening it");
-  const mode = useSeat({ kind: "foot", can: ready && !busy && !days, onEsc: () => { if (!latest.current.busy && !days) latest.current.onEnd(); } }); useEffect(() => { latest.current = { ...latest.current, busy, onEnd }; });
-  useEffect(() => slowTime(), []);
+  const mode = useSeat({ kind: "foot", can: ready && !busy && !days, spot: () => { const { it, isle } = walk.current || {}, at = it?.where; if (at) spot.current = { ...at, isle }; return spot.current; } }); useEffect(() => { latest.current = { ...latest.current, busy, onEnd }; });
+  useSlowTime(mode);
   // (Time stands still at a counter and over the map of the city, as everywhere on foot.)
   useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
   // What he got for a crime: the days go by as those of a flight do, once he has read it. Where time stops by itself for what needs him, he is out sooner.
@@ -57,11 +57,11 @@ export default function InCity({ station: id = "", place = "", under, said, fall
       setIts({ city, one, options: (key) => { if (!had.has(key)) had.set(key, optionsOf(key)); return had.get(key); } });
     })().catch((error) => { console.warn("[city]", error); if (!gone) latest.current.onEnd(); }); return () => { gone = true; };
   }, [under]);
-  const began = useCallback(() => setReady(true), []); if (!its || !(row || place)) return null;
-  const Way = its.one ? CityWalk : Sea, to = its.one ? { city: its.one, options: its.options(its.city) } : { first: its.city, options: its.options };
+  const began = useCallback((it, isle = its.city) => { walk.current = { it, isle }; setReady(true); }, [its]); if (!its || !(row || place)) return null;
+  const Way = its.one ? CityWalk : Sea, to = its.one ? { city: its.one, options: { ...its.options(its.city), ...(spot.current?.isle === its.city ? { again: spot.current } : {}) } } : { first: its.city, again: spot.current, options: its.options };
   return createPortal(<Way {...to} {...{ world, player, when, said, onUp, comes }} station={row} mode={days && !busy ? "cell" : mode} clock={hourExactly} onBusy={setBusy} onDays={onDays} onReady={began}>
     {goes && <div className="oh-in-cell" role="status"><p>Time goes by in your cell</p></div>}
     {days > 0 && !busy && <div className="oh-in-cell" role="status"><p>{days === 1 ? "A day in a cell" : `${days} days in a cell`}</p></div>}
-    <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0 || Boolean(comes && !ready)}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
+    <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0 || Boolean(comes && !ready)}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{ready ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={onEnd}>Leave</button>}</nav>
   </Way>, document.body);
 }

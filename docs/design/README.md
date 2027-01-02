@@ -7,9 +7,9 @@ These are designs. They say what was planned, and **a page can be older than the
 ## How to read them
 
 - They are copies with the text as it was. Only private notes and chat quotes were taken out. "The owner" is the owner of the game.
-- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
+- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md) and the ship designs in [races/ships/](races/ships/README.md) and those of the [opening scene](opening-scene/README.md), the [alien maker](alien-maker/README.md) and the [main screen](whole-game/main-screen.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
 - Capital names inside the pages are the old file names: `THE-RACES.md` is [the-races.md](races/the-races.md), `WHO-HAS-WHAT.md` is [who-has-what.md](races/who-has-what.md), `THE-LOOP.md` is [next-space-age-how-parts-meet.md](space/next-space-age-how-parts-meet.md), and so on.
-- All dates are December 2026.
+- All dates are December 2026, unless January (2027) is written beside them.
 
 ## Which one wins where two differ
 
@@ -19,7 +19,8 @@ These are designs. They say what was planned, and **a page can be older than the
 4. **Dates in space:** [slower-climb.md](space/slower-climb.md) wins over older dates in the other space pages.
 5. **How the parts share data:** [the-one-game.md](whole-game/the-one-game.md).
 6. **How a people's city should look:** [races/cities/](races/cities/README.md), once the owner has confirmed the picture. On who owns what, on the story and on the rules, the pages above win over it.
-7. **Country progress** has two versions, A and B. They are two proposals, and neither wins.
+7. **How a people's ships look:** [races/ships/](races/ships/README.md), the owner's designs of 31 December. They win over every older note on how ships look. Who owns which found model stays as in point 1.
+8. **Country progress** has two versions, A and B. They are two proposals, and neither wins.
 
 ## The races
 
@@ -34,6 +35,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | [Governments of the galaxy](races/governments.md) | How twelve peoples and the young ones are ruled, and what you can do there | 28 |
 | [Governments: how to build them](races/governments-how-to-build.md) | The same for whoever builds it, with numbers | 28 to 29 |
 | [Target pictures for the peoples' cities](races/cities/README.md) | What the capitals should look like and what one can do there. [The Hurn](races/cities/hurn.md), [the Ordin](races/cities/ordin.md), [the Ouranth](races/cities/ouranth.md), and [the three together](races/cities/three-capitals.md) | 31 |
+| [Ship designs of the peoples](races/ships/README.md) | Four ships for each people: great ship, trader, passengers, police. [The Hurn](races/ships/hurn.md), [the Liss](races/ships/liss.md), [the green Liss](races/ships/green-liss.md), [the violet Liss](races/ships/violet-liss.md). Not built | 31 |
 | [Dealing with the powers](races/diplomacy.md) | Moods, language, oaths, the Long Table, your own coalition | 28 |
 | [Diplomacy: every number](races/diplomacy-numbers.md) | Limits, moods, ships, the endless war | 28 |
 | [The races live by themselves](races/living-universe.md) | Economies, trade and wars between the races. A plan | 29 |
@@ -44,6 +46,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | [The ice world](races/ice-world.md) | Seven animals and their food chain | 29 |
 | [Guard robot, battle suit, Jiro Ash, police](races/robots-and-hunter.md) | Light models with moves | 28 to 29 |
 | [Capturing an alien city](races/captured-cities.md) | The Liss first. Parked | 28 |
+| [The alien maker](alien-maker/README.md) | A maker for aliens of any shape: free body, parts dragged on anywhere, with pictures and the trial's code. Banked, not being built | 1 January |
 | [Race tags](races/race-tags.md) | A race on every person, and faces sorted by race | 29 |
 | [Texts for Meshy](races/texts-for-meshy.md) | Ready texts for missing models | 28 |
 | [Two Hurn faces for Meshy](races/hurn-faces-for-meshy.md) | Heads of the houses Keld and Durrow | 29 |
@@ -65,6 +68,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | [Space stations](space/space-stations.md) | Docking and walking inside | 28 |
 | [Weapons you carry](space/weapons-you-carry.md) | Hand weapons, domes losing air | 28 |
 | [38 superweapons](space/superweapons.md) | The Sunderer, the Errant Moon and 36 more | 27 |
+| [Owners in space](space/owners-in-space.md) | A book for each owner, so that nations and companies own things up there too. Ten pieces, files, checks. Stage 3 of the order of work | 1 Jan |
 | [Your Fate powers in space](space/fate-powers-in-space.md) | How each power works up there | 29 |
 | [Life on your colonies](space/life-on-your-colonies.md) | Walking in your city, a home, a partner, people born there | 28 |
 | [Talking in a colony](space/talking-in-a-colony.md) | The words the AI is given | 28 |
@@ -86,6 +90,7 @@ Already in the repository: [factions](../integration/space-age/next/factions.md)
 | [Country progress, version A](earth/country-progress-a.md) | Railways, ports and cities you see grow | 27 |
 | [Country progress, version B](earth/country-progress-b.md) | The other proposal | 27 |
 | [Plots on the Atlas](earth/atlas-plots.md) | Prices, owners and homes on real streets | 28 |
+| [The opening scene](opening-scene/README.md) | The night before the game begins: [the story](opening-scene/story.md) with the owner's pictures, and [every word](opening-scene/script.md). Banked, not being built | 31 |
 
 Already in the repository: [your story so far](../integration/story-so-far/report.md).
 
@@ -97,6 +102,7 @@ Already in the repository: [your story so far](../integration/story-so-far/repor
 | [Joining up the game](whole-game/joining-up-the-game.md) | Ten links between the systems | 28 |
 | [Links 1 to 3, the numbers](whole-game/links-1-to-3-numbers.md) | The first three links in figures | 28 |
 | [The one game](whole-game/the-one-game.md) | Where each thing is kept, keys, places, sizes | 28 to 29 |
+| [The one main screen](whole-game/main-screen.md) | The new interface, the same on Earth and among the stars, with six drawings. Built, out since Windows 0.0.73 and 0.0.76 | 1 Jan |
 | [Engine and scenario](whole-game/engine-and-scenario.md) | Where the engine still assumes Fate | 28 |
 
 ## Trials you can try

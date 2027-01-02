@@ -2,7 +2,7 @@
 // The household's records as pages of the People screen: what was Home and Bloodline, and Chronicle (Lovers & Log and Affairs are LustTab.jsx). The lists and
 // forms are the household's own (household.jsx, HomeLife.jsx), each writing what it always wrote.
 import React, { useMemo, useState } from "react";
-import { normalizeHousehold } from "../../../runtime/household.js";
+import { comeAfterHim, normalizeHousehold } from "../../../runtime/household.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { ageNow } from "../../../runtime/ages.js";
 import { livingWith } from "../../../runtime/expecting.js";
@@ -32,7 +32,7 @@ export function HomeTab({ world, people, date, open, onTree }) {
       <Part title="Family">
         {family.map((person) => { const age = ageNow(person, date); return <div className="pol-line" key={person.id}><span data-no-translate>{person.stage === "wife" ? "Wife" : toYou(person.relationship || person.title || "Family")}</span><b><Name circle={circle} name={person.name} /><em>{person.status === "dead" ? "Passed away" : age}</em></b></div>; })}
         <div className="pol-line"><span>Children</span><b data-no-translate>{household.children.length || "None"}</b></div>
-        {household.family?.length > 0 && <div className="pol-line"><span>Grandchildren and those after them</span><b data-no-translate>{household.family.filter((one) => !one.died).length}</b></div>}
+        {[...comeAfterHim(household)].some((one) => !one.died) && <div className="pol-line"><span>Grandchildren and those after them</span><b data-no-translate>{[...comeAfterHim(household)].filter((one) => !one.died).length}</b></div>}
         {!locked && <div className="oh-person-press"><button type="button" data-strong onClick={onTree}>Family tree</button></div>}
       </Part>
     </div>

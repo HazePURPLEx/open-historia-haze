@@ -7,10 +7,11 @@ import { withoutSomebody } from "../../../runtime/foundPeople.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { Card, FollowButton, Hero, LeadsTo, Row, WaysIn, lookWords, meetWords } from "./PersonPage.jsx";
 import { Belief } from "./Belief.jsx";
+import { Nature } from "./Nature.jsx";
 import { useRace } from "../raceTag.jsx";
 
 const MOST = 3;
-export function StrangerPage({ one, world, people, onGone }) {
+export function StrangerPage({ one, world, date, player, people, onGone }) {
   const race = useRace(null);
   const posts = one.key.startsWith("post:") ? [...(world?.socialFeed || [])].filter((post) => post?.kind !== "player" && post?.author === one.name).slice(-MOST).reverse() : [];
   const rows = [
@@ -18,7 +19,7 @@ export function StrangerPage({ one, world, people, onGone }) {
     ...(one.where ? [{ label: "Lives in", text: one.where, to: one.at ? { kind: "place", name: one.where, ...one.at } : null, rest: "" }] : []),
   ];
   return <div className="oh-person-page">
-    <Hero one={one} mark={one.mark} race={race} photo line={[one.job, "You haven't met"].filter(Boolean).join(" · ")}>
+    <Hero one={one} mark={one.mark} race={race} photo foot={<Nature key={one.name} world={world} who={one.name} date={date} player={player} />} line={[one.job, "You haven't met"].filter(Boolean).join(" · ")}>
       <div className="oh-person-press">
         <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(one.name, one.job))}>Meet them</button>
         <button type="button" onClick={() => askAdvisor(lookWords(one.name, one.job))}>Look into them</button>

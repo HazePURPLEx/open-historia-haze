@@ -3,8 +3,9 @@
 // (runtime/space/age/bands.js, hunted.js), and every size of it from the Rules & AI page (battles.js battleRules). Time stands still meanwhile. One he leaves is as if it had never begun.
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../../../runtime/mapSettings.js";
-import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../../../runtime/space/age/battles.js";
+import { battleRules, drawnSides, forceSaid, realResult } from "../../../../runtime/space/age/battles.js";
 import { BESIDE, KINDS } from "../../../../runtime/space/battleKinds.js";
+import { battlePowers } from "../../../../runtime/powerSpace.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
 import { creditsSaid } from "../../../../runtime/space/age/credits.js";
@@ -17,11 +18,12 @@ import { goOn, holdTime } from "../../../Live/clock.js";
 import { creditSaid } from "../../spaceView.js";
 import { choose, createTrigger } from "../arsenal/fire.js";
 import { Rack } from "../arsenal/Rack.jsx";
-import { chooseNext, chosenOf, dodge, giveOrder, pushPower, there } from "./battle.js";
+import { chooseNext, chosenOf, dodge, foughtOn, giveOrder, playOut, power as usePower, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
 import { GearFound, HoldChoice, PickedUp } from "./Loot.jsx";
 import { clearMarks, markAbove, markFlying, markLoot } from "./marks.js";
 import { createBattleScene } from "./scene.js";
+import { madeLooks, madeReady } from "./ownShips.js";
 import Thumbs from "./Thumbs.jsx";
 import { gunsReady } from "../../guns/guns.js";
 import { beamOf, gunsOf, lightOf } from "../../guns/looks.js";
@@ -35,6 +37,8 @@ import { withBattle } from "./where.js";
 import "./battle.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
+// His powers that do something in a battle (powers.js), by what each does, never by its name: the key of each, and what is said while it goes on.
+const POWERS = { bubble: { code: "KeyZ", letter: "Z", on: "Nothing can hurt your ship" }, leaps: { code: "KeyG", letter: "G", on: "" }, slows: { code: "KeyB", letter: "B", on: "Everything but you slows down" } }, NOT_YET = { rests: "That power still needs a moment", nobody: "Nobody is near enough in front of you" };
 // The colours of the two sides: of their shots, and of the bands on their ships.
 const COLOURS = [{ fire: [0.42, 0.7, 1], mark: BAND, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 // Two presses of a side key within so many seconds are a dodge that way. `TOUCHED`: how far beside an enemy a thumb may aim, in radians: it can't point as a mouse does.
@@ -43,7 +47,12 @@ const TWICE = 0.28, TOUCHED = 0.11, KEYS_STAY = 20_000;
 const touches = () => window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
 // How often a second what is written in the panels is looked at again.
 // The ships of a side that are drawn as the pirates' own: those nobody has another look for.
-const plainOf = ({ party, ships }, n) => { const looks = { ...COLOURS[n].looks, ...looksOf(party) }; return Object.keys(ships).filter((kind) => ships[kind] && !looks[kind] && PIRATES[kind]).map((kind) => PIRATES[kind]); };
+const plainOf = ({ party, ships }, n) => { const looks = { ...COLOURS[n].looks, ...looksOf(party), ...madeLooks(party) }; return Object.keys(ships).filter((kind) => ships[kind] && !looks[kind] && PIRATES[kind]).map((kind) => PIRATES[kind]); };
+// What a fleet sets out to do, his and theirs (battle/line.js planOf), and what is said when a part of a ship goes.
+const PLANNED = { hold: "Your fleet holds its line.", flank: "Your fleet sends ships round their side.", focus: "Your fleet shoots at one ship after another.", screen: "Your fleet keeps fighters round its carrier." };
+const THEIRS = { hold: "They hold their line.", flank: "They send ships round your side.", focus: "They shoot at one of your ships after another.", screen: "They keep fighters round their carrier." };
+const HIT = { engines: "Your engines are hit. Your crew mends them", shield: "Your shield is hit. Your crew mends it", guns: "Your guns are hit. Your crew mends them" }, MENDED = { engines: "Your engines work again", shield: "Your shield works again", guns: "Your guns work again" };
+const SHOT_OUT = { engines: "You shot out its engines", shield: "You shot out what made its shield", gun: "You shot out one of its heavy guns", bays: "You shot out its hangar bays" };
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 // (What he picked up and left again for something better isn't on the list at the end.)
@@ -54,9 +63,9 @@ const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0)
 // that is in the save; `onLoot(does)`: what he picks up after it, does(world, when) as withTaken gives it: the world as it is then, or null; `onAway()`: he left it; `onOn()`: he has read what came of it. `ref`: { escape() }, what Escape does here.
 export default function BattleScreen({ ref, fight, world, place, craft, name, own, date, onOver, onLoot, onAway, onOn }) {
   const [stage, setStage] = useState("wait"), [hud, setHud] = useState(null), [call, setCall] = useState(""), [end, setEnd] = useState(null), [asks, setAsks] = useState(false), [floats, setFloats] = useState(0), [found, setFound] = useState(null), [choice, setChoice] = useState(null), [touch, setTouch] = useState(touches), [keys, setKeys] = useState(true);
-  const canvas = useRef(null), over = useRef(null), fly = useRef(null), told = useRef(null), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), latest = useRef({}), picked = useRef([]), box = useRef(null), called = useRef(0), pressed = useRef({}), touched = useRef(touch), given = useRef({ fight, world, place, craft, date, each: 1 }), gather = useRef(null), loot = useRef({ world, got: [], picks: [], writes: Promise.resolve() });
+  const canvas = useRef(null), over = useRef(null), fly = useRef(null), told = useRef(null), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), latest = useRef({}), picked = useRef([]), box = useRef(null), called = useRef(0), pressed = useRef({}), touched = useRef(touch), given = useRef({ fight, world, place, craft: { ...craft, powers: battlePowers(world).map(({ does }) => does) }, date, each: 1 }), gather = useRef(null), leaves = useRef(null), loot = useRef({ world, got: [], picks: [], writes: Promise.resolve() });
   useEffect(() => { latest.current = { stage, asks: asks || Boolean(choice), onOver, onLoot, onAway }; touched.current = touch; });
-  const [trigger] = useState(createTrigger);
+  const [trigger] = useState(createTrigger), [powers] = useState(() => battlePowers(world));
   const say = useCallback((words, seconds = 3) => { called.current = seconds; setCall(words); }, []);
   useEffect(() => { holdTime(); return goOn; }, []);
   // (What a found weapon does is read for a while, then it is out of the way of his flying. The card at the end has it again.)
@@ -75,13 +84,32 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (one.kind === "shot") { if (mine) sounds.shot(one.what, where); else if (near < 240 && noise < 5 && one.what !== "flak") { noise += 1; sounds.shot(one.what, where, Boolean(beamOf(sides[one.ship.side].party))); } }
       else if (one.kind === "hit") { if (mine || near < 60) sounds.hit(where); } else if (one.kind === "burst") sounds.burst(one.ship?.k.big ? { ...where, far: near / 4 } : where); else if (one.kind === "blast") { if (near < 200) sounds.blast(where); } else if (one.kind === "bump") sounds.bump();
       else if (one.kind === "arms") sounds.arms(one.what, ["wrecked", "closed", "opened", "leapt"].includes(one.what) ? { ...where, far: near / 4 } : where);
+      else if (one.kind === "leapt") { sounds.arms("leapt"); const many = one.ships.length; say(many === 1 ? "It strikes 1 ship" : `It strikes ${many} ships`, 2); }
+      else if (one.kind === "power") { if (POWERS[one.does].on) say(one.on ? POWERS[one.does].on : one.does === "bubble" ? "Your ship can be hurt again" : "Everything goes as fast as before", 2); }
       else if (one.kind === "lance") sounds.shot("slug", { ...where, far: near / 5 });
-      else if (one.kind === "routed") say(KINDS[sides[1].lead].big ? `Their ${KINDS[sides[1].lead].name.toLowerCase()} is down, and the rest are running` : "They have lost too many, and the rest are running", 5);
+      else if (told_(one)) return;
       else if (one.kind === "bare" && one.ship?.you) say("Your shield is down", 1.8);
       else if (one.kind === "saved") say("One of your fighters shot down a ship that was after you", 2.2);
       else if (one.kind === "dodge") sounds.bump();
       else if (one.kind === "beaten" && one.ship.k.big) say(`One of your ${kind.many} is badly hit and drops out`, 3);
       else if (one.kind === "warms" && !mine && one.ship?.side === 1) say("Their flagship is warming its great beam", 2.4);
+    };
+    // What becomes of the two fleets, in words: true where it was said.
+    const told_ = (one) => {
+      const called_ = () => KINDS[one.ship.kind].name.toLowerCase(), ours = one.ship?.side === 0 && !one.ship.you;
+      if (one.kind === "plan") { const [mine, theirs_] = one.plans, said = [mine && PLANNED[mine], theirs_ && THEIRS[theirs_]].filter(Boolean).join(" "); if (said) say(said, 6); }
+      else if (one.kind === "hopeless") say(one.side === 1 ? "They see they have no chance, and run" : "Your fleet sees it has no chance, and runs", 5);
+      else if (one.kind === "routed") { if (!one.hopeless) say(one.side === 1 ? "They have lost too many, and the rest are running" : "Your fleet gives up", 5); }
+      else if (one.kind === "leaderless") { const lead = KINDS[sides[one.side].lead].name.toLowerCase(); say(one.side === 1 ? `Their ${lead} is down, and the rest shoot worse` : `Your ${lead} is down, and the rest shoot worse`, 4); }
+      else if (one.kind === "rules") say(one.side === 1 ? "Their small ships outnumber yours and go for your large ones" : "Your fighters outnumber theirs and go for their large ships", 4);
+      else if (one.kind === "broken" && one.his) say("Its shield is down on this side. Hit it now!", 2.6);
+      else if (one.kind === "falls" && ours) say(`Your ${called_()} falls back until its shield is up again`, 2.4);
+      else if (one.kind === "stage" && one.stage === "crippled" && ours) say(`Your ${called_()} is breaking up`, 2.4);
+      else if (one.kind === "part" && one.ship.you) say(HIT[one.part], 3);
+      else if (one.kind === "part" && one.his) say(SHOT_OUT[one.part], 2.4);
+      else if (one.kind === "mended") say(MENDED[one.part], 2);
+      else return false;
+      return true;
     };
     // What a ship of theirs leaves behind, and what of it he has come to. Until the battle is over it is only noted; then each is written down as he has it.
     const keep = (does) => { has.writes = has.writes.then(async () => { const next = await latest.current.onLoot(does).catch(() => null); if (gone) return; if (next) has.world = next; else say("That couldn't be written down, so you don't have it", 5); }); };
@@ -93,13 +121,15 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     };
     const drops = robbers ? { of: (kind) => lootOf(now, kind, Math.random), take: taken } : null;
     const close = () => { if (!gathers) return; gathers = false; gather.current = null; held.current = {}; sounds.stop(); setFound(null); void has.writes.then(() => { if (gone) return; setEnd((was) => ({ ...was, picks: [...has.picks] })); setStage("end"); }); };
+    // (`result`: over while he was there, or what came of it once he had left.)
     const finish = async (result) => {
-      ended = true; held.current = {}; sounds.stop(); const seed = `${its.id} ${Math.round(result.seconds)} ${result.his}`, real = foughtOn(now, realResult(result, its.sides, each), its.sides, seed); setAsks(false);
+      ended = true; held.current = {}; sounds.stop(); const real = realResult(result, its.sides, each); setAsks(false);
       // (Won, and something drifts about: he flies on and takes what he likes of it, and nobody shoots any more.)
-      const drift = fly.current.drift, won = robbers && real.won === YOU && real.how !== "beaten"; if (won && its.kind === "base") fly.current.spill(lootOf(now, "base", Math.random)); const stays = won && drift.rows.length > 0;
+      const drift = fly.current.drift, won = robbers && real.won === YOU && real.how !== "beaten" && !real.left; if (won && its.kind === "base") fly.current.spill(lootOf(now, "base", Math.random)); const stays = won && drift.rows.length > 0;
       if (stays) { saving = true; fly.current.state.rules.waits = Infinity; say("The fight is won", 3); } else setStage("end"); if (real.how === "beaten") has.picks = []; setEnd({ result: real }); const came = await latest.current.onOver(real, real.how === "beaten" ? [] : has.got); if (gone) return; saving = false; setEnd({ result: real, picks: [...has.picks], came: { ...came, lost: came.lost || (real.how === "beaten" && has.got.length > 0) } });
       if (stays && !came.problem) { has.world = came.world; gathers = true; gather.current = close; drift.offer(); setAsks(false); setStage("gather"); } else if (stays) setStage("end");
     };
+    leaves.current = () => { if (!ended) void finish(playOut(fly.current.state)); };
     const turn = (at) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (at - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, asks: waits } = latest.current, w = window.innerWidth, h = window.innerHeight; before = at; if (waits) { sounds.stop(); if (gathers) clearMarks(pen, w, h, letters); return; }
       const above = is === "above", steers = !ended || gathers; noise = Math.max(0, noise - dt * 9); if (above) { const by = dt * 0.7, { right, left: to, ahead, back } = held.current; fly.current.slide(((right ? 1 : 0) - (to ? 1 : 0)) * by, ((ahead ? 1 : 0) - (back ? 1 : 0)) * by); }
@@ -108,14 +138,14 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       else if (gathers) { markFlying(pen, { ...it, marks: [], from: null, hits: [], lead: null, behind: 0 }, { pointer: pointer.current, w, h, calm }); markLoot(pen, it, { w, h, pointer: pointer.current, won: true }); setFloats(it.loot.length); none = it.loot.length || fly.current.drift.rows.length ? 0 : none + dt; if (none > 2.5) close(); }
       if (called.current > 0) { called.current -= dt; if (called.current <= 0) setCall(""); }
       if ((is === "fly" || is === "gather") && !away && !it.you?.down && fly.current.state.flight) { const { burn, beam } = fly.current.state.flight; sounds.set({ ship: his.key, burn, beam: Boolean(beam) }); sounds.charge(gathers ? 0 : it.arms?.charge || 0); } else sounds.stop();
-      written += dt; if (written > EVERY && steers) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down), arms: it.arms && { at: it.arms.at, rows: it.arms.rows.map((one) => ({ ...one, ready: Math.round(one.ready * 50) / 50 })) } }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
+      written += dt; if (written > EVERY && steers) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, slowed: it.pace < 1, powers: it.powers && Object.fromEntries(Object.entries(it.powers).map(([key, { on, ready, wait }]) => [key, { on: Math.round(on * 50) / 50, ready: Math.round(ready * 50) / 50, wait }])), down: Boolean(it.you?.down), arms: it.arms && { at: it.arms.at, rows: it.arms.rows.map((one) => ({ ...one, ready: Math.round(one.ready * 50) / 50 })) } }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
       // On a slow graphics card the picture is drawn with fewer points, and the fire less finely, until it goes smoothly.
       if ((is === "fly" || is === "gather") && sharp.frame(real)) { fly.current.fine(sharp.ratio < 0.8 ? 8 : 11); size(); }
-      if (it.over && !ended && !above) void finish(it.over);
+      if (it.over && !ended && !above) void finish(foughtOn(fly.current.state));
     };
     (async () => {
-      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...[...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values), ...sides.flatMap(plainOf)]), foundReady([his.key, ...(sides.some(({ design }) => design) ? ["design"] : [])]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); await calmReady(sides.flatMap(plainOf)); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, rays: beamOf(one.party), design: n === 0 ? designOf(now) : null })), craft: his, calm, seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, loot: drops, hear }); size(); fly.current.state.helps = touched.current ? TOUCHED : 0; await fly.current.ready(); if (gone) return;
+      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...[...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values), ...sides.flatMap(plainOf)]), madeReady(sides.map(({ party }) => party)), foundReady([his.key, ...(sides.some(({ design }) => design) ? ["design"] : [])]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); await calmReady(sides.flatMap(plainOf)); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party), ...madeLooks(one.party) }, rays: beamOf(one.party), design: n === 0 ? designOf(now) : null })), craft: his, calm, seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, loot: drops, hear }); size(); fly.current.state.helps = touched.current ? TOUCHED : 0; await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });
@@ -141,6 +171,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     else if (what === "target") { if (!chooseNext(state)) say("Nobody is left to go for", 1.6); }
     else if (what === "above") { if (told.current?.you?.down) return; box.current = null; picked.current = []; pointer.current = { x: 0, y: 0 }; setStage(latest.current.stage === "above" ? "fly" : "above"); } else if (what === "leave") setAsks(true);
   }, [say]);
+  const uses = useCallback((does) => { const { state } = fly.current || {}; if (!state || latest.current.asks || latest.current.stage !== "fly") return; const said = NOT_YET[usePower(state, does)]; if (said) say(said, 1.6); }, [say]);
   const holds = useCallback((what, on) => { held.current[what] = on; }, []), steers = useCallback((x, y) => { pointer.current = { x, y }; }, []);
   const order = useCallback((what) => { const { state } = fly.current || {}; if (!state || latest.current.asks) return; const aims = state.aimed || chosenOf(state); giveOrder(state, what === "attack" ? (aims ? { do: "attack", on: aims.id } : { do: "free", on: 0 }) : { do: what, on: 0 }, latest.current.stage === "above" && picked.current.length ? picked.current : null); }, []);
 
@@ -153,6 +184,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (does) { held.current[does] = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); if ((does === "left" || does === "right") && is === "fly" && event.type === "keydown" && !event.repeat) { const now = performance.now() / 1000; if (now - (pressed.current[does] ?? -9) < TWICE) dodge(fly.current.state, does === "right" ? 1 : -1); pressed.current[does] = now; } return; }
       if (code === "KeyF" && is === "fly" && fly.current.state.arsenal) { if (event.type === "keyup") trigger.up(held.current); else if (!event.repeat) trigger.down(held.current); event.preventDefault(); event.stopPropagation(); return; }
       if (code === "KeyX" && is === "fly" && fly.current.state.arsenal) { if (event.type === "keydown" && !event.repeat) choose(fly.current.state.arsenal, fly.current.state.arsenal.at + 1); event.preventDefault(); event.stopPropagation(); return; }
+      const his = powers.find(({ does: one }) => POWERS[one].code === code); if (his && is !== "gather") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) uses(his.does); return; }
       if ((code === "KeyC" || code === "KeyT") && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) act(code === "KeyC" ? "dodge" : "target"); return; }
       // (Tab went to buttons of the map behind the fight, unseen, and the next Enter pressed them. Every button here has a key of its own.)
       if (code === "Tab") { event.preventDefault(); event.stopPropagation(); return; }
@@ -163,13 +195,13 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       else { const what = ORDERS[code], aims = state.aimed || chosenOf(state); giveOrder(state, what === "attack" ? (aims ? { do: "attack", on: aims.id } : { do: "free", on: 0 }) : { do: what, on: 0 }, is === "above" && picked.current.length ? picked.current : null); if (what === "attack" && is === "fly" && sum(left(state, 0))) say(aims ? `The fleet goes for that ${KINDS[aims.kind].name.toLowerCase()}` : "The fleet attacks as it likes", 2); }
     };
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
-  }, [act, say, trigger]);
+  }, [act, powers, say, trigger, uses]);
 
   // (What the keys do stands there for the first seconds of a battle, and then only "Keys", as while he flies: FlightKeys.jsx.)
   useEffect(() => { if (!keys || stage !== "fly") return undefined; const clock = window.setTimeout(() => setKeys(false), KEYS_STAY); return () => window.clearTimeout(clock); }, [keys, stage]);
 
   const flies = stage === "fly" || stage === "above", gathers = stage === "gather", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0, { each } = drawnSides(fight.sides);
-  return <section className="oh-battle" data-stage={stage} data-touch={touch ? "" : undefined} data-steers={(stage === "fly" || gathers) && !asks && !choice ? "" : undefined} aria-label="A battle in space">
+  return <section className="oh-battle" data-stage={stage} data-touch={touch ? "" : undefined} data-slowed={stage === "fly" && hud?.slowed ? "" : undefined} data-steers={(stage === "fly" || gathers) && !asks && !choice ? "" : undefined} aria-label="A battle in space">
     <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onPointerDown={(event) => { if (event.button === 2 && stage === "fly" && !asks) trigger.down(held.current); if (event.button !== 0 || asks) return; if (event.pointerType === "touch" && !touch) { setTouch(true); if (fly.current) fly.current.state.helps = TOUCHED; } if (stage === "fly" && event.pointerType !== "touch") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
     {stage === "wait" && <p className="oh-battle-word" role="status">Everybody to their guns</p>}
     {stage === "none" && <div className="oh-battle-ask" role="alertdialog" aria-label="The battle can't be drawn"><p>The battle can&apos;t be drawn on this computer just now. Nothing of it has happened.</p><button type="button" onClick={onAway}>Back to your ship</button></div>}
@@ -183,6 +215,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       <div className="oh-battle-panel oh-battle-ship"><b data-no-translate={own ? undefined : ""}>{name}</b>
         <div><span>Shield</span><i style={{ "--much": hud.shield / 100 }} data-of="shield" role="meter" aria-label="Shield" aria-valuenow={hud.shield} aria-valuemin={0} aria-valuemax={100} /></div><div><span>Hull</span><i style={{ "--much": hud.hull / 100 }} data-low={hud.hull < 25 ? "bad" : hud.hull < 50 ? "half" : undefined} role="meter" aria-label="Hull" aria-valuenow={hud.hull} aria-valuemin={0} aria-valuemax={100} /></div>
         <p>{[["guns", "Q", "Guns"], ["shield", "E", "Shield"], ["engine", "R", "Engine"]].map(([key, letter, says]) => <span key={key} data-on={hud.power === key ? "" : undefined} onPointerDown={touch ? () => pushPower(fly.current.state, key) : undefined}><kbd>{letter}</kbd> {says}</span>)}</p>
+        {hud.powers && <ul aria-label="Your powers">{powers.map(({ does, name: says }) => { const { on, ready, wait } = hud.powers[does]; return <li key={does} data-on={on > 0 ? "" : undefined} data-rests={!on && ready < 1 ? "" : undefined} style={{ "--much": on || ready }} onPointerDown={touch ? () => uses(does) : undefined}><kbd>{POWERS[does].letter}</kbd> <span data-no-translate="">{says}</span><em>{on > 0 ? "On" : wait > 0 ? `${wait} s` : "Ready"}</em></li>; })}</ul>}
       </div>
       {fleet && <div className="oh-battle-panel oh-battle-fleet"><b data-no-translate="">{ours.name}</b>{[["attack", "Attack my target"], ["guard", "Protect me"], ["hold", "Hold here"], ["back", "Fall back"]].map(([key, says], n) => <span key={key} data-on={hud.order === key ? "" : undefined} onPointerDown={touch ? () => order(key) : undefined}><kbd>{n + 1}</kbd> {says}</span>)}</div>}
       {stage === "fly" && !hud.down && <Rack arms={hud.arms} touch={touch} onChoose={(n) => { const { arsenal } = fly.current?.state || {}; if (arsenal) choose(arsenal, n); }} onFire={(on) => (on ? trigger.down(held.current) : trigger.up(held.current))} />}
@@ -190,7 +223,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       {touch && !asks && <Thumbs holds={holds} steers={steers} does={act} still={stage === "above"} />}
       {call && <p className="oh-battle-panel oh-battle-call" role="status">{call}</p>}
     </>}
-    {asks && <div className="oh-battle-ask" role="alertdialog" aria-label="Leave the battle?"><p>Leave the battle? Nothing of it will have happened, and you can come back to it.</p><button type="button" autoFocus onClick={() => setAsks(false)}>Fight on</button><button type="button" data-quiet="" onClick={onAway}>Leave</button></div>}
+    {asks && <div className="oh-battle-ask" role="alertdialog" aria-label="Leave the battle?"><p>Leave the battle? Nothing of it will have happened, and you can come back to it.</p><button type="button" autoFocus onClick={() => setAsks(false)}>Fight on</button>{sum(hud?.ours || {}) > 0 && <><button type="button" data-quiet="" aria-describedby="oh-battle-leaves" onClick={() => leaves.current?.()}>Leave it to the fleet</button><small id="oh-battle-leaves">You go, and they fight it to its end without you. What comes of it counts.</small></>}<button type="button" data-quiet="" onClick={onAway}>Leave</button></div>}
     {stage === "end" && end && <End {...{ end, onOn }} />}
   </section>;
 }
@@ -198,7 +231,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
 function End({ end: { result, came, picks = [] }, onOn }) {
   const [ours, theirs] = result.sides, won = result.won === ours.party, beaten = result.how === "beaten", row = (says, value) => <tr><th scope="row">{says}</th><td>{value}</td></tr>;
   return <div className="oh-battle-ask oh-battle-end" role="dialog" aria-label="What came of the battle">
-    <h2>{won ? "You won" : "You were beaten"}</h2>
+    <h2>{result.left ? (won ? "You left, and your fleet won" : "You left, and your fleet was beaten") : won ? "You won" : "You were beaten"}</h2>
     {came?.problem ? <p role="alert">{came.problem}</p> : came ? <p>{came.says}.</p> : <p role="status">Counting what is left</p>}
     {came?.crew?.map((says) => <p key={says} data-no-translate="">{says}.</p>)}
     {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>. Your ship is mended, and you are back in it.{came.lost ? " What was in its hold is gone." : ""}</p>}

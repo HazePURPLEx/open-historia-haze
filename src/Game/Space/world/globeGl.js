@@ -3,6 +3,7 @@
 // air, warmth, water and life. Water stands wherever the ground is lower than the sea, so the lowest fills first; ice, green, cloud, the blue of the rim
 // and the ice at the poles all follow from the numbers. The recipe is docs/integration/space-age/look/globe.c, that of the film he was shown.
 // createGlobe(canvas) throws where there is no WebGL 2; worldSkin.js draws the same world without it.
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
 import { oddParts } from "./exoticGl.js";
 import { growsOf } from "./worldLook.js";
 
@@ -12,6 +13,9 @@ float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*224
 float n3(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
 return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ivec3(1,1,0)),f.x),f.y),mix(mix(hs(i+ivec3(0,0,1)),hs(i+ivec3(1,0,1)),f.x),mix(hs(i+ivec3(0,1,1)),hs(i+ivec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o+still;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
+// (A made world's map is a coarse one: with this its lakes of lava get ragged shores, dark rafts of crust that float on them, thin rivers round about, and they throw their light on the land beside them. Until the Liss are open they are plain: runtime/space/madeSwitch.js.)
+const LAKES = `if(grain>0.){float halo=(1.-textureLod(base,vec2(uv.x,v)+(vec2(n2,fbm(wp*9.,3))-.5)*vec2(.05,.09),4.7).a)*1.275;if(halo+glow>.004&&own.b<own.r+.02){int few=R>700.?5:R>260.?4:3;float rough=fbm(wp*26.+5.,few)-.5,web=1.-abs(fbm(wp*13.+n2*.30,few)*2.-1.),lake=st(.24,.52,glow+rough*.95*st(0.,.22,glow)),raft=st(.46,.62,fbm(wp*38.+9.,few))*.72,run=st(.925,.985,web)*st(.008,.10,halo)*st(.34,.54,n2+(n1-.5)*.4)*.78;
+      float t=max(lake*(1.-raft*st(1.1,.5,glow+rough*.5)),run);o+=(col*1.8+.006)*vec3(1.,.22,.04)*(halo*11.+st(0.,.5,glow)*1.4);o+=vec3(1.,.13,.012)*t*1.1+vec3(1.,.42,.07)*t*t*1.1+vec3(.6,.5,.22)*t*t*t*t*n1*1.3;glow=0.;}}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud,brine;uniform vec3 veilColour,seaTint,grows[4],tinge,paint;uniform float grain,frost,even;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
@@ -70,9 +74,7 @@ void main(){
     vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=grows[0].g>0.&&wat<.01?pow(tinge,vec3(3.))*.3:tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
     ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
-    // (A made world's map is a coarse one: here its lakes get ragged shores, dark rafts of crust that float on them, thin rivers round about, and they throw their light on the land beside them.)
-    if(grain>0.){float halo=(1.-textureLod(base,vec2(uv.x,v)+(vec2(n2,fbm(wp*9.,3))-.5)*vec2(.05,.09),4.7).a)*1.275;if(halo+glow>.004&&own.b<own.r+.02){int few=R>700.?5:R>260.?4:3;float rough=fbm(wp*26.+5.,few)-.5,web=1.-abs(fbm(wp*13.+n2*.30,few)*2.-1.),lake=st(.24,.52,glow+rough*.95*st(0.,.22,glow)),raft=st(.46,.62,fbm(wp*38.+9.,few))*.72,run=st(.925,.985,web)*st(.008,.10,halo)*st(.34,.54,n2+(n1-.5)*.4)*.78;
-      float t=max(lake*(1.-raft*st(1.1,.5,glow+rough*.5)),run);o+=(col*1.8+.006)*vec3(1.,.22,.04)*(halo*11.+st(0.,.5,glow)*1.4);o+=vec3(1.,.13,.012)*t*1.1+vec3(1.,.42,.07)*t*t*1.1+vec3(.6,.5,.22)*t*t*t*t*n1*1.3;glow=0.;}}
+    ${lissOpen() ? LAKES : ""}
     if(glow>.004)o+=(own.b>own.r?vec3(.012,.10,.17)*(.3+1.1*n1):mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1)))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
     // A world that hides under its own cloud until it has cooled.
     if(veil>0.){float w=textureLod(clouds,torn>0.?vec2(uv.x+drift*8.,uv.y):vec2(uv.x+drift*2.,uv.y*.8+.1),0.).g;

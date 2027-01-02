@@ -1,0 +1,30 @@
+/*! Open Historia — the Advisor's panel as a window, and long messages in it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-advisor-drawer:not([data-phone]) :is(.oh-ga-tabs, .oh-advisor-header, .oh-advisor-recipient-top, .oh-ga-head) { cursor: grab; touch-action: none; user-select: none; }
+.oh-advisor-drawer[data-moving], .oh-advisor-drawer[data-moving] * { cursor: grabbing !important; user-select: none; }
+.oh-advisor-drawer[data-off] { border: 1px solid rgba(244, 241, 234, .2) !important; border-radius: 10px; }
+.oh-advisor-turn { align-items: center; background: none; border: none; color: rgba(255, 255, 255, .55); cursor: pointer; display: flex; line-height: 1; padding: 0 .15rem 0 .5rem; }
+.oh-advisor-turn:hover { color: #f4f1ea; }
+
+.oh-advisor-pull { position: absolute; touch-action: none; z-index: 30; }
+.oh-advisor-pull[data-edge="n"], .oh-advisor-pull[data-edge="s"] { cursor: ns-resize; height: 7px; left: 14px; right: 14px; }
+.oh-advisor-pull[data-edge="e"], .oh-advisor-pull[data-edge="w"] { bottom: 14px; cursor: ew-resize; top: 14px; width: 7px; }
+.oh-advisor-pull:is([data-edge="ne"], [data-edge="nw"], [data-edge="se"], [data-edge="sw"]) { height: 20px; width: 20px; }
+.oh-advisor-pull[data-edge^="n"] { top: 0; }
+.oh-advisor-pull[data-edge^="s"] { bottom: 0; }
+.oh-advisor-pull[data-edge$="e"] { right: 0; }
+.oh-advisor-pull[data-edge$="w"] { left: 0; }
+.oh-advisor-pull:is([data-edge="ne"], [data-edge="sw"]) { cursor: nesw-resize; }
+.oh-advisor-pull:is([data-edge="nw"], [data-edge="se"]) { cursor: nwse-resize; }
+/* Let go here, it stands at the side again. */
+.oh-advisor-side-target { background: rgba(214, 165, 75, .3); border-left: 2px solid #d6a54b; bottom: 0; pointer-events: none; position: fixed; right: 0; top: 0; width: 28px; z-index: 10003; }
+
+.oh-advisor-long { white-space: pre-wrap; }
+.oh-advisor-long:not([data-all]) { -webkit-box-orient: vertical; -webkit-line-clamp: 5; display: -webkit-box; overflow: hidden; }
+.oh-advisor-long-turn { background: none; border: none; color: #f0cd8b; cursor: pointer; font: inherit; font-size: .88em; font-weight: 700; margin-top: .3rem; min-height: 1.9rem; padding: 0; text-align: left; }
+.oh-advisor-long-turn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* (It takes no room of its own: over the foot of the list.) */
+.oh-advisor-newest { flex: 0 0 auto; height: 0; position: relative; z-index: 5; }
+.oh-advisor-newest button { background: #d6a54b; border: none; border-radius: 999px; bottom: .7rem; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); color: #1a1206; cursor: pointer; font: inherit; font-size: .84rem; font-weight: 700; min-height: 2.1rem; padding: .2rem .9rem; position: absolute; right: 1.2rem; white-space: nowrap; }
+.oh-advisor-newest button:hover { background: #e2b661; }
+@media (max-width: 700px) { .oh-advisor-newest button, .oh-advisor-long-turn { min-height: 2.5rem; } }

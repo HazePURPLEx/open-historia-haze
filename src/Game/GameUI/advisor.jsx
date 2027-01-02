@@ -1,9 +1,11 @@
 /*! Open Historia — portions (drawer close/slide + mobile layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { flyFlat } from "../PoliticalMap/store.js";
 import { Chart, registerables } from "chart.js";
 import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvisorActionCompleteness, awaitingPoliticalReview } from "../AI/main.jsx";
 import { RecordChangeLine } from "./recordChanges.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
+import LifeCardsHost from "./lifeCards/LifeCardsHost.jsx";
 import { completedSilentGroupTurnIndices } from "../AI/advisorGroupMeetings.js";
 import { requestDiplomaticChat } from "./chat.jsx";
 import { usesPhoneForChats } from "./hudDock.js";
@@ -80,6 +82,7 @@ import { isCountrys } from "../../runtime/space/purse.js";
 import { EARTH_WAITS, hearsHim } from "../../runtime/space/age/earthWaits.js";
 import { EarthWaits } from "../Space/EarthWaits.jsx";
 import { AdvisorTabs } from "../Space/AdvisorTabs.jsx";
+import { AdvisorTurn, LongWords, Newest, readScroll, toNewest, useAdvisorWindow } from "./AdvisorWindow.jsx";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, earthWaitsFor, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
@@ -927,7 +930,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         {/* Player-typed text stays verbatim under UI translation. */}
         <div className="oh-advisor-message-body" data-role={shownAs} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
         {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined && <AskedCeiling minor={msg.monthlyCeilingMinor} />}</div>}
-        {msg.role === "user" ? text : (
+        {msg.role === "user" ? <LongWords text={text} /> : (
             <AdvisorReplyBody
             text={withoutCountLines(text)}
             written={msg.role === "advisor"}
@@ -1090,7 +1093,7 @@ const ADVISOR_RENDER_WINDOW_STEP = 20;
 // Only the last `visibleLimit` messages are drawn. `i` stays the index into
 // the WHOLE transcript: placedDeployments and completedInstitutionDrafts are
 // written back through it.
-const AdvisorMessageList = React.memo(({ hidden = false, onOpenScene = null, liveSceneId = "", messages, groupMemberIds = [], visibleLimit, onShowEarlier, isLoading, speakerName = "Advisor", speakerNameFor = null, emptyMessage = "No messages yet. Ask your advisor something!", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment, messagesEndRef, containerRef, onScroll }) => {
+const AdvisorMessageList = React.memo(({ hidden = false, onOpenScene = null, liveSceneId = "", messages, groupMemberIds = [], visibleLimit, onShowEarlier, isLoading, speakerName = "Advisor", speakerNameFor = null, emptyMessage = "No messages yet. Ask your advisor something!", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment, containerRef, onScroll }) => {
     // Silent group-participation markers are persisted for resume/idempotence,
     // but never consume visible history slots or display empty bubbles.
     const silentTurnEnds = new Set(completedSilentGroupTurnIndices(messages, groupMemberIds));
@@ -1153,7 +1156,6 @@ const AdvisorMessageList = React.memo(({ hidden = false, onOpenScene = null, liv
         </div>
         </div>
     )}
-    <div ref={messagesEndRef} />
     </div>
     );
 });
@@ -1247,7 +1249,6 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             ? "Unsupported recipient type — cannot open conversation"
             : "";
     const recipientLocked = Boolean(recipientUnavailableReason);
-    const messagesEndRef            = useRef(null);
     const [visibleMessageLimit, setVisibleMessageLimit] = useState(ADVISOR_INITIAL_RENDER_WINDOW);
     const handleShowEarlier = React.useCallback(() => {
         setVisibleMessageLimit((current) => current + ADVISOR_RENDER_WINDOW_STEP);
@@ -1265,6 +1266,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // "while I'm reading this one", not permanent.
     const messagesContainerRef      = useRef(null);
     const shouldAutoScrollRef       = useRef(true);
+    const lastScrollTopRef          = useRef(0);
+    const [awayFromNewest, setAwayFromNewest] = useState(false);
     // The transcript and the current runTurn, readable from a stable callback
     // (handleRetryTurn) without making that callback depend on either.
     const messagesRef               = useRef(messages);
@@ -1281,9 +1284,16 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const handleMessagesScroll = React.useCallback(() => {
         const el = messagesContainerRef.current;
         if (!el) return;
-        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-        shouldAutoScrollRef.current = distanceFromBottom < 60;
+        const read = readScroll(el, lastScrollTopRef.current, shouldAutoScrollRef.current);
+        lastScrollTopRef.current = read.top;
+        shouldAutoScrollRef.current = read.following;
+        setAwayFromNewest(read.away && !read.following);
     }, []);
+    const handleToNewest = () => {
+        shouldAutoScrollRef.current = true;
+        setAwayFromNewest(false);
+        toNewest(messagesContainerRef.current, true);
+    };
     const [hasOpened, setHasOpened] = useState(isAdvisorOpen);
     const [hasBootstrapped, setHasBootstrapped] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -1334,6 +1344,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [isResizing, setIsResizing] = useState(false);
     const [handleHover, setHandleHover] = useState(false);
     const isMobile = useIsMobile();
+    const win = useAdvisorWindow({ isMobile, open: isAdvisorOpen });
     const sharedSession = useSyncExternalStore(subscribeSharedGameRole, isSharedMultiplayerSession, () => false);
     // (Its words are for one person who plays: a country has no chat of space.)
     const player = useRuntimeState("game", (game) => game?.country) || "", hasGalaxy = useRuntimeState("world", (world) => galaxyOpen(world) && !isCountrys(world, player)) === true && !sharedSession, [galaxyPicked, setGalaxyPicked] = useState(false), inGalaxy = hasGalaxy && galaxyPicked;
@@ -1435,7 +1446,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
 
     useEffect(() => {
         if (!shouldAutoScrollRef.current) return;
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        // (At once while an answer is being written: a smooth way down is never done before the next words are there.)
+        toNewest(messagesContainerRef.current, !messagesRef.current.at(-1)?.streaming);
     }, [messages]);
 
     // A starter message from outside (the Actions panel's "Help brainstorm
@@ -2812,7 +2824,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             }
             // Not saved: no flight to a unit that is not there, no "placed" mark.
             if (!placed?.ok) return { ok: false, error: placed?.error };
-            mapRef?.current?.getMap?.()?.flyTo?.({
+            if (!flyFlat({ lng: Number(deployment.lng), lat: Number(deployment.lat), zoom: 4.5 })) mapRef?.current?.getMap?.()?.flyTo?.({
                 center: [Number(deployment.lng), Number(deployment.lat)],
                 zoom: 4.5,
             });
@@ -2846,7 +2858,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         </>
     ) : null;
 
-    // The scene's, Clear and the way out.
+    // The scene's, Clear, its place and the way out.
     const headerButtons = <>
         {(() => {
             const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.84rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
@@ -2876,6 +2888,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             ? { background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.55)", borderRadius: "8px", color: "#fca5a5", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1, padding: "0 0.6rem", display: "flex", alignItems: "center" }
             : { background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: "1.35rem", lineHeight: 1, padding: 0, display: "flex", alignItems: "center" }}
         >{confirmingClear ? "Clear?" : <BinIcon />}</button>
+        {!isMobile && <AdvisorTurn />}
         {/* The way out. On a phone the advisor is the whole screen and this ✕
             (or Back) is all that closes it, so it is finger-sized there. */}
         {onClose && (
@@ -2891,7 +2904,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     return (
         <>
         <MarkdownStyleInjector />
-        <div className="oh-advisor-drawer" data-one-look={oneLook ? "" : undefined} style={{
+        {win.target}
+        <div className="oh-advisor-drawer" ref={win.box} onPointerDown={win.onPointerDown} data-off={win.off ? "" : undefined} data-moving={win.moving ? "" : undefined} data-phone={isMobile ? "" : undefined} data-one-look={oneLook ? "" : undefined} style={{
             // Pinned to the top and the bottom rather than given a height. 100vh
             // is the height a phone shows with its address bar HIDDEN, so while
             // the bar showed, a 100vh drawer anchored at the bottom ran off the
@@ -2922,11 +2936,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             // HUD button, panel and menu (9998 and up: Actions, Projects,
             // diplomacy chat, timeline panels, settings) and over only the map
             // and the session pill (9996).
-            zIndex: isMobile ? 10040 : 9997,
+            zIndex: isMobile ? 10040 : win.off ? 10002 : 9997,
             boxShadow: isAdvisorOpen ? "-4px 0 24px rgba(0,0,0,0.4)" : "none",
             transition: `transform ${ADVISOR_SLIDE}, box-shadow ${ADVISOR_SLIDE}`,
             display: "flex", flexDirection: "column",
             color: "white", fontFamily: "sans-serif", overflow: "hidden",
+            // Off the side: a window of its own (advisorPlace.js), over the panels and bars.
+            ...win.style,
         }}
         // The drawer itself never scrolls: what it holds scrolls in its own boxes. Hidden overflow can still be scrolled by
         // the browser, to bring a field just typed in into view, and then nothing could scroll it back: the header and
@@ -2934,7 +2950,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         onScroll={(event) => { if (event.target === event.currentTarget && event.currentTarget.scrollTop) event.currentTarget.scrollTop = 0; }}>
         {/* Drag the left edge to resize the drawer (main.jsx clamps + persists).
             Not on a phone, where it is the whole screen. */}
-        {typeof onResize === "function" && !isMobile && (
+        {win.handles}
+        {typeof onResize === "function" && !isMobile && !win.off && (
             <div
                 onPointerDown={handleResizeStart}
                 onPointerEnter={() => setHandleHover(true)}
@@ -3116,10 +3133,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         onCancelAction={handleCancelAction}
         onExecuteInstitutionDraft={handleExecuteInstitutionDraft}
         onPlaceDeployment={handlePlaceDeployment}
-        messagesEndRef={messagesEndRef}
         containerRef={messagesContainerRef}
         onScroll={handleMessagesScroll}
         />
+        <Newest shown={awayFromNewest && !formAlone} onPress={handleToNewest} />
 
         {/* Sex plays only on the scene screen: what is heading there is offered to it, or carried on here. */}
         {sexOffer && !scene && !scenePicker && activeThreadId === CHIEF_ADVISOR_THREAD ? <SceneOffer with={sexOffer.with} check={checkScene} busy={Boolean(sceneBusy)}
@@ -3127,6 +3144,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* Native event cards (GameUI/nativeEvents): the chief Advisor's thread, the same cards as the timeline's. A click
             is the choice: nothing goes into the chat or to the AI. */}
         {activeThreadId === CHIEF_ADVISOR_THREAD && !scene && <NativeEventsHost />}
+        {activeThreadId === CHIEF_ADVISOR_THREAD && !scene && <LifeCardsHost />}
         {/* Input: mode is a per-message request, never execution authority. */}
         {canUseTypedModes && <AdvisorRequestToolbar mode={requestMode} onChange={setRequestMode}
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}

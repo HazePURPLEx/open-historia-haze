@@ -30,6 +30,7 @@ import { createCityWalk } from "./cityWalk.js";
 import { drawSign, KINDS } from "./kinds.js";
 import { paintPlace } from "./mapIsle.js";
 import { hoursSaid } from "./places.js";
+import { freeMouse } from "../../seat/seat.js";
 import "./cityWalk.css";
 
 const KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, DARK = 240;
@@ -139,7 +140,7 @@ export default function CityWalk({ city, options, world, player, when, said, sta
   const waits_ = async (days) => { setDark(true); await wait(DARK); const { date } = latest.current.when, why = await latest.current.onDays(days); setOpen(null); await wait(200); setDark(false); const went = why ? diffGameDays(date, latest.current.when.date) || 0 : 0; if (why) setEnded({ plain: true, got: { says: [went > 0 ? `${longSaid(went)} went by` : "No time went by", why] } }); };
   // (His years are over, or he got out in another way: an Action, a power of his.)
   useEffect(() => { if (!city.keep || stage !== "walk" || leaves.current || heldOn(world, when.date)) return; leaves.current = true; const fled = fledFrom(world, city.keep.people); let free = false, back = false; void Promise.resolve(fled ? null : said.write((was) => { const got = withYearsServed(was, city.keep.people, when); free = got.free; back = armsWithHim(got.world.character).length > armsWithHim(was.character).length; return got; })).then(() => { setOpen(null); setEnded({ plain: true, got: { says: fled ? ["You got away from them", "You are out of prison"] : ["They open your door", free ? "Your years are over" : "You are free", ...(back ? ["What they took from you is yours again"] : [])] }, to: city.keep.out, start: city.keep.docks }); }); }, [city, stage, world, when, said]);
-  useEffect(() => { if (!plays) { held.current = {}; if (document.pointerLockElement) document.exitPointerLock(); } }, [plays]);
+  useEffect(() => { if (!plays) { held.current = {}; freeMouse(); } }, [plays]);
   useEffect(() => {
     let gone = false, frame = 0, before = 0, told = 0, lands = false, ratio = Math.min(window.devicePixelRatio || 1, 1.5); const walk = walkRef.current = createCityWalk({ canvas: canvas.current, city, calm: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, ...(city.law ? { law: (parts) => createLaw({ ...parts, rules: cityRules(latest.current.world, city.law.people), high: city.law.high, arms: [...armsWithHim(normalizeCharacter(latest.current.world?.character)).map(inHand), ...armsSoldBy(city.law.people).map(({ kind, look }) => ({ arm: kind, look }))], dress: city.law.dress, tell: heard }) } : city.keep ? { law: (parts) => createKeep({ ...parts, keep: city.keep, rules: prisonRules(latest.current.world), times: guardsOn(latest.current.world, "quiet", latest.current.when.date), tell: kept }) } : {}), ...options, sails, comes }), size = () => walk.size(window.innerWidth, window.innerHeight, ratio); size(); window.addEventListener("resize", size);
     const turn = (now) => {

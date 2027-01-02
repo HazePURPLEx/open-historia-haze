@@ -34,7 +34,7 @@ test("an address that is no file of the game, and a name that is no function, ar
 });
 
 // Whatever is told comes from the code: a part put in is one of these, all of them keys and none a name from his game.
-const KEYS = new Set(["activeBottomPanel", "at.place", "city.people", 'LEVELS[at.level] || "another"', 'flat.globe ? "Globe" : flat.net ? "Net" : flat.ground ? "Atlas" : "Political map"']);
+const KEYS = new Set(["activeBottomPanel", "at.place", "people", 'LEVELS[at.level] || "another"', 'flat.globe ? "Globe" : flat.net ? "Net" : flat.ground ? "Atlas" : "Political map"']);
 test("every word a freeze is told by stands in the code", () => {
   const src = path.join(path.dirname(url.fileURLToPath(import.meta.url)), ".."), files = fs.readdirSync(src, { recursive: true }).filter((file) => /\.jsx?$/.test(file) && !/\.test\.js$|freezeLog\.js$|useDoing\.js$/.test(file)); let many = 0;
   for (const file of files) for (const [, said] of fs.readFileSync(path.join(src, file), "utf8").matchAll(/\b(?:useDoing|doing)\((.*?)\);/g)) {

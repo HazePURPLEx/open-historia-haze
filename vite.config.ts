@@ -1,5 +1,5 @@
 /*! Open Historia — portions (dev API proxy + vendor chunks) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { reactMapMountGuard, reactMapMountGuardOptimizer } from './scripts/react-map-mount-guard.mjs'
 import { interfaceSizePlugin } from './scripts/interface-size.mjs'
+import { TRAVELLERS } from './src/Game/Space/ships/travellers.js'
 
 // The big map binaries live in public/ so the dev server and the Express server can
 // serve them off disk, but NEITHER build serves them from the bundle: the desktop
@@ -51,7 +52,11 @@ const EDITOR_SEEDS = [
 // The Android bundle drops both sets as well: mobile/scripts/stage-www.mjs lays
 // the trimmed archives and the web-sized seeds under www/assets itself, from the
 // pinned map-data release, never from whatever a developer's public/ holds.
-const dropMapBinaries = (isWeb) => {
+// What only the worlds of the Liss need (156 MB). Until they are opened, which one word at the build
+// says (VITE_MADE_WORLDS, src/runtime/space/madeSwitch.js), nothing asks for it and no player has to fetch it.
+const LISS_ONLY = ['space-age/made', ...TRAVELLERS.map((name) => `space-age/fleet-ships/${name}.bin`)]
+
+const dropMapBinaries = (isWeb, lissOpen) => {
   // Take outDir from the resolved config rather than assuming: --outDir varies
   // (dist for the desktop, dist-web for build:web/build:site).
   let outDir = 'dist'
@@ -66,6 +71,7 @@ const dropMapBinaries = (isWeb) => {
         const target = path.resolve(outDir, rel)
         if (fs.existsSync(target)) fs.rmSync(target)
       }
+      if (!lissOpen) for (const rel of LISS_ONLY) fs.rmSync(path.resolve(outDir, rel), { recursive: true, force: true })
     },
   }
 }
@@ -202,7 +208,7 @@ export default defineConfig(({ mode }) => ({
         plugins: [['babel-plugin-react-compiler']],
       },
     }),
-    dropMapBinaries(mode === 'web' || mode === 'android'),
+    dropMapBinaries(mode === 'web' || mode === 'android', ['1', 'liss'].includes(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_MADE_WORLDS)),
     emitWebVersion(mode === 'web'),
     emitBuildFile(),
     dropWebAnalytics(),

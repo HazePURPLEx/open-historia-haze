@@ -23,6 +23,7 @@ import { SendHere } from "../stars/SendHere.jsx";
 import { WorkPicture } from "../works/WorkPicture.jsx";
 import { StarPart, WorkIt } from "./AtWork.jsx";
 import { fireSaid } from "./fireSaid.js";
+import { YouHave } from "../ChangeMoney.jsx";
 import { TakeIt } from "./TakeIt.jsx";
 import "../works/works.css";
 
@@ -110,7 +111,7 @@ export function DestroyIt({ place, world, player, when, said, aimed: high = fals
     {!open ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(true); }}><span>Destroy this world</span></button> : <>
       {says.map((line) => <p key={line}>{line}</p>)}
       <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withAim(was, player, free.id, place, when), () => setOpen(false))}>{dev ? `Destroy ${placeSaid(place)}` : `Destroy ${placeSaid(place)}, ${creditSaid(price)}`}</button>
-      {poor && <p className="oh-space-under">You have {creditSaid(holds)}.</p>}
+      {!dev && <YouHave holds={holds} />}
       <button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Leave it</button>
     </>}
     <No said={said} />

@@ -1,30 +1,3 @@
-/*! Open Historia — what burns and shines in a battle: engines, shields and beams © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Each of the three is one draw for all of its kind there are: a list is begun, filled and ended with every picture. Small lights and streaks are sparks.js's, burning gas gas.js's.
-import * as THREE from "three";
-import { ADDED, NOISE } from "../../works/real/kit.js";
-import { GAS, letGo, withGas } from "./gas.js";
-import { listOf } from "./listOf.js";
-
-// --- The fire of every engine. `add(place, turn, r, long, tint, burn)`.
-export const createFlames = (all, most = 900) => {
-  const fire = new THREE.CylinderGeometry(1, 0.1, 1, 14, 9, true); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5); const at = fire.attributes.position; for (let n = 0; n < at.count; n += 1) { const t = at.getZ(n), wide = (0.86 + 0.22 * Math.sin(Math.min(1, t * 2.4) * 3.14)) * (1 - t) ** 0.7 + 0.03, r = Math.hypot(at.getX(n), at.getY(n)) || 1; at.setXY(n, (at.getX(n) / r) * wide, (at.getY(n) / r) * wide); } fire.computeVertexNormals(); fire.deleteAttribute("uv");
-  const m = new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: withGas(all), vertexShader: "attribute vec4 spot, turn, hue; attribute float long_; varying vec3 p, n, c; varying float t, b, s; vec3 round_(vec3 v) { return v + 2. * cross(turn.xyz, cross(turn.xyz, v) + turn.w * v); } void main() { t = position.z; b = hue.w; c = hue.rgb; s = spot.w; p = spot.xyz + round_(vec3(position.xy * spot.w, position.z * long_)); n = round_(normalize(vec3(normal.xy / spot.w, normal.z / long_))); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }",
-    fragmentShader: `${GAS} varying vec3 p, n, c; varying float t, b, s; uniform vec3 eye; uniform float seconds; void main() { float face = abs(dot(normalize(n), normalize(eye - p))), left = 1. - t; vec2 w = gas(vec3(face * .3 + s * 7., t * 1.1 - seconds * 2.6, s * 3.)), fine = gas(vec3(face * .9, t * 3.4 - seconds * 6.1, s * 11.)); float knot = pow(.5 + .5 * cos(t * 30. - .9), 5.) * exp(-t * 3.4), core = smoothstep(.62, .98, face) * exp(-t * 4.6), sheath = smoothstep(.12, .95, face) * pow(left, 2.3) * (.4 + .9 * w.r), veil = smoothstep(0., .7, face) * pow(left, 1.4) * .16 * (.3 + fine.g); gl_FragColor = vec4(((c * .75 + vec3(.35)) * core * (.75 + .5 * fine.r) * 1.5 + (c * .5 + vec3(.5)) * knot * smoothstep(.5, .95, face) * .9 + c * (sheath * .8 + veil)) * b, 0.); }` });
-  const list = listOf(fire, m, { spot: 4, turn: 4, hue: 4, long_: 1 }, most); list.mesh.renderOrder = 5; return { ...list, dispose: () => { list.dispose(); letGo(); } };
-};
-
-// --- A shield where it is hit: it isn't there to see until then. `add(middle, turn, half: its sizes, where: the hit on a ball of one, age, tint, how wide it runs)`.
-export const createShields = (all, most = 90) => {
-  const m = new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: withGas(all), vertexShader: "attribute vec4 spot, turn, half_, where_; attribute vec4 hue; varying vec3 q, n, p, o; varying vec4 k; varying float age; vec3 round_(vec3 v) { return v + 2. * cross(turn.xyz, cross(turn.xyz, v) + turn.w * v); } void main() { q = (position - normalize(where_.xyz)) * half_.xyz / hue.w; o = position * half_.xyz; age = where_.w; k = hue; p = spot.xyz + round_(o); n = round_(normalize(position / half_.xyz)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }",
-    fragmentShader: `${GAS} varying vec3 q, n, p, o; varying vec4 k; varying float age; uniform vec3 eye; uniform float seconds; void main() { float d = length(q); if (d > 1.25) discard; float wide = 1.15 * (1. - pow(1. - age, 2.4)), left = 1. - age, scale = 1. / k.w; vec3 at = o * scale; vec2 slow = gas(at * .3 + vec3(0., seconds * .05, 0.)), quick = gas(at * .95 + slow.r * .25 - vec3(seconds * .16, 0., seconds * .1)); d += (slow.r - .5) * .16;
-      float r1 = 1. - abs(slow.r * 2. - 1.), r2 = 1. - abs(quick.r * 2. - 1.), bolts = .7 * pow(r1, 40.) * quick.r * 1.6 + .6 * pow(r2, 26.) * slow.g * 1.6, behind = wide - d, wave_ = behind < 0. ? exp(-behind * behind * 5200.) : exp(-behind * 7.) * pow(.5 + .5 * cos(behind * 62.), 3.), heart = exp(-d * d * 90.) * pow(left, 2.), skin = smoothstep(wide + .02, wide - .3, d) * exp(-d * 2.1), rim = pow(1. - abs(dot(normalize(n), normalize(eye - p))), 2.);
-      float a = wave_ * (.2 + .95 * quick.g) * .8 + bolts * skin * 2.2 + skin * .34 * (.25 + quick.g); vec3 tint = mix(k.rgb, vec3(.8, .93, 1.), clamp(bolts * skin + wave_ * .35 * left, 0., 1.)); gl_FragColor = vec4((tint * a * (.6 + .9 * rim) + vec3(1., .97, .92) * heart * 2.4) * 2.3 * pow(left, 1.25) * smoothstep(1.25, .85, d), 0.); }` });
-  const list = listOf(new THREE.IcosahedronGeometry(1, 5), m, { spot: 4, turn: 4, half_: 4, where_: 4, hue: 4 }, most); list.mesh.renderOrder = 6; return { ...list, dispose: () => { list.dispose(); letGo(); } };
-};
-
-// --- Beams. `add(from, wide, to, bright, tint)`.
-export const createBeams = (all, most = 8) => {
-  const m = new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: all, vertexShader: "attribute vec4 from_, to_, hue; varying vec2 q; varying vec4 c; varying float path; void main() { q = vec2(position.x, position.y * .5 + .5); c = vec4(hue.rgb, to_.w); path = distance(from_.xyz, to_.xyz); vec3 a = (viewMatrix * vec4(from_.xyz, 1.)).xyz, b = (viewMatrix * vec4(to_.xyz, 1.)).xyz; if (a.z > -.2 && b.z < -.2) a = mix(b, a, (b.z + .2) / (b.z - a.z)); else if (b.z > -.2 && a.z < -.2) b = mix(a, b, (a.z + .2) / (a.z - b.z)); vec3 w = mix(a, b, q.y); w += normalize(cross(b - a, w)) * position.x * (from_.w + .0022 * -w.z); gl_Position = projectionMatrix * vec4(w, 1.); }",
-    fragmentShader: `precision highp float; varying vec2 q; varying vec4 c; varying float path; uniform float seconds; ${NOISE} void main() { float d = abs(q.x), n = cloudy(vec3(q.x * 2., q.y * path * .1 - seconds * 26., seconds * 3.), 3), heart = smoothstep(.24, .06, d), haze = exp(-d * 4.4) * (.55 + .8 * n) * smoothstep(1., .55, d); gl_FragColor = vec4((vec3(1., .94, .84) * heart * 1.4 + c.rgb * haze * 1.7) * c.a, 0.); }` });
-  const list = listOf(new THREE.PlaneGeometry(2, 2), m, { from_: 4, to_: 4, hue: 4 }, most); list.mesh.renderOrder = 9; return list;
-};
+/*! Open Historia — what burns and shines in a battle © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The Fate Engine's: made/battle/fire.js. Named here too for what flies outside a battle.
+export { createBeams, createFlames, createShields } from "../../made/battle/fire.js";

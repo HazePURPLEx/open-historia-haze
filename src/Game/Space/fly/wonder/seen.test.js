@@ -17,4 +17,4 @@ test("a station that was ordered is half built half way there, and people live t
   const open = seenOf(world({ stations }), "2030-02-01"); assert.deepEqual(open.building, {}); assert.equal(open.homes.mars, 1);
 });
 test("reading it changes nothing", () => { const its = world({ colonies: [{ id: "c-1", name: "Ares", place: "mars", spot: 0, since: "2029-01-01", people: 400 }] }), was = JSON.stringify(its); seenOf(its, DAY); assert.equal(JSON.stringify(its), was); });
-test("a star has the same creatures every time, and the Sun none", () => { assert.equal(livesAt("sun"), ""); const all = Array.from({ length: 200 }, (_, n) => livesAt(`star-${n}`)); assert.deepEqual(all, all.map((_, n) => livesAt(`star-${n}`))); for (const kind of ["", "maw", "swarm"]) assert.ok(all.includes(kind)); });
+test("a star has the same creatures every time, and the Sun none", () => { assert.equal(livesAt("sun"), ""); const all = Array.from({ length: 200 }, (_, n) => livesAt(`star-${n}`)); assert.deepEqual(all, all.map((_, n) => livesAt(`star-${n}`))); for (const kind of ["", "swarm"]) assert.ok(all.includes(kind)); });

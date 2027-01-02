@@ -22,7 +22,7 @@ import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
-import { payCredits } from "./credits.js";
+import { builtFor, payBuilders } from "../../links/firmsBuild.js";
 import { canGreen, isFinished } from "./green.js";
 import { backedPeople, backedPrice } from "./backing.js";
 import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
@@ -30,7 +30,10 @@ import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { docksAt, fillsUp } from "./exoticGifts.js";
 import { lessBy, moreBy } from "./gains.js";
 import { fieldsLeft, isGone } from "./gone.js";
-import { livedOn, noColony } from "./homes.js";
+import { leaving } from "../../links/leaving.js";
+import { livedOn } from "./homes.js";
+import { regionOfStar } from "./stars.js";
+import { heldBy, noColony } from "./theirSpace.js";
 import { foundOn, knows } from "./knows.js";
 import { withFreed, withPost } from "./governed.js";
 import { shareSold } from "./market.js";
@@ -101,7 +104,7 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
-export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date);
+export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date) * builtFor(world);
 // (In Dev mode his ships cost nothing to build and to keep, take no metal and burn no fuel, and every kind can be built: devMode.js.)
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] && !devModeOn(world) ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 // (With the metal it takes that isn't in store where it is built: economy.js.)
@@ -137,7 +140,7 @@ const roundOf = (world, fleet, home, leaves) => {
 // to go since it was last there. { people, id, took }: `id` the colony they leave.
 const boards = (world, fleet, day) => {
   const room = Math.floor((fleet.ships.ark || 0) * settlersEach(world, day) * leadsBy(world, fleet, "people")), place = placeOf(world, fleet.order.from), from = place === "earth" ? null : colonyAt(world, fleet.order.from);
-  if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
+  if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * leaving(world).more * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
   return { people: Math.min(room, Math.floor((from.people * PEOPLE_DIALS.aboard) / 100)), id: from.id };
 };
 // How short a road is, in days, for an Ark to wait for a month's people before it goes again.
@@ -169,7 +172,7 @@ const comeIn = (world, fleet, day, out) => {
   if (order.do === "carry" && there && next.aboard) {
     const colony = theirs(world, order);
     // (Sent before that could not be done any more: whoever is aboard stays aboard.)
-    const lived = colony ? null : livedOn(world, at, day); if (lived) { say("reached", `${fleet.name} reached ${whereSaid(world, at)}. ${lived.name ? `The ${lived.name} live` : "Somebody lives"} there, so nobody got off`); return { ...next, order: null, round: 0 }; }
+    const shut = !colony && noColony(world, at, day), lived = shut && livedOn(world, at, day), held = shut && !lived && heldBy(world, regionOfStar(starOf(at)), day); if (shut) { say("reached", `${fleet.name} reached ${whereSaid(world, at)}. ${held ? (held.name ? `It is in ${held.name} space` : "It is in the space of a people you haven't met") : lived.name ? `The ${lived.name} live there` : "Somebody lives there"}, so nobody got off`); return { ...next, order: null, round: 0 }; }
     if (!colony) out.founded.push({ fleet, place: at, land: order.land || "", people: next.aboard });
     if (colony) { out.landed.push({ id: colony.id, people: next.aboard }); if (!next.brought) say("landed", `${fleet.name} brought ${count(next.aboard)} people to ${colony.name}`, { people: next.aboard }); }
     return { ...next, brought: (next.brought || 0) + next.aboard, aboard: 0 };
@@ -289,7 +292,7 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   if (!yard) return { world, problem: "There is no shipyard there." };
   if (fleet && !fleetNamed(world, fleet)) return { world, problem: "That fleet is not there any more." };
   if (what === "flagship" && (number > 1 || hasFlagship(world))) return { world, problem: "There is only one flagship." };
-  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = payCredits(world, player, cost, shipsSaid({ [what]: number }), when.date);
+  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = payBuilders(world, player, cost, shipsSaid({ [what]: number }), when.date);
   if (done.problem) return { world, problem: done.problem };
   const waits = ageOf(world).yards.some((one) => one.at === at), row = { id: newAgeId(world, "yard"), at, what, count: number, since: when.date, ...(waits ? {} : { on: addGameDays(when.date, daysAt(world, at, what)) }), ...(fleet ? { fleet } : {}), ...(post ? { post } : {}) };
   return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };

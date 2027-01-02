@@ -1,0 +1,15 @@
+/*! Open Historia — makes the Hosts' head light for the trial street of the Ordin © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// MESHOPT=<node_modules with meshoptimizer 1.3> node scripts/space-age/ordin/bakeHead.mjs
+// The scene maker's own head of a grown woman (hazel.head.bin), without its ears, its picture and its colours: only the shape, in three finenesses. ordinFolk.js turns it into white porcelain.
+// The file: how many finenesses; for each how many points and corners; then points (three whole numbers of 16 bits, in 1/5000 of the head's own measure), the way each faces (three of 8 bits and one empty), corners (16 bits).
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."), people = path.join(root, "public/scene-maker/assets/people/"), { MeshoptSimplifier: simple } = await import(pathToFileURL(path.join(process.env.MESHOPT, "meshoptimizer/meshopt_simplifier.js"))); await simple.ready;
+globalThis.fetch = async (file) => new Response(fs.readFileSync(file)); const { openPack } = await import("../../../src/SceneMaker/js/people/data.js"), H = await openPack(`${people}hazel.head.bin`);
+// (Points that lie on each other, where the picture had its seams, become one.)
+const one = new Map(), to = new Uint32Array(H.pos.length / 3), at = [], nor = []; for (let n = 0; n < to.length; n += 1) { const p = [0, 1, 2].map((k) => H.pos[n * 3 + k]), key = p.map((v) => Math.round(v * 2000)).join(); if (!one.has(key)) { one.set(key, at.length / 3); at.push(...p); nor.push(0, 0, 0); } to[n] = one.get(key); for (let k = 0; k < 3; k += 1) nor[to[n] * 3 + k] += H.nor[n * 3 + k]; }
+const order = Uint32Array.from(H.I, (n) => to[n]), points = new Float32Array(at), ways = new Float32Array(nor); for (let n = 0; n < ways.length; n += 3) { const l = Math.hypot(ways[n], ways[n + 1], ways[n + 2]) || 1; for (let k = 0; k < 3; k += 1) ways[n + k] /= l; }
+const parts = [], head = []; for (const many of [12000, 3200, 420]) { const [out, error] = simple.simplifyWithAttributes(order, points, 3, ways, 3, [0.5, 0.5, 0.5], null, many * 3, 1, []), used = new Map(), corners = new Uint16Array(out.length), P = [], N = []; out.forEach((n, k) => { if (!used.has(n)) { used.set(n, used.size); for (let c = 0; c < 3; c += 1) { P.push(Math.round(points[n * 3 + c] * 5000)); N.push(Math.round(ways[n * 3 + c] * 127)); } N.push(0); } corners[k] = used.get(n); }); head.push(used.size, out.length); parts.push(new Int16Array(P), new Int8Array(N), corners); console.log(many, out.length / 3, used.size, error); }
+const file = path.join(root, "public/space-age/made/street/ordin/host-head.bin"); fs.mkdirSync(path.dirname(file), { recursive: true }); const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]); fs.writeFileSync(file, Buffer.concat([new Uint32Array([parts.length / 3, ...head]), ...parts].map((a) => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength))))); console.log(file, fs.statSync(file).size);

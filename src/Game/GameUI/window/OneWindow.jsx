@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { ensureScreenStyles } from "../characterScreen.jsx";
 import { useEscape } from "../useEscape.js";
+import { PageElsewhere } from "./Elsewhere.jsx";
 import { useWindowPlace } from "./place.js";
 import { useWayBack } from "./trail.js";
 import "../politics/politics.css";
@@ -37,6 +38,7 @@ export function OneWindow({ name, className = "", tabs = null, tab = "", onTab =
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // i18n-ignore: the window's classes.
   const look = `ohc-screen oh-win ${className}`.trim();
+  const ends = spot ? <PageElsewhere screen={spot.screen} tab={tab} who={spot.name || spot.who} /> : null;
   return <section className={look} role="dialog" aria-label={name} ref={box}
     onInput={({ target }) => { const form = target.closest?.("form"); if (form) writing.current = form; else if (target.matches?.(WRITTEN)) begun.current = target; }}
     onClickCapture={({ target }) => { if (target.closest?.("button")) begun.current = null; }} onSubmit={() => { writing.current = null; }}>
@@ -48,8 +50,8 @@ export function OneWindow({ name, className = "", tabs = null, tab = "", onTab =
     </header>
     {tabs?.length ? <div className="oh-win-body">
       <nav className="oh-win-nav" aria-label={name} ref={strip}>{tabs.map(([key, label]) => <button type="button" key={key} aria-pressed={key === tab} onClick={() => onTab(key)}>{label}</button>)}</nav>
-      <div className="ohc-main" key={page}>{children}</div>
-    </div> : tabs ? <div className="ohc-main oh-win-only" key={page}>{children}</div> : children}
+      <div className="ohc-main" key={page}>{children}{ends}</div>
+    </div> : tabs ? <div className="ohc-main oh-win-only" key={page}>{children}{ends}</div> : children}
   </section>;
 }
 export default OneWindow;

@@ -8,9 +8,10 @@ import * as THREE from "three";
 import { ARMS, EDGE, KPC, REGION_COUNT, REGION_CORNERS, REGIONS, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 
 import { FAR_CLOUDS, cloudPicture, createClouds } from "../zoom/clouds.js";
+import { C, S } from "../zoom/levels.js";
 import { madeReady } from "../zoom/madeReady.js";
 
-const CLOSE = 700, HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
+const CLOSE = 700, HALF = 17 * KPC, LENS = 32, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // The light of it, in kiloparsecs from the middle. (Colours on a map of the sky, worked out for each point of it: no surface of the game's is shaded so.)
@@ -81,8 +82,8 @@ export const createGalaxyView = (canvas) => {
   const gas = keep(cloudPicture(renderer)), clouds = keep(createClouds(gas.texture, FAR_CLOUDS.length, 0.8)); clouds.show(FAR_CLOUDS); clouds.mesh.renderOrder = 1.5; scene.add(clouds.mesh);
 
   // Every star keeps to one spot of the map, however near he looks from: all of them lie on the ground the regions are drawn on, or they would slide
-  // over it as he comes closer. The thickness of the middle is where each would be seen against that ground, from the slant he always looks at.
-  const laid = (at) => { for (let i = 0; i < at.length; i += 3) { at[i + 1] += at[i + 2] * Math.tan(SLANT); at[i + 2] = 0; } return at; };
+  // over it as he comes closer. The thickness of the middle is where each would be seen against that ground, from the slant he looks at now (`lean`).
+  const lean = { value: 0 };
   // The faintest, round the galaxy and past its edge.
   const sky = (() => {
     const SKY = 3600, { tint, big } = starsOf(SKY, 99), flat = new Float32Array(SKY * 3); for (let i = 0; i < SKY; i += 1) { const v = Math.sin(i * 91.7) * 43758.5, w = Math.sin(i * 17.3 + 4) * 24634.6; flat[i * 3] = ((v - Math.floor(v)) * 2 - 1) * EDGE * 3.2; flat[i * 3 + 1] = ((w - Math.floor(w)) * 2 - .8) * EDGE * 2.4; }
@@ -91,9 +92,9 @@ export const createGalaxyView = (canvas) => {
     const points = Object.assign(new THREE.Points(g, m), { renderOrder: 0, frustumCulled: false }); scene.add(points); return m;
   })();
   const stars = (() => {
-    const { at, tint, big } = starsOf(STARS), g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(laid(at), 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
+    const { at, tint, big } = starsOf(STARS), g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(at, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
     // (Nearer, each is a little larger; no star is ever more than a few points across.)
-    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near: { value: 0 }, much: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, near, much; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = (.36 + .6 * near) * much; gl_PointSize = (1.0 + big * (.55 + 1.5 * near)) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
+    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { lean, ratio: { value: 1 }, near: { value: 0 }, much: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float lean, ratio, near, much; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = (.36 + .6 * near) * much; gl_PointSize = (1.0 + big * (.55 + 1.5 * near)) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y + position.z * lean, 0., 1.); }", fragmentShader: DOT }));
     scene.add(Object.assign(new THREE.Points(g, m), { renderOrder: 2, frustumCulled: false })); return m;
   })();
   // The finer ones: one square of them laid again and again round where he looks, turned another way each time, and only where the picture has stars.
@@ -146,7 +147,7 @@ export const createGalaxyView = (canvas) => {
   })();
 
   // --- Looking -------------------------------------------------------------------------------------------------------------------------
-  const stand = (at) => { camera.position.set(at.x, at.y - Math.sin(SLANT) * at.far, Math.cos(SLANT) * at.far); camera.up.set(0, 1, 0); camera.lookAt(at.x, at.y, 0); camera.near = at.far * .05; camera.far = at.far * 6 + 2 * EDGE; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
+  const stand = (at) => { lean.value = S / C; camera.position.set(at.x, at.y - S * at.far, C * at.far); camera.up.set(0, 1, 0); camera.lookAt(at.x, at.y, 0); camera.near = at.far * .05; camera.far = at.far * 6 + 2 * EDGE; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
   const paint = () => {
     if (gone || lost || !prepared) return;
     // (Nearer than that only its light is left, as something far behind him: every star and line of it goes out before it, as from there on they would
