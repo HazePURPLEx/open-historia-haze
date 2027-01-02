@@ -14,10 +14,10 @@ fs.mkdirSync(out, { recursive: true }); const wide = Number(process.env.WIDE) ||
 const t0 = Date.now(), lap = (what) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`, what);
 const shot = async (name, set = "") => { const url = await page.evaluate((how) => window.play.picture(how), set); fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(url.split(",")[1], "base64")); lap(name); };
 await page.goto(`http://127.0.0.1:${server.address().port}/#still`); await page.waitForFunction(() => window.land);
-const arrive = (kept) => page.evaluate(async ({ lng: a, lat: b, had, bars }) => {
+const arrive = (kept) => page.evaluate(async ({ lng: a, lat: b, had, bars, more }) => {
   const { land } = window, { THREE, now } = land; now.full = false;
   const rules = { storm: { first: 60, calm: 95, again: 25, comes: 34, sets: 5, blows: 90, fades: 9 }, suit: { lasts: 45, mends: 9 }, push: true, blind: true, sleeps: true };
-  await land.build({ place: "p:trappist-1:1", bars, city: land.cityOf({ ...land.AGES[2066], bars, plots: [] }), sun: { high: 30, way: 140 }, base: { key: "p:trappist-1:1", name: "Open ground", lng: a, lat: b }, rover: null, finds: { kind: "desert", had, rules } });
+  await land.build({ place: "p:trappist-1:1", bars, city: land.cityOf({ ...land.AGES[2066], bars, plots: [] }), sun: { high: 30, way: 140 }, base: { key: "p:trappist-1:1", name: "Open ground", lng: a + more, lat: b }, rover: null, finds: { kind: "desert", had, rules } });
   const { landing, fly } = land; while (!landing.ready) { landing.prepare(30); await new Promise((go) => { setTimeout(go, 0); }); } fly.begin(); now.stage = "down"; const pos = had || { lng: a, lat: b }; const q = Math.PI / 180;
   const ball = new THREE.Vector3(Math.sin(pos.lng * q) * Math.cos(pos.lat * q), Math.sin(pos.lat * q), Math.cos(pos.lng * q) * Math.cos(pos.lat * q)).multiplyScalar(500); for (let n = 0; n < 900 && !landing.near(ball, 3); n += 1) await new Promise((go) => { setTimeout(go, 20); });
   let where = { ...pos, turn: 40 }; for (let n = 0; n < 6 && where; n += 1) { where = landing.stand(where, n > 0); for (let k = 0; k < 300 && where && !landing.near(ball, 3); k += 1) await new Promise((go) => { setTimeout(go, 20); }); }
@@ -26,7 +26,7 @@ const arrive = (kept) => page.evaluate(async ({ lng: a, lat: b, had, bars }) => 
     async go(s, each = 1 / 30, to = null) { for (let t = 0; t < s; t += each) { to?.(); const was = landing.walk.render; landing.walk.render = () => {}; land.picture(each); landing.walk.render = was; this.tell(); if (Math.round(t / each) % 20 === 0) await rest(); } },
     async picture() { for (let n = 0; n < 160; n += 1) { const { x, y, z } = landing.camera.position; landing.open.round({ x, y, z }, 2, 40); await rest(); if (n > 10 && !landing.open.wanted) break; } for (let n = 0; n < 2; n += 1) { land.picture(0.001); this.tell(); await rest(); } land.picture(0.001); return document.getElementById("space").toDataURL("image/jpeg", 0.92); } };
   return { stage: landing.state.stage, where };
-}, { lng, lat, had: kept, bars });
+}, { lng, lat, had: kept, bars, more: Number(process.env.MORE) || 0 });
 lap(JSON.stringify(await arrive(null)));
 const does = (what, ...more) => page.evaluate(what, ...more);
 for (let n = 0; n < 40; n += 1) { const is = await does(async () => { const { land, play } = window, t = performance.now(); await play.go(1, 1 / 30); return { its: land.now.its || null, on: Boolean(land.now.told.finds), ms: Math.round(performance.now() - t) }; }); if (is.on || n % 10 === 9) lap(JSON.stringify(is)); if (is.on) break; }

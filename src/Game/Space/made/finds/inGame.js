@@ -20,8 +20,8 @@ import { createFindSounds } from "./sound.js";
 import { DARK, SEES } from "./storm.js";
 
 const WORDS = { desert }, V = (...at) => new Vector3(...at), DEG = 180 / Math.PI;
-// From how near it is there at all, and from how near what happens there goes on, in metres; and how much of each picture goes into making it, in milliseconds.
-const NEAR = 6000, GOES = 2500, SPENT = 4;
+// From how near it is there at all, and from how near what happens there goes on, in metres; and how much of each picture goes into making it: so many milliseconds, or that part of a picture that takes longer.
+const NEAR = 6000, GOES = 2500, SPENT = 4, PART = 0.12;
 // (What look.js AIR says there, said with the game's own sky, as land/rover.js has it.)
 const SEEN = `uniform vec3 eye;uniform sampler2D grain;${SKY}${FAR}vec3 hazed(vec3 c,vec3 at){return seenFar(c,at,eye);}vec3 shown(vec3 c){return c;}\n#define sunlit (sunTint*smoothstep(-.05,.10,toSun.y))\n#define rim (dustLow*airy.y)\n`;
 
@@ -76,7 +76,7 @@ export const createFindsHere = ({ walk, renderer, ball, heights, made: say, kind
     const up = upAt(now().site, state.at).applyQuaternion(now().site.turn), here = { lng: Math.atan2(up.x, up.z) * DEG, lat: Math.asin(Math.max(-1, Math.min(1, up.y))) * DEG, turn: 0 };
     if (its) { const [a, b] = [siteOn({ ...ball, ...its }).up, up]; if (a.angleTo(b) * ball.r * ball.km * 1000 > NEAR) return; } work = make(its || here);
   };
-  const goes = () => { const until = performance.now() + SPENT; while (work && performance.now() < until) { let step = null; try { step = work.next(); } catch (error) { console.warn("[finds]", error); broken = true; work = null; return; } if (step.done) { work = null; on = Boolean(step.value); if (on) { finds.group.visible = true; finds.sounds.wake(); settled(); now().shadows(); } return; } if (step.value === "wait") return; } };
+  let last = 0; const goes = () => { const from = performance.now(), until = from + Math.max(SPENT, Math.min(150, (last ? from - last : 0) * PART)); last = from; while (work && performance.now() < until) { let step = null; try { step = work.next(); } catch (error) { console.warn("[finds]", error); broken = true; work = null; return; } if (step.done) { work = null; on = Boolean(step.value); if (on) { finds.group.visible = true; finds.sounds.wake(); settled(); now().shadows(); } return; } if (step.value === "wait") return; } };
   return {
     get on() { return on; }, /** Where each thing lies now (layOut.js), and how it stands (outing.js). */ get places() { return places; }, get it() { return finds?.it; }, get sheltered() { return finds?.sheltered; }, height: (x, z) => into.ground(x, z),
     /** One moment of it. */
