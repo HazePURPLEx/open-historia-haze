@@ -6,6 +6,7 @@
 // being worked out, nor in a shared game.
 import React, { useEffect, useMemo, useState } from "react";
 import { EarthWaits } from "../../Space/EarthWaits.jsx";
+import { SeeJourney } from "../../Space/FromHere.jsx";
 import { HeIsAway } from "../../Space/HeIsAway.jsx";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../../runtime/advisorThreads.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
@@ -13,7 +14,7 @@ import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from ".
 import { mutateWorldState, readPlayerAdvisorMessages } from "../../../runtime/gameState.js";
 import { dayWord } from "../../../runtime/phoneLife.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
-import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withPlanOn, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../../runtime/schedule.js";
+import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, upThere, withLastWeekCopied, withPlan, withPlanAsRoutine, withPlanOn, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../../runtime/schedule.js";
 import { storyAhead } from "../../../runtime/storyDate.js";
 import { weeklyWork } from "../../../runtime/workAndStudy.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -135,7 +136,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
       return <div key={day.date} data-oh-week-day={day.date}>
         <time><b>{dayWord(day.date, today) === "Today" ? "Today" : weekdayOf(day.date)}</b><em data-no-translate>{shortDate(day.date)}</em></time>
         <div>
-          {place && <em className="oh-plan-place" data-no-translate>{place}</em>}
+          {place && <em className="oh-plan-place" data-no-translate>{place}</em>}{upThere({ schedule: records.schedule }, day.date) && <SeeJourney date={today} />}
           {said.map((vote) => <div key={vote.id} className="oh-plan-line" data-oh-week-vote=""><p><span>{vote.won ? "Counted:" : "Vote:"}</span> <Link to={{ kind: "vote", id: vote.id, name: vote.name }}>{vote.name}</Link>{vote.country ? <span data-no-translate>, {vote.country}</span> : null}</p></div>)}
           {fixed.map((item) => <div key={item.id || item.what} className="oh-plan-line"><p><span>{`${FIXED_WORD[item.kind] || "Work"}:`}</span> <b data-no-translate>{item.what}</b></p>
             {!locked && item.kind === "routine" && (sure === `${day.date}|${item.id}`

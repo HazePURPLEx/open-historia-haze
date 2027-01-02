@@ -49,6 +49,7 @@ import { MAP_LOOKS } from "../../runtime/mapLook.js";
 import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, spotOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
 import { ReadFirst } from "./window/ReadFirst.jsx";
+import { ShipsBehind, useTripsBehind } from "./window/ShipsBehind.jsx";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { InvestorsTab } from "./investors.jsx";
@@ -415,7 +416,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const hersPages = useRuntimeState("world", selectHers);
   const hers = useMemo(() => Object.fromEntries(String(hersPages || "").split("|").filter(Boolean).map((entry) => entry.split(":"))), [hersPages]);
   const hisVoice = useRuntimeState("world", selectHisVoice);
-  const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
+  const sheet = useMemo(() => normalizeCharacter(stored), [stored]), trips = useTripsBehind(sheet.ledger);
   const campaign = getLibraryState()?.activeGameId;
   const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
   // (A page asked for that is on the other window waits for that one: it is opening.)
@@ -604,12 +605,15 @@ export const SheetScreen = ({ which, onClose }) => {
             // A cash line moved a wallet, not the bank: shown as cash.
             const sum = line.cash ? line.cash : line.amount;
             return (
-              <div key={`${line.date}${line.text}${index}`} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(244,241,234,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
+              <React.Fragment key={`${line.date}${line.text}${index}`}>
+              <div data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(244,241,234,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
                 <span style={{ minWidth: "5.5rem" }}>{dayOf(line.date)}</span>
                 <span style={{ flex: 1 }}>{line.text}</span>
                 {line.cash ? <span style={{ border: "1px solid rgba(250,204,21,0.5)", borderRadius: "999px", color: "#fde68a", fontSize: "0.78rem", fontWeight: 700, padding: "0 0.4rem" }}>cash</span> : null}
                 <span style={{ color: sum < 0 ? "#f28b82" : "#86efac" }}>{fmt(sum, { signed: true })}</span>
               </div>
+              <ShipsBehind trips={trips.get(line)} fmt={fmt} />
+              </React.Fragment>
             );
           })}
         </>)}

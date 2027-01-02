@@ -57,6 +57,23 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // runtime/links/, GameUI/window/Elsewhere.jsx, Space/FromHere.jsx
+  {
+    id: "2027-01-there-and-back",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Earth and space lead to each other",
+      items: [
+        "What you send home from space shows on the next vote of that country, with how many points it gives the government.",
+        "Your bank says which ship brought which money, and a press shows you the ship.",
+        "The find that people need for another world leads you back to that world, and says what is still in the way.",
+        "Your days in space stand in your plans, and the journey and the plans lead to each other.",
+        "Before you send a ship or go yourself, the card says which of the two takes you away from home.",
+        "Earth in space, People and Money now say what they do in the rest of your game.",
+      ],
+    }],
+  },
   // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
   {
     id: "2027-01-new-worlds-begin-as-fate",
