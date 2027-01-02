@@ -4,7 +4,7 @@ import { settled, skyOf } from "../kinds/parts.js";
 
 export default (p) => {
   const moon = { ...p.bodies[0], from: [22, p.bodies[0].from[1]], wide: 11 }, side = p.pick([-1, 1]), say = {
-    name: "The great swamp", seed: p.seed, base: 0.02, skins: ["bark", "grass", "gravel", "rock"], own: { look: "dry", drift: "#a99ad6", blows: [0, 0] }, sea: { at: 0, colour: "#0b2e36", drink: [0.9, 0.42, 0.40], foam: "#8fa8b8", froth: 0 },
+    name: "The great swamp", seed: p.seed, base: 0.02, drowned: [60, 0.25], skins: ["bark", "grass", "gravel", "rock"], own: { look: "dry", drift: "#a99ad6", blows: [0, 0] }, sea: { at: 0, colour: "#0b2e36", drink: [0.9, 0.42, 0.40], foam: "#8fa8b8", froth: 0 },
     sky: { ...skyOf({ ...p, bodies: [moon] }, { own: true, high: [13, 15], sunWay: moon.from[1] + side * 74, strong: 3.0, far: 620, deep: 75, haze: "#a78ad0", top: "#1f6f90", shade: ["#7a8ac8", "#1f6a6c", 1.05], dim: 0.72, seen: 0.84 }), through: 0.8 },
     land: [{ shape: "rolling", high: 1.9, wide: 130, turns: 4 }, { shape: "pieces", wide: 17, rim: -0.5, edge: 1.6, odd: 0.25, slope: 4 }, { shape: "rolling", high: 0.3, wide: 6, turns: 3 }],
     ground: [{ skin: "bark", colours: ["#16242c", "#2f4450"], wide: 40 }, { skin: "grass", colours: ["#135048", "#28827a"], above: [0.15, 0.6], patch: [46, 0.40, 0.54] }, { skin: "grass", colours: ["#3f2c70", "#6d4fa8"], above: [0.3, 0.9], patch: [90, 0.54, 0.64], much: 0.85 }, { skin: "gravel", colours: ["#101c20", "#1f343c"], below: [0.22, 0] }],
