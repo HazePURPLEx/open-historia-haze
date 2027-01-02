@@ -2,6 +2,7 @@
 // The two always turn the same side to each other, so over any place of the one the other stands still in the sky. Where that is, how large it is beside this one and what it looks like is said here
 // once: for the picture round his ship (places.js), for the sky over the ground he lands on (land/skies.js) and for a city he walks into (walk/Walk.jsx).
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { isGone } from "../../../runtime/space/age/gone.js";
 import { placeAt } from "../../../runtime/space/places.js";
 import { withLand } from "../open/ordinary.js";
 import { barsNow, worldLook } from "../world/worldLook.js";
@@ -23,6 +24,8 @@ const lifted = (r, far) => {
   for (let n = 0; n < 30; n += 1) { const up = (low + high) / 2, long = Math.hypot(1.005, up), on = (far * 1.005) / long, over = (far * up) / long - 1; if (Math.atan2(over, on) - Math.asin(Math.min(1, r / Math.hypot(on, over))) < CLEAR) low = up; else high = up; }
   return high;
 };
+/** Whether the other of the two was destroyed: then it hangs in no sky of this one any more. `world`: the record of the game. */
+export const twinGone = (world, place, date = "") => { const other = twinOf(place); return Boolean(other) && isGone(world, other.key, date); };
 /** Where it stands, from the middle of the world he is at, and how large it is, both in the size of that one: as on the map (zoom/zoomView.js twinOf). `base`: { lng, lat } of his first place there. To the east of that one, so that he has it before him as he comes, and so high that from there the whole of it stands over a level horizon, its lower edge CLEAR above it. */
 export const twinAt = (twin, { lng, lat }) => {
   const size = twin.twinOf ? 0.86 : 1 / 0.86, far = 2.5 * Math.max(1, size), up = onBall({ lng, lat }), east = [Math.cos(lng * RAD), 0.3 * Math.cos(lat * RAD), -Math.sin(lng * RAD)], fore = unit(east.map((v, n) => v - up[n] * dot(east, up))), right = cross(fore, up), high = lifted(size, far);

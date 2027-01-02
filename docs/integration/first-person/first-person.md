@@ -29,6 +29,7 @@ await first.ready(); first.warm(() => made.render()); first.face.begins();
 | `finds()` | `[{ id, name, says }]`, listed in the bag under "Found" |
 | `meets`, `hurts`, `near`, `first`, `fired` | as in `made/law/gun.js`: whom a shot can meet, and what happens then |
 | `powers` | `{ name: ({ from, to, tip, met, way }) => {} }`: what a power does where he points it |
+| `skyward({ from, way, tip })` | a weapon made for what hangs in the sky has shot, and nothing on the ground is in its way ([Destroying worlds](../worlds/destroying-worlds.md)) |
 | `onBag(open)` | let the mouse go and hold the clock while the bag is open |
 
 `world()` gives back:

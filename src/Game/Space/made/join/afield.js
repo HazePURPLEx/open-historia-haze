@@ -7,6 +7,7 @@ import { themeOf } from "../../../../runtime/space/age/worldThemes.js";
 import { placeToFly } from "../../fly/places.js";
 import { groundOf } from "../../fly/oddWorld.js";
 import { landingsOn } from "../../fly/marks.js";
+import { twinGone } from "../../fly/twins.js";
 import { seaOf } from "../../ground/land.js";
 import { soilOf } from "../../ground/soils.js";
 import { lieOn } from "../../land/lie.js";
@@ -40,7 +41,7 @@ const ahead = (crew, seen) => {
 };
 /** What the ground round the colony `id` on `place` is made from, or null where that world has no description: `world`: the save's; `city`: walk/plan.js cityOf; `start`: gives a worker (open/crew.js). A step at a time. */
 export const landRound = async ({ world, date, id, place, city }) => {
-  if (!madeOn(place, city.bars)) return null; const mark = landingsOn(world, place, date).find(({ key }) => key === id); if (!mark) return null; const its = await placeToFly({ place, bars: city.bars, marks: [mark], over: id }); return its.world.made ? { ...its, mark } : null;
+  if (!madeOn(place, city.bars)) return null; const mark = landingsOn(world, place, date).find(({ key }) => key === id); if (!mark) return null; const its = await placeToFly({ place, bars: city.bars, marks: [mark], over: id, alone: twinGone(world, place, date) }); return its.world.made ? { ...its, mark } : null;
 };
 /** `from`: landRound's. Gives the land the city stands on, `town`, for walk/scene.js makeWalk (`open`), and `lay`, which puts the rest round it once that is made. */
 export const createAfield = function* ({ from, city, seed = 0, near = "", start = undefined }) {

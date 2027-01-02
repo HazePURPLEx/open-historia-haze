@@ -43,6 +43,7 @@ import { placeToFly } from "./places.js";
 import { createRoaming, roundTheSun, steered } from "./system/inGame.js";
 import { drawWorlds, farSaid, wayWords } from "./system/over.js";
 import { townsOf } from "./towns.js";
+import { twinGone } from "./twins.js";
 import "./flight.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, number = new Intl.NumberFormat("en-GB");
@@ -107,7 +108,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     };
     (async () => {
       const { world, when: { date } } = today(), road = (weapon && helm.rests(world)) || helm.road(world, date, partOfDay()) || (latest.current.seen && { ...latest.current.seen, left: date, due: date, engine: "torch" }), ship = craft(), at = weapon && !road ? helm.round(world, date) : ""; if ((!road && !at) || !ship) { latest.current.onEnd(); return; }
-      const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day) }; };
+      const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", alone: twinGone(its, place, day), arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day) }; };
       roam.current = createRoaming({
         helm, room: its_.room(), today, looks, towns: townsOf, hour: hourNow,
         // (Sent somewhere else than it was, it is an order of his, with its Undo. Only the day it will be there changes otherwise.)

@@ -16,6 +16,10 @@ export const ARMS = Object.freeze({
   nuke: arm("nuke", "Nuclear launcher", "A small nuclear warhead. Nobody within 20 metres of it lives, unless a wall stands between.", 1, { harm: 2200, many: 1, every: 3.6, wide: [0.8, 0], kick: 2.8, zoom: 1.4, reach: 1200, flies: 62, bursts: 21 }),
   blade: arm("blade", "Sword", "One sweep hits everyone in front of you.", 1, { harm: 100, many: 1, every: 0.55, auto: true, wide: [0, 0], kick: 0, zoom: 1, reach: 2.5, swings: 110 }),
 });
+/** Weapons there is only one of. They are in no shop, no list one picks from and nobody's hands: how one comes by them is the owner's to say. `worlds`: it is made for what hangs in the sky (Game/Space/made/ends/); what it meets on the ground it hits like any other. */
+export const UNIQUE = Object.freeze({
+  breaker: arm("breaker", "World breaker", "Aim it at a moon. There is no moon afterwards.", 1, { harm: 2200, many: 1, every: 7, wide: [0.4, 0], kick: 7, zoom: 2.6, reach: 1500, charge: 4, worlds: true }),
+});
 // Which weapon of its kind it is: how it looks in the hand, and what it does (OWN below). The first is what one without a word on it has, and what the armoury sells. The models: Game/Space/arms/models.js and made.js;
 // "plain" is our own make. `open`: whether he can choose it for any weapon of its kind: those that people make. The others belong to somebody else (CARRIED_BY), and he has one only if it came to him that way.
 const look = (id, name, open = false) => Object.freeze({ id, name, open }), PLAIN = look("plain", "Plain", true);
@@ -51,7 +55,7 @@ const OWN = Object.freeze({
 });
 const own = (all, key) => (Object.hasOwn(all, key ?? "") ? all[key] : null), EACH = new Map();
 /** What a weapon does: that kind, and that one of it. `look`: one of ARM_LOOKS, or none for the plain one. null where there is no such kind. */
-export const armWith = (kind, look = "") => { const base = own(ARMS, kind), more = own(own(OWN, kind) || {}, look); if (!base || !more) return base; const key = `${kind} ${look}`; if (!EACH.has(key)) EACH.set(key, Object.freeze({ ...base, ...more })); return EACH.get(key); };
+export const armWith = (kind, look = "") => { const base = own(ARMS, kind) || own(UNIQUE, kind), more = own(own(OWN, kind) || {}, look); if (!base || !more) return base; const key = `${kind} ${look}`; if (!EACH.has(key)) EACH.set(key, Object.freeze({ ...base, ...more })); return EACH.get(key); };
 /** That in words, for whoever looks at it: [[word, value]]. `blade`: how much a plain sword does, where he has set it otherwise (the Rules & AI page). */
 export const factsOf = (kind, look = "", { blade = ARMS.blade.harm } = {}) => {
   const arm = armWith(kind, look); if (!arm) return []; const harm = arm.swings ? bladeHarm(arm, blade) : arm.harm;
