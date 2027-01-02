@@ -41,6 +41,7 @@ import { settleUses } from "../net/works.js";
 import { giftRoyaltiesFor } from "../paragonsLedger.js";
 import { settleAges } from "../people.js";
 import { keepsPerson, settlePersonDrift } from "../person.js";
+import { owesInAll } from "../payday.js";
 import { isPersonOwner, personProjectSpending } from "../personFunds.js";
 import { normalizePhone } from "../phoneTexts.js";
 import { settleBuilding, settleRent } from "../plots.js";
@@ -138,10 +139,10 @@ const spaceAlone = ({ world: before, game, births = [], ofAge = [] }, { to, roun
 //   social   whether the game has Rostra
 //   playsOut whether the game's wars play out by themselves (gameFeatures.js warsPlayOut)
 //   native   whether it deals event cards (nativeEvents/host/switch.js)
-//   cards    whether it deals those of a life without the AI (lifeCards/deal.js)
+//   cards    whether it deals the small ones of daily life (lifeCards/deal.js); `ai`: whether the game is played with the AI
 //   round    the round these days belong to: one from restore point to restore point, however many stretches it takes
 //   since    { world, date } where that round began, for "What changed"; else where these days do
-const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
+const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, ai = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
   const from = clean(game.gameDate), player = clean(game.country), days = diffGameDays(from, to), fired = game.scriptedEventState || {};
   if (!(days > 0)) return { world: before, game, events: [] };
   let world = { ...before, zoneWeather: zoneWeatherFor(before, { seed: campaignId, date: to }) }, bills = false;
@@ -169,8 +170,8 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   world = paid.world;
   const billsUnpaid = fortuneOf(world, player) !== null ? unpaid : 0;
   bills = !(unpaid > 0) && owed > 0;
-  if (unpaid > 0) world = withUnpaid(world, to);
-  if (keepsPerson(world)) world = settlePersonDrift(world, { from, to, unpaid: unpaid > 0 ? unpaid / (unpaid + owed) : 0 }).world;
+  if (unpaid > 0) world = withUnpaid(world, paid.unpaidOn);
+  if (keepsPerson(world)) world = settlePersonDrift(world, { from, to, behind: paid.behind }).world;
   world = settleAges(world, to);
   if (keepsHousehold(world)) for (const one of allowancesFor(world.household, from, to)) world = money(world, player, { amount: one.amount, text: `From ${one.name}, ${daysSaid(one.days)}`, date: to, to: one.to });
   for (const one of giftRoyaltiesFor(world.character, from, to)) world = money(world, player, { amount: one.amount, text: `Royalties: ${one.name}, ${daysSaid(one.days)}`, date: to, to: one.to });
@@ -195,7 +196,8 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     world = withDealsPaid(world, player, from, to, { leader: leaderOf(world, player) || player }).world;
     world = settlePress(world, to, { before, player }).world;
   }
-  world = settleTaxes(world, player, { date: to }).world;
+  // (His companies' tax. His own is taken once, when all of these days is in.)
+  world = settleTaxes(world, player, { date: to, own: false }).world;
   world = withCompanyWorths(world, { date: to, deals: (company) => dealsWorth(world, company, { date: to, leader: leaderOf(world, player) || player }) }).world;
   world = settleInvestors(world, from, to, { before, leader: leaderOf(before, player) || player }).world;
   // His research.
@@ -207,7 +209,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   if (social) world = withSpacePosts(world, { from, to, round });
   const net = settleNet(world, player, from, to, { unseen: true });
   world = settleUses(net.world, player, from, to, { before: world }).world;
-  world = settleTaxes(world, player, { date: to }).world;
+  world = settleTaxes(world, player, { date: to, from }).world;
   world = settleBuilding(world, player, from, to).world;
   // His people.
   const nights = settleArrangements(world.household, from, to, { skip: away, apart: apartOn(world) });
@@ -220,7 +222,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   world = grown(before, world, { ...growing, from, bills, wars: false, away: false }).world;
   const grownThrough = world;
   world = withRecordChange(before, world, { source: "Time", undoable: false, date: to, round: round - 1, player });
-  const recap = buildRecap({ before, after: world, ventureTotals: totals, unpaid: billsUnpaid, research, from, to });
+  const recap = buildRecap({ before, after: world, ventureTotals: totals, unpaid: Math.min(billsUnpaid, owesInAll(world.character)), research, from, to });
   if (recap) world = { ...world, schedule: withRecap(world.schedule, recap) };
   if (life) world = tidyLife(world, to);
   if (native) {
@@ -228,7 +230,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     const begun = world.nativeEvents ? world : activateNativeEvents(world, { ...game, gameDate: from }, options);
     world = landNativeEvents(begun, { ...game, gameDate: to, round }, from, { ...options, before }).world;
   }
-  if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats }).world;
+  if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats, ai }).world;
   const lifecycle = advanceInstitutionLifecycleCore({ world, date: to, playerCountry: player, people: [player] });
   world = lifecycle.world;
   // The countries, the votes and the wars, on the world as his days left it.

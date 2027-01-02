@@ -3,6 +3,7 @@
 // his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
 import { lastsFor, SHORT } from "./moneyLasts.jsx";
+import { Left, paydayOn, usePayday } from "./payday.jsx";
 import { newestFirst } from "../../runtime/character.js";
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -78,7 +79,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const { months: lasts, said: runway } = lastsFor(fortune, sheet.cash, { in: income, out: costs });
-  const statement = newestFirst(sheet.ledger.filter(onHisBank));
+  const statement = newestFirst(sheet.ledger.filter(onHisBank)), payday = usePayday(player, date);
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
@@ -99,6 +100,11 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
           </Balance>
           {taking && <TakeCash key={taking} back={taking === "in"} purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
           {sending && <SendMoney world={world} currency={currency} from={purse?.name ? `${purse.name} sends it, and has ${fmt(purse.bank)}.` : ""} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
+          {payday && (payday.comes.length > 0 || payday.due.length > 0) && <Section title={`Your next payday: ${paydayOn(payday)}`}>
+            {payday.comes.map((row, index) => <Row key={`in${index}`} left={toYou(row.what)} right={fmt(row.amount, { signed: true })} tone={GOOD} />)}
+            {payday.due.map((row, index) => <Row key={`due${index}`} left={toYou(row.what)} right={fmt(-row.amount, { signed: true })} tone={BAD} />)}
+            <div style={{ color: payday.owed > 0 ? BAD : INK_SOFT, fontSize: "0.78rem", padding: "0.45rem 0" }}><Left ahead={payday} fmt={fmt} /></div>
+          </Section>}
           <Section title="Each year">
             <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />
             <Row left="Going out (living costs, upkeep, tax)" right={fmt(-costs)} tone={BAD} />

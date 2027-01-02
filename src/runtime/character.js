@@ -10,7 +10,9 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
-import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
+import { keptOf, mostOf, noneTooMany, ruleHolds, ruleNumber } from "./rules/numbers.js";
+import { cardsRead } from "./lifeCards/kept.js";
+import { daysRun, debtRows, debtsPaid, IN_CASH, monthRows, monthsOf, monthSums, nextPayday, owedIn, PAID_IN, PAID_OUT, paydayIn, TAXED, withDays, withDebt } from "./payday.js";
 import { ageNow, hasStopped } from "./ages.js";
 import { appearanceText, applyLookLine, normalizeAppearance } from "./appearance.js";
 import { keepLive } from "./keepLive.js";
@@ -698,6 +700,10 @@ export const normalizeCharacter = (raw) => {
     ledger: list(source.ledger).map(asIs.ledgerLine).filter(Boolean).slice(-CHARACTER_MOST.ledger),
     // What he has earned that is taxed and not yet taxed (settleTaxes).
     ...(Number(source.taxable) > 0 ? { taxable: cents(Number(source.taxable)) } : {}),
+    // His month so far, waiting for the 1st, what he couldn't pay and the tax he couldn't pay (payday.js).
+    ...(monthRows(source.month).length ? { month: monthRows(source.month) } : {}),
+    ...(debtRows(source.debts).length ? { debts: debtRows(source.debts) } : {}),
+    ...(Number(source.taxOwed) > 0 ? { taxOwed: cents(Number(source.taxOwed)) } : {}),
     settings: {
       fortuneStat: fortuneStatIn(source),
       // No hangover the day after he was very drunk (taking.js hungover).
@@ -1012,20 +1018,21 @@ export const withProjectOnProperty = (character, project) => {
   const possessions = c.possessions.map((entry) => (entry === item ? normalizePossession({ ...entry, features: [...list(entry.features), name], value: cents(entry.value + adds) }, c.settings.categories) : entry));
   return { character: normalizeCharacter({ ...c, possessions }), note: `${item.name} gains ${name}${adds ? ` (worth ${money(adds)} more)` : ""}` };
 };
-// A time skip's property, apart from his own rent in (yearlyLettings): each mortgage's payments for the days (his from
-// `left`, what his regular costs left; an identity's or a company's from its account), interest added and what was paid
-// taken off, months short kept as arrears; a company's or an identity's letting rent paid into its account, and a
-// company's upkeep out of it; and every property's value grown by its rate (runtime/property.js).
-// { character, paid (his, for the mortgages), short (his, unpaid), left, lines (his ledger lines), changed }.
+// What a mortgage stands at after `days` of it, `due` and `made` of it paid: its fields that moved. (Years and months behind to a day's worth: to the
+// hundredth and the tenth, a single day's skip rounded both away, and he was never behind.)
+const mortgageAfter = (item, { days, due, made, interest }) => {
+  const owed = owedAfter(item.owed, item.rate * interest, days, made);
+  return owed <= 1 ? { owed: 0, rate: undefined, years: undefined, payment: undefined, arrears: undefined }
+    : { owed, years: Math.max(0, Math.round((item.years - days / 365) * 1e5) / 1e5), arrears: due > made ? Math.round(((due - made) / item.payment) * 1000) / 1000 : undefined };
+};
+// A time skip's property, apart from his own rent in and his own mortgages, which wait for the payday (monthClosed): an identity's or a
+// company's mortgage from its account, interest added and what was paid taken off, months short kept as arrears; its letting rent paid into
+// its account, and a company's upkeep out of it; and every property's value grown by its rate (runtime/property.js). { character, changed }.
 // `interest`: what part of it he is charged, the more he is trusted (yourStats.js): the payment stays, and he is done with it sooner.
 // (Of each: less where a woman of his in money is, moneyDoors.js.)
-const settleProperties = (character, { days, to, left, interest = () => 1 }) => {
+const settleProperties = (character, { days, to, interest = () => 1 }) => {
   let c = character;
-  let room = left;
-  let paid = 0;
-  let short = 0;
-  const lines = [];
-  if (!days) return { character: c, paid, short, left: room, lines, changed: false };
+  if (!days) return { character: c, changed: false };
   const scenarioGrowth = Number(c.settings.propertyGrowth) || 0;
   const updates = new Map();
   const start = c;
@@ -1044,25 +1051,12 @@ const settleProperties = (character, { days, to, left, interest = () => 1 }) => 
     const premises = premisesPayerOf(c, item);
     if (premises && item.upkeep) c = withCompanyMoney(c, premises.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${daysSaid(days)}`, taxable: true }).character;
     if (premises && item.let) c = withCompanyMoney(c, premises.name, -cents((item.let * days) / 365), { date: to, text: `Rent from the company for ${item.name}, ${daysSaid(days)}`, taxable: true }).character;
-    if (item.owed && item.payment) {
+    if (item.owed && item.payment && (identity || company)) {
       const due = cents((item.payment * 12 * days) / 365 + (item.arrears || 0) * item.payment);
-      let made = 0;
-      if (identity || company) {
-        const done = identity ? withIdentityMoney(c, identity.name, -due, { date: to, text: `mortgage on ${item.name}, ${daysSaid(days)}` })
-          : withCompanyMoney(c, company.name, -due, { date: to, text: `Mortgage on ${item.name}, ${daysSaid(days)}` });
-        c = done.character;
-        made = cents(-done.moved);
-      } else {
-        made = cents(Math.max(0, Math.min(due, room)));
-        room = cents(room - made);
-        paid = cents(paid + made);
-        short = cents(short + due - made);
-        if (made) lines.push({ text: `Mortgage on ${item.name}, ${daysSaid(days)}${made < due ? " (not all of it: the money ran out)" : ""}`, amount: -made });
-      }
-      const owed = owedAfter(item.owed, item.rate * interest(item), days, made);
-      // (Years and months behind to a day's worth: to the hundredth and the tenth, a single day's skip rounded both away, and he was never behind.)
-      if (owed <= 1) Object.assign(next, { owed: 0, rate: undefined, years: undefined, payment: undefined, arrears: undefined });
-      else Object.assign(next, { owed, years: Math.max(0, Math.round((item.years - days / 365) * 1e5) / 1e5), arrears: due > made ? Math.round(((due - made) / item.payment) * 1000) / 1000 : undefined });
+      const done = identity ? withIdentityMoney(c, identity.name, -due, { date: to, text: `mortgage on ${item.name}, ${daysSaid(days)}` })
+        : withCompanyMoney(c, company.name, -due, { date: to, text: `Mortgage on ${item.name}, ${daysSaid(days)}` });
+      c = done.character;
+      Object.assign(next, mortgageAfter(item, { days, due, made: cents(-done.moved), interest: interest(item) }));
     }
     if (isProperty(item) && item.value > 0) {
       const value = grownValue(item.value, item.growth ?? scenarioGrowth, days);
@@ -1070,9 +1064,9 @@ const settleProperties = (character, { days, to, left, interest = () => 1 }) => 
     }
     if (Object.keys(next).length) updates.set(item.id || item.name, next);
   }
-  if (!updates.size) return { character: c, paid, short, left: room, lines, changed: c !== start };
+  if (!updates.size) return { character: c, changed: c !== start };
   c = { ...c, possessions: c.possessions.map((item) => (updates.has(item.id || item.name) ? normalizePossession({ ...item, ...updates.get(item.id || item.name) }, c.settings.categories) : item)) };
-  return { character: c, paid, short, left: room, lines, changed: true };
+  return { character: c, changed: true };
 };
 // What the businesses pay him from one date to another: { amount, days }.
 export const incomeFor = (character, from, to) => {
@@ -2112,27 +2106,104 @@ const studyMovedOn = (study, from, to) => {
   const since = fullYears(study.started, to), year = Math.min(since + 1, Number(study.year) + since - Math.max(0, fullYears(study.started, from)));
   return year > Number(study.year) ? { ...study, year: String(year) } : study;
 };
-export const settleCharacterPeriod = (world, player, from, to) => {
-  const { world: current, service } = isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0
-    ? settleAppointments(world, player, from, to, normalizeCharacter, mostOf("m-directors")) : { world, service: new Map() };
-  world = current;
+// What ran for him over some days, at the rates of those days (payday.js): his businesses, jobs, regular money, rent in, seats, mortgages and upkeep.
+const ownThing = (item) => Boolean(item.home) || isProperty(item);
+// (Rented: what homesNear.js calls so. Its upkeep is its rent.)
+const isRented = (item) => isProperty(item) && !item.value && !item.owed && !item.boughtFor;
+const daysOfMonth = (world, c, from, to) => {
+  const days = diffGameDays(from, to), row = (kind, key, of, rate, ran = days) => ({ kind, key, of, rate, days: ran });
+  const firms = c.businesses.filter((b) => PAYING.has(b.status) && !b.account && b.income > 0 && his(c, b));
+  const things = c.possessions.filter((item) => his(c, item)), kept = things.filter((item) => item.upkeep && !companyHolderOf(c, item) && !premisesPayerOf(c, item));
+  const small = kept.filter((item) => !ownThing(item)).reduce((sum, item) => sum + item.upkeep, 0);
+  return [
+    ...firms.map((b) => row(b.cash ? IN_CASH : "firm", b.id, b.name, (b.income * b.stake) / 100)),
+    ...seatPayFor(world, from, to).map((seat) => ({ kind: "salary", key: `seat:${seat.title}`, of: `Pay as ${seat.title}`, sum: seat.amount, days: seat.days })),
+    ...c.jobs.filter((job) => job.status === "working" && job.pay > 0).map((job) => row("wages", job.id, job.name, job.pay, daysRun(from, to, job.started))),
+    ...c.regular.filter((one) => one.amount > 0).map((one) => row(one.kind, one.id, one.name, one.amount * regularTimes(one.every), daysRun(from, to, one.from, one.until))),
+    ...things.filter((item) => item.let && !companyHolderOf(c, item)).map((item) => row("rent", item.id, item.name, item.let)),
+    ...keepFor(world?.hisUnits, from, to, keepPart(world)).map((one) => ({ kind: "units", key: one.name, of: one.name, sum: one.amount, days: one.days })),
+    ...things.filter((item) => item.owed && item.payment && !companyHolderOf(c, item)).map((item) => ({ ...row("mortgage", item.id, item.name, item.payment * 12), interest: (item.owed * (item.rate || 0)) / 100 })),
+    ...kept.filter(ownThing).map((item) => row(isRented(item) ? "tenancy" : "upkeep", item.id, item.name, item.upkeep)),
+    row("upkeep", "things", "", small),
+  ];
+};
+const LINE_OF = { wages: (of) => `Wages from ${of}`, rent: () => "Rent from tenants", firm: () => "Business income", cash: () => "Cash takings", mortgage: (of) => `Mortgage on ${of}`, units: (of) => `${of}: keeping them`, tenancy: (of) => `Rent: ${of}`, upkeep: (of) => (of ? `Living costs and upkeep: ${of}` : "Living costs and upkeep") };
+const lineOf = (row) => (LINE_OF[row.kind] ? LINE_OF[row.kind](row.of) : row.of);
+// What a payday leaves him while he owes something, out of what he has.
+const leftToLive = (world, debts, has) => (owedIn(debts) > 0 ? Math.min(Math.max(0, has), ruleNumber(world, "pay-living")) : 0);
+// The 1st: what his month came to paid in, then his debts, the oldest first, and the month's bills paid out of his bank and after it his cash. What is
+// short stays owed, each bill for itself; a mortgage keeps its own arrears, and the units he made are paid whole or not at all. `say` is given each line
+// of his ledger. { world, income, upkeep, regular, mortgages, unpaid, due }.
+const monthClosed = (given, player, date, { interest, say }) => {
+  let world = given, { month = [], debts = [], ...c } = normalizeCharacter(given.character);
+  const sums = monthSums(month), of = (...kinds) => sums.filter((row) => kinds.includes(row.kind)), sumOf = (rows) => cents(rows.reduce((sum, row) => sum + row.amount, 0));
+  const income = sumOf(of(...PAID_IN)), takings = sumOf(of(IN_CASH)), owes = ruleHolds(world, "pay-owed");
+  // (His regular money in, an allowance or a gift, is never taxed.)
+  c = withTaxable(c, sumOf(of(...TAXED)));
+  for (const row of of(...PAID_IN)) say({ what: lineOf(row), days: row.days, amount: row.amount, short: row.short && "its account" });
+  if (takings) { c = { ...c, cash: cents(c.cash + takings) }; for (const row of of(IN_CASH)) say({ what: lineOf(row), days: row.days, cash: row.amount }); }
+  const has = fortuneOf({ ...world, character: c }, player), bank = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity, can = bank === Infinity ? bank : cents(bank + c.cash);
+  let left = bank === Infinity ? can : cents(can - leftToLive(world, debts, can)), spent = 0;
+  // (Once: "Without this, it is forgotten", and what stood owed is forgotten with it.)
+  const old = debtsPaid(owes ? debts : [], left);
+  debts = old.debts;
+  for (const one of old.paid) { left = cents(left - one.amount); spent = cents(spent + one.amount); say({ what: `What you owed: ${one.to}`, amount: -one.amount }); }
+  // (An army he wrote himself never leaves him with nothing, and nobody of it leaves him either. Out of the bank alone, never his cash.)
+  const keep = sumOf(of("units")), kept = keep > 0 && keep <= Math.min(left, bank - spent) - sumOf(of("cost"));
+  let unpaid = 0, due = 0;
+  const paidOf = { cost: 0, units: 0, mortgage: 0, tenancy: 0, upkeep: 0 }, moved = new Map();
+  for (const row of [...of("cost"), ...(kept ? of("units") : []), ...of("mortgage"), ...of("tenancy"), ...of("upkeep")]) {
+    const item = row.kind === "mortgage" ? c.possessions.find((one) => one.id === row.key && one.owed && one.payment) : null, gone = row.kind === "mortgage" && !item;
+    // (Of a mortgage paid off or sold with its home, only the interest of those days.)
+    const sum = gone ? row.interest : item ? cents(row.amount + (item.arrears || 0) * item.payment) : row.amount, paid = cents(Math.min(sum, left)), short = cents(sum - paid), name = lineOf(row);
+    if (!(sum > 0)) continue;
+    left = cents(left - paid); spent = cents(spent + paid); due = cents(due + sum); unpaid = cents(unpaid + short); paidOf[row.kind] = cents(paidOf[row.kind] + paid);
+    if (paid) say({ what: name, days: row.days, amount: -paid, short: short > 0 && "the money" });
+    if (item) moved.set(item.id, mortgageAfter(item, { days: row.days, due: sum, made: paid, interest: interest(item) }));
+    else if (short && owes) debts = withDebt(debts, { of: `${row.kind}:${row.key}`, to: row.kind === "upkeep" && !row.of ? "Upkeep of your things" : gone ? name : row.of, sum: short }, date);
+  }
+  if (moved.size) c = { ...c, possessions: c.possessions.map((item) => (moved.has(item.id) ? normalizePossession({ ...item, ...moved.get(item.id) }, c.settings.categories) : item)) };
+  const fromCash = spent > bank ? Math.min(c.cash, cents(spent - bank)) : 0;
+  if (fromCash) { c = { ...c, cash: cents(c.cash - fromCash) }; say({ what: "Cash paid in, for the bills the bank couldn't cover", amount: fromCash, cash: -fromCash }); }
+  world = withFortune({ ...world, character: normalizeCharacter({ ...c, debts }) }, player, cents(income + fromCash - spent), c.settings.fortuneStat).world;
+  return { world, income, upkeep: cents(paidOf.tenancy + paidOf.upkeep), regular: cents(paidOf.cost + paidOf.units), mortgages: paidOf.mortgage, unpaid, due };
+};
+// His ledger with a line for each thing paid in these days, however many paydays there were.
+const withLinesSaid = (world, said) => {
+  const lines = new Map();
+  for (const line of said) { const had = lines.get(line.what); lines.set(line.what, had ? { ...line, days: (had.days || 0) + (line.days || 0), amount: cents((had.amount || 0) + (line.amount || 0)), cash: cents((had.cash || 0) + (line.cash || 0)), short: had.short || line.short } : line); }
+  const c = [...lines.values()].reduce((now, { what, days, amount = 0, cash = 0, short, date }) => withLedger(now, { date, text: `${what}${days ? `, ${daysSaid(days)}` : ""}${short ? ` (not all of it: ${short} ran out)` : ""}`, amount, ...(cash ? { cash } : {}) }), normalizeCharacter(world.character));
+  return { ...world, character: normalizeCharacter(c) };
+};
+// The days cut at his paydays; where the rule is taken out, he is paid at the end of them, as he once was.
+const paydaysOf = (world, from, to) => (ruleHolds(world, "pay-day") ? monthsOf(from, to) : [{ from, to, closes: true }]);
+// Money a card promised him, on its day (lifeCards/deal.js): before the month it belongs to is closed.
+const withPromisesPaid = (world, player, upTo) => {
+  if (!list(world?.lifeCards?.pays).length) return world;
+  const { pays } = cardsRead(world.lifeCards), due = pays.filter((one) => compareGameDates(one.on, upTo) <= 0);
+  return due.reduce((now, one) => withMoneyIn(now, player, { amount: one.amount, text: one.text, date: one.on }).world, due.length ? { ...world, lifeCards: { ...world.lifeCards, pays: pays.filter((one) => !due.includes(one)) } } : world);
+};
+// The days from `from` to `to` of his own life: studies end, injuries heal, what he built is done, his companies and identities earn and pay, and his
+// own month goes on, paid in and out on each 1st (payday.js). { world, income, upkeep, regular, mortgages, unpaid (of these days' bills), behind (the
+// same in months of bills), unpaidOn (the last payday it was so), healed, finished }.
+// `open`: the month is only counted up, and nothing of it is paid (paydayAhead).
+export const settleCharacterPeriod = (given, player, from, to, { open = false } = {}) => {
+  const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) : 0;
+  const { world: current, service } = days ? settleAppointments(given, player, from, to, normalizeCharacter, mostOf("m-directors")) : { world: given, service: new Map() };
+  let world = current;
   let c = withPremisesPayers(world?.character, world?.ventures);
   const ending = studiesEnding(c, to).map((study) => study.id || study.name);
   if (ending.length) c = { ...c, studies: c.studies.map((study) => (ending.includes(study.id || study.name) ? { ...study, status: "finished" } : study)) };
   const finished = c.studies.filter((study) => ending.includes(study.id || study.name)).map((study) => study.name);
   const studies = c.studies.map((study) => studyMovedOn(study, from, to)), yearsUp = studies.some((study, index) => study !== c.studies[index]);
   if (yearsUp) c = { ...c, studies };
-  const { amount: businessIncome, days } = incomeFor(c, from, to);
-  const wages = wagesFor(c, from, to);
-  const regular = regularFor(c, from, to);
   // Salaries: each company keeping its own account pays its directors for the days, out of that account and never more
-  // than it holds; his own into his Fortune (or the account of the identity holding the company), an identity's into
-  // its account, anyone else's to them.
+  // than it holds; his own waits for the payday (or goes into the account of the identity holding the company), an
+  // identity's into its account, anyone else's to them.
   // (Whoever runs one for him takes nothing for it, once his Leadership is among the best: yourStats.js.)
   const self = statsAtWork(world), forNothing = (director) => { const job = directorJob(director); return self.freeManager && !isHim(director, player) && job?.role === "ceo" && job.part === 1; };
-  let salaryIn = 0;
-  let paidSalaries = false;
-  const salaryLines = [];
+  const salaries = [];
+  let moved = Boolean(finished.length || yearsUp);
   if (days) {
     for (const [index, company] of c.businesses.entries()) {
       if (!company.account || ["closed", "sold"].includes(company.status)) continue;
@@ -2149,78 +2220,42 @@ export const settleCharacterPeriod = (world, player, from, to) => {
         payrollDue += Math.round(due * 100);
         payrollPaid += Math.round(paid * 100);
         if (!paid) continue;
-        paidSalaries = true;
+        moved = true;
         const holder = him ? holderOf(c, company) : c.identities.find((entry) => same(entry.name, director.name)) || null;
         if (holder) c = withIdentityMoney(c, holder.name, paid, { date: to, text: `${money(paid)} salary from ${company.name}, ${daysSaid(paidDays)}` }).character;
-        else if (him) {
-          salaryIn = cents(salaryIn + paid);
-          salaryLines.push({ text: `Salary from ${company.name}, ${daysSaid(paidDays)}${paid < due ? " (not all of it: its account ran out)" : ""}`, amount: paid });
-        }
+        else if (him) salaries.push({ kind: "salary", key: `firm:${company.name}`, of: `Salary from ${company.name}`, sum: paid, short: paid < due });
       }
       if (payrollDue) world = payrollReport(world, c, player, company, to, payrollDue, payrollPaid);
     }
   }
-  // His seats in a parliament, as they truly pay (seatPay.js): taxed as a salary is.
-  for (const seat of days ? seatPayFor(world, from, to) : []) { salaryIn = cents(salaryIn + seat.amount); salaryLines.push({ text: `Pay as ${seat.title}, ${daysSaid(seat.days)}`, amount: seat.amount }); }
-  // What those who follow a religion he founded give him, a gift and so untaxed (religions/religions.js).
-  const gifts = days ? followersPay(world, from, to) : [], given = cents(gifts.reduce((sum, line) => sum + line.amount, 0));
-  salaryLines.push(...gifts);
-  // The rent he is paid for the properties he holds himself (runtime/property.js).
-  const rentIn = days ? cents((yearlyLettings(c) * days) / 365) : 0;
-  const income = cents(businessIncome + wages.amount + regular.in + salaryIn + given + rentIn);
-  // What of it is taxed (settleTaxes): his businesses (cash ones apart), his jobs, his salaries and his rent; never his
-  // regular money in (an allowance, a gift).
-  c = withTaxable(c, cents(businessIncome + wages.amount + salaryIn + rentIn));
-  // His possessions' upkeep and his regular costs for the same days, never more than his Fortune holds (it has no debt
-  // to run into): his regular costs first, the upkeep from what is left.
-  const has = fortuneOf({ ...world, character: c }, player);
-  const bank = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity;
-  // What the bank can't pay comes out of the cash on him, this period's cash takings with it ("Yes to all 3", HazePURPLEx, 2026-12-25; B-129: his
-  // rent went unpaid with £42,099 on him). The bank pays first.
-  const can = bank === Infinity ? bank : cents(bank + Math.max(0, c.cash || 0) + (days ? (yearlyCashIncome(c) * days) / 365 : 0));
-  // (What the units he made cost to keep, units.js: all of it where he can pay it, and where he can't none, so that an army he wrote himself
-  // never leaves him with nothing. Nobody of it leaves him either. Out of the bank alone, never his cash.)
-  const keeping = keepFor(world?.hisUnits, from, to, keepPart(world)).map((one) => ({ name: `${one.name}: keeping them`, kind: "cost", amount: -one.amount, days: one.days })), keep = cents(keeping.reduce((sum, line) => sum - line.amount, 0)), kept = keep && keep <= bank - regular.out;
-  let left = can;
-  const costs = [...regular.lines.filter((line) => line.amount < 0), ...(kept ? keeping : [])].map((line) => {
-    const paid = Math.min(-line.amount, left);
-    left = cents(left - paid);
-    return { ...line, paid: cents(paid), short: paid < -line.amount };
-  });
-  // His mortgages next, before his things' upkeep; values grow; a company's and an identity's property paid its way.
-  const property = settleProperties(c, { days, to, left, interest: (item) => self.interest * interestBy(world, item) });
+  // What those who follow a religion he founded give him by the month, a gift and so untaxed (religions/religions.js).
+  const gifts = days ? followersPay(world, from, to).map((line) => ({ kind: "gift", key: line.text, of: line.text, sum: line.amount })) : [];
+  const interest = (item) => self.interest * interestBy(world, item);
+  const property = settleProperties(c, { days, to, interest });
   c = property.character;
-  left = property.left;
-  const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
-  const upkeep = Math.min(owed, left);
-  const regularPaid = cents(costs.reduce((total, line) => total + line.paid, 0));
+  moved ||= property.changed;
   // What he was building and is done by now stands among his things.
-  c = withBuildsDone(c, to);
+  const built = withBuildsDone(c, to);
+  moved ||= built !== c;
+  c = built;
   const healed = c.health.injuries.filter((injury) => injury.heals && isGameDate(to) && diffGameDays(injury.heals, to) >= 0);
-  // Each identity's own: what its businesses earn goes into its account, and what its things cost comes out of it.
-  let identityMoved = false;
-  // Cash businesses pay into the wallet of whoever holds them, never a bank.
+  if (healed.length) { moved = true; c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } }; }
+  // Each identity's own: what its businesses earn goes into its account or its wallet, and what its things cost comes out of it.
   if (days) {
-    const own = cents((yearlyCashIncome(c) * days) / 365);
-    if (own) { c = { ...c, cash: cents(c.cash + own) }; c = withLedger(c, { date: to, text: `Cash takings, ${daysSaid(days)}`, amount: 0, cash: own }); identityMoved = true; }
     for (const identity of c.identities) {
       const take = cents((yearlyCashIncome(c, identity) * days) / 365);
       if (!take) continue;
       c = { ...c, identities: c.identities.map((entry) => (entry.id === identity.id ? { ...entry, cash: cents(entry.cash + take) } : entry)) };
       c = withLedger(c, { date: to, text: `${identity.name}: cash takings, ${daysSaid(days)}`, amount: 0, cash: take, theirs: take, of: identity.id });
-      identityMoved = true;
+      moved = true;
     }
-  }
-  // A company keeping its own account is paid its income there, never into his Fortune. Never one an engine runs: its
-  // engine pays it what it made (engineRun.js), and a set income would pay it twice.
-  if (days) {
+    // A company keeping its own account is paid its income there, never into his Fortune. Never one an engine runs: its
+    // engine pays it what it made (engineRun.js), and a set income would pay it twice.
     const run = engineRunOf(world);
     for (const company of c.businesses.filter((b) => b.account && !b.cash && PAYING.has(b.status) && b.income > 0 && !isEngineRun(run, b))) {
       const done = withCompanyMoney(c, company.name, cents((company.income * days) / 365), { date: to, text: `Income, ${daysSaid(days)}`, taxable: true });
-      if (done.moved) { c = done.character; identityMoved = true; }
+      if (done.moved) { c = done.character; moved = true; }
     }
-  }
-  if (days) {
     for (const identity of c.identities) {
       const held = identityHoldings(c, identity);
       const earned = cents(((held.income - yearlyCashIncome(c, identity)) * days) / 365);
@@ -2228,29 +2263,57 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       const net = cents(earned - owes);
       if (!net) continue;
       const done = withIdentityMoney(c, identity.name, net, { date: to, text: `${net > 0 ? `earned ${money(net)}` : `paid ${money(-net)} in upkeep`}, ${daysSaid(days)}` });
-      if (done.moved) { c = done.character; identityMoved = true; }
+      if (done.moved) { c = done.character; moved = true; }
     }
   }
-  // (With what he owed and could not pay: a man with nothing left still owes his rent; settlePersonDrift reads it.)
-  if (!income && !upkeep && !regularPaid && !property.paid && !healed.length) return { world: identityMoved || paidSalaries || finished.length || yearsUp || property.changed ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, unpaid: cents(property.short + owed + regular.out), healed: [], finished };
-  if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
-  if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${daysSaid(days)}`, amount: businessIncome });
-  for (const line of salaryLines) c = withLedger(c, { date: to, ...line });
-  for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${daysSaid(job.days)}`, amount: job.amount });
-  for (const line of regular.lines.filter((entry) => entry.amount > 0)) c = withLedger(c, { date: to, text: `${line.name}, ${daysSaid(line.days)}`, amount: line.amount });
-  if (rentIn) c = withLedger(c, { date: to, text: `Rent from tenants, ${daysSaid(days)}`, amount: rentIn });
-  for (const line of property.lines) c = withLedger(c, { date: to, ...line });
-  for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${daysSaid(line.days)}${line.short ? " (not all of it: the money ran out)" : ""}`, amount: -line.paid });
-  if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${daysSaid(days)}${upkeep < owed ? " (not all of it: the money ran out)" : ""}`, amount: -upkeep });
-  const spent = cents(upkeep + regularPaid + property.paid), fromCash = spent > bank ? Math.min(c.cash, cents(spent - bank)) : 0;
-  if (fromCash) c = withLedger({ ...c, cash: cents(c.cash - fromCash) }, { date: to, text: "Cash paid in, for the bills the bank couldn't cover", amount: fromCash, cash: -fromCash });
-  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income + fromCash - spent), c.settings.fortuneStat);
-  return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out + (kept ? keep : 0) - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
+  // His own month.
+  const parts = days ? paydaysOf(world, from, to) : [], last = parts.findLastIndex((part) => part.closes), said = [], sum = { income: 0, upkeep: 0, regular: 0, mortgages: 0, unpaid: 0, behind: 0, unpaidOn: "" };
+  world = { ...world, character: normalizeCharacter(c) };
+  let gone = 0;
+  for (const [at, part] of parts.entries()) {
+    const ran = diffGameDays(part.from, part.to), share = (row) => cents(cents((row.sum * (gone + ran)) / days) - cents((row.sum * gone) / days));
+    const rows = monthRows([...daysOfMonth(world, world.character, part.from, part.to), ...salaries.map((row) => ({ ...row, sum: share(row), days: ran })), ...(at === last ? gifts.map((row) => ({ ...row, days: ran })) : [])]);
+    gone += ran;
+    if (rows.length) { moved = true; world = { ...world, character: normalizeCharacter({ ...world.character, month: withDays(world.character.month || [], rows) }) }; }
+    if (!part.closes || open) continue;
+    world = withPromisesPaid(world, player, ruleHolds(world, "pay-day") ? addGameDays(part.to, -1) : part.to);
+    const say = (line) => said.push({ ...line, date: part.to });
+    if (world.character.month || world.character.debts) {
+      const done = monthClosed(world, player, part.to, { interest, say });
+      world = done.world; moved = true;
+      for (const key of ["income", "upkeep", "regular", "mortgages", "unpaid"]) sum[key] = cents(sum[key] + done[key]);
+      if (done.unpaid) { sum.behind += done.unpaid / done.due; sum.unpaidOn = part.to; }
+    }
+    // (The tax of the last of them waits for what else these days bring: settleTaxes.)
+    if (at < last && (world.character.taxable || world.character.taxOwed)) { world = withTaxPaid(world, player, { date: part.to, say }).world; moved = true; }
+  }
+  if (said.length) world = withLinesSaid(world, said);
+  const promised = days && !open ? withPromisesPaid(world, player, to) : world;
+  if (promised !== world) { world = promised; moved = true; }
+  return { world: moved ? world : current, ...sum, healed: healed.map((injury) => injury.what), finished };
+};
+/**
+ * The next payday as it looks from today, as if nothing changed until then: { date, comes: [{ what, amount }], due: [{ what, amount }], in, out, left, owed, stays },
+ * `left` what would stand in his bank and on him after it, `owed` what he couldn't pay of it and `stays` whether that stays owed. What he owes already is among `due`. Cash work comes in with the
+ * rest. Nothing is changed by asking. null where there is no payday (the rule taken out) or the game keeps no Fortune of his.
+ */
+export const paydayAhead = (world, player, date) => {
+  const has = fortuneOf(world, player);
+  if (!isGameDate(date) || !ruleHolds(world, "pay-day") || !Number.isFinite(has) || has === null) return null;
+  const on = nextPayday(date), c = normalizeCharacter(settleCharacterPeriod(world, player, date, on, { open: true }).world.character), sums = monthSums(c.month || []);
+  const sumOf = (rows) => cents(rows.reduce((sum, row) => sum + row.amount, 0)), thing = (row) => c.possessions.find((item) => item.id === row.key);
+  const comes = [...sums.filter((row) => PAID_IN.includes(row.kind) || row.kind === IN_CASH).map((row) => ({ what: lineOf(row), amount: row.amount })),
+    ...cardsRead(world.lifeCards).pays.filter((one) => compareGameDates(one.on, on) < 0).map((one) => ({ what: one.text, amount: one.amount }))];
+  const bills = sums.filter((row) => PAID_OUT.includes(row.kind)).map((row) => ({ what: lineOf(row), amount: row.kind === "mortgage" ? cents(row.amount + (thing(row)?.arrears || 0) * (thing(row)?.payment || 0)) : row.amount }));
+  const tax = cents((c.taxOwed || 0) + ((c.taxable || 0) + sumOf(sums.filter((row) => TAXED.includes(row.kind)))) * taxRates(c).personal / 100);
+  const due = [...(c.debts || []).map((one) => ({ what: `Still owed: ${one.to}`, amount: one.sum })), ...bills, ...(tax > 0 ? [{ what: "Income tax", amount: tax }] : [])], all = { in: sumOf(comes), out: sumOf(due) };
+  const can = Math.max(0, cents(has + c.cash + all.in)), paid = Math.min(all.out, cents(can - leftToLive(world, c.debts || [], can)));
+  return { date: on, comes, due, ...all, left: cents(can - paid), owed: cents(all.out - paid), stays: ruleHolds(world, "pay-owed") };
 };
 
 // Tax ("No tax", review, 2026-12-16; "lets do a simple version, keep cash untaxed", HazePURPLEx): a flat percent of
 // his companies' profits (their trading, withCompanyMoney's taxable lines; losses carried to later profit) and of what
-// he earns (salary, wages, his businesses' takings, rent, what he pays himself from a company), paid every time skip;
+// he earns (salary, wages, his businesses' takings, rent, what he pays himself from a company), his with his payday;
 // cash and money into his identities untaxed. 0 in his settings for none.
 export const TAX_DEFAULTS = Object.freeze({ company: 20, personal: 30 });
 export const taxRates = (character) => ratesIn(normalizeCharacter(character).settings);
@@ -2334,11 +2397,36 @@ export const withCompanyWorths = (world, { date = "", deals = () => 0 } = {}) =>
   }
   return notes.length ? { world: { ...world, character: grouped }, notes } : { world, notes };
 };
-export const settleTaxes = (world, player, { date = "" } = {}) => {
+// His own income tax, on all he has earned since it was last paid, from his Fortune and never below nothing. What he can't pay is owed as a sum, at the
+// rate it was earned at. `say` is given the line of his ledger; without it the line is written. { world, paid, owed }.
+const withTaxPaid = (world, player, { date, say = null }) => {
+  const { taxable = 0, taxOwed = 0, ...c } = normalizeCharacter(world?.character), { personal } = taxRates(c), due = cents(taxOwed + (personal > 0 ? (taxable * personal) / 100 : 0)), next = { ...world, character: normalizeCharacter(c) };
+  // (Where he keeps no Fortune the game moves, nothing is taken, and nothing is written as paid: as withMoneyOut.)
+  const has = fortuneOf(next, player);
+  if (!(due > 0) || !Number.isFinite(has) || has === null) return { world: next, paid: 0, owed: 0 };
+  const room = Math.max(0, cents(has - Math.max(0, leftToLive(next, c.debts || [], cents(Math.max(0, has) + c.cash)) - c.cash))), paid = Math.min(due, room), owed = cents(due - paid), line = { what: personal > 0 ? `Income tax, ${personal}% of earnings` : "Income tax", amount: -paid };
+  if (paid > 0 && say) say(line);
+  const kept = { ...next.character, ...(owed > 0 ? { taxOwed: owed } : {}) }, told = paid > 0 && !say ? withLedger(kept, { date, text: line.what, amount: line.amount }) : kept;
+  return { world: withFortune({ ...next, character: normalizeCharacter(told) }, player, -paid, c.settings.fortuneStat).world, paid, owed };
+};
+// What he owes paid out of what has come in since the month was closed (what space and his businesses brought him in the same days).
+const withDebtsPaid = (world, player, date) => {
+  const c = normalizeCharacter(world?.character), has = fortuneOf(world, player);
+  if (!c.debts || !Number.isFinite(has) || has === null) return world;
+  const bank = Math.max(0, cents(has)), can = cents(bank + c.cash), done = debtsPaid(c.debts, cents(can - leftToLive(world, c.debts, can))), spent = cents(done.paid.reduce((sum, one) => sum + one.amount, 0));
+  if (!spent) return world;
+  const fromCash = spent > bank ? cents(spent - bank) : 0;
+  const told = [...done.paid.map((one) => ({ text: `What you owed: ${one.to}`, amount: -one.amount })), ...(fromCash ? [{ text: "Cash paid in, for the bills the bank couldn't cover", amount: fromCash, cash: -fromCash }] : [])].reduce((now, line) => withLedger(now, { date, ...line }), { ...c, debts: done.debts, cash: cents(c.cash - fromCash) });
+  return withFortune({ ...world, character: normalizeCharacter(told) }, player, cents(fromCash - spent), c.settings.fortuneStat).world;
+};
+// `from`: the day these days began. His own tax is due with his payday, so without one among them it waits; `own` false leaves it for later in the same
+// days, so that what comes in between is taxed with the rest, in one sum. With no `from` it is due now.
+export const settleTaxes = (world, player, { date = "", from = "", own = true } = {}) => {
   // Nothing to tax (no taxed money gathered, no company with an account): the world as it was, never a character
   // sheet written into a game that keeps none.
   const sheet = world?.character && typeof world.character === "object" ? world.character : null;
-  if (!sheet || (!(Number(sheet.taxable) > 0) && !list(sheet.businesses).some((b) => Number(b?.taxable) || Number(b?.taxOwed) > 0))) return { world, paid: { him: 0, companies: {} }, notes: [] };
+  const mine = own && (!from || !ruleHolds(world, "pay-day") || paydayIn(from, date)) && (Number(sheet?.taxable) > 0 || Number(sheet?.taxOwed) > 0 || list(sheet?.debts).length > 0), firms = list(sheet?.businesses).some((b) => Number(b?.taxable) || Number(b?.taxOwed) > 0);
+  if (!sheet || (!mine && !firms)) return { world, paid: { him: 0, companies: {} }, notes: [] };
   let c = normalizeCharacter(world?.character);
   const rates = taxRates(c);
   const notes = [];
@@ -2363,25 +2451,11 @@ export const settleTaxes = (world, player, { date = "" } = {}) => {
       notes.push(`${company.name}: ${money(paid)} corporation tax${paid < owed ? ` (${money(owed - paid)} still owed)` : ""}`);
     }
   }
-  const earned = cents(Number(c.taxable) || 0);
-  const due = rates.personal > 0 && earned > 0 ? cents((earned * rates.personal) / 100) : 0;
-  const { taxable: _taxed, ...untaxed } = c;
-  c = untaxed;
-  let him = 0;
-  let next = { ...world, character: normalizeCharacter(c) };
-  // (Where he keeps no Fortune the game moves, nothing is taken, and nothing is written as paid: as withMoneyOut.)
-  const has = fortuneOf(next, player);
-  if (due > 0 && Number.isFinite(has) && has !== null) {
-    him = Math.min(due, Math.max(0, cents(has)));
-    if (him > 0) {
-      c = withLedger(c, { date, text: `Income tax, ${rates.personal}% of earnings`, amount: -him });
-      next = withFortune({ ...world, character: normalizeCharacter(c) }, player, -him, c.settings.fortuneStat).world;
-    }
-    // What he could not pay stays owed: taxable again for its share.
-    if (him < due) next = { ...next, character: normalizeCharacter({ ...normalizeCharacter(next.character), taxable: cents(((due - him) * 100) / rates.personal) }) };
-    notes.push(`income tax ${money(him)}${him < due ? ` (${money(due - him)} still owed)` : ""}`);
-  }
-  return { world: next, paid: { him, companies }, notes };
+  const next = { ...world, character: normalizeCharacter(c) };
+  if (!mine) return { world: next, paid: { him: 0, companies }, notes };
+  const done = withTaxPaid(from ? withDebtsPaid(next, player, date) : next, player, { date });
+  if (done.paid || done.owed) notes.push(`income tax ${money(done.paid)}${done.owed ? ` (${money(done.owed)} still owed)` : ""}`);
+  return { world: done.world, paid: { him: done.paid, companies }, notes };
 };
 
 // The world with money paid in to him from outside (what a woman gives him: runtime/affairs.js allowancesFor): into his

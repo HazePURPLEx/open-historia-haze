@@ -39,14 +39,14 @@ test("a purchase is paid from Fortune and a sale paid into it, to the cent", () 
   assert.equal(withoutCharacterLines("a\n[CHARACTER] x\nb"), "a\nb");
 });
 
-test("businesses pay his stake of their income into Fortune each period; closed ones pay nothing", () => {
+test("businesses pay his stake of their income into Fortune on the payday; closed ones pay nothing", () => {
   let w = fileCharacterReply(world({}, 0), [
     "[CHARACTER] business add | name: Rose Media | kind: television | stake: 50% | value: 2bn | income: 73m | status: running",
     "[CHARACTER] business add | name: Old Mill | income: 1m | status: closed",
   ].join("\n"), { player: P, date: "2016-01-01" }).world;
   assert.equal(yearlyIncome(w.character), 36500000);
   assert.deepEqual(incomeFor(w.character, "2016-01-01", "2016-01-11"), { amount: 1000000, days: 10 });
-  const settled = settleCharacterPeriod(w, P, "2016-01-01", "2016-01-11");
+  const settled = settleCharacterPeriod(w, P, "2016-01-22", "2016-02-01");
   assert.equal(settled.income, 1000000);
   assert.equal(fortuneOf(settled.world, P), 1000000);
   assert.equal(normalizeCharacter(settled.world.character).ledger.at(-1).text, "Business income, 10 days");
@@ -205,8 +205,8 @@ test("a turn's income, research and household figures go to the country by the n
   // And a sheet only under the new name takes the income.
   const { settleCharacterPeriod } = await import("./character.js");
   const world = { character: { settings: { fortuneStat: "fortune" }, businesses: [{ name: "Studios", income: 365000, stake: 100, status: "running" }] }, countryStats: { "Imperium of Earth": { customStats: { fortune: 0 } } } };
-  assert.ok(settleCharacterPeriod(world, "Imperium of Earth", "2016-01-01", "2016-01-11").world.countryStats["Imperium of Earth"].customStats.fortune > 0);
-  assert.equal(settleCharacterPeriod(world, "New Republica", "2016-01-01", "2016-01-11").world.countryStats["Imperium of Earth"].customStats.fortune, 0);
+  assert.ok(settleCharacterPeriod(world, "Imperium of Earth", "2016-01-22", "2016-02-01").world.countryStats["Imperium of Earth"].customStats.fortune > 0);
+  assert.equal(settleCharacterPeriod(world, "New Republica", "2016-01-22", "2016-02-01").world.countryStats["Imperium of Earth"].customStats.fortune, 0);
 });
 
 // HazePURPLEx, 2026-12-09: "items in the advisor chat are never registered to the correct screen". Only the sheet's
@@ -488,11 +488,11 @@ test("a possession's upkeep is paid from his Fortune as time passes, never past 
   const { settleCharacterPeriod, fileCharacterReply } = await import("./character.js");
   const person = { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 10000 } };
   const character = { possessions: [{ name: "Flat in Leeds", category: "Properties", upkeep: 12000 }], businesses: [{ name: "Bar", income: 36500, stake: 100 }] };
-  const done = settleCharacterPeriod({ person, character }, "Me", "2016-01-01", "2016-01-31");
+  const done = settleCharacterPeriod({ person, character }, "Me", "2016-01-02", "2016-02-01");
   assert.equal(done.income, 3000);
   assert.ok(Math.abs(done.upkeep - 986.3) < 0.01);
   assert.equal(done.world.person.values.fortune, Math.round(10000 + 3000 - 986.3));
-  const broke = settleCharacterPeriod({ person: { ...person, values: { fortune: 100 } }, character: { possessions: character.possessions } }, "Me", "2016-01-01", "2016-12-31");
+  const broke = settleCharacterPeriod({ person: { ...person, values: { fortune: 100 } }, character: { possessions: character.possessions } }, "Me", "2016-01-02", "2017-01-01");
   assert.equal(broke.upkeep, 100);
   assert.ok(broke.unpaid > 11000);
   assert.equal(broke.world.person.values.fortune, 0);
@@ -587,7 +587,7 @@ test("his studies and jobs: filed by lines, a working job's wages paid each peri
     person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 1000 } },
     character: normal({ jobs: [{ name: "The Crown", pay: 36500, status: "working" }] }),
   };
-  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-22", "2016-02-01");
   assert.equal(settled.world.person.values.fortune, 2000);
   assert.match(settled.world.character.ledger.at(-1).text, /Wages from The Crown, 10 days/);
 
@@ -689,7 +689,7 @@ test("a study is finished by the game once its end date has passed, and the skip
 });
 
 // HazePURPLEx's save, 2026-12-13: nine months of a student's life cost him nothing; nothing regular was ever set.
-test("regular money: paid and charged every time skip, over the days each ran, never past what he has", async () => {
+test("regular money: paid and charged on the payday, over the days each ran, never past what he has", async () => {
   const { applyCharacterOps, readCharacterLines, regularFor, settleCharacterPeriod, characterSheetText, advisorCharacterBlock, skipCharacterBlock, NO_REGULAR_MONEY } = await import("./character.js");
   const ops = readCharacterLines([
     "[CHARACTER] regular add | name: Student loan | kind: income | amount: 1,200 | every: term",
@@ -703,13 +703,13 @@ test("regular money: paid and charged every time skip, over the days each ran, n
   assert.equal(Math.round(year.in), 3600);
   assert.equal(year.lines.find((line) => line.name === "Rent").days, 181);
   const person = { stats: [{ key: "fortune", label: "Fortune", kind: "number" }], values: { fortune: 1000 } };
-  const settled = settleCharacterPeriod({ character, person }, "Zandar", "2016-01-01", "2016-01-31");
+  const settled = settleCharacterPeriod({ character, person }, "Zandar", "2016-01-02", "2016-02-01");
   const month = (sum) => Math.round((sum * 12 * 30) / 365 * 100) / 100;
   // (his Fortune is kept in whole pounds)
   assert.equal(settled.world.person.values.fortune, Math.round(1000 + (1200 * 3 * 30) / 365 - month(500) - month(300)));
   assert.deepEqual(settled.world.character.ledger.map((line) => line.text), ["Student loan, 30 days", "Rent, 30 days", "Living costs, 30 days"]);
   // Never past what he has: a month of costs on 10 leaves him at 0, and says so.
-  const poor = settleCharacterPeriod({ character: { regular: [{ name: "Rent", kind: "cost", amount: 500 }] }, person: { ...person, values: { fortune: 10 } } }, "Zandar", "2016-01-01", "2016-01-31");
+  const poor = settleCharacterPeriod({ character: { regular: [{ name: "Rent", kind: "cost", amount: 500 }] }, person: { ...person, values: { fortune: 10 } } }, "Zandar", "2016-01-02", "2016-02-01");
   assert.equal(poor.world.person.values.fortune, 0);
   assert.match(poor.world.character.ledger[0].text, /not all of it: the money ran out/);
   // Told to the AI; and asked for while there is none.
@@ -831,7 +831,7 @@ test("cash: a wallet apart from his bank, filled from the bank, by cash work and
   const world = { character: { businesses: [{ name: "The Corner", kind: "dealing", income: 36500, cash: true }, { name: "Shop", income: 3650 }] } };
   const c = normalizeCharacter(world.character);
   assert.deepEqual([yearlyIncome(c), yearlyCashIncome(c)], [3650, 36500]);
-  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-22", "2016-02-01");
   assert.equal(normalizeCharacter(settled.world.character).cash, 1000);
   const paid = withMoneyIn({ character: {} }, "Zandar", { amount: 400, text: "Turf: Mare Street", date: "2016-01-11", cash: true });
   assert.deepEqual([normalizeCharacter(paid.world.character).cash, paid.cash], [400, true]);
@@ -865,7 +865,8 @@ test("a home bought with a mortgage, let, grown and sold: his Fortune moves by t
   assert.deepEqual(yearlyMoney(w.character), { in: 9125, out: 27314.52 + 2737.5, tax: 2737.5 }); // (with its rent's income tax, 30%, 2026-12-16)
   const settled = settleCharacterPeriod(w, "Z", "2017-01-01", "2018-01-01");
   flat = normalizeCharacter(settled.world.character).possessions[0];
-  assert.equal(settled.world.person.values.fortune, Math.round(80000 + 9125 - 27314.52), "a year: rent in, payments out");
+  // (The tax of eleven of its twelve paydays is paid in it; the last month's follows with settleTaxes. His Fortune is kept in whole pounds.)
+  assert.ok(Math.abs(settled.world.person.values.fortune - (80000 + 9125 - 27314.52 - (0.3 * 9125 * 334) / 365)) < 5, "a year: rent in, payments out, tax on the rent");
   assert.equal(flat.value, 630000, "5% a year");
   assert.ok(flat.owed > 466000 && flat.owed < 468000, `paid down: ${flat.owed}`);
   assert.equal(netWorthOf(settled.world.character, 0).possessions, Math.round((630000 - flat.owed) * 100) / 100, "worth less what is owed");
@@ -988,7 +989,7 @@ test("the year of his course goes up on the day he began it, once a year and nev
 test("what the bank can't pay of his bills comes out of the cash on him; the bank pays first (B-129)", async () => {
   const { settleCharacterPeriod } = await import("./character.js");
   const world = (fortune, cash, more = {}) => ({ character: { cash, regular: [{ name: "Rent", kind: "cost", amount: 365 / 12 }], ...more }, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 0 }], values: { fortune } } });
-  const month = (w) => settleCharacterPeriod(w, "Zandar", "2016-01-01", "2016-01-31"), of = (done) => [done.world.person.values.fortune, done.world.character.cash, done.unpaid];
+  const month = (w) => settleCharacterPeriod(w, "Zandar", "2016-01-02", "2016-02-01"), of = (done) => [done.world.person.values.fortune, done.world.character.cash, done.unpaid];
   assert.deepEqual(of(month(world(0, 42099))), [0, 42069, 0]);
   const some = month(world(10, 100)); assert.deepEqual(of(some), [0, 80, 0]);
   const paidIn = some.world.character.ledger.find((line) => line.cash); assert.deepEqual([paidIn.amount, paidIn.cash], [20, -20]);
