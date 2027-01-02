@@ -379,6 +379,7 @@ import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { landLifeCards } from "../../runtime/lifeCards/deal.js";
+import { settleFreight } from "../../runtime/freight.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
@@ -11967,6 +11968,7 @@ const applySimulationResult = async ({
   }
   // The small cards of daily life (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI. With the AI on new ones
   // come only while the clock runs (liveTime.js): a skip only lets go of those that have waited too long.
+  if (!away) worldWithImpacts = settleFreight(worldWithImpacts, growing.to);
   try {
     const without = aiOff();
     if (nativeEventsSwitchOn() && !away && (without || worldWithImpacts.lifeCards)) worldWithImpacts = landLifeCards(worldWithImpacts, { ai: !without, deals: without, player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;

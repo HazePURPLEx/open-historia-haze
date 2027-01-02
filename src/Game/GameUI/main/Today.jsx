@@ -24,7 +24,7 @@ const MOST = 3, campaign = () => { try { return String(getLibraryState()?.active
 export function Today({ onTogglePanel, activePanel, advisorOpen, onToggleAdvisor, form = false }) {
   const { world, date, player } = useLife(), events = useRuntimeState("events", (value) => value), features = useActiveFeatures(), off = useAiOff(), away = useSyncExternalStore(subscribeDismissed, putAway, putAway), [all, setAll] = useState(false);
   const waits = useMemo(() => {
-    const cards = off && world?.lifeCards && nativeEventsSwitchOn() ? withoutDismissed(lifeCardsShown(world, { player, date }), campaign()).map((one) => ({ ...one, title: partText(one.title) })) : [];
+    const cards = world?.lifeCards && nativeEventsSwitchOn() ? withoutDismissed(lifeCardsShown(world, { player, date, ai: !off }), campaign()).map((one) => ({ ...one, title: partText(one.title) })) : [];
     return decisionsOf(world, { cards, offered: offeredEvent({ offer: world?.interactiveOffer, events: Array.isArray(events) ? events : [] }) });
   }, [world, events, player, date, off, features, away]); // eslint-disable-line react-hooks/exhaustive-deps
   const money = useMemo(() => (waits.length ? null : moneyOf(world, { player, date })), [waits.length, world, player, date]), quiet = waits.length ? null : quietOf(world, money, date), said = shortMoneyWith(money || {});

@@ -25,6 +25,7 @@ import { playerIsPerson } from "../groups.js";
 import { personStatRow } from "../person.js";
 import { withRecordChange } from "../recordChanges.js";
 import { BARS, barValue, BUILDS, counted, LIVES, POWER_CONTROL } from "../yourStats.js";
+import { orderOf } from "../freight.js";
 import { cardOf, CARDS, comesWith } from "./cards.js";
 import { lot, pay } from "./effects.js";
 import { cardsRead, DONE_MOST } from "./kept.js";
@@ -43,8 +44,8 @@ const later = (a, b) => compareGameDates(a, b) > 0;
 export const lifeCardsOf = (world) => { const kept = cardsRead(world?.lifeCards), ours = (one) => cardOf(one.card); return { ...kept, given: kept.given.filter(ours), open: kept.open.filter(ours), done: kept.done.filter(ours), later: kept.later.filter(ours) }; };
 const keepsFor = (card) => (card.follows ? KEEPS_LONG : card.keeps || KEEPS);
 const modern = (date) => { const { year } = parseGameDate(date); return year >= FROM && year <= UNTIL; };
-// Whether what a card is about is still his: the home and the job it came of (`facts`).
-const stillSo = (world, { facts = {} }) => { const c = facts.home || facts.job ? normalizeCharacter(world?.character) : null; return !(facts.home && livingHomeOf(c)?.id !== facts.home) && !(facts.job && !c.jobs.some((one) => one.id === facts.job && one.status === "working")); };
+// Whether what a card is about is still his: the home and the job it came of, and a delivery nobody has sent yet (`facts`; `came`: it is over).
+const stillSo = (world, { facts = {} }) => { const c = facts.home || facts.job ? normalizeCharacter(world?.character) : null; return !(facts.home && livingHomeOf(c)?.id !== facts.home) && !(facts.job && !c.jobs.some((one) => one.id === facts.job && one.status === "working")) && !(facts.order && !facts.came && orderOf(world, facts.order)?.state !== "ordered"); };
 const openTo = (card, given, date) => !given.some((one) => one.card === card.key && (card.once || diffGameDays(one.on, date) < AGAIN));
 
 // What something without a day of its own has been so since: the home he lives in.
@@ -80,12 +81,13 @@ export const landLifeCards = (given, { player = "", from = "", to = "", seed = "
     state = { ...state, pays: state.pays.filter((each) => later(each.on, date)) };
     if (!deals || !modern(date) || (state.last && diffGameDays(state.last, date) < APART)) continue;
     // What follows from a choice, on its day or as soon as a week has gone by; what no longer fits doesn't come.
-    const due = state.later.find((one) => !later(one.on, date));
-    if (due) {
+    let dealt = false;
+    for (const due of state.later.filter((one) => !later(one.on, date))) {
       state = { ...state, later: state.later.filter((one) => one !== due) };
       const card = cardOf(due.card), facts = comesWith(due.card, ai) && diffGameDays(due.on, date) <= KEEPS_LONG ? card.when({ ...see().on(date) }, due.facts, state.since) : null;
-      if (facts) { deal(card, date, facts); continue; }
+      if (facts) { deal(card, date, facts); dealt = true; break; }
     }
+    if (dealt) continue;
     const dated = CARDS.filter((card) => card.day && comesWith(card.key, ai)), today = dated.map((card) => [card, fits(card, date)]).find(([, facts]) => facts);
     if (today) { deal(today[0], date, today[1]); continue; }
     if (!(draw("comes", date) < (state.given.filter((one) => diffGameDays(one.on, date) < AGAIN).length < FIRST ? CHANCE_FIRST : CHANCE))) continue;

@@ -33,6 +33,7 @@ import { keepsHousehold, settleArrangements, withContactsTexted, withHouseholdSt
 import { leaderOf } from "../leadersChanged.js";
 import { activateNativeEvents, landNativeEvents } from "../nativeEvents/host/session.js";
 import { landLifeCards } from "../lifeCards/deal.js";
+import { settleFreight } from "../freight.js";
 import { settleInvestors } from "../investors.js";
 import { advanceInstitutionLifecycleCore } from "../institutionLifecycleCore.js";
 import { settleMirrors } from "../mirrors.js";
@@ -230,6 +231,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     const begun = world.nativeEvents ? world : activateNativeEvents(world, { ...game, gameDate: from }, options);
     world = landNativeEvents(begun, { ...game, gameDate: to, round }, from, { ...options, before }).world;
   }
+  world = settleFreight(world, to);
   if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats, ai }).world;
   const lifecycle = advanceInstitutionLifecycleCore({ world, date: to, playerCountry: player, people: [player] });
   world = lifecycle.world;

@@ -261,7 +261,7 @@ const normalizeJob = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
   return { id: oneLine(raw.id, 60), name, role: oneLine(raw.role, 120), pay: amount(raw.pay), hours: oneLine(raw.hours, 160),
-    started: dateOf(raw.started), status: pick(raw.status, JOB_STATUSES, "working"), notes: oneLine(raw.notes, 300) };
+    started: dateOf(raw.started), ...(dateOf(raw.ended) ? { ended: dateOf(raw.ended) } : {}), status: pick(raw.status, JOB_STATUSES, "working"), notes: oneLine(raw.notes, 300) };
 };
 // The category an item belongs in. The Advisor and the time skip write a category in their own words ("Vehicle",
 // "Jewellery", "Property", or none), and only the sheet's exact names used to count: every other item landed in the

@@ -33,6 +33,8 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   "ownMarkers",
   // The cards that come to him without the AI (lifeCards/).
   "lifeCards",
+  // What is on its way to a rocket (freight.js).
+  "freight",
   // What people are like (nature/).
   "nature"]);
 // (In a game with others in space, what they have goes back too: owners/books.js.)
