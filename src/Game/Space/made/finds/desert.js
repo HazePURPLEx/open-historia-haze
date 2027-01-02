@@ -2,11 +2,11 @@
 // Every word a player reads, and nothing else. Nothing here is told to the AI.
 export const MARKS = Object.freeze({ recorder: "Crashed ship", hollow: "Hollow under the sand", pillar: "Old pillar", star: "Fallen star", bones: "Uncovered by the storm", clock: "The hall", rover: "Your rover" });
 export const AIMS = Object.freeze({
-  look: "Your scan found three things. Follow the marks.", wait: "The next storm reaches the pillars in {n}.", none: "No storm is on its way to the pillars in the next three days.", comes: "A storm is about to reach the pillars. Get close to them, or find shelter.",
+  look: "Your scan found three things. Follow the marks.", wait: "The next storm reaches the pillars in {n}.", none: "No storm is on its way to the pillars this week.", comes: "A storm is about to reach the pillars. Get close to them, or find shelter.",
   wake: "The pillars are awake. Touch all three before the wind drops.", shelter: "Your suit is giving out. Get behind something big.", rises: "Something is coming up.", inside: "Go in.", home: "Take it with you, to your rover or your ship.", done: "You have it.",
 });
 /** An aim with how long it still is until the next storm: an hour there goes by in a minute while he walks or flies. */
-export const aimed = (words, due) => words.replace("{n}", due === null ? "" : due < 1.5 ? "about an hour" : `about ${Math.round(due)} hours`);
+export const aimed = (words, due) => words.replace("{n}", due === null ? "" : due < 1.5 ? "about an hour" : due < 40 ? `about ${Math.round(due)} hours` : `about ${Math.round(due / 24)} days`);
 export const DOES = Object.freeze({ recorder: "Play the ship's recorder", star: "Break off a piece", bones: "Look closer", pillar: "Touch the pillar", asleep: "The pillar is cold and dark", clock: "Take it" });
 export const SAYS = Object.freeze({
   recorder: ["The ship's recorder", "“Day 41. We know now what the three pillars are for. They only wake while a storm blows. Touch all three in the same storm and the ground between them opens. We managed two. Then the wind dropped, and they went dark. We are going out again tomorrow.”"],

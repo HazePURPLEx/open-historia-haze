@@ -14,8 +14,8 @@ export const drawDown = (pen, told, pointer, { name = "", homes = true } = {}) =
   const mark = (to, said) => { if (inside(to)) spot(to, said); else arrow(to, said); };
   if (told.mode === "ship" && told.stage === "air") {
     // (Where several places of his are, the nearest one that he can't see has an arrow, and the others only their mark.)
-    const all = [...(homes ? [{ ...told.home, name: told.pads && told.high < 4000 && told.home.far < 5000 ? "Landing pad" : name, own: true }] : []), ...told.others].sort((a, b) => a.far - b.far);
-    all.forEach((one, n) => { if (one.own && one.far <= 90) return; if (n === 0) mark(one, one.name); else if (inside(one)) spot(one, one.name); });
+    const all = [...(homes ? [{ ...told.home, name: told.pads && told.high < 4000 && told.home.far < 5000 ? "Landing pad" : name, own: true }] : []), ...told.others, ...(told.finds?.signal ? [told.finds.signal] : [])].sort((a, b) => a.far - b.far);
+    all.forEach((one, n) => { if (one.own && one.far <= 90) return; if (n === 0) mark(one, one.name); else if (inside(one)) spot(one, one.name); if (one.says && inside(one)) { pen.fillStyle = INK; pen.fillText(one.says, one.x, one.y + 26); } });
     const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h; pen.shadowBlur = 0; const ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; ring(); pen.strokeStyle = INK; pen.lineWidth = 1.75; ring();
   } else if (told.mode === "foot") { for (const one of told.finds?.marks || []) if (inside(one)) spot(one, one.name); if (told.ship.far > 40) mark(told.ship, "Your ship"); if (told.rover?.far > 40) mark(told.rover, "Your rover"); }
 };

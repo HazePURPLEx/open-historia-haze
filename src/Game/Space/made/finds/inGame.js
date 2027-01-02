@@ -45,13 +45,13 @@ export const placedAt = (places, first, own, site, ground) => {
   for (const [key, was] of Object.entries(first)) if (Array.isArray(was)) was.forEach((one, n) => put(places[key][n], one)); else put(places[key], was);
 };
 
-/** `walk`: walk/scene.js; `ball`: land/way.js; `heights`: open/real.js groundOfWorld's; `made`: join/which.js's description; `weather`: weather.js weatherOn's, `hour()`: what hour it is there (hourOf); `finds`: what there is to find, { kind: WHERE's, at: placeOfFinds', had, keep(its): outings.js outingOn and what writes it }, or null; `rules`: stormRules; `calm`: he wants less that moves; `loud()`: how loud the game is, 0 to 1;
+/** `walk`: walk/scene.js; `ball`: land/way.js; `heights`: open/real.js groundOfWorld's; `made`: join/which.js's description; `weather`: weather.js weatherOn's, `hour()`: what hour it is there (hourOf); `finds`: what there is to find, { kind: WHERE's, at: placeOfFinds', signal: fromOrbit.js's, had, keep(its): outings.js outingOn and what writes it }, or null; `rules`: stormRules; `calm`: he wants less that moves; `loud()`: how loud the game is, 0 to 1;
  *  `gone()`: nobody wants it any more; `settled()`: it lies there now, so that no stones may;
  *  `now()`: { site, lie, state, mode, me: who walks there or null, solids(x, z, r, y), floor(x, z, y), rover, beside(): a free place by his ship, shadows() }. */
 export const createFindsHere = ({ walk, renderer, ball, heights, made: say, weather, hour, finds: to = null, rules, calm = false, loud = () => 1, now, gone = () => false, settled = () => {} }) => {
   const words = WORDS[to?.kind || weather.kind], stops = createStops({ besides: () => -9, height: (x, z) => now().lie.ground(x, z), towns: { say: null } }, () => 0, { drawn: createDrawn((name) => SHAPES[name][0](0.5)) }), dust = rgb(say.weather.colour), eye = { value: V() }, air = skyOf(walk, dust);
   let its = to?.had || null, work = null, own = null, first = null, places = null, bare = [], finds = null, matter = null, on = false, site = null, cards = [], broken = false; const sounds = createFindSounds({ loud });
-  const ship = { x: 0, y: 0, z: 0, turn: 0, vx: 0, vz: 0, air: false }, me = () => { const { me: him, state } = now(); return him || Object.assign(ship, { x: state.at.x, y: state.at.y, z: state.at.z }); }, aboard = () => now().mode !== "foot", far = () => { const { x, z } = me(); return places ? Math.hypot(places.hall.x - x, places.hall.z - z) : Infinity; };
+  const lies = to && siteOn({ ...ball, ...to.at }), ship = { x: 0, y: 0, z: 0, turn: 0, vx: 0, vz: 0, air: false }, me = () => { const { me: him, state } = now(); return him || Object.assign(ship, { x: state.at.x, y: state.at.y, z: state.at.z }); }, aboard = () => now().mode !== "foot", far = () => { const { x, z } = me(); return places ? Math.hypot(places.hall.x - x, places.hall.z - z) : Infinity; };
   const into = {
     scene: walk.scene, all: { ...walk.all, eye }, air, land: { height: (x, z) => now().lie.ground(x, z), paint(x, z, y, k, out) { const c = now().lie.hue(x, z); out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; } }, ground: (x, z, y) => Math.max(now().lie.ground(x, z), y === undefined ? -Infinity : stops.floor(x, z, y)),
     solid: () => ({ add: stops.add, drop: stops.drop, clear: (x, z, r, y) => now().solids(x, z, r, y) }), shadows: () => now().shadows(), fit: (look) => { look.toneMapped = false; lit(look, walk.inAir); },
@@ -82,7 +82,7 @@ export const createFindsHere = ({ walk, renderer, ball, heights, made: say, weat
   };
   let last = 0; const goes = () => { const from = performance.now(), until = from + Math.max(SPENT, Math.min(150, (last ? from - last : 0) * PART)); last = from; while (work && performance.now() < until) { let step = null; try { step = work.next(); } catch (error) { console.warn("[finds]", error); broken = true; work = null; return; } if (step.done) { work = null; on = Boolean(step.value); if (on) { finds.group.visible = true; settled(); now().shadows(); } return; } if (step.value === "wait") return; } };
   return {
-    get on() { return on; }, /** Where each thing lies now (layOut.js), and how it stands (outing.js). */ get places() { return places; }, get it() { return finds?.it; }, get sheltered() { return finds?.sheltered; }, height: (x, z) => into.ground(x, z),
+    get on() { return on; }, /** Where it lies, while he isn't through with it yet: { name, says, site: land/way.js's }, or null. */ get signal() { return to && !its?.home ? { name: to.signal.name, says: to.signal.says(), site: lies } : null; }, /** Where each thing lies now (layOut.js), and how it stands (outing.js). */ get places() { return places; }, get it() { return finds?.it; }, get sheltered() { return finds?.sheltered; }, height: (x, z) => into.ground(x, z),
     /** The weather there (outside.js). */ outside,
     /** One moment of it. */
     frame(dt) {

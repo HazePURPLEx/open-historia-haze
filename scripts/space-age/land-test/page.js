@@ -11,7 +11,9 @@ import { sunWay } from "../../../src/Game/Space/talk/night.js";
 import { createSkies } from "../../../src/Game/Space/land/skies.js";
 import { landAt } from "../../../src/Game/Space/port/plain.js";
 import { createAfoot } from "../../../src/Game/Space/walk/afoot.js";
+import { createSignal } from "../../../src/Game/Space/made/finds/fromOrbit.js";
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
+import { placeOfFinds, stormRules, weatherOf, WHERE } from "../../../src/runtime/space/age/outings.js";
 import { AGES, createFolk } from "../walk-test/cast.js";
 
 const $ = (id) => document.getElementById(id), canvas = $("space"), over = $("over"), pen = over.getContext("2d"), GOLD = "#dba94c", RED = "#ff7a5c", INK = "#f1f4f6", number = new Intl.NumberFormat("en-GB"), calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,8 +25,8 @@ const now = { stage: "pick", world: "mars", ship: "kestrel", full: true, before:
 
 const RAD = Math.PI / 180, ballAt = (lng, lat) => new THREE.Vector3(Math.sin(lng * RAD) * Math.cos(lat * RAD), Math.sin(lat * RAD), Math.cos(lng * RAD) * Math.cos(lat * RAD));
 /** A place of fly/places.js with the Sun where it is wanted over `mark`, and his ship some way west of it, on his way there. */
-export const placed = async (place, bars, mark, sun, home = "") => {
-  const made = await placeToFly({ place, bars, marks: [mark], over: mark.key, home }), up = ballAt(mark.lng, mark.lat), east = new THREE.Vector3(Math.cos(mark.lng * RAD), 0, -Math.sin(mark.lng * RAD)), north = up.clone().cross(east), h = sun.high * RAD, w = sun.way * RAD, { r } = made.balls[0];
+export const placed = async (place, bars, mark, sun, home = "", storms = null) => {
+  const made = await placeToFly({ place, bars, marks: [mark], over: mark.key, home, storms }), up = ballAt(mark.lng, mark.lat), east = new THREE.Vector3(Math.cos(mark.lng * RAD), 0, -Math.sin(mark.lng * RAD)), north = up.clone().cross(east), h = sun.high * RAD, w = sun.way * RAD, { r } = made.balls[0];
   made.sun = east.clone().multiplyScalar(Math.cos(h) * Math.sin(w)).addScaledVector(up, Math.sin(h)).addScaledVector(north, Math.cos(h) * Math.cos(w)).toArray(); const at = up.clone().multiplyScalar(r).addScaledVector(east, -150).addScaledVector(north, -30).setLength(r + 92); made.begin = { ...made.begin, at: at.toArray(), ahead: up.clone().multiplyScalar(r + 40).sub(at).toArray() }; return made;
 };
 
@@ -83,9 +85,9 @@ const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.reque
 export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "", ports = [], plain = null, mines = false, rover = undefined, finds = null } = {}) => {
   await foundReady([now.ship]); // (How high it stands on its legs is measured from its own shape.)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); if (plain) made.world = { ...made.world, plain: { ...plain, land: landAt(made.world.maps.base, plain.port) } }; skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); // (With ore to mine he is on foot as in the game, with nobody about: walk/dig/.)
+  /* (`finds`: { world, had, hour }: the game whose weather and finds it has, and the hour to begin with, which goes on as land.now.hour is set.) */ if (finds) now.hour = finds.hour; const storms = finds && { weather: weatherOf(finds.world, place), hour: () => now.hour }, made = await placed(place, bars, base, sun, home, storms), craft = craftOf(now.ship); if (plain) made.world = { ...made.world, plain: { ...plain, land: landAt(made.world.maps.base, plain.port) } }; skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); // (With ore to mine he is on foot as in the game, with nobody about: walk/dig/.)
   let foot = null; const feet = mines || finds ? { begin: (on) => { foot = createAfoot({ ...on, place, base: "assets/", hour: 11.5, calm, ...(mines ? { mines: { room: () => 80, took: () => { now.took = (now.took || 0) + 1; } } } : {}) }); now.foot = foot; return foot; }, moves: () => Boolean(foot), turn: (dt, tall) => { foot.step(dt, held, { tall }); foot.draw(); }, end: () => { foot?.dispose(); foot = null; } } : null;
-  landing = createLanding({ feet, fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", ports, start: () => new Worker("ground-worker.js", { type: "module" }), /* (`rover`: his rover may be used, and where it is parked, or null: runtime/space/age/rover.js. What the save would be told is kept in `now`.) */ drives: rover === undefined ? null : { kept: rover, keep: (at) => { now.rover = at; } }, /* (`finds`: { kind, had, rules }, what there is to find: made/finds/inGame.js.) */ seeks: finds && { ...finds, keep: (its) => { now.its = its; } } }); size(); return { fly, landing, renderer };
+  landing = createLanding({ feet, fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", ports, start: () => new Worker("ground-worker.js", { type: "module" }), /* (`rover`: his rover may be used, and where it is parked, or null: runtime/space/age/rover.js. What the save would be told is kept in `now`.) */ drives: rover === undefined ? null : { kept: rover, keep: (at) => { now.rover = at; } }, seeks: finds && { ...storms, rules: stormRules(finds.world), finds: { kind: WHERE[place], at: placeOfFinds(finds.world, place), had: finds.had, signal: createSignal({ ...storms, at: placeOfFinds(finds.world, place) }), keep: (its) => { now.its = its; } } } }); size(); return { fly, landing, renderer };
 };
 const pressed = () => { for (const [box, own] of [["worlds", now.world], ["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)

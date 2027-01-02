@@ -49,10 +49,10 @@ export const LISS_UPDATES = [
           ] },
           // Game/Space/made/finds/; runtime/space/age/outings.js
           { heading: "Something to find on TRAPPIST-1 b", icon: "eye", items: [
-            "Land on the red desert and follow the marks: a crashed ship, a fallen star, and something under the sand.",
-            "Three old pillars only wake while a dust storm blows. Touch all three in one storm and see what comes up.",
+            "Dust storms rise, move and die out over the red desert by themselves. You see them from orbit, and on the ground as a wall coming towards you. Drive round it, outrun a slow one, or find shelter.",
+            "Follow the unknown signal from orbit. It lies somewhere else in every new game. Three old pillars there only wake while a storm blows over them: touch all three in one storm and see what comes up.",
             "Keep behind something big while it blows: your suit doesn't last in the open. Nothing you have found is ever lost.",
-            "What lies in the hall is yours to sell or to put on show. How often the storm comes and how long your suit lasts is on the Rules & AI page.",
+            "What lies in the hall is yours to sell or to put on show. How often storms come and how long your suit lasts is on the Rules & AI page.",
           ] },
           { heading: "Good to know", icon: "eye", items: [
             "Lava, acid and brine are ground you can walk on. They don't hurt you.",

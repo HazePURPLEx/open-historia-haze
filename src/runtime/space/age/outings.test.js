@@ -20,10 +20,10 @@ test("the clock is a relic once it is aboard, and only once", () => {
 test("the storms go by the numbers of the rules page, also where they are taken out", () => {
   const { often, long, suit, push, blind, sleeps } = stormRules({}); assert.deepEqual([often, long, suit.lasts, suit.mends, push, blind, sleeps], [6, 2, 45, 9, true, true, true]);
   const without = { builtInRules: JSON.stringify({ "f-storm-often": "", "f-suit-lasts": "", "f-pillars": "", "f-storm-long": "3" }) }, his = stormRules(without); assert.deepEqual([his.often, his.long, his.suit.lasts, his.sleeps], [Infinity, 3, 0, false]);
-  const sky = weatherOf(without, B, 7e6), { lat } = sky.belt; for (let lng = 0; lng < 360; lng += 3) assert.equal(sky.strengthAt(upOf(lng, lat), 4e5), 0); assert.equal(weatherOf({}, "mars", 3e6), null);
+  const sky = weatherOf(without, B), { lat } = sky.belt; for (let lng = 0; lng < 360; lng += 3) assert.equal(sky.strengthAt(upOf(lng, lat), 4e5), 0); assert.equal(weatherOf({}, "mars"), null);
 });
 test("what there is to find lies in the belt of the storms, in another place in each new game, before anybody comes", () => {
-  const game = (seed) => ({ nature: { seed } }), one = placeOfFinds(game("one"), B), { belt } = weatherOf(game("one"), B, 7e6); assert.deepEqual(one, placeOfFinds(game("one"), B)); assert.notDeepEqual(one, placeOfFinds(game("two"), B)); assert.ok(Math.abs(one.lat - belt.lat) < belt.half); assert.equal(placeOfFinds(game("one"), "mars"), null);
+  const game = (seed) => ({ nature: { seed } }), one = placeOfFinds(game("one"), B), { belt } = weatherOf(game("one"), B); assert.deepEqual(one, placeOfFinds(game("one"), B)); assert.notDeepEqual(one, placeOfFinds(game("two"), B)); assert.ok(Math.abs(one.lat - belt.lat) < belt.half); assert.equal(placeOfFinds(game("one"), "mars"), null);
 });
 test("counted from another place, the finds stand where they stood", () => {
   const ball = { r: 500, km: 11.5 }, own = siteOn({ lng: 20, lat: 8, ...ball }), other = siteOn({ lng: 20.06, lat: 8.03, ...ball }), one = { x: 300, z: -400, y: 5, turn: 0.4 }, places = { hall: { ...one }, pillars: [{ x: 320, z: -430, y: 5, turn: 1 }] }, first = structuredClone(places), { hall } = places;

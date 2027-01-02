@@ -6,7 +6,7 @@ import { createOutside } from "./outside.js";
 import { createFindSounds } from "./sound.js";
 import { createThings } from "./things.js";
 
-const AMBER = [1.5, 0.78, 0.26], BRIGHT = [2.6, 1.75, 0.8], /* (How often it is asked when the next storm comes, and whether one has gone by, in seconds; and how far ahead, in hours.) */ ASKS = [3, 12], AHEAD = 72;
+const AMBER = [1.5, 0.78, 0.26], BRIGHT = [2.6, 1.75, 0.8], /* (How often it is asked when the next storm comes, and whether one has gone by, in seconds; and how far ahead, in hours.) */ ASKS = [4, 12], AHEAD = 168;
 /** What the engine needs before it begins: where nothing grows. */
 export const withFinds = (say, bare) => ({ ...say, bare });
 /** What is his there besides himself, in a picture of scene.js: his rover (`ride`, drive/ride.js's), or nothing. The game has its own (inGame.js).
