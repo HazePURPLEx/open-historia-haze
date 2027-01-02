@@ -32,9 +32,9 @@ export const cityAhead = (under, now) => {
 /** The clouds have closed: nobody sees any more that it is being made. */
 export const hurriesCity = () => held?.loud();
 /** He flew on: all of it is let go of. */
-export const leavesCity = () => { const mine = held; held = null; if (!mine) return; mine.gone = true; mine.loud(); letsGoOf(); mine.walk?.dispose(); };
+export const leavesCity = () => { const mine = held; held = null; letsGoOf(); if (!mine) return; mine.gone = true; mine.loud(); mine.walk?.dispose(); };
 /** For whoever shows it: { walk, canvas, ready(tell), hears(heard) }, or null where there is none for him as he is now. It is theirs from then on. */
 export const takesCity = (city, { comes, world, when }) => {
-  const mine = held; if (!mine) return null; if (!mine.walk || !comes || mine.city !== city || mine.by !== madeBy(city, { world, when })) { leavesCity(); return null; }
+  const mine = held; if (!mine) return null; /* (He went down at once: what lies ready of it is taken by whoever makes it now.) */ if (!mine.walk) { held = null; mine.gone = true; mine.loud(); return null; } if (!comes || mine.city !== city || mine.by !== madeBy(city, { world, when })) { leavesCity(); return null; }
   held = null; mine.loud(); letsGoOf(); return { walk: mine.walk, canvas: mine.canvas, hears(heard) { mine.heard = heard; }, ready(tell) { mine.tell = tell; return mine.ready; } };
 };

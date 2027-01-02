@@ -14,9 +14,9 @@ concurrency:
   group: trial-app
 
 env:
-  TAG: fate-worlds-trial-4
-  NAME: Fate Worlds Trial 4
-  FILE: Fate-Worlds-Trial-4.zip
+  TAG: fate-worlds-trial-5
+  NAME: Fate Worlds Trial 5
+  FILE: Fate-Worlds-Trial-5.zip
   # (Not called ZIP: the program zip reads its own options from a variable of that name.)
   ELECTRON: 44.1.1
 
