@@ -4,7 +4,7 @@ import { settled, skyOf } from "../kinds/parts.js";
 
 export default (p) => {
   const way = p.span(0, 3.1), say = {
-    name: "The glass world", seed: p.seed, base: 0, skins: ["ice", "slate", "rock", "salt"], own: { look: "glass", colours: ["#0a1340", "#7186d2"], drift: "#c9d0ff", blows: [0, 0] },
+    name: "The glass world", seed: p.seed, base: 0, skins: ["ice", "slate", "rock", "salt"], underfoot: false, own: { look: "glass", colours: ["#0a1340", "#7186d2"], drift: "#c9d0ff", blows: [0, 0] },
     sky: { ...skyOf({ ...p, air: 0 }, { high: [15, 18], strong: 5.0, seen: 0.95, shade: ["#8a8cf0", "#4a2c9c", 0.75] }) },
     land: [{ shape: "rolling", high: 9, wide: 900, turns: 3 }, { shape: "craters", every: 1500, wide: [180, 520], deep: 0.17, chance: 0.8, floor: 0.7 }, { shape: "blades", high: 110, wide: 190, long: 3, way, some: 0.48, lean: 0.66 }, { shape: "crevasses", deep: 26, wide: 120, long: 9, way: way + 1.2, some: 0.42, half: 0.09 }, { shape: "pieces", wide: 24, rim: -0.10, edge: 0.45, odd: 0.55, slope: 0.9 }],
     ground: [{ skin: "ice", colours: ["#123a8c", "#3b4bb8"], wide: 120, own: 1 }, { skin: "ice", colours: ["#3a2a9c", "#8a45d0"], patch: [230, 0.50, 0.56], own: 1, much: 0.9 }, { skin: "ice", colours: ["#0b1238", "#16307c"], patch: [110, 0.56, 0.60], own: 1, much: 0.9 }, { skin: "ice", colours: ["#9aa4f4", "#c9d0ff"], where: [4, "seam"], much: 0.6, own: 0.9 }, { skin: "ice", colours: ["#0b1238", "#7a50d8"], steep: [0.10, 0.22], strata: 7, own: 0.9 }],
