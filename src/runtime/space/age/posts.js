@@ -1,17 +1,15 @@
 /*! Open Historia — what is his in space, on Rostra © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A base, a colony, a ship or a fleet of his has an account of its own there, and posts the biggest that came about in a skip: two at the most, and
-// where nothing big did, the news of the month. Written by the game from the record and never by the AI, asked for by no request, and marked `space` so that
+// A base, a colony, a ship or a fleet of his has an account of its own there, and posts what came about, and where nothing big did, the news of the month. Written by the game from the record and never by the AI, asked for by no request, and marked `space` so that
 // nothing the AI is sent about Rostra has them in it (socialFeed.js spokenPosts). Pure.
 import { normalizeSpace } from "../atWork.js";
 import { groundName, placeName, placeSaid } from "../places.js";
-import { newestPostNumber, withSkipPosts } from "../../socialFeed.js";
 import { fleetsOf } from "./aloft.js";
 import { homesOf } from "./news.js";
 import { starNamed } from "./stars.js";
 import { stageOf } from "./standing.js";
 import { bigFirst } from "./whatHappened.js";
 
-const MOST = 2, count = (value) => Math.round(value).toLocaleString("en-GB");
+const count = (value) => Math.round(value).toLocaleString("en-GB");
 const WORLD = Object.freeze({
   thin: (place) => `There is air outside on ${placeSaid(place)} now. Thin, but ours.`,
   rain: (place) => `It is raining on ${placeSaid(place)}. Nobody owns an umbrella, and nobody wants one.`,
@@ -37,16 +35,12 @@ const saying = (world, row, homes) => {
   const craft = ["arrived", "home"].includes(row.what) ? normalizeSpace(world.hisSpace).craft.find(({ id }) => id === row.id) : null;
   return craft ? { author: craft.name, role: craft.people ? "Ship, with a crew" : "Ship", text: row.what === "home" ? `Home. Everything smells of rain.` : `We have reached ${placeName(row.place).replace(/^The /, "the ")}. The pictures are on their way.` } : null;
 };
-export const spacePosts = (world, { from = "", to = "", round = 0 } = {}) => {
-  const rows = bigFirst(world, { from, to }), homes = rows.length ? homesOf(world, to) : [], all = [], said = new Set();
-  // (One account says one thing in a skip.)
-  const take = (row) => { const one = all.length < MOST ? saying(world, row, homes) : null; if (one && !said.has(one.author)) { said.add(one.author); all.push({ ...one, country: "", date: row.on, round, kind: "voice", space: true }); } };
-  rows.filter(({ what }) => what !== "life").forEach(take);
-  if (!all.length) rows.filter(({ what }) => what === "life").slice(0, 1).forEach(take);
-  return all.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+// What came about between two dates that an account up there would tell of, each on its day, the biggest of a day first: [{ author, role, text, date }]; and the
+// first news of some days, for a month with nothing bigger. (How many of them there are in a month, and who else writes: links/posts.js.)
+const toldBy = (world, { from, to }, may, most = Infinity) => {
+  const rows = bigFirst(world, { from, to }).filter(({ what }) => may(what)), homes = rows.length ? homesOf(world, to) : [], out = [];
+  for (const row of rows.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0))) { if (out.length >= most) break; const one = saying(world, row, homes); if (one) out.push({ ...one, date: row.on }); }
+  return out;
 };
-export const withSpacePosts = (world, period) => {
-  const posts = spacePosts(world, period); if (!posts.length) return world;
-  const first = newestPostNumber(world?.socialFeed) + 1;
-  return { ...world, socialFeed: withSkipPosts(world?.socialFeed, posts.map((one, n) => ({ id: `p${first + n}`, ...one }))) };
-};
+export const spaceMoments = (world, days) => toldBy(world, days, (what) => what !== "life");
+export const spaceNews = (world, days) => toldBy(world, days, (what) => what === "life", 1);

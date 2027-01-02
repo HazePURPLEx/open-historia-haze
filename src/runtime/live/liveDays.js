@@ -51,7 +51,7 @@ import { withRecordChange } from "../recordChanges.js";
 import { buildRecap, withBarsAgain, withRecap, withVotesTold } from "../recap.js";
 import { apartOn, awayDays, settleSchedule, trainingKept } from "../schedule.js";
 import { breakthroughLead, breakthroughTag, effectWords, holdRivals, keepsScience, normalizeScience, settleResearch, statBoundsFrom } from "../science.js";
-import { withSpacePosts } from "../space/age/posts.js";
+import { withGamePosts } from "../links/posts.js";
 import { settleSpaceOnly, stoppedOf } from "../space/age/stopped.js";
 import { settleSpace } from "../space/program.js";
 import { readIn } from "../space/readIn.js";
@@ -204,7 +204,6 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   // Space, the Net, and the builders last, when all that came in is in.
   const { world: flown, research } = settleSpace(world, player, from, to, { round });
   world = flown;
-  if (social) world = withSpacePosts(world, { from, to, round });
   const net = settleNet(world, player, from, to, { unseen: true });
   world = settleUses(net.world, player, from, to, { before: world }).world;
   world = settleTaxes(world, player, { date: to }).world;
@@ -239,6 +238,8 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   const all = grown({ ...grownThrough, wars: before.wars }, world, growing);
   world = all.grew.length ? { ...all.world, schedule: withBarsAgain(all.world.schedule, before, all.world, { from, to }) } : all.world;
   world = withVotesTold(world, before, { from, to });
+  // Big moments of his on Rostra, written by the game.
+  if (social) world = withGamePosts(before, world, { from, to, round });
   world = refreshPowerStatusForTurn(world, { date: to, round });
   world = withWhatChanged(since?.world || before, world, { from: since?.date || from, to, round, player });
   const breakthroughs = found.discovered.filter((one) => !one.secret).map((one) => ({

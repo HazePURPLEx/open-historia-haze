@@ -329,7 +329,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
-import { withSpacePosts } from "../../runtime/space/age/posts.js";
+import { withGamePosts } from "../../runtime/links/posts.js";
 import { spaceLineSteps } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
@@ -11818,8 +11818,6 @@ const applySimulationResult = async ({
   readIn(worldWithImpacts, { ...baseGame, ...nextGame });
   const inSpace = await besideThePage(spaceDays(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }), BESIDE.rest, BESIDE.most);
   worldWithImpacts = inSpace.world;
-  // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
-  if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is. (And as he left it, while he was away in space.)
   if (!away) {
@@ -12305,6 +12303,9 @@ const applySimulationResult = async ({
     // And the votes counted in them that he had a hand in, for the same summary.
     if (result.mode !== "interactive") nextWorld = withVotesTold(nextWorld, baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
   }
+
+  // Big moments of his on Rostra, on the Earth and up there (runtime/links/posts.js): written by the game, by no request.
+  if (isActiveFeatureEnabled("socialMedia")) nextWorld = withGamePosts(baseWorld, nextWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
 
   // Permanent compact Stats history: snapshots only the numeric sheets that
   // already exist, so it adds no AI work when tracking is off or not due.
