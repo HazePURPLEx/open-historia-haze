@@ -23,7 +23,8 @@ import { skinning } from "../world/worldSkin.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { plotsWithin } from "../../../runtime/space/age/plots.js";
 import { discSeen } from "./bend.js";
-import { C, CELL, HALF_LENS, NEARBY, NEAR_STARS, NOVA_SUN, REACH, S, STAR, SYSTEM, THE_SUN, clamp, inGalaxy, landing, ln, lowest, nearHome, mix, outOf, outwards, seenAt, smooth, spotUnder, starsOfSquare, wholeWorld } from "./levels.js";
+import { askLean, LEAN_A_POINT, leanAfter, wantedLean } from "./lean.js";
+import { C, CELL, HALF_LENS, leanTo, NEARBY, NEAR_STARS, NOVA_SUN, REACH, S, STAR, SLANT, SYSTEM, THE_SUN, clamp, inGalaxy, landing, ln, lowest, nearHome, mix, outOf, outwards, seenAt, smooth, spotUnder, starsOfSquare, wholeWorld } from "./levels.js";
 import { finished } from "../world/moltenMaps.js";
 import { madeMaps, seedOf } from "./madeMaps.js";
 import { isSimulationBusy } from "../../AI/simulationStatus.js";
@@ -428,13 +429,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const draw = (time) => {
     if (gone) return; frame = requestAnimationFrame(draw);
     // (While days are being worked out the picture gives way to them: four a second, unless he moves it himself. How it runs meanwhile says nothing of his computer.)
-    const working = isSimulationBusy(); if (working && ready && !hand && !drift && !fly.length && Math.abs(aim - now.l) < 1e-3 && time - shown < WORKING) return; shown = time;
+    const working = isSimulationBusy(); if (working && ready && !hand && !drift && !fly.length && Math.abs(aim - now.l) < 1e-3 && SLANT === wantedLean() && time - shown < WORKING) return; shown = time;
     const real = last ? time - last : 16, gap = Math.min(STEP, real); if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, working || !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;
     // (Coming up from the Earth's map he waits, still looking at that, till the Earth's own pictures are here.)
     const can = ready || ripe(); if (!ready && rising) { if (rising === 1) rising = time; if (!maps.has(ball?.key) && time - rising < 6000) { void dressAll(); return; } }
     // (Nothing is drawn before the graphics card has ready what it is drawn with. On Windows that takes seconds the first time, and the whole game would stand still for them.)
     if (!can) return;
-    paint(gap, owed(real)); if (!ready) { ready = true; if (rising) rose = carried = performance.now(); onReady(); }
+    leanTo(still() ? wantedLean() : leanAfter(SLANT, real)); paint(gap, owed(real)); if (!ready) { ready = true; if (rising) rose = carried = performance.now(); onReady(); }
   };
   // How he comes nearer or goes farther, a step of time on.
   const nearer = (gap) => {
@@ -497,7 +498,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (star.hole && l < ln(0.5)) { const at = seenAt(v, W, H, star.x, star.y); list.push({ name: star.name, x: at.x, y: at.y + holeSize(star, v.far, at.k, H) * (2.7 + 1.7 * Math.abs(discSeen(star, about.turn, about.tilt).up[2])), seen: 1, must: true }); }
     else if (l > ln(0.5)) {
       const seen = smooth(ln(1.2), ln(3), l), rank = (row) => (row.one.great || (row.one.key === star.key && l < ln(14)) ? 0 : row.one.sun || has.his.has(row.one.key) ? 1 : row.one.key === star.key ? 1.5 : row.one === target?.star ? 2 : row.one.region && !row.one.made ? 2.3 + hashed(row.one.key) * 0.1 : row.guide ? 2.5 + hashed(row.one.key) * 0.4 : row.one.made ? 6 + hashed(row.one.key) : 3 + hashed(row.one.key));
-      for (const row of rows.filter((one) => !(one.one.great && v.far > 2600) && (one.seen > 0.45 || one.one.key === star.key)).sort((a, b) => rank(a) - rank(b)).slice(0, 60)) { const his = row.one.sun || has.his.has(row.one.key), bars = l > ln(1.5) && v.far < 900 ? has.lines(row.one.key) : null, down = 9 + row.size * (row.one.hole ? 1.6 : 0.1) + (his ? 5 : 0); list.push({ name: row.one.name, star: row.one, also: his ? [0, -(down * 2 + (bars ? 38 : 21) + 20)] : null, shun: [-(down * 2 + 21)], x: row.at.x, y: row.at.y + down, seen: Math.min(1, (row.one.key === star.key ? Math.max(row.seen, fire) : smooth(0.35, 0.8, row.seen))) * Math.max(seen, row.one.key === star.key ? 0.9 : 0) * (row.one.made && !row.guide ? 1 - smooth(ln(40), ln(62), l) : 1) * 0.95, gold: his, soft: row.one.made && !row.guide && !his, bars }); }
+      for (const row of rows.filter((one) => !(one.one.great && v.far > 2600) && (one.seen > 0.45 || one.one.key === star.key)).sort((a, b) => rank(a) - rank(b)).slice(0, 60)) { const his = row.one.sun || has.his.has(row.one.key), bars = l > ln(1.5) && v.far < 900 ? has.lines(row.one.key) : null, down = 9 + row.size * (row.one.hole ? 1.6 : 0.1) + (his ? 5 : 0); list.push({ name: row.one.name, star: row.one, also: his ? [0, -(down * 2 + (bars ? 38 : 21) + 20)] : null, shun: [-(down * 2 + 21)], x: row.at.x, y: row.at.y + down, seen: Math.min(1, (row.one.key === star.key ? Math.max(row.seen, fire) : smooth(0.35, 0.8, row.seen))) * Math.max(seen, row.one.key === star.key ? 0.9 : 0) * (row.one.made && !row.guide ? 1 - smooth(ln(40), ln(62), l) : 1) * (his || row.guide || row.one === target?.star ? 1 : 1 - smooth(1.2, 1.34, row.at.deep)) * 0.95, gold: his, soft: row.one.made && !row.guide && !his, bars }); }
       if (v.far > 900) { const at = seenAt(v, W, H, SUN.x, SUN.y); list.unshift({ name: "You are here", x: at.x, y: at.y + 16, seen: 1, gold: true, must: true, home: true }); if (star.key !== "sun" && !star.hole && v.far < 60000) { const s = seenAt(v, W, H, star.x, star.y); list.push({ name: star.name, x: s.x, y: s.y + 10, seen: 0.9 }); } }
     }
     // (What has a name in the galaxy comes before the stars that are fading out there: they had taken every place.)
@@ -561,12 +562,15 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // (Come up from the Earth's map by the wheel, the same turn of it takes him no farther: a new one does.)
   let rose = -1e9, carried = -1e9;
   const wheel = (event) => { if (event.target.closest?.("[data-own]")) return; event.preventDefault(); const now_ = performance.now(); if ((now_ - carried < 220 && now_ - rose < 2500) || (event.deltaY > 0 && now_ - rose < 1000)) { carried = now_; return; } const change = clamp(event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1), -300, 300) * (event.ctrlKey ? 0.012 : 0.0036); by(...whereAt(event), change * quick(aim)); };
-  const down = (event) => { if (event.button > 0 || event.target.closest?.("[data-own]")) return; box.setPointerCapture?.(event.pointerId); hand = { at: whereAt(event), moved: 0 }; };
+  // (The middle button leans the map, and does nothing else: it never picks or sends. Close to a world there is no ground to be seen that could be leant.)
+  const leans = (event) => event.button === 1 && now.l > leanFrom();
+  const leanFrom = () => (ball ? ln(ball.size * 14 * (ball.type?.wide || 1)) : -Infinity);
+  const down = (event) => { if (leans(event) && !event.target.closest?.("[data-own]")) { box.setPointerCapture?.(event.pointerId); hand = { at: whereAt(event), moved: 9, leans: true }; return; } if (event.button > 0 || event.target.closest?.("[data-own]")) return; box.setPointerCapture?.(event.pointerId); hand = { at: whereAt(event), moved: 0 }; };
   const move = (event) => {
-    if (event.target.closest?.("[data-own]") && !hand) { pointer = null; return; } const at = whereAt(event); pointer = at; if (!hand) return; const dx = at[0] - hand.at[0], dy = at[1] - hand.at[1]; hand.moved += Math.hypot(dx, dy); if (hand.moved < 4) return; hand.at = at; stopHere(); turned = -1e9; aim = clamp(aim, now.l - 3, now.l + 3);
+    if (event.target.closest?.("[data-own]") && !hand) { pointer = null; return; } const at = whereAt(event); pointer = at; if (!hand) return; const dx = at[0] - hand.at[0], dy = at[1] - hand.at[1]; if (hand.leans) { hand.at = at; askLean(wantedLean() - dy * LEAN_A_POINT); return; } hand.moved += Math.hypot(dx, dy); if (hand.moved < 4) return; hand.at = at; stopHere(); turned = -1e9; aim = clamp(aim, now.l - 3, now.l + 3);
     const l = now.l, k = HALF_LENS / (H / 2);
     if (ball && l < ln(landing(ball.size) * 1.1)) { ground?.own.turn(dx, dy); }
-    else if (ball && l < ln(ball.size * 14 * (ball.type?.wide || 1))) { hand.spin = true; bound = false; asGround = false; letLoose(); spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
+    else if (ball && l < leanFrom()) { hand.spin = true; bound = false; asGround = false; letLoose(); spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
     // (A black hole is gone round as a world is: to every side of its disc, over it and under it.)
     else if (star.hole && l < ln(0.5)) { hand.spin = true; const turn = 1 / Math.max(60, holeSize(star, Math.exp(l), 1 / k, H) * 1.6); about.turn += dx * turn; about.tilt = clamp(about.tilt + dy * turn, -1.5 - star.rise, 1.5 - star.rise); }
     else if (l < dl.pick) { pan.x = clamp(pan.x - dx * k, -0.5, 0.5); pan.y = clamp(pan.y + (dy * k) / C, -0.5, 0.5); now.x -= dx * k * Math.exp(l); now.y += ((dy * k) / C) * Math.exp(l); }
@@ -577,7 +581,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (target?.own || target?.ship?.fleet === OWN_SHIP) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (!target?.world && ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world?.ship && target.world !== ball && !to) onPick({ weapon: target.world.id }); else if (target?.world) { onWorld(target.world.place); /* (The one he is at already stays as it is.) */ if (target.world !== ball || to) go({ world: target.world, l: "world" }); } else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
     else if (now.l >= ln(7000)) { const [px, py] = pointer, at = plate && px >= plate[0] && px <= plate[2] && py >= plate[1] && py <= plate[3] ? HOLES[0] : spotUnder(view(), W, H, px, py), region = regionAt(at.x, at.y); if (region) onPick({ region: region.n }); }
   };
-  const away = () => { pointer = null; }, heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];
+  const away = () => { pointer = null; }, heard = [["pointerdown", down], ["mousedown", (event) => { if (event.button === 1) event.preventDefault(); /* (Windows scrolls by itself from there otherwise.) */ }], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];
   for (const [name, take, how] of heard) box.addEventListener(name, take, how);
 
   const fit = () => { overIt = covered(); const at = box.getBoundingClientRect(); W = Math.max(1, at.width); H = Math.max(1, at.height); R = Math.min(1.75, look.sharp, globalThis.devicePixelRatio || 1); sky.resize(W, H, R); hoopOn.width = ballOn.width = Math.round(W * R); hoopOn.height = ballOn.height = Math.round(H * R); if (ground) { ground.own.resize(W, H); Object.assign(ground, { W, H }); } lands.resize(W, H, R); };
