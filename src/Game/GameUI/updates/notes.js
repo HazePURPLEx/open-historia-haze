@@ -55,6 +55,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/advisorPlace.js, GameUI/AdvisorWindow.jsx
+  {
+    id: "2027-01-advisor-window",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A panel you can move, and long messages you can read",
+      items: [
+        "Drag the Advisor by its heading and it comes off the side: put it anywhere on the screen, and pull its edges and corners to make it larger or smaller.",
+        "As a window it takes no room from the map. The game remembers where you left it and how large it was.",
+        "Drag it to the right edge, or press the button beside Close, and it stands at the side again.",
+        "Your own long messages are folded after a few lines. Press Show all of it to read the rest.",
+        "The chat keeps up with a long answer while it is being written, and stays where you are once you scroll up. Newest takes you back down.",
+      ],
+    }],
+  },
   // runtime/workAndStudy.js, runtime/lifeCards/firstDay.js, runtime/freight.js, GameUI/you/WorkAndStudy.jsx
   {
     id: "2027-01-from-nothing",
