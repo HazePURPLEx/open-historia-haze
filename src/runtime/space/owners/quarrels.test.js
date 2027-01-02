@@ -79,6 +79,14 @@ test("taken back over the month of the fight, all of it is as it was: by one Und
   const noted = withRecordChange(start, run(start, day, "2040-08-20"), { id: "c", source: "Test", player: HIM, date: day, round: 1 }), undone = undoRecordChange(noted, "c"), back = undone.world || undone, step = backTo(after, "m"), stepped = step?.world || step;
   for (const world of [back, stepped]) for (const key of ["hisSpace", "spaceOwners", "spaceShared"]) same(world[key], start[key]); same(back.person.values, start.person.values);
 });
+test("his last order says what he answered, and an undo takes it back", () => {
+  const noted = (answer) => { const world = asked(), done = withQuarrelAnswer(world, HIM, quarrelOpen(world).id, answer, { date: "2040-02-03" }); return withRecordChange(world, done.world, { source: "You (Space)", date: "2040-02-03", player: HIM, says: done.says }).recordChanges.at(-1).notes; };
+  assert.deepEqual(noted("fight"), ["You meet them on 1 August 2040"]); assert.match(noted("pay")[0], /^You paid £.+ China turned its ships round$/); assert.ok(!noted("pay").includes("What you have in space changed")); assert.match(noted("pay").join(), /Fortune/);
+});
+test("a country's \"the\" is small inside a sentence", () => {
+  const world = asked(), one = quarrelOpen(world), us = { ...world, spaceOwners: { ...world.spaceOwners, "country:United States": world.spaceOwners["country:China"] }, spaceShared: { ...world.spaceShared, quarrels: [{ ...one, by: "country:United States" }] } };
+  assert.match(withQuarrelAnswer(us, HIM, one.id, "pay", { date: "2040-02-03" }).says, /, and the United States turned its ships round$/);
+});
 
 // --- His powers -------------------------------------------------------------------------------------------------------------------------------------------------------------
 const able = (world, space, more = {}) => ({ ...world, character: { ...world.character, powers: [{ name: "Gift", space, ...more }] } });
@@ -92,8 +100,4 @@ test("with a power that makes peoples like him he wins them over: they turn roun
   const house = able(priced(), "liked"), left = press(house, "win"); assert.equal(quarrelsOf(left)[0].end, "won"); assert.equal(fortuneOf(left, HIM), fortuneOf(house, HIM));
   for (const other of [asked(), { ...world, builtInRules: { "h-wins": "" } }]) assert.ok(withQuarrelAnswer(other, HIM, id, "win", { date: "2040-02-03" }).problem);
   const decided = press(press(world, "fight"), "win"); assert.equal(quarrelOpen(decided).answer, undefined);
-});
-test("his last order says what he answered, and an undo takes it back", () => {
-  const noted = (answer) => { const world = asked(), done = withQuarrelAnswer(world, HIM, quarrelOpen(world).id, answer, { date: "2040-02-03" }); return withRecordChange(world, done.world, { source: "You (Space)", date: "2040-02-03", player: HIM, says: done.says }).recordChanges.at(-1).notes; };
-  assert.deepEqual(noted("fight"), ["You meet them on 1 August 2040"]); assert.match(noted("pay")[0], /^You paid £.+ China turned its ships round$/); assert.ok(!noted("pay").includes("What you have in space changed")); assert.match(noted("pay").join(), /Fortune/);
 });

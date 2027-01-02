@@ -55,6 +55,71 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // Game/Space/made/strikes/
+  {
+    id: "2027-01-superweapon-fire",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your superweapons strike with real fire",
+      items: [
+        "The Long Stone ends in a ball of fire, and leaves a crater with thrown rock and dust round it.",
+        "Ships hit by the Flare Hook, the Mirror Shore or the Rookery burst into flames.",
+        "Fire comes up where the Core Thief opens the ground, and where the pieces of a moon come down.",
+      ],
+    }],
+  },
+  // PoliticalMap/places/SpotCard.jsx, OwnPlace.jsx, runtime/placeForSale.js
+  {
+    id: "2027-01-london-worth-visiting",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "highStreet",
+      title: "Shop, train and go out in London",
+      lead: "The places in London now open the pages you already have. Buy your food, train, meet your friends, and buy the place itself if you like it.",
+      sections: [
+        { icon: "map", heading: "Shops and food", items: [
+          "Press a shop to see what that shop sells. The Shop on your phone has food and everyday things as well.",
+          "Food goes with your things. Eat it from Equipment, on the You page.",
+        ] },
+        { icon: "dumbbell", heading: "Gyms", items: [
+          "Train now raises your Fitness at once, once a day.",
+          "Train here every week puts it in your schedule.",
+        ] },
+        { icon: "people", heading: "Pubs and clubs", items: [
+          "Somebody you know who lives in London may be there that night. Press them to spend the evening together.",
+          "You can also go dancing with someone, or meet somebody new.",
+        ] },
+        { icon: "coins", heading: "Buy the place", items: [
+          "Buy a pub, café, shop, gym, club or hotel, all of it or a part. A busy street brings more customers.",
+          "It joins your companies on the Business page, and that page takes you back to it on the map.",
+        ] },
+      ],
+      button: "Close",
+    }],
+  },
+  // (What waits with the Liss: notesLiss.js.)
+  // Superweapons steered by hand (Game/Space/fly/weaponCraft.js, deed.js, weapons/bridgeSaid.js).
+  {
+    id: "2027-01-steer-superweapons",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "On the bridge of your superweapons",
+      items: [
+        "Press a superweapon in space, then Take control. You sit on its bridge and fly it yourself, to any world and with the hyperdrive. Press V to see it from behind.",
+        "Point its bow at a world, a region or a star and hold the left button until it is full of power. The Sunderer burns a world apart, the Core Thief tears its heart out, and the Comet Rain floods it.",
+        "Ride the Long Stone down to the ground, drop the Falling Legion on a country at war, open the Long Winter before a world, or pull a flare out of a star with the Flare Hook.",
+        "It costs what it costs on the map, takes as long and has the same limits, and you can take it back.",
+        "The Rookery and the Listening Dark can be flown too. The Errant Moon and the Mirror Shore stay as they are.",
+        "Take control works on a fleet that rests at a planet too: sit down in one of its ships and fly it off wherever you point.",
+        "After a planet bursts you stay where you are, and the view waits until the fire is out.",
+      ],
+      button: "To the bridge",
+    }],
+  },
   // GameUI/evening/WithThem.jsx, runtime/talk/
   {
     id: "2027-01-be-with-them",
@@ -74,7 +139,6 @@ const NEW_UPDATES = [
     }],
   },
   // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/business/MoneyUpThere.jsx, Space/ChangeMoney.jsx
   {
     id: "2027-01-people-power-and-money",
@@ -104,28 +168,6 @@ const NEW_UPDATES = [
         "Press one to get involved, read about it or go there.",
         "They show wherever in the world they happen. Anything else still shows only near you, your people or what you own.",
       ],
-    }],
-  },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
-  // Superweapons steered by hand (Game/Space/fly/weaponCraft.js, deed.js, weapons/bridgeSaid.js).
-  {
-    id: "2027-01-steer-superweapons",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "On the bridge of your superweapons",
-      items: [
-        "Press a superweapon in space, then Take control. You sit on its bridge and fly it yourself, to any world and with the hyperdrive. Press V to see it from behind.",
-        "Point its bow at a world, a region or a star and hold the left button until it is full of power. The Sunderer burns a world apart, the Core Thief tears its heart out, and the Comet Rain floods it.",
-        "Ride the Long Stone down to the ground, drop the Falling Legion on a country at war, open the Long Winter before a world, or pull a flare out of a star with the Flare Hook.",
-        "It costs what it costs on the map, takes as long and has the same limits, and you can take it back.",
-        "The Rookery and the Listening Dark can be flown too. The Errant Moon and the Mirror Shore stay as they are.",
-        "Take control works on a fleet that rests at a planet too: sit down in one of its ships and fly it off wherever you point.",
-        "After a planet bursts you stay where you are, and the view waits until the fire is out.",
-        "The Long Stone ends in a ball of fire, and leaves a crater with thrown rock and dust round it. Ships your superweapons hit burst into flames.",
-      ],
-      button: "To the bridge",
     }],
   },
   // port/people.js, land/scene.js

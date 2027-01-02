@@ -10,7 +10,9 @@ import { countriesOfMap, countryNamed } from "../../runtime/regions/whereSaid.js
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { STANDINGS, standingOf } from "../../runtime/ventureAbroad.js";
 import { isPlace, normalizeVentures, unitOf } from "../../runtime/ventures.js";
+import { CITIES } from "../PoliticalMap/city/cities.js";
 import { field, pill, soft } from "./window/kit.js";
+import { goTo } from "./window/trail.js";
 
 const pick = { ...field, flex: "1 1 11rem", minWidth: 0, width: "auto" };
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
@@ -43,5 +45,10 @@ export function FirmsForSale({ game, fmt, busy, onBuy }) {
       <button type="button" disabled={busy || dear} title={dear ? "More than there is to pay with" : ""} onClick={() => onBuy({ ...order, owner: payer })} style={{ ...pill(!dear), cursor: dear ? "default" : "pointer", opacity: dear ? 0.5 : 1 }}><span>Buy for</span> <span data-no-translate>{fmt(price)}</span></button>
       {mine && <button type="button" disabled={busy} title="Paid from your own bank, and yours, not his" onClick={() => onBuy({ ...order, owner: "him" })} style={pill(true)}>Pay with your own money</button>}
     </div>; })}
+    {/* (Those that stand on the map of a city are bought there: PoliticalMap/places/OwnPlace.jsx.) */}
+    {CITIES.map(({ id, name, lng, lat }) => <div key={id} style={{ alignItems: "center", borderTop: "1px solid rgba(244,241,234,0.08)", display: "flex", flexWrap: "wrap", gap: "0.35rem 0.8rem", paddingTop: "0.5rem" }}>
+      <div style={{ ...soft, flex: "1 1 15rem", minWidth: 0 }}><span>Or buy a pub, shop, club, gym or hotel you pick yourself on the streets of</span> <span data-no-translate>{name}</span>.</div>
+      <button type="button" onClick={() => goTo({ screen: "map", lng, lat, zoom: 15 })} style={pill(false)}><span>Open</span> <span data-no-translate>{name}</span></button>
+    </div>)}
   </section>;
 }

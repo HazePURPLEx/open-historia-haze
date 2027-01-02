@@ -81,7 +81,8 @@ try { globalThis.window?.addEventListener?.("oh:active-game-changed", () => { so
 // nothing where that is nothing.
 export const setFlatHas = (has) => { flatHas = has; return () => { if (flatHas === has) flatHas = null; }; };
 export const onTheMap = () => flatHas?.() || {};
-export const showOnMap = ({ province = "", country = "", lng, lat }) => showOnFlat({ province, country, lng, lat });
+// (`zoom`: as near as that, and with `spot`, in a city one can look down into, the card of the place that stands there opens.)
+export const showOnMap = ({ province = "", country = "", lng, lat, zoom, spot }) => showOnFlat({ province, country, lng, lat, ...(zoom ? { zoom, spot } : {}) });
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
 // `point([lng, lat])`: where that is on the window, { x, y }; undefined where he is looking at the other map.
 let sky = null;

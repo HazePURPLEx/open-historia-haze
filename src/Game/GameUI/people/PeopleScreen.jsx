@@ -86,7 +86,7 @@ export function PeopleScreen({ onClose }) {
   const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", toAnswer: false, ...next })); };
   useEffect(() => { kept = { ...at, toAnswer: false }; keptIn = campaign; leftOn("people", at.tab); }, [at, campaign]);
   // (Somebody's page asked for from the family tree isn't the tree again.)
-  useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted }) => { setEditing(wanted ? { ...SOMEBODY, ...(name ? { name } : {}) } : null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab === "tree" ? "circle" : was.tab), name: wanted ? "" : name, who })); }), []);
+  useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted, find: looked }) => { setEditing(wanted ? { ...SOMEBODY, ...(name ? { name } : {}) } : null); setNarrow(""); setFind(looked || ""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab === "tree" ? "circle" : was.tab), name: wanted ? "" : name, who })); }), []);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
 

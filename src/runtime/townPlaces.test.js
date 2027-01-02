@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { barValue } from "./yourStats.js";
+import { plannedSessions, weeklyTrains } from "./schedule.js";
 import test from "node:test";
 import { purseOf } from "./character.js";
 import { earthNow, withHimBack } from "./goOnEarth.js";
@@ -7,7 +9,7 @@ import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { normalizeSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock } from "./schedule.js";
 import { amountOf } from "./taking.js";
 import { kindOfPlace } from "./placeKinds.js";
-import { drinksToday, isThere, placeSaid, thereOf, trainsToday, withDrink, withHimAt, withPlanThere } from "./townPlaces.js";
+import { drinksToday, isThere, placeSaid, thereOf, trainedToday, weeklyAt, withDrink, withHimAt, withoutWeekly, withPlanThere, withTraining, withWeekly } from "./townPlaces.js";
 
 const DAY = "2016-04-07", NEXT = "2016-04-08", PLAYER = "Robin Vale", PUB = { name: "Cock Tavern", lng: -0.0561, lat: 51.5449 }, WHERE = "Cock Tavern, London";
 const bank = (fortune) => ({ name: PLAYER, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune } });
@@ -80,7 +82,6 @@ test("a plan at a place goes in his week, and is told as every plan is", () => {
   assert.ok(withPlanThere(world(), WHERE, { what: " ", day: DAY }).problem);
   assert.ok(withPlanThere(world(), WHERE, { what: "Drinks", day: "" }).problem);
   const gym = placeSaid({ name: "London Fields Lido" }, "London"), trains = withPlanThere(world(), gym, { kind: "training", what: "Training", day: DAY }).world;
-  assert.ok(trainsToday(trains, gym, DAY)); assert.ok(!trainsToday(trains, WHERE, DAY));
 });
 
 test("going there and drinking can be taken back from the history of changes", () => {
@@ -90,4 +91,17 @@ test("going there and drinking can be taken back from the history of changes", (
   const back = undoRecordChange(drunk, "two").world;
   assert.equal(purseOf(back, PLAYER).bank, 100); assert.equal(drinksToday(back, DAY), 0); assert.ok(isThere(back, PUB, "London", DAY));
   assert.equal(earthNow(undoRecordChange(back, "one").world, DAY).where, "London");
+});
+test("training at the gym counts there and then, once a day, and no skip counts it again", () => {
+  const gym = "Iron House, London", person = { home: "London", yours: {}, stats: [{ key: "fitness", label: "Fitness", kind: "index", max: 100 }], values: { fitness: 20 } }, before = world({ person });
+  const done = withTraining(before, gym, { date: DAY });
+  assert.ok(Math.abs(barValue(done.world, "fitness") - barValue(before, "fitness") - 1.3) < 0.2, String(barValue(done.world, "fitness")));
+  assert.ok(trainedToday(done.world, DAY)); assert.equal(withTraining(done.world, gym, { date: DAY }).problem, "You have trained today.");
+  assert.deepEqual(plannedSessions(done.world, done.world), []);
+});
+test("training there every week is a routine of his, changed and stopped from there", () => {
+  const gym = "Iron House, London", on = withWeekly(world(), gym, { days: 3, date: DAY }).world;
+  assert.equal(weeklyAt(on, gym).every, "Mon, Wed, Fri"); assert.equal(weeklyTrains(on, weeklyAt(on, gym)), "fitness");
+  const more = withWeekly(on, gym, { days: 7, date: DAY }).world;
+  assert.equal(normalizeSchedule(more.schedule).entries.length, 1); assert.equal(weeklyAt(more, gym).every, "daily"); assert.equal(weeklyAt(withoutWeekly(more, gym).world, gym), null);
 });

@@ -9,7 +9,7 @@ const NAME_MOST = 80, LAST = 99;
 /** `points`: the tile's `poi` layer (streetTile.js). Gives [{ name, kind, one, rank, u, v }], where on the tile, nought to one. Those with no name are left out, and those just over its edge, which the next tile has. */
 export const placesIn = (points) => points.flatMap((one) => {
   const is = kindOfPlace(one), name = String(one["name:en"] || one["name:latin"] || one.name || "").replace(/\s+/g, " ").trim().slice(0, NAME_MOST).trim(), [u, v] = one.lines[0] || [];
-  return is && name && u >= 0 && u < 1 && v >= 0 && v < 1 ? [{ name, kind: is.kind, one: is.one, rank: Number(one.rank) || LAST, u, v }] : [];
+  return is && name && u >= 0 && u < 1 && v >= 0 && v < 1 ? [{ name, kind: is.kind, one: is.one, ...(is.sells ? { sells: is.sells } : {}), rank: Number(one.rank) || LAST, u, v }] : [];
 });
 // Two of the same name this near each other are one, drawn twice (a shop with two doors).
 const ONE_KM = 0.03;

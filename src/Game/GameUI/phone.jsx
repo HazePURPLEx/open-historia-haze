@@ -361,7 +361,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} up={up} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} as={purse.name} fortune={purse.bank} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
-        {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} as={purse.name} fortune={purse.bank} cash={purse.cash} purse={purse} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
+        {screen === "shop" && <ShopApp key={openWith?.at?.name || ""} at={openWith?.app === "shop" ? openWith.at : null} world={shopWorld} date={gameDate} fmt={fmt} as={purse.name} fortune={purse.bank} cash={purse.cash} purse={purse} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
         {screen === "memories" && <MemoriesApp onReading={readingMemories} key={openFor.memories || "every"} world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
@@ -487,7 +487,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
       setHasOpened(true);
       if (!isOpen) onToggle();
     };
-    const app = (event) => { setOpenWith({ app: event?.detail?.app || "home", who: event?.detail?.who || "" }); setHasOpened(true); if (!isOpen) onToggle(); };
+    const app = (event) => { setOpenWith({ app: event?.detail?.app || "home", who: event?.detail?.who || "", at: event?.detail?.at || null }); setHasOpened(true); if (!isOpen) onToggle(); };
     window.addEventListener("oh:text-person", text);
     window.addEventListener("oh:phone-app", app);
     return () => { window.removeEventListener("oh:text-person", text); window.removeEventListener("oh:phone-app", app); };
