@@ -8,7 +8,7 @@ import { createWalker, EYE } from "../../../../src/Game/Space/walk/walker.js";
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
 const PLACES = [
   { id: "tram", x: 0, z: 0, turn: -0.175, up: 0.11, says: "The same view as the picture: does it look like the same place?" },
-  { id: "forge", x: 4.3, z: -6.4, turn: 0.72, up: 0.02, says: "The open forge: is the fire right, and does it look like a place where people work?" },
+  { id: "forge", x: 3.9, z: -4.6, turn: 0.62, up: 0.05, says: "The open forge: is the fire right, and does it look like a place where people work?" },
   { id: "horns", x: -0.6, z: -44, turn: 0.03, up: 0.14, says: "The horns and the Great Hold: is it big and dark enough for their ruler?" },
 ];
 let it = null, walker = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", hour = "night", place = PLACES[0], said = 0, skins = null, busy = false; const took = [];
