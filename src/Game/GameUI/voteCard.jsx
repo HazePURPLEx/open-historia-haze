@@ -23,7 +23,7 @@ export const VoteCard = ({ vote, country, at = null }) => {
   const electors = vote.seats || 0, seats = vote.sides[0]?.unit === "seats", mps = vote.of === "MPs", means = vote.won ? [] : vote.means || [];
   // What the folded card leaves out: nothing, for a vote that is over and that he had no hand in.
   const numbers = country && vote.numbers;
-  const more = electors > 0 || vote.moved.length > 0 || Boolean(numbers) || (!vote.won && vote.called), stepsIn = Boolean(at && vote.stepIn);
+  const more = electors > 0 || Boolean(vote.space) || vote.moved.length > 0 || Boolean(numbers) || (!vote.won && vote.called), stepsIn = Boolean(at && vote.stepIn);
   return (
     <section aria-label={vote.name} className="oh-vote-card" style={{ background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.16))", borderRadius: "12px", boxSizing: "border-box", color: "#e4e4e7", marginBottom: "0.5rem", width: "100%" }}>
       {/* Folded, it is its name, its bar and its numbers ("the two cards push the skip buttons out of sight": Claude A, trying it,
@@ -72,6 +72,7 @@ export const VoteCard = ({ vote, country, at = null }) => {
               )}
             </div>
           )}
+          {vote.space && !vote.won && <div style={quiet}><span>What you bring down from space:</span> <b data-no-translate>{vote.space.side} +{vote.space.now}</b> <span>so far,</span> <b data-no-translate>+{vote.space.then}</b> <span>by the vote</span></div>}
           {stepsIn && <VoteStepIn vote={vote} at={at} />}
           {numbers && (
             <div style={{ borderTop: "1px solid var(--oh-ui-line, rgba(255,255,255,0.12))", display: "flex", flexWrap: "wrap", gap: "0.15rem 0.9rem", paddingTop: "0.45rem", ...quiet }}>

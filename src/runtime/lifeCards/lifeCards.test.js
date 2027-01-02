@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { ageOn } from "../ages.js";
-import { fortuneOf, normalizeCharacter } from "../character.js";
+import { fortuneOf, normalizeCharacter, settleCharacterPeriod } from "../character.js";
 import { fileCircleReply, normalizeCircle } from "../circle.js";
 import { addGameDays, diffGameDays } from "../gameDates.js";
 import { undoRecordChange } from "../recordChanges.js";
 import { ageSaid } from "../sceneGate.js";
 import { barValue, withYourStatsBegun, yourStatRows } from "../yourStats.js";
-import { cardOf, CARDS } from "./cards.js";
+import { cardOf, CARDS, WITHOUT_AI } from "./cards.js";
 import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown, OPEN_MOST } from "./deal.js";
 import { lifeOf } from "./life.js";
 import { LIFE_CARD_NOTE_TEXTS, LIFE_CARD_TEXTS } from "./texts.js";
@@ -265,4 +265,38 @@ test("none for a country, none before phones and none in the far future; a broke
   assert.equal(land(start, "1950-01-01", "1950-12-31"), 0);
   assert.equal(land(start, "2100-01-01", "2100-12-31"), 0);
   for (const lifeCards of [null, 5, [], { given: "x", open: [null, { card: "gone", on: "2016-01-01", id: "a" }], done: [{}], pays: [{}] }]) assert.ok(land({ ...start, lifeCards }, "2016-01-01", "2016-12-31") > 10);
+});
+
+test("with the AI on: at most one a week, none about the people it speaks for, and none from a skip", () => {
+  const people = [person("Lorna Reed", { title: "His mother", born: "1962-01-01", standing: "warm" }), person("Marcus Hill", { stage: "friend" }), person("JAX", { group: "secret" }), person("Anna Bell", { stage: "girlfriend", stages: [{ stage: "girlfriend", date: "2015-12-01" }] })];
+  let world = game({ people, character: { jobs: [job()] }, world: { ventures: { ventures: [firm()] } } });
+  const came = [], more = { player: HIM, seed: "g", ai: true };
+  for (let day = "2016-01-01"; day < "2018-01-01"; day = addGameDays(day, 1)) {
+    const done = landLifeCards(world, { ...more, from: day, to: addGameDays(day, 1) });
+    world = done.world; for (const key of done.came) came.push([key, addGameDays(day, 1)]);
+  }
+  assert.ok(came.length > 20, `${came.length}`);
+  came.forEach(([key, on], n) => { assert.ok(!WITHOUT_AI.has(key), key); if (n) assert.ok(diffGameDays(came[n - 1][1], on) >= APART); });
+  // A skip brings no new one, and lets go of those that have waited too long.
+  const skipped = landLifeCards({ ...world, lifeCards: { ...world.lifeCards, last: "" } }, { ...more, from: "2018-01-01", to: "2018-06-01", deals: false });
+  assert.deepEqual([skipped.came, skipped.world.lifeCards.open], [[], []]);
+});
+test("a card that waited from before the AI was switched on, about somebody of his, is not shown and can't be chosen", () => {
+  const { world, id, date } = dealt("printerMum"), at = { player: HIM, date };
+  assert.equal(lifeCardsShown(world, at).length, 1);
+  assert.equal(lifeCardsShown(world, { ...at, ai: true }).length, 0);
+  assert.ok(chooseLifeCard(world, { id, option: "now" }, { ...at, ai: true }).problem);
+});
+test("a card about a home or a job that isn't his any more is gone: no new flat gets the old one's rent", () => {
+  const { world, id, date } = dealt("twoYears"), moved = { ...world, character: { ...world.character, possessions: [{ ...ROOM, id: "home-2", name: "Flat", upkeep: 15000 }] } };
+  assert.equal(lifeCardsShown(world, { player: HIM, date }).length, 1);
+  assert.equal(lifeCardsShown(moved, { player: HIM, date }).length, 0);
+  assert.ok(chooseLifeCard(moved, { id, option: "sign" }, { player: HIM, date }).problem);
+  const envelope = dealt("envelope"), left = { ...envelope.world, character: { ...envelope.world.character, jobs: [job({ status: "left" })] } };
+  assert.equal(lifeCardsShown(left, { player: HIM, date }).length, 0);
+});
+test("the money for a boiler comes on its day once, in a skip of a month, whatever is switched", () => {
+  const { world, id, date } = dealt("boiler"), paid = chooseLifeCard(world, { id, option: "pay" }, { player: HIM, date }).world, to = addGameDays(date, 31), on = addGameDays(date, 30);
+  const after = JSON.parse(JSON.stringify(settleCharacterPeriod(paid, HIM, date, to).world)), next = landLifeCards(settleCharacterPeriod(after, HIM, to, addGameDays(to, 1)).world, { player: HIM, from: to, to: addGameDays(to, 1), seed: "g", ai: true, deals: false }).world;
+  assert.deepEqual(normalizeCharacter(next.character).ledger.filter((line) => line.amount === 90).map((line) => line.date), [on]);
 });

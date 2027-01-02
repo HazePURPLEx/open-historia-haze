@@ -2,7 +2,8 @@
 // world.religions: only what somebody did. How every country began and changes by itself is worked out from the day (natural.js).
 //
 //   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded (from a cult of his: `cult` its id, `ranks`,
-//                                                                                                    `known` { "<country>": since when it is a religion there })
+//                                                                                                    `known` { "<country>": since when it is a religion there }; `spoke`
+//                                                                                                    { "<channel's id>": the month it last spoke for it })
 //   moved    { "<country it began as, or region id>": { "<religion>": points } }                      who joined or left the others, in points of a hundred
 //   laws     { "<country>": { law, of, date, why } }                                                 a law on religion that isn't the one of 2016
 //   people   { "<name, folded>": "<religion's name>" }                                               what somebody believes, where he has said it
@@ -30,6 +31,7 @@ const read = new WeakMap();
 const reading = (raw) => {
   const founded = list(raw.founded).filter((one) => clean(one?.id) && clean(one.name) && isGameDate(one.began)).map((one) => ({
     id: clean(one.id), name: clean(one.name, NAME_MOST), colour: /^#[0-9a-f]{6}$/i.test(one.colour) ? one.colour : "#ffc04a", teaches: clean(one.teaches, TEACHES_MOST), at: clean(one.at), place: clean(one.place), began: one.began, ...(clean(one.cult) ? { cult: clean(one.cult), ...(clean(one.ranks, 200) ? { ranks: clean(one.ranks, 200) } : {}), known: Object.fromEntries(Object.entries(record(one.known)).filter(([country, on]) => clean(country) && isGameDate(on))) } : {}),
+    ...(Object.keys(record(one.spoke)).length ? { spoke: Object.fromEntries(Object.entries(one.spoke).filter(([, month]) => /^\d{4}-\d{2}$/.test(month))) } : {}),
     by: Object.fromEntries(Object.entries(record(one.by)).filter(([, n]) => num(n) > 0).map(([id, n]) => [id, Math.round(n)])),
   }));
   const isOne = (key) => Boolean(groupOf(key)) || founded.some((one) => one.id === key);

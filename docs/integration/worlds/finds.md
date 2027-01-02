@@ -1,6 +1,6 @@
 # Something to do on an empty planet
 
-State, 2 January 2027: a trial page for one planet, the red desert TRAPPIST-1 b. Nothing of it is in the game. It waits for the owner's yes to the rules below.
+State, 2 January 2027: a trial page for one planet, the red desert TRAPPIST-1 b. Nothing of it is in the game. The owner has played it and likes it (2 January), but found the surfaces of the things to press weak; those are redone. The rules below still wait for the owner's yes.
 
 ## The idea
 
@@ -38,7 +38,9 @@ Tells the AI: none. Blocks or limits: rules 2, 3 and 5. Saves: nothing is writte
 
 - `outing.js`: the rules, without a picture. `suit.js`: the one place where a planet wears on somebody, for weather and for blows; other planets use it too.
 - `layOut.js`: where things stand, worked out from the ground itself. `desert.js`: every word a player reads.
-- `shapes.js`, `storm.js`, `sound.js`: what one sees and hears. `onMade.js`: joins them to a planet the engine has made.
+- `shapes.js`, `storm.js`, `sound.js`: what one sees and hears.
+- `matter.js`: the surfaces of what one can press. The engine's own are made to cover metres of ground and are blurred from close by, so every find has its own: photographs of stone, paint, steel, iron, bone and brass, with carvings baked over them. One picture for a planet and one for its carvings (`public/space-age/finds/`, 3.7 MB for the desert), made by `scripts/space-age/finds/matter.py <folder of photographs> public/space-age/finds`. `things.js` draws them, each in three finenesses by distance.
+- The photographs are all CC0. Poly Haven: `dark_rock_02`, `tiger_rock`, `marble_cliff_04`. ambientCG: `PaintedMetal004`, `Metal021`, `Metal038`. `onMade.js`: joins them to a planet the engine has made.
 - In the engine itself: `bare` in a planet's description (`spread.js`) keeps rocks and plants off a place.
 - `src/Game/Space/drive/model.js`: the rover and its driver weren't drawn (a mend of its own, `951b6947f`).
 
@@ -53,7 +55,7 @@ The second plays it from landing to the way home and photographs it.
 
 ## Checked, and not checked
 
-Checked: the whole way played through by script at low and at maximum graphics, without errors; the tests of `made/`, `drive/` and `finds/` pass. Not checked: speed on a real graphics card, a person playing it with the mouse, the full suite, the built client.
+Checked: the whole way played through by script at low and at maximum graphics, without errors, also with the new surfaces; the tests of `made/`, `drive/` and `finds/` pass (302). Not checked: speed on a real graphics card, a person playing it with the mouse, the full suite, the built client.
 
 ## When it goes into the game
 
