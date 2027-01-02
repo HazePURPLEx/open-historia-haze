@@ -35,6 +35,8 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   "lifeCards",
   // What people are like (nature/).
   "nature"]);
+// (In a game with others in space, what they have goes back too: owners/books.js.)
+const OTHERS = Object.freeze([...MOMENT_SECTIONS, "spaceOwners", "spaceShared"]), keptOf = (world) => (world?.spaceOwners ? OTHERS : MOMENT_SECTIONS);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -47,7 +49,7 @@ export const momentsToday = (world, date) => (world?.scene ? [] : list(world?.mo
 // The world with this moment kept: `id` the message he is about to send, its `text`, and the ids of the actions queued.
 export const withMoment = (world, { id, text = "", date = "", actions = [] }) => {
   if (!canGoBack(world)) return world;
-  const sections = Object.fromEntries(MOMENT_SECTIONS.map((key) => [key, world[key] ?? null]));
+  const sections = Object.fromEntries(keptOf(world).map((key) => [key, world[key] ?? null]));
   // An office of his, which a chat can end ("I resign").
   const his = hisOffices(world, world.person?.name).map((one) => one.country);
   const offices = his.length ? { offices: officesKept(world, his) } : {};
@@ -62,14 +64,14 @@ export const backTo = (world, id) => {
   const at = moments.findIndex((moment) => moment.id === id);
   if (at < 0) return null;
   const next = { ...world, moments: moments.slice(0, at) };
-  for (const key of MOMENT_SECTIONS) {
+  for (const key of keptOf(next)) {
     const from = moments.slice(at).find((moment) => Object.hasOwn(moment.sections, key));
     if (!from) continue;
     if (from.sections[key] === null) delete next[key]; else next[key] = from.sections[key];
   }
   // The moment kept before this one is whole again, as the newest must be.
   const last = next.moments.at(-1);
-  if (last) next.moments = [...next.moments.slice(0, -1), { ...last, sections: Object.fromEntries(MOMENT_SECTIONS.map((key) => [key, Object.hasOwn(last.sections, key) ? last.sections[key] : next[key] ?? null])) }];
+  if (last) next.moments = [...next.moments.slice(0, -1), { ...last, sections: Object.fromEntries(keptOf(next).map((key) => [key, Object.hasOwn(last.sections, key) ? last.sections[key] : next[key] ?? null])) }];
   // (The country's own record holds the same numbers, and is not one of the records kept.)
   Object.assign(next, withSumsWoundBack(moments[at].offices ? withOfficesKept(next, moments[at].offices) : next, world));
   // The power's use is his to keep: he remembers.

@@ -43,6 +43,9 @@
 //   jobs                     work that is offered, taken or done          stations    everybody's stations, his among them (`owner`, stations.js)
 //   troubles                 what has gone wrong on a colony and waits for somebody
 //   told      [{ on, what, id, … }]: the last 200 things that happened
+//   counts    { <kind>: the last number an id of it had }, in a game where others have a book of their own (space/owners/books.js)
+//
+// In such a game what is the same for everybody (SHARED) stands in `world.spaceShared` and not in anybody's record. It is read and written here as if it did, so nobody else has to know.
 //
 // Saved as small as it is: a part with nothing in it is left out, and a game with nothing at all has no `age`. Read with ageOf, every part is
 // there. Each part's own file knows what is in its rows; here a row keeps all it came with, so a part nobody has built yet, or one from a newer
@@ -57,13 +60,13 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", unpaidHome: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, swept: NOTHING, eaten: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, stood: NOTHING, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, signs: NOTHING, others: NOTHING, powers: null, life: null, names: NONE, legend: NONE, stands: null, credits: 0, markets: NOTHING, battles: NONE, vessels: NONE, jobs: NONE, stations: NONE, troubles: NONE, stopped: null, told: NONE });
+const EMPTY = Object.freeze({ on: "", counts: NOTHING, pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", unpaidHome: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, swept: NOTHING, eaten: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, stood: NOTHING, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, signs: NOTHING, others: NOTHING, powers: null, life: null, names: NONE, legend: NONE, stands: null, credits: 0, markets: NOTHING, battles: NONE, vessels: NONE, jobs: NONE, stations: NONE, troubles: NONE, stopped: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
 const under = (value) => Math.max(0, Math.min(999, Math.floor(Number(value)) || 0));
 const READ = {
-  on: day,
+  on: day, counts: object,
   pence: (raw) => { const all = { in: under(raw?.in), out: under(raw?.out), ...(under(raw?.home) ? { home: under(raw.home) } : {}) }; return all.in || all.out || all.home ? all : null; },
   unpaid: day, unpaidHome: day,
   tree: (raw) => {
@@ -109,26 +112,39 @@ export const normalizeAge = (raw) => {
   return made;
 };
 
-const whole = new WeakMap();
+const whole = new WeakMap(), shared = new WeakMap();
+// What is one and the same for all who have a book: the great peoples, and what has been destroyed.
+export const SHARED = Object.freeze(["powers", "gone", "were", "craters", "holes", "swept", "eaten"]);
 // The record as it is read: every part there, empty or not. Never changed in place.
 export const ageOf = (world) => {
-  const kept = normalizeSpace(world?.hisSpace).age;
-  if (!kept) return EMPTY;
-  if (!whole.has(kept)) whole.set(kept, { ...EMPTY, ...kept, tree: kept.tree ? { ...NO_TREE, ...kept.tree } : NO_TREE });
-  return whole.get(kept);
+  const kept = normalizeSpace(world?.hisSpace).age, both = world?.spaceShared;
+  if (!kept && !both) return EMPTY;
+  if (kept && !whole.has(kept)) whole.set(kept, { ...EMPTY, ...kept, tree: kept.tree ? { ...NO_TREE, ...kept.tree } : NO_TREE });
+  const own = kept ? whole.get(kept) : EMPTY; if (!both) return own;
+  let had = shared.get(own); if (!had) shared.set(own, had = new WeakMap());
+  if (!had.has(both)) had.set(both, { ...own, ...Object.fromEntries(SHARED.map((key) => { const value = partOf(key, both[key]); return [key, hasAny(value) ? value : EMPTY[key]]; })) });
+  return had.get(both);
 };
 // The world with some of it changed: `change` is given the record as it is read, and gives the parts that are different.
-export const withAge = (world, change) => ({ ...world, hisSpace: spaceWithAge(world?.hisSpace, normalizeAge({ ...normalizeSpace(world?.hisSpace).age, ...change(ageOf(world)) })) });
+export const withAge = (world, change) => {
+  const made = change(ageOf(world)), both = world?.spaceShared, was = normalizeSpace(world?.hisSpace).age;
+  if (!both) return { ...world, hisSpace: spaceWithAge(world?.hisSpace, normalizeAge({ ...was, ...made })) };
+  const own = counted(world, { ...was, ...made }, made), moved = SHARED.filter((key) => key in made && made[key] !== both[key]); for (const key of SHARED) delete own[key];
+  return { ...world, hisSpace: spaceWithAge(world?.hisSpace, normalizeAge(own)), ...(moved.length ? { spaceShared: { ...both, ...Object.fromEntries(moved.map((key) => [key, partOf(key, made[key])])) } } : {}) };
+};
 // The same as he presses something, on a day of the game: his space is known to have got at least that far.
 export const withAgeOn = (world, date, change) => { const next = withAge(world, change), { on } = next.hisSpace; return date > on ? withAge({ ...next, hisSpace: { ...next.hisSpace, on: date } }, () => ({})) : next; };
 
 // An id nothing of his has, or had while it is still told of: "fleet-1", "colony-4".
-const LISTS = { fleet: "fleets", colony: "colonies", yard: "yards", sale: "sells", faction: "factions", weapon: "weapons", battle: "battles", vessel: "vessels", job: "jobs", station: "stations", trouble: "troubles" };
+export const LISTS = Object.freeze({ fleet: "fleets", colony: "colonies", yard: "yards", sale: "sells", faction: "factions", weapon: "weapons", battle: "battles", vessel: "vessels", job: "jobs", station: "stations", trouble: "troubles" });
+// (In somebody else's book with their tag at the end, "fleet-3-cn": the number stays where the flags and the names of fleets read it.)
+const NUMBERED = /^(\d+)(?:-[a-z0-9]+)?$/, numberIn = (id, start) => (typeof id === "string" && id.startsWith(start) ? Number(NUMBERED.exec(id.slice(start.length))?.[1]) || 0 : 0), mostIn = (rows, start) => list(rows).reduce((most, one) => Math.max(most, numberIn(one?.id, start)), 0);
 export const newAgeId = (world, kind) => {
-  const age = ageOf(world), { craft, bases } = normalizeSpace(world?.hisSpace), start = `${kind}-`;
-  const last = [...list(age[LISTS[kind]]), ...age.told, ...craft, ...bases].reduce((most, { id }) => (typeof id === "string" && id.startsWith(start) && /^\d+$/.test(id.slice(start.length)) ? Math.max(most, Number(id.slice(start.length))) : most), 0);
-  return `${start}${last + 1}`;
+  const age = ageOf(world), { craft, bases } = normalizeSpace(world?.hisSpace), start = `${kind}-`, tag = world?.spaceBook?.tag;
+  return `${start}${Math.max(age.counts[kind] || 0, mostIn([...list(age[LISTS[kind]]), ...age.told, ...craft, ...bases], start)) + 1}${tag ? `-${tag}` : ""}`;
 };
+// (How far each kind has been counted, so that no number comes twice once what had it is long gone.)
+const counted = (world, age, made) => { const counts = { ...age.counts }; let more = false; for (const [kind, key] of Object.entries(LISTS)) if (key in made) { const last = mostIn(made[key], `${kind}-`); if (last > (counts[kind] || 0)) { counts[kind] = last; more = true; } } return more ? { ...age, counts } : { ...age }; };
 // Something that happened, put with the rest: what withAge's `change` can give back as it is.
 //   row   { on, what, id, …, says }     `says`: the line he reads, one sentence without its full stop
 export const told = (age, ...more) => ({ told: [...list(age?.told), ...more.filter(Boolean)].slice(-TOLD_MOST) });

@@ -2,6 +2,7 @@
 // One person pays from their Fortune (character.js). A country has none: it pays from what its Projects leave over of their month's money (projectEngine.js
 // ownerMeans: a share of its GDP by how its treasury stands), and what it doesn't spend is kept for later, on the record (`hisSpace.purse`, in pounds). What
 // space earns goes in there too. Where a country's economy isn't known yet, or its Projects ask for time instead of money, nothing is asked of it, as for them.
+// Whoever else has a book (owners/books.js) pays as a country does, from what its book says it has in a month.
 // The first month's money is there on the first day. Everything in space asks for money here, by the same names as in character.js. Pure.
 import { fortuneOf as hisFortune, withFortune as withHisFortune, withMoneyIn as intoHis, withMoneyOut as outOfHis } from "../character.js";
 import { toDisplayCurrency } from "../../../server/economicDisplayCurrency.js";
@@ -11,9 +12,10 @@ import { ownerMeans } from "../projectEngine.js";
 const MONTH = 365 / 12, pennies = (value) => Math.round(value * 100) / 100;
 const counts = (value) => value !== null && value !== undefined && Number.isFinite(Number(value));
 // Whether the money for it is a country's: nobody's Fortune is there to ask, and whoever is played isn't one person.
-export const isCountrys = (world, player) => Boolean(player) && !counts(hisFortune(world, player)) && !playerIsPerson(world, player);
+export const isCountrys = (world, player) => Boolean(world?.spaceBook) || Boolean(player) && !counts(hisFortune(world, player)) && !playerIsPerson(world, player);
 // What a country has for space in a month, in pounds; null where nothing is asked of it.
 export const monthOf = (world, player) => {
+  if (world?.spaceBook) return pennies(world.spaceBook.month);
   if (!isCountrys(world, player)) return null;
   const { budget, committed } = ownerMeans(world, player, world?.projects, player);
   return budget === null ? null : pennies(toDisplayCurrency(Math.max(0, budget - committed), "GBP"));
