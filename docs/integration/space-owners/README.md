@@ -13,16 +13,16 @@ Branch `claude/project-thread-qkv314`. Asked for by jj on 1 January 2027 (owners
 - **One list of all rivals** (`rows.js` `RIVAL_ROWS`), people of the Earth and of the stars, each with an aim and a temper.
 
 ## To play
-`trial/`: a page with three beginnings. Build `engine.js` as its first line says and open `index.html` beside it.
+`trial/`: a page with three beginnings. Build `engine.js` as its first line says and open `index.html` beside it. Already built: https://claude.ai/artifact/UETHGo9MSBQMJY7MrWwWCW
 
 ## Tested
 - 27 tests of its own: one skip, months and days agree; nobody shares a land; one Undo; saved and read again; paid, bluffed, won and lost.
-- All tests of `src/runtime/space/age` (826, before the rivals were added), `src/runtime/space`, `src/runtime/live`, the map, Undo, the record's changes, the multiplayer view, the word catalogue.
+- All tests of `src/runtime/space/age` (826, again with everything in it), `src/runtime/space`, `src/runtime/live`, the map, Undo, the record's changes, the multiplayer view, the word catalogue.
 - A game without others, twelve years: the same to the penny as `try/editor` `d647f47c4`.
 - What the AI is sent in two skips: the same, by its checksum, as on `try/editor` (`scripts/demo/nativeEvents.sh`).
 - Fourteen owners from 2016 to 2116: 47 seconds.
 
-Not tested: the full suite; any of it inside the built game; a game with others and the AI on (an open question there: what the AI reads of the told lines); the battle flown in the cockpit.
+Not tested: the full suite; any of it inside the built game; two skips of a game that has others in it (the line for the AI only takes the kinds of news in `spaceLine.js` `TOLD`, and the others' kind, `owner`, isn't one); the battle flown in the cockpit.
 
 ## Done without asking, unasked things first
 - The two companies, Orrery Works and Castellane Lines, are invented, and so are the days most countries begin, their yearly money, their aims and tempers.
