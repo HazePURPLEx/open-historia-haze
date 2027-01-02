@@ -165,3 +165,17 @@ body:has(.oh-space-over) :is(.oh-main-quiet, .oh-live-news) { display: none; }
 
 /* What is in orbit now, over what waits today. */
 @media (min-width: 761px) { .oh-clear .oh-launch-said.oh-launch-said { bottom: 12.9rem; } }
+
+/* The day he dies of old age (WhoCarriesOn.jsx). */
+.oh-heir-veil { align-items: center; background: #05070ab8; display: flex; inset: 0; justify-content: center; padding: 1rem; position: fixed; z-index: 10020; }
+.oh-heir-ask { background: #0d1117; border: 1px solid #ffffff26; border-radius: 12px; box-sizing: border-box; display: grid; gap: .8rem; max-height: calc(100vh - 2rem); max-width: 34rem; overflow: auto; padding: 1.4rem 1.5rem; width: 100%; }
+.oh-heir-ask h2 { font-size: 1.5rem; } .oh-heir-ask h3 { font-size: 1.1rem; margin: 0; } .oh-heir-ask p { line-height: 1.45; margin: 0; }
+.oh-heir-ask ul { display: grid; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.oh-heir-ask li { align-items: center; display: flex; gap: 1rem; justify-content: space-between; }
+.oh-heir-ask em { color: #a9b0b7; display: block; font-style: normal; }
+.oh-heir-ask small { color: #c5cad0; flex: 1 1 12rem; font-size: .92rem; }
+.oh-heir-press { align-items: center; display: flex; flex-wrap: wrap; gap: .8rem; }
+.oh-main .oh-heir-ask button { border: 1px solid #ffffff4d; border-radius: 8px; flex: none; min-height: 2.6rem; padding: 0 1rem; }
+.oh-main .oh-heir-ask button[data-strong] { background: var(--you); border-color: var(--you); color: #14181c; font-weight: 600; }
+.oh-main .oh-heir-ask button:disabled { cursor: default; opacity: .6; }
+.oh-heir-ask [role=alert] { color: #f28b82; }
