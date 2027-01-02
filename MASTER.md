@@ -173,9 +173,17 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 **From Saturday on:** notes go here.
 
+- 2 January, from the Ordin street, to whoever builds the Fate Engine: the street brings its own polished mirroring ground, rain that stops at roofs and upright clear glass (`made/street/ordinWet.js`, `ordinGlass.js`); wanted from the engine. The mirror silently leaves out shapes whose farthest distance is 700 m or less.
+
 - 31 December, from the things of the peoples, to shops, worlds, law and markets: the list of 720 things may be used now, with the owner's yes. What each of you would build is the table "What is needed" in `docs/integration/items/things.md` on `items/loot-and-artifacts`. Not part of that yes: new places, prices, new rules, and anything told to the AI.
 
 ## 6. What changed
+**2 January**
+- 15:10 · Windows 0.0.72 is out: the scenario's people have ratings that fit them (429), and six mends (378, 379, 382, 384, 389, and a war that isn't kept). `try/editor` `db6afbec4`.
+- 14:50 · The Ordin trial street stands on `claude/project-thread-h3qfo8`, and the Ouranth trial street on `claude/project-thread-nvq2ja` (`docs/integration/worlds/ouranth-street.md`). Neither is joined; both wait for the owner's look.
+- 14:45 · Rivals in space: owners with books, one galaxy, rivals asleep until the owner's yes. `claude/project-thread-qkv314`.
+- 14:20 · Alpha is the main team's Claude.
+
 **1 January**
 - 21:10 · Windows 0.0.71 sent (`96fb05c8e`): the traits, the calmer page of a person, 328, and the player's Looks as one number in one place.
 - 20:45 · Joined into `try/editor` (`b06953b73`, back to `54d671fa1` by reverting that merge): everybody has traits, one system for all (`natureOf` in `src/runtime/nature/`), the calmer page of a person, and children who take after both parents (328). Not in a Windows version yet. Report: `docs/integration/traits/`.
