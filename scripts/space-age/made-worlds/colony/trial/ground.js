@@ -13,8 +13,8 @@ export const level = (x, z) => {
 export const inside = (x, z) => (Math.abs(x) < OUT && z < NEAR && z > FAR) || (Math.abs(x) < 2.2 && z >= NEAR && z < LOCK + 0.2);
 /** Of the ground under a building ({ x, z, turn, wide, long }) the highest: that is where its floor lies. */
 export const footing = (site) => { let most = -1; for (let a = -site.wide / 2; a <= site.wide / 2; a += 0.75) for (let b = -site.long / 2; b <= site.long / 2 + 0.8; b += 0.75) { const on = placed(site, a, b); most = Math.max(most, level(on.x, on.z)); } return most - 0.02; };
-/** `house()`: { x, y, z, turn } of the glasshouse that stands, or null. */
-export const groundOf = (house) => (x, z) => { if (inside(x, z)) return 0.014; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(), on = h && local(h, x, z); if (h && Math.abs(on.x) < HOUSE.wide / 2 && on.z < HOUSE.long / 2 + 0.95 && on.z > -HOUSE.long / 2) return h.y + (Math.abs(on.x) < (on.z > HOUSE.long / 2 - 0.1 ? 1.2 : 0.75) ? 0.085 : 0.03); return level(x, z); };
+/** `house()`: { x, y, z, turn } of the glasshouse that stands, or null. `floor(x, z)`: how high another building carries him there, or null. */
+export const groundOf = (house, floor = () => null) => (x, z) => { if (inside(x, z)) return 0.014; const own = floor(x, z); if (own !== null) return own; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(), on = h && local(h, x, z); if (h && Math.abs(on.x) < HOUSE.wide / 2 && on.z < HOUSE.long / 2 + 0.95 && on.z > -HOUSE.long / 2) return h.y + (Math.abs(on.x) < (on.z > HOUSE.long / 2 - 0.1 ? 1.2 : 0.75) ? 0.085 : 0.03); return level(x, z); };
 
 /** The street under the glass, in the words of made/crowd/place.js. */
 export const streetPlace = (made) => {

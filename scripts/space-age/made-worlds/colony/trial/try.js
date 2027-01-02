@@ -11,7 +11,8 @@ import { covers, placed } from "../plan/boxes.js";
 import { createAbove } from "./above.js";
 import { carStops, createCars } from "./cars.js";
 import { createGlasshouse } from "./glasshouse.js";
-import { FAR, fieldPlace, groundOf, HOUSE, inside, level, LOCK, NEAR, streetPlace } from "./ground.js";
+import { footing, FAR, fieldPlace, groundOf, HOUSE, inside, level, LOCK, NEAR, streetPlace } from "./ground.js";
+import { createHouses, stopsAt } from "./houses.js";
 import { createOutlines, sizeOf, stopsOf } from "./outlines.js";
 import { createPlaces, GOALS } from "./places.js";
 import { createBook } from "./rules.js";
@@ -23,7 +24,7 @@ import { createWays } from "./ways.js";
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
 const START = { x: 5.6, z: 26.6, turn: innerWidth < innerHeight ? -0.5 : -0.12, up: 0.04 }, DOWN = 11, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9, SPIN = 1.1, OVER = 0.35 /* (stones no higher than this don't keep a building away) */;
 const aside = [], above = createAbove(); let picked = null, pressed = null;
-let it = null, walker = null, crowds = [], glasshouse = null, book = null, strewn = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, cars = null, there = false, waited = 0, shown = "", hinted = 0, outlines = null, places = null, hand = null, listed = false, caught = false, ways = null, done = 0, aimed = ""; const took = [], doors = [], sites = new Map(), drawn = [];
+let it = null, walker = null, crowds = [], glasshouse = null, houses = null, book = null, strewn = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, cars = null, there = false, waited = 0, shown = "", hinted = 0, outlines = null, places = null, hand = null, listed = false, caught = false, ways = null, done = 0, aimed = ""; const took = [], doors = [], sites = new Map(), drawn = [];
 const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)), smooth = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 const number = (n) => Math.round(n).toLocaleString("en-GB"), date = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -62,17 +63,17 @@ const shut = () => { listed = false; $("list").hidden = true; };
 const opensList = () => {
   hand = null; listed = true; for (const k of Object.keys(held)) held[k] = false; caught = document.pointerLockElement === $("play"); if (caught) document.exitPointerLock(); const all = book.kinds();
   $("list").innerHTML = `<header><h2>What shall be built?</h2><button class="quiet" data-shut><b>B</b>Close</button></header><p>Each is ready in ${book.ready} days. You have ${credits(book.credits)}.</p><div>${all.map(({ what, does, price, poor, first }) => `<button data-what="${what}"${first ? " class=first" : ""}><strong>${whole(what)}</strong><em${poor ? " class=poor" : ""}>${credits(price)}</em><span>${first ? `Needed most. ${first}` : does}</span></button>`).join("")}<button data-what="road"><strong>Road</strong><em>Free</em><span>Wide enough for the rover. You draw it from above.</span></button><button data-what="path"><strong>Path</strong><em>Free</em><span>Slabs to walk on. You draw it from above. Every building gets its own path to the nearest road by itself.</span></button></div>`;
-  $("list").hidden = false; $("list").scrollTop = 0; $("list").querySelector("[data-shut]").onclick = shut; for (const one of $("list").querySelectorAll("[data-what]")) one.onclick = () => { if (HALF[one.dataset.what]) { shut(); if (!above.me.on) rises(); picked = null; hand = { way: one.dataset.what, points: [] }; return; } hand = { what: one.dataset.what, turn: above.me.on ? -above.me.turn : -walker.me.turn }; picked = null; shut(); if (caught && !above.me.on) Promise.resolve($("play").requestPointerLock?.()).catch(() => {}); }; $("list").querySelector("[data-what]").focus({ preventScroll: true });
+  $("list").hidden = false; $("list").scrollTop = 0; $("list").querySelector("[data-shut]").onclick = shut; for (const one of $("list").querySelectorAll("[data-what]")) one.onclick = () => { if (HALF[one.dataset.what]) { shut(); if (!above.me.on) rises(); picked = null; hand = { way: one.dataset.what, points: [] }; return; } houses.wants(one.dataset.what); hand = { what: one.dataset.what, turn: above.me.on ? -above.me.turn : -walker.me.turn }; picked = null; shut(); if (caught && !above.me.on) Promise.resolve($("play").requestPointerLock?.()).catch(() => {}); }; $("list").querySelector("[data-what]").focus({ preventScroll: true });
 };
 /** The arrows go through the list while it is open. */
 const steps = (by) => { const all = [...$("list").querySelectorAll("[data-what]")], at = all.indexOf(document.activeElement); all[(at + by + all.length) % all.length].focus(); };
 
 // --- Building it -----------------------------------------------------------------------------------------------------------------------------------------
-/** What he built stands as far as it has come: the first glasshouse in full, everything else in lines. */
-const grows = (dt) => { for (const { at, part } of book.his) { const one = sites.get(at); if (one.real) glasshouse.step(dt, walker.me, part); else outlines.stands(one.what, one.site, part); } };
+/** What he built stands as far as it has come: in lines only until its shape is there, and every glasshouse after the first. */
+const grows = (dt) => { for (const { at, part } of book.his) { const one = sites.get(at); if (one.real) glasshouse.step(dt, walker.me, part); else if (!houses.stands(one.what, one.site, part)) outlines.stands(one.what, one.site, part); else if (!one.shaped) { one.shaped = true; one.rounds = stopsAt(one.site, houses.stopsOf(one.what)); outlines.stands(one.what, one.site, null); } } };
 const builds = () => {
   const got = book.build(spot, hand.what); if (got.problem) { hand.said = got.problem; return; }
-  const site = spot, what = hand.what, real = what === "farm" && glasshouse.state === "none"; site.at = got.at; if (real) glasshouse.begins(site, places.rigs(site, stood())); sites.set(site.at, { what, site, real, brings: spot.brings, rounds: real ? [] : stopsOf(what).map((one) => { const to = placed(site, one.x, one.z); return [to.x, to.z, one.r]; }) }); lays(); hand = spot = null; picked = site.at; outlines.shows("", null); grows(0); it.shadows(); leaves(site);
+  const site = spot, what = hand.what, real = what === "farm" && glasshouse.state === "none"; site.at = got.at; if (real) glasshouse.begins(site, places.rigs(site, stood())); sites.set(site.at, { what, site, real, brings: spot.brings, rounds: real ? [] : stopsAt(site, stopsOf(what)) }); lays(); hand = spot = null; picked = site.at; outlines.shows("", null); grows(0); it.shadows(); leaves(site);
 };
 /** Roads, paths and the small stones, as they are now that something was built, drawn or taken away. */
 const lays = () => {
@@ -103,7 +104,7 @@ const act = (what) => {
   if (hand && what === "Q") hand.turn += Math.PI / 12; if (hand && what === "X") { hand = spot = null; outlines.shows("", null); }
   if (hand && what === "E" && spot && !spot.why && !spot.poor) builds();
   if (!hand && what === "R" && book.his.length && !book.builds) {
-    const at = book.his.at(-1).at, { site, real, what: kind } = sites.get(at); book.back(); sites.delete(at); if (real) glasshouse.gone(); else outlines.stands(kind, site, null); lays();
+    const at = book.his.at(-1).at, { site, real, what: kind } = sites.get(at); book.back(); sites.delete(at); if (real) glasshouse.gone(); else { houses.gone(at); outlines.stands(kind, site, null); } lays();
     leaves(site); picked = null; it.shadows();
   } top();
 };
@@ -120,7 +121,7 @@ const says = () => {
   spot = null; outlines.shows("", null); const all = book.his, last = all.at(-1), own = up && all.find(({ at }) => at === picked); if (!last || (up ? !own && !book.builds : inside(me.x, me.z))) { card(""); return; }
   if (own ? own.part < 1 : book.builds) { const one = own || all.findLast(({ part }) => part < 1), { what } = sites.get(one.at); card(`<h2>Your ${nameOf(what)} ${isOr(what)} being built</h2><p>Day ${one.been} of ${one.days}. ${up ? "You can build something else meanwhile." : "You can walk about meanwhile, or build something else."}</p>`); return; }
   const near = own ? { at: own.at, ...sites.get(own.at) } : all.map(({ at }) => ({ at, ...sites.get(at) })).sort((a, b) => Math.hypot(me.x - a.site.x, me.z - a.site.z) - Math.hypot(me.x - b.site.x, me.z - b.site.z))[0]; if (!up && Math.hypot(me.x - near.site.x, me.z - near.site.z) > 45) { card(""); return; }
-  card(`<h2>Your ${nameOf(near.what)} ${isOr(near.what)} ready</h2>${near.real ? "" : "<p>Only the outline stands here: this trial has no shape for it yet.</p>"}${brought(near.brings)}${near.at === last.at ? key("R", "Take it back: money and days too") : ""}`);
+  card(`<h2>Your ${nameOf(near.what)} ${isOr(near.what)} ready</h2>${near.real || near.shaped ? "" : "<p>Only the outline stands here: this trial has one glasshouse in full.</p>"}${brought(near.brings)}${near.at === last.at ? key("R", "Take it back: money and days too") : ""}`);
 };
 const turn = (now) => {
   requestAnimationFrame(turn); const real = Math.min(0.5, (now - before) / 1000), some = Math.min(real, 0.1); before = now; if (!there) { waited += some; it.all.seconds.value += real; place(); it.render(); return; } if (down < DOWN) { waited += some; down += some; if (down >= DOWN) $("hint").hidden = false; } else inSteps(real, (dt) => { opens(dt); spins(dt); above.step(dt, held); if (above.me.part > 0) return; walker.step(dt, held); if (Math.hypot(walker.me.x, walker.me.z) > ROUND) { const k = ROUND / Math.hypot(walker.me.x, walker.me.z); walker.me.x *= k; walker.me.z *= k; } });
@@ -135,10 +136,10 @@ const townGroup = () => { let group = null; it.scene.traverse((mesh) => { if (me
 const got = async (file) => { const answer = await fetch(file); if (!answer.ok) throw new Error(`${file}: ${answer.status}`); return answer.blob(); };
 const world = (async () => { const skins = await got("skins.webp"); it = createMade({ canvas: $("c"), say: colony, hour: "dusk", worker: () => new Worker("worker.js"), skins, base: "" }); it.graphics(tier); size(); place(); })();
 const town = (async () => {
-  const folk = got("people.bin"); await world; glasshouse = createGlasshouse({ made: it }); await glasshouse.ready(); book = createBook(); await it.ready(); strewn = createStrewn({ made: it, town: townGroup() }); outlines = createOutlines({ made: it }); places = createPlaces({ free, ways: () => drawn });
+  const folk = got("people.bin"); await world; glasshouse = createGlasshouse({ made: it }); houses = createHouses({ made: it }); await glasshouse.ready(); book = createBook(); await it.ready(); strewn = createStrewn({ made: it, town: townGroup() }); outlines = createOutlines({ made: it }); places = createPlaces({ free, ways: () => drawn });
   ways = createWays({ made: it, town: townGroup(), free }); const wings = new Map(); it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if (zone >= 3 && zone <= 6 && mesh.parent !== glasshouse.group) wings.set(zone, [...(wings.get(zone) || []), mesh]); }); for (const { z, zones } of DOORS) doors.push({ z, open: 0, wings: zones.flatMap((zone, n) => (wings.get(zone) || []).map((mesh) => ({ mesh, x: mesh.matrix.elements[12], side: n ? 1 : -1 }))) });
   const file = await (await folk).arrayBuffer(), people = new Group(), indoors = await createCrowd({ made: Object.create(it, { scene: { value: people } }), place: streetPlace(it), people: settlers, file, most: 34, hour: 12 }), outdoors = await createCrowd({ made: it, place: fieldPlace(it), people: { ...settlers, who: ({ nth }) => (SUITED.includes(nth) ? 1 : 0), pairs: 0, day: [{ till: 24, does: { view: 3, stroll: 2 } }] }, file: file.slice(0), most: 2, seed: 5, hour: 12 }); indoors.many(34); outdoors.many(2); crowds = [indoors, outdoors]; it.scene.add(people); aside.push([people, 7]); it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if ((zone === 7 || zone === 8) && mesh.parent !== glasshouse.group) aside.push([mesh, zone]); });
-  walker = createWalker({ ...START, solid: solidOf(), ground: groundOf(() => (glasshouse.state === "stands" ? glasshouse.site : null)), sea: -1e9 }); walker.me.up = START.up; for (let n = 0; n < 300; n += 1) for (const crowd of crowds) crowd.step(0.1, walker.me); place(); for (const crowd of crowds) crowd.show(0.03); outlines.shows("farm", { x: 30, y: 0, z: 9.5, turn: 0, ...sizeOf("farm"), why: "" }); it.render(); outlines.shows("", null); it.render(); top(); lays(); there = true;
+  walker = createWalker({ ...START, solid: solidOf(), ground: groundOf(() => (glasshouse.state === "stands" ? glasshouse.site : null), houses.floor), sea: -1e9 }); walker.me.up = START.up; for (let n = 0; n < 300; n += 1) for (const crowd of crowds) crowd.step(0.1, walker.me); place(); for (const crowd of crowds) crowd.show(0.03); outlines.shows("farm", { x: 30, y: 0, z: 9.5, turn: 0, ...sizeOf("farm"), why: "" }); it.render(); outlines.shows("", null); it.render(); top(); lays(); there = true;
   createCars({ made: it }).then((some) => { cars = some; }, (error) => console.error(error));
 })();
 world.catch(failed); town.catch(failed);
@@ -155,4 +156,4 @@ window.addEventListener("wheel", (e) => { if (listed) return; if (hand?.what) ha
 for (const kind of ["pointerup", "pointercancel"]) window.addEventListener(kind, (e) => { held.spin = false; if (above.me.on) presses(e); if (fingers.get(e.pointerId)?.walks) Object.assign(held, { ahead: false, back: false, left: false, right: false, fast: false }); fingers.delete(e.pointerId); });
 $("play").addEventListener("contextmenu", (e) => e.preventDefault());
 // (For play.mjs, which plays this page through.)
-window.trial = { get it() { return it; }, get walker() { return walker; }, get crowds() { return crowds; }, get glasshouse() { return glasshouse; }, get hand() { return hand; }, sites, drawn, get ways() { return ways; }, get book() { return book; }, get spot() { return spot; }, get there() { return there; }, get cars() { return cars; }, get landed() { return down >= DOWN; }, doors, held, above, get places() { return places; }, get stood() { return stood(); }, sizeOf };
+window.trial = { get it() { return it; }, get walker() { return walker; }, get crowds() { return crowds; }, get glasshouse() { return glasshouse; }, get houses() { return houses; }, footing, get hand() { return hand; }, sites, drawn, get ways() { return ways; }, get book() { return book; }, get spot() { return spot; }, get there() { return there; }, get cars() { return cars; }, get landed() { return down >= DOWN; }, doors, held, above, get places() { return places; }, get stood() { return stood(); }, sizeOf };

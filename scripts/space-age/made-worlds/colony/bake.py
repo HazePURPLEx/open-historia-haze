@@ -7,7 +7,9 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import nave as nave_
 import town
-SCENE = os.environ.get("SCENE", ""); nave = town if SCENE in ("town", "house") else nave_   # (town and house: what one walks through.)
+import kinds
+SCENE = os.environ.get("SCENE", ""); KIND = SCENE in kinds.KINDS; nave = town if SCENE in ("town", "house") or KIND else nave_   # (town and house: what one walks through; the name of one of kinds.py: that building alone.)
+if KIND: town.street = lambda: kinds.alone(SCENE)
 sys.modules["street"] = nave; spec = importlib.util.spec_from_file_location("bake_of_street", os.path.join(here, "../street/bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 import bpy
 import clay
@@ -43,6 +45,7 @@ def pack(folder, j, *light):
     """Zones from 3 on are things that move: each its own pieces. Those of the house that is built come in the order in which they are made: its foot from below, ribs and glass from the front."""
     if SCENE == "house":
         mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; key = np.where(z == 3, mid[:, 2], np.where((z == 4) | (z == 5), mid[:, 1], 0)); j = {**j, "t": j["t"][np.argsort(key, kind="stable")]}
+    if KIND: mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; j = {**j, "t": j["t"][np.argsort(np.where(z < 5, mid[:, 2], mid[:, 1]), kind="stable")]}
     if "own" in j: j = {**j, "mat": j["own"]}
     if SCENE == "town": light = (seamless(j, light[0]), *light[1:])
     B.range = lambda *a: range(10) if a == (3,) else range(*a)
@@ -53,6 +56,7 @@ def pack(folder, j, *light):
 packed, B.pack = B.pack, pack
 if SCENE == "town": B.GROUND = (-7.5, 7.5, -9., 47.9, 48, 320)   # (Its floor is brick and has its light at its points; this lies hidden under it.)
 if SCENE == "house": B.GROUND = (-18., 18., -20., 14., 288, 272)
+if KIND: B.GROUND = (-20., 20., -34., 14., 240, 288)   # (Taller ones throw a longer shade.)
 was = B.lights
 def lights():
     was(); sun()

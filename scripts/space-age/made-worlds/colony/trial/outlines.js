@@ -1,5 +1,5 @@
 /*! Open Historia — the trial of a colony one walks in: buildings in lines of light © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Not part of the game. How large each of the twelve would be and what it is roughly made of; only the glasshouse has its real shape (glasshouse.js). A building in his hand is drawn so, and one that was built stays so.
+// Not part of the game. How large each of the twelve would be and what it is roughly made of; their real shapes are in glasshouse.js and houses.js. A building in his hand is drawn so, and one that was built until its real shape is there.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { placed } from "../plan/boxes.js";
 import { HOUSE, level } from "./ground.js";
@@ -7,15 +7,18 @@ import { HOUSE, level } from "./ground.js";
 const YES = new Color("#ffe2a0"), NO = new Color("#ff5a30"), STANDS = new Color("#e8d9c0"), TAU = Math.PI * 2;
 // Each in its own frame, x across and z towards its door: box [x, z, wide, long, high], drum [x, z, r, high, r at the top], dome [x, z, r, high], vault [x, z, wide, long, high].
 const PARTS = {
-  homes: [["vault", -3.4, 0, 6, 15, 6.5], ["vault", 3.4, 0, 6, 15, 6.5], ["box", 0, 7, 2.6, 2, 3]], farm: [["vault", 0, 0, HOUSE.wide, HOUSE.long, 5.6]], water: [["drum", -4, -3.6, 3, 8], ["drum", 3.4, -3.6, 3, 8], ["box", 0, 4, 11, 5, 3.6]], power: [["drum", 0, -3, 4.4, 11, 3], ["box", 0, 5, 9, 5, 4]],
-  mine: [["box", 0, 3, 10, 8, 5], ["drum", 0, -4.6, 2.6, 15, 0.7]], works: [["box", 0, 0, 13, 13, 7], ["drum", -4.6, -4.6, 1, 13]], lab: [["dome", 0, -2, 6, 6.5], ["box", 0, 6, 6, 4, 3.6]], shipyard: [["box", -6, 0, 1.4, 14, 15], ["box", 6, 0, 1.4, 14, 15], ["box", 0, -6, 12, 1.4, 15]],
-  port: [["drum", 0, 0, 8.4, 0.5], ["drum", 6.6, -6.2, 0.7, 11]], garrison: [["box", 0, 0, 12, 12, 4.4], ["box", -5, 5, 3, 3, 7], ["box", 5, 5, 3, 3, 7], ["box", 5, -5, 3, 3, 7], ["box", -5, -5, 3, 3, 7]], park: [["dome", 0, 0, 8, 7.5], ["box", 0, 8.4, 3, 2.4, 3]], air: [["drum", -5, -2, 2.2, 13, 1.4], ["drum", 0, -2, 2.2, 13, 1.4], ["drum", 5, -2, 2.2, 13, 1.4], ["box", 0, 4, 14, 5, 4]],
+  homes: [["box", 0, 0, 13.2, 14, 3.35], ["box", -0.4, -2.1, 11.2, 8.8, 6.3], ["box", -2.2, -3.6, 5.6, 4.6, 9], ["vault", 0, 4.45, 11.2, 3.5, 5.2]], farm: [["vault", 0, 0, HOUSE.wide, HOUSE.long, 5.6]], water: [["drum", -3.45, -3.3, 3.4, 8.1, 3], ["drum", 3.45, -3.3, 3.4, 8.1, 3], ["box", 0, 4.05, 11.8, 5.1, 3.5], ["box", -2.25, 6.8, 1.9, 0.7, 4.5], ["box", 2.25, 6.8, 1.9, 0.7, 4.5]], power: [["drum", 0, -2.9, 5.1, 11, 2.7], ["box", 0, 4.55, 9.6, 4.7, 3.3]],
+  mine: [["box", -0.25, 4.65, 9.3, 4.5, 3.9], ["drum", -2.6, -3.4, 2.6, 15.8, 1.2], ["drum", 3.9, -3.4, 3, 3, 0.3]], works: [["box", 0, 0, 14.4, 13.4, 6.6], ["drum", -4.4, -5, 0.7, 13.2]], lab: [["dome", 0, -1.9, 5.6, 9], ["box", 0, -1.75, 12, 11.5, 3.1], ["box", 0, 5.25, 5.2, 3.3, 3]], shipyard: [["box", -5.7, 0, 1.5, 13.6, 1.2], ["box", 5.7, 0, 1.5, 13.6, 1.2], ["box", 0, -0.2, 12.4, 4.8, 13.6], ["box", 0, 0, 9.8, 13.8, 0.1]],
+  port: [["drum", 0, 0, 8.2, 0.15], ["box", 6.25, -6.25, 3.5, 3.5, 6.2], ["drum", 6.25, -6.25, 1.5, 8.8, 2.1], ["box", -6.2, -5.9, 1.7, 1.7, 7.4], ["drum", -6.9, 6.4, 1, 2.7], ["drum", 6.7, 6.6, 0.9, 2.3]], garrison: [["box", 0, 0, 11.4, 11.4, 3.6], ["box", 0, 5.5, 5, 2.8, 5], ["box", -4.9, 4.9, 3.1, 3.1, 6.3], ["box", 4.9, 4.9, 3.1, 3.1, 6.3], ["box", 4.9, -4.9, 3.1, 3.1, 6.3], ["box", -4.9, -4.9, 3.1, 3.1, 6.3]], park: [["dome", 0, -0.9, 8, 7.8], ["box", 0, 7.5, 3.8, 2.8, 3.2]], air: [["drum", -4.75, -2.9, 2.5, 11.8, 1.6], ["drum", 0, -2.9, 2.5, 13, 1.6], ["drum", 4.75, -2.9, 2.5, 11.8, 1.6], ["box", 0, 3.9, 14, 5.4, 3.8], ["box", 0, 6.7, 11.8, 0.4, 3]],
 };
 const ends = ([kind, x, z, a, b]) => (kind === "drum" || kind === "dome" ? [x - a, x + a, z - a, z + a] : [x - a / 2, x + a / 2, z - b / 2, z + b / 2]);
 /** Wide and long, with everything that belongs to it, its middle where it is put. */
 export const sizeOf = (what) => { const all = PARTS[what].map(ends); return { wide: 2 * Math.max(...all.map(([a, b]) => Math.max(-a, b))), long: 2 * Math.max(...all.map(([, , c, d]) => Math.max(-c, d))) }; };
 /** Round what one can't walk through, { x, z, r } in its own frame. */
 export const stopsOf = (what) => PARTS[what].flatMap(([kind, x, z, a, b]) => { if (kind === "drum" || kind === "dome") return what === "port" && a > 5 ? [] : Array.from({ length: Math.ceil(a * 8) }, (_, n) => ({ x: x + Math.cos((n / Math.ceil(a * 8)) * TAU) * (a - 0.3), z: z + Math.sin((n / Math.ceil(a * 8)) * TAU) * (a - 0.3), r: 0.45 })); const out = []; for (let k = 0; k <= 1.0001; k += 0.7 / Math.max(a, b)) for (const s of [-1, 1]) out.push({ x: x + (k - 0.5) * (a - 0.6), z: z + s * (b / 2 - 0.3), r: 0.45 }, { x: x + s * (a / 2 - 0.3), z: z + (k - 0.5) * (b - 0.6), r: 0.45 }); return out; });
+
+/** Whether a place in its own frame lies under it, at least so far from its edge. */
+export const under = (what, x, z, far) => PARTS[what].some(([kind, mx, mz, a, b]) => (kind === "drum" || kind === "dome" ? Math.hypot(x - mx, z - mz) < a - far : Math.abs(x - mx) < a / 2 - far && Math.abs(z - mz) < b / 2 - far));
 
 const joined = (parts) => { const at = [], order = []; for (const g of parts) { const from = at.length / 3; for (const v of g.attributes.position.array) at.push(v); for (const n of g.index.array) order.push(n + from); g.dispose(); } const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(at), 3)); g.setIndex(order); return g; };
 const linesOf = (what) => {
