@@ -12,7 +12,7 @@
 import { addGameDays } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
 import { clean, fold } from "../atWork.js";
-import { pay } from "../program.js";
+import { payBuilt } from "../program.js";
 import { here, SALES } from "./aloft.js";
 import { shipPart, three } from "./fleets.js";
 import { moreBy } from "./gains.js";
@@ -42,7 +42,7 @@ export const withSale = (world, player, { country = "", what = "power", many = 1
     const sale = { id: newAgeId(world, "sale"), country: to, what, many: 1, since: date, on: date };
     return { world: withAgeOn(world, date, () => ({ sells: [...sells, sale] })), sale, cost: 0 };
   }
-  const number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), cost = priceOfStation(world, date) * number, done = pay(world, player, cost, `Power from the Sun, for ${withThe(to)}`, date);
+  const number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), cost = priceOfStation(world, date) * number, done = payBuilt(world, player, cost, `Power from the Sun, for ${withThe(to)}`, date);
   if (done.problem) return { world, problem: done.problem };
   const sale = { id: newAgeId(world, "sale"), country: to, what, many: number, since: date, on: addGameDays(date, STATION.days) };
   return { world: withAgeOn(done.world, date, () => ({ sells: [...sells, sale] })), sale, cost };
