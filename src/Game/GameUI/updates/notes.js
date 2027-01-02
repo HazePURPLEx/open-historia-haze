@@ -55,6 +55,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+<<<<<<< HEAD
   // runtime/space/owners, Space/rivals
   {
     id: "2027-01-rivals-in-space",
@@ -112,6 +113,22 @@ const NEW_UPDATES = [
           "It works while time runs, and a long skip stops for it too, except for a meeting, which it asks you about first.",
           "You can turn it off in the Timeline.",
         ] },
+=======
+  // GameUI/evening/WithThem.jsx, runtime/talk/
+  {
+    id: "2027-01-be-with-them",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Be with somebody",
+      items: [
+        "You see whoever you are with through your own eyes, and say or do anything you can think of. They answer with words, with what they do and with their face.",
+        "Press Be with them on somebody's page, or Be here with someone on the map: in a pub, a restaurant, a gym or a shop, at home or at work.",
+        "Do here has things that fit the place: buy a round, make them a tea, shake their hand.",
+        "Rivals and people at work can be met too, not only friends.",
+        "They remember it later, also when you text them.",
+        "It takes the place of Spend the evening. Everything you say or do is one AI request, as a text is.",
+>>>>>>> 723c2ff3 (Being with somebody: say or do anything, seen through his own eyes)
       ],
     }],
   },

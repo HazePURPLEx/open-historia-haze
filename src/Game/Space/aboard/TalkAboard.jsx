@@ -32,7 +32,7 @@ export function TalkAboard({ id, spot = "", onAnswer, onClose }) {
   useEffect(() => { document.body.dataset.talking = ""; return () => { delete document.body.dataset.talking; }; }, []);
   if (!one) return null;
   if (evening) return <Evening name={name} role={role} drawn={one.who} at="mess" place={place} there here={ABOARD} meets={meets} onHome={() => setEvening(false)} onClose={onClose} />;
-  const both = <><section className="oh-crew-facts" aria-label={`About ${name}`}><CrewFacts one={one} world={world} /></section><TalkPanel key={id} name={name} who={role} speak={speak} buy={null} leave={spot ? "Walk on" : "Close"} onAnswer={onAnswer} onClose={onClose}><div className="oh-talk-more"><button type="button" onClick={() => void change(meets).then((problem) => setEvening(!problem)).catch((error) => setNo(String(error?.message || error)))}>Spend the evening</button>{no && <p role="alert">{no}</p>}</div></TalkPanel></>;
+  const both = <><section className="oh-crew-facts" aria-label={`About ${name}`}><CrewFacts one={one} world={world} /></section><TalkPanel key={id} name={name} who={role} speak={speak} buy={null} leave={spot ? "Walk on" : "Close"} onAnswer={onAnswer} onClose={onClose}><div className="oh-talk-more"><button type="button" onClick={() => void change(meets).then((problem) => setEvening(!problem)).catch((error) => setNo(String(error?.message || error)))}>Be with them</button>{no && <p role="alert">{no}</p>}</div></TalkPanel></>;
   return spot ? both : createPortal(<div className="oh-crew-talk"><Closes onClose={onClose} /><PersonFace one={one} date={date} big />{both}</div>, document.body);
 }
 
