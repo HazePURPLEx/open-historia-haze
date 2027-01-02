@@ -1,7 +1,7 @@
 /*! Open Historia — buying the place whose card is open, or a part of it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What it costs and brings is runtime/placeForSale.js's, and said before he presses. Once his it is a business of his, and its own page has the rest.
 import React, { useState } from "react";
-import { hisAt, PARTS, partOf, placeForSale, restOf, withPlaceBought, withRestBought } from "../../../runtime/placeForSale.js";
+import { hisAt, hisMonth, PARTS, partOf, placeForSale, restOf, withPlaceBought, withRestBought } from "../../../runtime/placeForSale.js";
 import { busyOf, streetSaid } from "../../../runtime/streetTrade.js";
 import { reachOf, unitOf } from "../../../runtime/ventures.js";
 import { openLife } from "../openHis.js";
@@ -32,7 +32,7 @@ export const ownLines = ({ spot, how, world, date, player, fmt, said, onDone }) 
   if (his) {
     const rest = restOf(world, his), part = partOf(his);
     return [
-      { key: "own", kind: spot.kind, title: part < 100 ? "Partly yours" : "Yours", sub: <><span data-no-translate="">{`${part}% · ${fmt(rest.makes * part / 100, { signed: true })}`}</span> <span>a month to you. Opens its page</span></>, press: () => openLife({ kind: "business", id: his.id, name: his.name, venture: true }) },
+      { key: "own", kind: spot.kind, title: part < 100 ? "Partly yours" : "Yours", sub: <><span data-no-translate="">{`${part}% · ${fmt(hisMonth(world, player, his), { signed: true })}`}</span> <span>a month to you. Opens its page</span></>, press: () => openLife({ kind: "business", id: his.id, name: his.name, venture: true }) },
       ...(part < 100 ? [{ key: "rest", kind: spot.kind, title: "Buy the rest of it", sub: "Then all it makes is yours", right: fmt(rest.price), press: () => void said.write((was) => withRestBought(was, player, his.id, { date }), onDone) }] : []),
     ];
   }

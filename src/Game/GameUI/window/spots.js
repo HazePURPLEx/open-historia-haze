@@ -33,7 +33,7 @@ const FINDS = {
   place: (world, link) => {
     const country = clean(link.country), name = clean(link.name), province = tableProvince(regionNow(clean(link.id))) || (country && name ? tableProvince(regionNow(`${country}|${name}`)) : null);
     if (province) return { screen: "map", province: province.id };
-    if (Math.abs(link.lng) <= 180 && Math.abs(link.lat) <= 90 && [link.lng, link.lat].every(Number.isFinite)) return { screen: "map", lng: link.lng, lat: link.lat };
+    if (Math.abs(link.lng) <= 180 && Math.abs(link.lat) <= 90 && [link.lng, link.lat].every(Number.isFinite)) return { screen: "map", lng: link.lng, lat: link.lat, ...(link.zoom > 0 ? { zoom: link.zoom, spot: link.spot === true } : {}) };
     const said = fold(name || country), held = world?.regionOwnershipOverrides;
     const kept = said && Object.keys(world?.politicalActors?.byPolity || {}).find((one) => fold(one) === said || fold(world?.polityOverrides?.[one]?.name) === said);
     return kept && (!held || Object.values(held).includes(kept)) ? { screen: "map", country: kept } : null;

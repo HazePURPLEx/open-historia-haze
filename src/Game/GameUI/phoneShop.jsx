@@ -57,7 +57,7 @@ export const ShopApp = ({ at = null, world, date, fmt, fortune, cash = 0, purse 
     if (await write((now, at) => { const out = takeOne(now, drug.id, at.date); return out.problem ? out : out.world; })) setDone(`You've taken it: ${drug.name}. It wears off by tomorrow.`);
   };
   const row = (goods) => (
-    <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods))} sub={goods.per ? `${goods.per} ${goods.unit}` : goods.unit || ""}>
+    <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods), { pence: true })} sub={goods.per ? `${goods.per} ${goods.unit}` : goods.unit || ""}>
       <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || funds === null || funds < goodsPrice(world, goods)} onClick={() => void buy(goods)}>Buy</Act>
     </Goods>
   );

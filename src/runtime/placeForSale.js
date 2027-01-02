@@ -6,7 +6,7 @@ import { businessOwner, companyAccountOf, fortuneOf, normalizeCharacter, withMon
 import { BARGAIN, badTimes, makesAYear, paying, priceOf, three } from "./firmsForSale.js";
 import { mostOf } from "./rules/numbers.js";
 import { streetAt } from "./streetTrade.js";
-import { VENTURE_KINDS, normalizeVentures, payerOf, usualOf, venturesOwners, withVenture } from "./ventures.js";
+import { VENTURE_KINDS, boostOf, monthInAll, normalizeVentures, payerOf, shareOf, usualOf, venturesOwners, withVenture } from "./ventures.js";
 
 const text = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => text(value, 200).toLowerCase();
@@ -23,6 +23,8 @@ const idOf = (spot) => `place-${hash(spot.id).toString(36)}`;
 export const hisAt = (world, spot) => normalizeVentures(world?.ventures).ventures.find((one) => one.stage !== "closed" && Number.isFinite(one.lng) && (one.id === idOf(spot) || (fold(one.name) === fold(spot.name) && Math.abs(one.lng - spot.lng) < SAME_SPOT && Math.abs(one.lat - spot.lat) < SAME_SPOT))) || null;
 /** What he has of one, in hundredths. */
 export const partOf = (venture) => venture.stake ?? 100;
+/** What one of his brings him a month, his part of it and with what he and his people add: as its own page says it. */
+export const hisMonth = (world, player, venture) => { const owners = venturesOwners(world, player); return monthInAll(venture, boostOf(venture, owners)) * shareOf(venture, owners); };
 const makes = (venture) => makesAYear(venture) / 12;
 const priced = (world, venture) => three(priceOf(venture) * (badTimes(world, venture.country) ? BARGAIN : 1));
 
