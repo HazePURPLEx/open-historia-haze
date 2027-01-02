@@ -1,0 +1,33 @@
+# Life in the great swamp
+
+Three animals for the great swamp (`p:delta-pavonis:3`), on the Fate Engine. The owner said yes to their looks and to the rules below on 2 January 2027, 17:41. They are in the game where one walks there, and stay switched off with the other made worlds: only a build with `VITE_MADE_WORLDS=1` has them.
+
+- `src/Game/Space/made/beasts/`: `swamp.js` holds every number; `minds.js` how they behave (pure, no drawing); `bodies.js` what each is built like, grown by `made/creatures/grow.js`, with the mushroom caps, the lampkin's lamp and the mirelurk's throat added; `alive.js` how a body moves, swims, bites, falls, and what a shot meets; `growWorker.js` grows them beside the page (2 to 4 seconds a kind, once); `voices.js` their sounds; `suit.js` the suit as agreed with `made/finds/suit.js`, to be replaced by that one when both join; `beasts.js` puts it together (`createBeasts`).
+- `src/Game/Space/made/creatures/`, `scripts/space-age/creatures/`, `docs/integration/worlds/creatures.md` and the change in `life/wild/gait.js` are copies from `claude/project-thread-9oxf28`, unchanged: take them from there when joining.
+- `scripts/space-age/made-worlds/`: `beasts.mjs` takes pictures in the swamp, `beastSheet.mjs` before plain grey, `beastBuild.mjs <file.html> <picture.jpg>` makes the trial page.
+
+## In the game
+- `made/join/beastsIn.js` joins them: `createLife` grows the bodies in workers, puts the animals into the walk's picture, its light and its haze, lets weapons meet them, and keeps the suit. `walk/afoot.js` makes it on that one world, for a landing by ship (`land/scene.js`) and for the walk out of a colony (`walk/Walk.jsx`).
+- `walk/FootScreen.jsx` shows "Your suit" once it is hurt; `walk/useFoot.js` says what happened when it gives out.
+- Everything is counted from another place when he goes far (`moved`), and night and day change while he is there (`hour`).
+- Notice: the section "Life in the great swamp" in `GameUI/updates/notesLiss.js`, shown only with the made worlds.
+- To stand among them without the whole game: `scripts/space-age/land-test/build.mjs`, then `stand.mjs` with `mines: true`; `off: [88.3, -13.3, 0]` is a place by the water.
+- Measured there without a graphics card: thinking 0.5 ms and moving the bodies 0.9 ms a picture, for 27 animals. They come 6 to 8 seconds after he gets out.
+
+## Rules
+- **Reedwalker**: three herds of six, health 120. Runs from whoever comes within 14 m walking or 34 m running (less when he stands still, a quarter more at night), from shots within 140 m and from hunters.
+- **Mirelurk**: health 170. By day three, alone, in the water, after whoever is in it or beside it. By night three pairs, on land too, and they see further. Opens its jaws 0.55 s before it bites. A bite takes 22 of 100 of the suit. 70 harm drives it off for 12 s. Hunts reedwalkers and comes to dead animals.
+- **Lampkin**: two groups of three, health 40. Follows him, comes close when he stands still. Its light goes out when a hunter is near.
+- The suit mends after 4 s without a bite, from empty to whole in 9 s. When it gives out he wakes where he landed and loses nothing.
+- Nothing is saved and the AI is told nothing.
+
+## Picked without being asked
+- Names, looks, sounds, all numbers, and the short tips on the trial page.
+- They keep 8 m off his towns. Nothing hunts him at the rover's wheel or in a talk.
+- Out of a colony he wakes where he came out of it: "You wake in your colony."
+- Each visit begins with new animals. The bar "Your suit". Shooting an animal doesn't count as killing a person.
+
+## Not done
+- Much of the swamp's land lies 5 to 20 m above the water in the game, and there only lampkins live: herds and hunters need water within 170 m. The ground is `made/special/`'s.
+- The swamp's older animals (`life/wild/scene.js`) are still there beside these.
+- Studying, taming, selling or bringing home; the giant. Speed on a real graphics card, and the walk out of a colony on that world, were not tried.
