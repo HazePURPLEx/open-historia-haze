@@ -23,7 +23,12 @@ All of it lies in `scripts/space-age/made-worlds/colony/`, a page of its own tha
 
 ## Tests
 
-Tests are still being finished; this part is filled in with the last commit.
+- `node --test plan/*.check.js`: 17 pass, 0 fail. `npx eslint trial turns.mjs`: no complaints.
+- All eleven load and turn in the page in 20 to 270 ms (drawn by the processor, no graphics card), and were looked at from the shaded and the sunlit side, from above, and from among them.
+- Played in Chromium: glasshouse, works and laboratory built, the water station placed, a mine refused for want of money, a walker stopped at a wall, everything taken back to 400,000 credits and 1 March 2094. Roads and paths drawn, refused through a building, taken away.
+- Not tested: a real graphics card, a phone, the Low and Medium settings with these buildings, each of the eleven half built, several of one kind, walking on the port's slabs. `trial/walk.mjs` was not run again.
+- The full suite (`npm test`) was not run: nothing the game loads has changed.
+- Known: seen from above, a faint straight edge lies in the sand west of the town. It was there before; the town's own light ends there.
 
 ## Players see
 

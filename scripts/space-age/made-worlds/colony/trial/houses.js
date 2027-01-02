@@ -7,7 +7,7 @@ import { under } from "./outlines.js";
 import { copied, createShade, loose, readTurns, some, turned } from "./turned.js";
 
 export const KINDS = ["homes", "water", "power", "mine", "works", "lab", "shipyard", "port", "garrison", "park", "air"];
-const WALLS = 3, STEEL = 4, GLASS = 5, GREEN = 6, LEAST = 0.3, smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+const WALLS = 3, STEEL = 4, GLASS = 5, GREEN = 6, LEAST = 0.3, LOW = ["port", "shipyard", "park", "garrison"], smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 export const createHouses = ({ made, base = "" }) => {
   const { renderer, scene, all } = made, kinds = new Map(), stand = new Map(); let over = false;
@@ -20,7 +20,7 @@ export const createHouses = ({ made, base = "" }) => {
     for (const [zone, list] of zones) some(list, zone === GREEN ? (green > 0 ? 1 : 0) : much[zone] ?? 1, x, y, z, zone === GREEN ? Math.max(0.02, green) : 1); shade.much(done ? 1 : smooth(0.05, 0.9, part));
   };
   /** One of a kind that is there already, turned and put on its site. */
-  const raised = (one) => { const { turns, pieces } = kinds.get(one.what).got, own = pieces.map((piece) => copied(piece)); turned(own, turns, one.site, ({ zone }) => zone === WALLS); one.zones = new Map(); for (const piece of own) { one.zones.set(piece.zone, [...(one.zones.get(piece.zone) || []), piece]); scene.add(piece.mesh); } one.shade = createShade({ turns, scene, all, least: LEAST, under: (x, z) => under(one.what, x, z, 0.5) }); one.shade.takes(one.site); };
+  const raised = (one) => { const { turns, pieces } = kinds.get(one.what).got, own = pieces.map((piece) => copied(piece)); turned(own, turns, one.site, ({ zone }) => zone === WALLS); one.zones = new Map(); for (const piece of own) { one.zones.set(piece.zone, [...(one.zones.get(piece.zone) || []), piece]); scene.add(piece.mesh); } one.shade = createShade({ turns, scene, all, least: LEAST, under: (x, z) => under(one.what, x, z, LOW.includes(one.what) ? 0.5 : 1.4) }); one.shade.takes(one.site); };
   return {
     /** Fetches a kind, once. */
     wants(what) { if (!KINDS.includes(what)) return null; if (!kinds.has(what)) { const kind = { got: null }; kind.comes = fetched(what).then((got) => { kind.got = got; }, (error) => { kinds.delete(what); console.error(error); }); kinds.set(what, kind); } return kinds.get(what).comes; },

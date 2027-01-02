@@ -47,10 +47,17 @@ def pack(folder, j, *light):
         mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; key = np.where(z == 3, mid[:, 2], np.where((z == 4) | (z == 5), mid[:, 1], 0)); j = {**j, "t": j["t"][np.argsort(key, kind="stable")]}
     if KIND: mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; j = {**j, "t": j["t"][np.argsort(np.where(z < 5, mid[:, 2], mid[:, 1]), kind="stable")]}
     if "own" in j: j = {**j, "mat": j["own"]}
+    if KIND: light = (footed(j, light[0]), *light[1:])
     if SCENE == "town": light = (seamless(j, light[0]), *light[1:])
     B.range = lambda *a: range(10) if a == (3,) else range(*a)
     try: packed(folder, j, *light)
     finally: del B.range
+
+
+def footed(j, light):
+    """What lies under the sand got no light, and uneven ground shows it: there it has that of the point nearest above the sand."""
+    from scipy.spatial import cKDTree
+    p = j["p"]; low = p[:, 2] < .05; near = ~low & (p[:, 2] < .6); far, to = cKDTree(p[near]).query(p[low]); light = light.copy(); own = np.nonzero(near)[0][to]; better = (far < 1.) & (light[own].sum(-1) > light[low].sum(-1)); k = np.nonzero(low)[0][better]; light[k] = light[own[better]]; return light
 
 
 packed, B.pack = B.pack, pack
