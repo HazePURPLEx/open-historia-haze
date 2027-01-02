@@ -69,6 +69,8 @@ const NEW_UPDATES = [
         "\"Your last order\" in space says where you are going, not just that you are on your way.",
         "The crew page says \"an engineer\".",
         "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
+        "A new game under a name you have played before no longer changes your face in the older game.",
+        "People you ask in the peoples' cities don't give you the same answer twice while they have something new to say.",
       ],
     }],
   },
