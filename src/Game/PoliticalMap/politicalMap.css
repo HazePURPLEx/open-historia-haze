@@ -80,6 +80,7 @@
 .oh-area p { margin: 4px 0 0; }
 .oh-area .oh-person-press { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .oh-flat .oh-area button { background: none; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; min-height: 44px; padding: 6px 14px; }
+.oh-flat .oh-area .oh-get button { color: var(--ink); }
 .oh-flat .oh-area button[data-strong] { background: var(--you); border-color: var(--you); color: #14181c; }
 .oh-flat .oh-area button:disabled { cursor: default; opacity: .5; }
 .oh-flat .oh-flat-life button { align-items: center; background: none; border: 0; border-radius: 8px; display: grid; gap: 10px; grid-template-columns: 30px minmax(0, 1fr); min-height: 44px; padding: 5px 10px 5px 6px; text-align: left; }
@@ -87,6 +88,23 @@
 .oh-flat-life i { align-items: center; background: #14181f; border: 2px solid; border-radius: 50%; color: #fff; display: flex; height: 30px; justify-content: center; overflow: hidden; width: 30px; }
 .oh-flat-life b, .oh-flat-life small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oh-flat-life small { color: var(--soft); font-size: 13px; font-weight: 500; }
+/* The living map (alive/Alive.jsx). */
+.oh-alive-who { align-items: center; display: flex; gap: 12px; }
+.oh-alive-who > i { align-items: center; background: #39434c; border: 3px solid; border-radius: 50%; display: flex; flex: none; font-size: 20px; font-style: normal; font-weight: 700; height: 58px; justify-content: center; overflow: hidden; width: 58px; }
+.oh-alive-who b, .oh-alive-card > b { font-size: 18px; line-height: 1.2; }
+.oh-alive-card p { color: var(--soft); font-size: 14.5px; }
+.oh-alive-card .oh-alive-text { color: var(--ink); max-height: 9.5rem; overflow: auto; }
+.oh-alive-card .oh-alive-why { color: var(--you); }
+.oh-flat-life i { font-size: 12px; font-style: normal; font-weight: 700; }
+.oh-flat-here.oh-alive-list { max-height: min(40rem, 78vh); }
+.oh-alive-list { width: min(19rem, calc(100vw - 16px)); }
+.oh-alive-list section + section { border-top: 1px solid var(--rule); }
+.oh-alive-kind { align-items: center; display: flex; }
+.oh-alive-tick { align-items: center; cursor: pointer; display: flex; flex: 1; font-size: 15px; gap: 10px; min-height: 44px; padding: 0 6px; }
+.oh-alive-tick input { accent-color: var(--you); height: 20px; margin: 0; width: 20px; }
+.oh-flat .oh-flat-life .oh-alive-open { display: flex; gap: 6px; justify-content: flex-end; min-width: 56px; padding: 5px 8px; }
+.oh-alive-list h4 { color: var(--soft); font-size: 14px; font-weight: 600; margin: 8px 8px 2px; }
+.oh-alive-list p { color: var(--soft); font-size: 13.5px; margin: 4px 8px 8px; }
 .oh-flat-card { background: var(--card); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem - var(--oh-modes-up, 0px)); overflow: auto; overscroll-behavior: contain; padding: 20px 22px; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: min(370px, calc(100vw - 40px)); z-index: 9991; }
 /* (While the Atlas says whose maps it is drawn from, or that its streets can't load, over the map's buttons, a long card ends above that: B-484.) */
 @media (min-width: 761px) { :root:has([data-atlas-credit]) .oh-flat-card { max-height: calc(100vh - 4.6rem - 5.6rem); } }

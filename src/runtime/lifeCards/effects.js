@@ -9,6 +9,8 @@ import { normalizeSchedule, withPlan } from "../schedule.js";
 import { nameBy } from "../space/age/locals.js";
 import { takenNames } from "../takenNames.js";
 import { normalizeVentures, wagePaid } from "../ventures.js";
+import { withFlightHeld, withOrderMade, withOrderSent } from "../freight.js";
+import { jobAt, withJobBegun } from "../workAndStudy.js";
 import { CHOSE, counted, TOLD, withMost, withNameKnown } from "../yourStats.js";
 import { cardsRead } from "./kept.js";
 import { gymTimes, rivalOf } from "./life.js";
@@ -74,8 +76,21 @@ export const wages = (aMonth, more = 0) => (world, { facts }) => {
 };
 export const maskKnown = (by = TOLD.small) => (world, { facts }) => withNameKnown(world, facts.mask, by).world;
 
+/** He takes the job the card is about, today, and leaves the one it takes the place of. */
+export const takesOn = () => (world, { date, facts }) => { const one = jobAt(world, facts.next, date, facts.at); return one ? withJobBegun(world, one, date, { cards: true, seed: facts.seed, by: facts.by }).world : world; };
+
+// --- What is on its way to a rocket (freight.js) -----------------------------------------------------------------------------------------------------------
+export const ordered = (what, to) => (world, { date, facts }) => withOrderMade(world, { id: facts.order, job: facts.job, owner: facts.firm, what, to, date });
+export const sent = (how) => (world, { date, facts, player }) => withOrderSent(world, facts.order, how, { date, who: player });
+export const held = (days) => (world, { facts }) => withFlightHeld(world, facts.order, days);
+
 // --- What follows ------------------------------------------------------------------------------------------------------------------------------------------
 /** Another card on a later day: `on(date)` or a number of days. */
 export const later = (card, on) => (world, { date, facts }) => withCards(world, (kept) => ({ later: [...kept.later, { card, on: typeof on === "function" ? on(date) : addGameDays(date, on), facts }] }));
+/** Somebody he has just met through `meet` comes back on a later day's card, by their first name. */
+export const meetsThen = (meet, card, days) => (world, about) => {
+  const had = new Set(normalizeCircle(world.circle).people.map((one) => one.id)), next = meet(world, about), one = normalizeCircle(next.circle).people.find((each) => !had.has(each.id));
+  return one ? later(card, days)(next, { ...about, facts: { ...about.facts, who: one.id, name: one.name.split(" ")[0] } }) : next;
+};
 /** His next session at the gym counts double (deal.js withDoubled). */
 export const nextCountsDouble = () => (world, { facts, date }) => withCards(world, () => ({ double: { from: gymTimes(world, date), on: date, why: facts.name, by: facts.by } }));

@@ -22,7 +22,7 @@ import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
-import { payCredits } from "./credits.js";
+import { builtFor, payBuilders } from "../../links/firmsBuild.js";
 import { canGreen, isFinished } from "./green.js";
 import { backedPeople, backedPrice } from "./backing.js";
 import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
@@ -104,7 +104,7 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
-export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date);
+export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date) * builtFor(world);
 // (In Dev mode his ships cost nothing to build and to keep, take no metal and burn no fuel, and every kind can be built: devMode.js.)
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] && !devModeOn(world) ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 // (With the metal it takes that isn't in store where it is built: economy.js.)
@@ -292,7 +292,7 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   if (!yard) return { world, problem: "There is no shipyard there." };
   if (fleet && !fleetNamed(world, fleet)) return { world, problem: "That fleet is not there any more." };
   if (what === "flagship" && (number > 1 || hasFlagship(world))) return { world, problem: "There is only one flagship." };
-  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = payCredits(world, player, cost, shipsSaid({ [what]: number }), when.date);
+  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = payBuilders(world, player, cost, shipsSaid({ [what]: number }), when.date);
   if (done.problem) return { world, problem: done.problem };
   const waits = ageOf(world).yards.some((one) => one.at === at), row = { id: newAgeId(world, "yard"), at, what, count: number, since: when.date, ...(waits ? {} : { on: addGameDays(when.date, daysAt(world, at, what)) }), ...(fleet ? { fleet } : {}), ...(post ? { post } : {}) };
   return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };

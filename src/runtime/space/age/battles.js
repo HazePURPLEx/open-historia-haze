@@ -89,6 +89,8 @@ export const battleRules = (world) => {
   const n = (id) => ruleNumber(world, id);
   return { his: n("b-shots"), lance: n("b-beam") / 100, aim: n("b-aim") / 1000, mendsAfter: Math.max(0.1, n("b-mends")), waits: n("b-waits"), power: 1 + n("b-power") / 100, less: 1 - n("b-less") / 100, faster: 1 + n("b-bastion") / 100,
     line: n("b-line") / 100, bare: n("b-bare") / 100, back: n("b-broken"), grows: n("b-grows") / 100, cripples: n("b-crippled") / 100, slows: n("b-lame") / 100, hisPart: n("b-part") / 100, crewMends: n("b-crew"), gives: n("b-gives") / 100, leads: n("b-leads") / 100, weaker: 1 - n("b-weaker") / 100, hopeless: n("b-hopeless"), outnumbers: n("b-outnumber"), atOnce: n("b-at-once"), plans: n("b-plans"),
+    powers: { bubble: { lasts: n("h-bubble"), rests: n("h-bubble-rests") }, leaps: { lasts: 0, rests: n("h-leaps-rests"), most: n("h-leaps"), reach: (n("h-leaps-reach") * 1000) / METRES, leap: (n("h-leaps-next") * 1000) / METRES, beside: (n("h-leaps-beside") * Math.PI) / 180, harm: n("h-leaps-harm"), large: n("h-leaps-large") },
+      slows: { lasts: n("h-slows-lasts"), rests: n("h-slows-rests"), by: n("h-slows") } },
     posts: { turret: { hull: n("b-turret-holds"), harm: n("b-turret-harm"), reach: (n("b-turret-reach") * 1000) / METRES }, drone: { hull: n("b-drone-holds"), harm: n("b-drone-harm"), keeps: (n("b-drone-far") * 1000) / METRES } } };
 };
 

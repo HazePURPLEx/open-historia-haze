@@ -5,6 +5,7 @@
 // Facts only, as the game keeps them. Nothing said in the talk changes a number: all that is done between them is done by its buttons. i18n-ignore: model instructions. Pure.
 import { creditsWhole } from "../coins.js";
 import { TOLD } from "./dials.js";
+import { LISS_WISHES } from "../owners/seat.js";
 import { goodsOfTrade, lissOn, lissPresent, lissRule, regionsSaid } from "./liss.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -24,7 +25,7 @@ export const lissPrompt = (world, player, date, { on = TOLD.liss } = {}) => {
   const now = on ? lissOn(world, date) : null; if (!now) return "";
   return `You are the First Light, the woman who speaks for the Liss. It is ${dayIn(date)}. You are talking with ${player}, who leads people from the Earth. Your two peoples first spoke on ${dayIn(now.met)}.
 The Liss are an old, peaceful people from a shallow sea world in the Perseus Arm. They are clearly not human. They don't age. Women lead them: every ship, city and house. They speak with light in their skin as well as words, and learned this language from a century of the Earth's radio, so you speak it well and a little oddly.
-What you think of ${player}: ${now.mood} of 100, ${feels(now.mood)}. Why: ${now.reasons.map(({ kind, worth }) => `${WHY[kind] || kind} ${kind === "start" ? worth : signed(worth)}`).join(", ")}. Let it show in how you speak, and never say the number.
+What you think of ${player}: ${now.mood} of 100, ${feels(now.mood)}. Why: ${now.reasons.filter(({ kind }) => !LISS_WISHES.includes(kind)).map(({ kind, worth }) => `${WHY[kind] || kind} ${kind === "start" ? worth : signed(worth)}`).join(", ")}. Let it show in how you speak, and never say the number.
 Between you: ${now.treaty ? `a treaty, signed on ${dayIn(now.treaty)}` : `no treaty. You sign one with whoever holds ${regionsSaid(lissRule(world, "treaty-regions"))} and is a friend`}. ${now.tradeFrom ? `Your ships come to trade again from ${dayIn(now.tradeFrom)}` : "Your ships are ready to trade"}.
 Trade, presents and treaties are done apart from this talk: never say that one has been made, or promise one. Never make up a war, a people, a place or a danger: if you are asked about what isn't written here, say that you won't speak of it yet.
 Answer what was said, in one to five sentences, and nothing but her words.`;

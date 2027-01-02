@@ -6,6 +6,7 @@ import { normalizeDeals } from "./deals.js";
 import { ruleHolds } from "./rules/numbers.js";
 import { nextMeeting } from "./schedule.js";
 import { himOn } from "./space/age/him.js";
+import { lifeStop } from "./heirs/end.js";
 import { heIsOn } from "./space/age/whereHe.js";
 import { lastDays } from "./space/owners/coming.js";
 import { jobGoal, jobSaid, jobsTaken } from "./space/age/jobs.js";
@@ -24,8 +25,14 @@ const meeting = (world, from) => { const next = world?.schedule ? nextMeeting(wo
 const falling = (world, from, runs) => [...lastDays(world, from), ...(world.hisSpace?.age ? jobs(world, from) : []), ...deals(world), ...arrival(world, from), ...(runs ? meeting(world, from) : [])];
 
 /** The first of them after `from`, up to `to` where there is one: { id, name, date, sides, pushes } (as votes.js has what stops a skip), or null. `runs`: for time that runs by itself. */
-export const dueStop = (world, { from = "", to = "", runs = false } = {}) => {
-  if (!world || !isGameDate(from) || !ruleHolds(world, DUE)) return null;
+export const dueStop = (world, { from = "", to = "", runs = false, player = "", start = "" } = {}) => {
+  if (!world || !isGameDate(from)) return null;
+  // (The day he dies of old age has a rule of its own, and isn't said before it comes: only a stretch that reaches it ends on it.)
+  const due = nextDue(world, { from, to, runs }), life = lifeStop(world, { from, to, player, start });
+  return life && (!due || life.date <= due.date) ? life : due;
+};
+const nextDue = (world, { from, to, runs }) => {
+  if (!ruleHolds(world, DUE)) return null;
   const all = falling(world, from, runs).filter((one) => isGameDate(one.date) && one.date > from && (!to || one.date <= to));
   const first = all.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0];
   return first ? { ...first, due: true, sides: [], pushes: [] } : null;

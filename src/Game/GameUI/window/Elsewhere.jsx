@@ -4,14 +4,17 @@ import React, { useMemo } from "react";
 import { elsewhereOf } from "../../../runtime/elsewhere.js";
 import { getActiveWorldDirection } from "../../../runtime/gameFeatures.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { openSpace } from "../../Space/openSpace.js";
 import { goTo } from "./trail.js";
 
 const NONE = Object.freeze([]);
+// (Space is no screen of the one window: it opens on the map.)
+const show = (to) => { if (to.screen !== "space") { goTo(to); return; } window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "map" } })); openSpace({ place: to.place || "" }); };
 export function Elsewhere({ world, part, date, player, country = "", beats = NONE, bare = false }) {
   const rows = useMemo(() => elsewhereOf(world, part, { date, player, country, beats }), [world, part, date, player, country, beats]); if (!rows.length) return null;
   return <section className={bare ? undefined : "ohc-card"} aria-label="What this does elsewhere">
     <small>What this does elsewhere</small>
-    {rows.map((row) => <button type="button" className="oh-win-row" key={row.name} onClick={() => goTo(row.to)}><span data-no-translate>{row.name}</span><b data-no-translate>{row.does}</b></button>)}
+    {rows.map((row) => <button type="button" className="oh-win-row" key={row.name} onClick={() => show(row.to)}><span data-no-translate>{row.name}</span><b data-no-translate>{row.does}</b></button>)}
   </section>;
 }
 
