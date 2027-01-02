@@ -146,6 +146,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "nativeEvents",
   // The cards of a life without the AI, his alone (runtime/lifeCards; none come in a shared game).
   "lifeCards",
+  // Deliveries of the job he has, his alone (runtime/freight.js).
+  "freight",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",
   "gmAudit", "gmChanges", "historyDocument", "idlePulseTick", "lastJumpSummary", "naviesRaised", "notes",
   "cancelledPublicDrafts", "pendingEventOutreach", "politicalSimulation", "seatBoards", "seatSeals", "seenFleetPostures",
