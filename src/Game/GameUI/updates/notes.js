@@ -53,6 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
   {
     id: "2027-01-payday",
     kind: "minor",
@@ -66,6 +67,23 @@ const NEW_UPDATES = [
         "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
         "All three are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
         "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
+      ],
+    }],
+  },
+  // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
+  {
+    id: "2027-01-mends-2-january",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "Somebody who invites you can be answered: the yes and no stand open on their page when you press \"Has asked you something\".",
+        "When you rename somebody who is married, their partner's page has the new name too.",
+        "On your phone's calendar you can open, change or cancel a plan that is still to come, and a plan can't be put on a day gone by.",
+        "A group of advisors can still be changed after one of them has retired.",
+        "The Sun's card counts your people at bases and on stations, and the money on it is only what the solar system brings.",
+        "A war that the story settles no longer leaves an event behind asking how it goes.",
       ],
     }],
   },

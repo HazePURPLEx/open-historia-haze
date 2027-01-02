@@ -23110,10 +23110,14 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   });
 
   // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
-  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+  // (In a life, only what will be kept of them: a war of the story's own without an Action of his is left out as the turn is written, and was told of here all the same. BUGS.md B-599.)
+  const kept = state.life?.tally && !byTheGame(state.generation)
+    ? withLifeOrderLevers({ warUpdates: merged.warUpdates, events: builtEvents }, playerActionsFor(normalizeActions(bundle.actions), bundle.game, bundle.world).filter((action) => action.status === "planned").map((action) => action.id)).result
+    : { warUpdates: merged.warUpdates, events: builtEvents };
+  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(kept.warUpdates).length || merged.loop.given.wars.length)) {
     const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
-    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
-    const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
+    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(kept.warUpdates), events: kept.events, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
+    const { ops } = warOpsOf(bundle.world, asTold, { events: kept.events, to: days.to });
     if (ops.length || merged.loop.given.wars.length) {
       const story = (await runDaysSlowly(bundle.world, days, BESIDE)).world, passed = (await runDaysSlowly(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }, BESIDE)).world;
       builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));
