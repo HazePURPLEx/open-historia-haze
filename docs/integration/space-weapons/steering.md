@@ -21,7 +21,7 @@ Press a superweapon on the map of space, then **Take control**: you sit on its b
 - The card of a chosen superweapon had lost its name under the new card's buttons (`near/near.css`).
 
 ## Open
-- The explosions and the strikes (`look/effects.js`, `impact.js`, `overGround.js`) are still their own shaders, not the engine's (`made/battle/gas.js`, `fire.js`, `sparks.js`). They move onto it next, in a pull request of their own.
+- The explosions and the strikes have moved into the Fate Engine since (`src/Game/Space/made/strikes/`): [strikes on the engine](strikes-on-the-engine.md).
 - In software drawing only: how smoothly it runs on a real graphics card isn't measured. Windows' shader compiler takes under a second for each.
 
 ## Look at it

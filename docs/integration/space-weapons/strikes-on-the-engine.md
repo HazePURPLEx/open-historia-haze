@@ -23,3 +23,16 @@ All of it is measured in a frame where the world (or star) is one in size, at 0.
 
 ## Windows
 In Windows' own shader compiler: the ground of a crater 1.4 seconds (was over 5), the waves of dust 1.0 (was 2.9). The pictures are the same.
+
+## Seen in the built game
+
+The Long Stone thrown at Venus from its own bridge:
+
+![Fire](pictures/strikes-on-the-engine/long-stone-fire.jpg)
+![Crater](pictures/strikes-on-the-engine/long-stone-crater.jpg)
+
+On the map, before (top) and after (bottom):
+
+![Before and after](pictures/strikes-on-the-engine/long-stone-before-and-after.jpg)
+
+Not measured: the speed on a real graphics card.
