@@ -37,7 +37,7 @@ The three new lines, under "Payday and what you owe", each of which can be chang
 
 ## Tests
 - New: 14 tests of the payday (`src/runtime/payday.test.js`) and 4 of the cards with the AI on. Older money tests were moved to paydays, because money no longer moves between them.
-- The whole suite, in parts, before today's newest test version was joined: only the 23 known failures and three older ones that are not from here: "no secret rules …" and "only the four that are always on are fixed" (both fail on the clean base too; they come from the owner's own changes to the rules), and "the skip is told the line only where there is someone it could be for" (`skipNights.test.js`, a file this work doesn't touch; not run on the clean base).
+- The whole suite, in parts, before today's newest test version was joined: only the 23 known failures and three older ones that fail the same way on `try/editor` `629b77459` by itself: "no secret rules …", "only the four that are always on are fixed" (both from the owner's own changes to the rules) and "the skip is told the line only where there is someone it could be for" (`skipNights.test.js`).
 - With `629b77459` joined: PENDING
 - AI requests: the same game and the same two skips of 7 days on `try/editor` and here, full text compared. Only the amount in the bank differs, no new words.
 - Played in the built game with a pretend AI: a skip of a month; running time over several paydays; a card that stops time with the AI on; no card with "Event cards" off. Playing found one crash ("Your week" after days in which no money moved), mended.
