@@ -11,7 +11,7 @@ import { partsOf } from "./parts.js";
 
 const MONTH = 365 / 12;
 // So much a month on a day: [{ key, name, amount }], in thousandths of a credit, or with `home`, which is always something that comes in, in pounds.
-export const monthOfAge = (world, date) => (world?.hisSpace?.age ? partsOf().flatMap((part) => part.month?.(world, date) || []).filter((row) => row && Number.isFinite(row.amount) && row.amount !== 0) : []);
+export const monthOfAge = (world, date) => (world?.hisSpace?.age ? partsOf(world).flatMap((part) => part.month?.(world, date) || []).filter((row) => row && Number.isFinite(row.amount) && row.amount !== 0) : []);
 
 // A purse the days are put in: { in, out, home, spent } in whole pence, `home` what came in at home and `spent` what research took there, and the thousandths over.
 export const purse = (pence) => ({ in: 0, out: 0, home: 0, spent: 0, over: { in: pence.in, out: pence.out, home: pence.home || 0 } });

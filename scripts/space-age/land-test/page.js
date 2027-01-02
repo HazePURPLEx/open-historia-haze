@@ -6,6 +6,8 @@ import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createLanding } from "../../../src/Game/Space/land/scene.js";
+import { goesOn } from "../../../src/Game/Space/land/inGame.js";
+import { sunWay } from "../../../src/Game/Space/talk/night.js";
 import { createSkies } from "../../../src/Game/Space/land/skies.js";
 import { landAt } from "../../../src/Game/Space/port/plain.js";
 import { createAfoot } from "../../../src/Game/Space/walk/afoot.js";
@@ -78,12 +80,12 @@ const meet = () => {
 const press = () => { if (now.stage !== "down") return; const { mode, state } = landing; if (mode === "ship" && state.stage === "air") landing.land(); else if (mode === "ship" && state.stage === "landed") { if (landing.goOut()) lock(); } else if (mode === "foot" && landing.goIn() && document.pointerLockElement) document.exitPointerLock(); };
 const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); };
 
-export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "", ports = [], plain = null, mines = false } = {}) => {
+export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "", ports = [], plain = null, mines = false, rover = undefined } = {}) => {
   await foundReady([now.ship]); // (How high it stands on its legs is measured from its own shape.)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); if (plain) made.world = { ...made.world, plain: { ...plain, land: landAt(made.world.maps.base, plain.port) } }; skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); // (With ore to mine he is on foot as in the game, with nobody about: walk/dig/.)
   let foot = null; const feet = mines ? { begin: (on) => { foot = createAfoot({ ...on, place, base: "assets/", hour: 11.5, calm, mines: { room: () => 80, took: () => { now.took = (now.took || 0) + 1; } } }); now.foot = foot; return foot; }, moves: () => Boolean(foot), turn: (dt, tall) => { foot.step(dt, held, { tall }); foot.draw(); }, end: () => { foot?.dispose(); foot = null; } } : null;
-  landing = createLanding({ feet, fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", ports, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
+  landing = createLanding({ feet, fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", ports, start: () => new Worker("ground-worker.js", { type: "module" }), /* (`rover`: his rover may be used, and where it is parked, or null: runtime/space/age/rover.js. What the save would be told is kept in `now`.) */ drives: rover === undefined ? null : { kept: rover, keep: (at) => { now.rover = at; } } }); size(); return { fly, landing, renderer };
 };
 const pressed = () => { for (const [box, own] of [["worlds", now.world], ["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)
@@ -107,5 +109,7 @@ const start = async () => {
   now.before = performance.now(); requestAnimationFrame(turn);
 };
 // (shoot.mjs draws single pictures: it opens the page with #still and does the rest itself.)
-window.land = { THREE, placed, now, held, pointer, build, picture, size, mark, say, meet, cityOf, AGES, get fly() { return fly; }, get landing() { return landing; }, get renderer() { return renderer; } };
+// (`passes(hour, seconds)`: the sun goes on to where the clock has it, as land/inGame.js does it.)
+let stood = null, passed = 0; const passes = (hour, seconds) => { const { site } = landing, to = sunWay(hour).applyQuaternion(site.turn); passed += seconds; if (stood && !goesOn(to.angleTo(stood), passed)) return false; stood = to.clone(); passed = 0; fly.lit.sun.copy(to); skies.sunAt(to); landing.sunMoved(); return true; };
+window.land = { THREE, passes, placed, now, held, pointer, build, picture, size, mark, say, meet, cityOf, AGES, get fly() { return fly; }, get landing() { return landing; }, get renderer() { return renderer; } };
 if (location.hash !== "#still") start();

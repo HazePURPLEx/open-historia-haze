@@ -1,9 +1,10 @@
 /*! Open Historia — the air over an ordinary world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import { Color } from "three";
 import { soilOf } from "../ground/soils.js";
-import { airOf, whiteOf } from "./air.js";
+import { airOf, SKY, whiteOf } from "./air.js";
 import { heavensOf } from "./heavens.js";
 import { createHeavens } from "./heavensOn.js";
 
@@ -25,4 +26,13 @@ test("a world that was found without air has a sky once it is given air, whateve
 });
 test("an ordinary world of ice that is given air has a clear blue sky", () => {
   const { air } = heavensOf("p:lacaille-9352:5", { air: 0.96, warmth: 0.85, water: 0.7, life: 0.8 }), { r, b } = new Color(air.high); assert.ok(b > 2 * r); assert.ok(air.ours > 0.5); assert.equal(heavensOf("p:lacaille-9352:5", { air: 0.03, warmth: 0.06, water: 0.6, life: 0 }).air, null);
+});
+// (Everything that stands in the air draws with SKY in its shader. Where it gives something of its own a name that SKY has, the graphics card refuses it, and only holes are seen.)
+test("nothing that is drawn in the air has a name of its own that the air has", () => {
+  const TYPE = "(?:float|int|bool|vec[234]|mat[234]|void|sampler2D)", plain = SKY.replace(/\/\/.*$/gm, ""), names = [...plain.matchAll(/uniform\s+(?:\w+\s+)+?([\w,\s]+);/g)].flatMap(([, all]) => all.split(",").map((one) => one.trim().split(/\s/).at(-1))).concat([...plain.matchAll(new RegExp(`\\b${TYPE}\\s+(\\w+)\\(`, "g"))].map(([, one]) => one));
+  assert.ok(names.includes("hung") && names.length > 10, names.join());
+  const top = new URL("../", import.meta.url), wrong = [];
+  for (const file of fs.readdirSync(top, { recursive: true })) { if (!/\.js$/.test(file) || /\.test\.js$/.test(file) || file.endsWith("walk/air.js")) continue; const text = fs.readFileSync(new URL(file.split("\\").join("/"), top), "utf8"); if (!/import \{[^}]*\bSKY\b[^}]*\} from "[^"]*air\.js"/.test(text)) continue;
+    for (const [, name] of text.matchAll(new RegExp(`\\b${TYPE}\\s+(\\w+)\\(`, "g"))) if (names.includes(name)) wrong.push(`${file}: ${name}`); }
+  assert.deepEqual(wrong, []);
 });

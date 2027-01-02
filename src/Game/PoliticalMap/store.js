@@ -21,16 +21,21 @@ const watchers = new Set();
 const tell = () => { for (const watcher of [...watchers]) watcher(); };
 const watch = (watcher) => { watchers.add(watcher); return () => watchers.delete(watcher); };
 const readNow = () => (failed ? "failed" : shapes);
-// Once a page: 900 KB, from the game's own files.
-export const loadShapes = () => (asked ??= fetch(SHAPES_URL).then((answer) => { if (!answer.ok) throw new Error(`The map's shapes: ${answer.status}`); return answer.json(); })
+const AGAIN_MS = 1500;
+const fetched = () => fetch(SHAPES_URL).then((answer) => { if (!answer.ok) throw new Error(`The map's shapes: ${answer.status}`); return answer.json(); });
+// Once a page: 900 KB, from the game's own files. One that can't be read is asked for a second time by itself; after that the game says so (GameUI/main/OldGame.jsx), and never shows the old map in its place.
+export const loadShapes = () => (asked ??= fetched().catch(() => new Promise((done) => { setTimeout(done, AGAIN_MS); }).then(fetched))
   .then((file) => { shapes = readShapes(madeWhole(file)); tell(); })
   .catch((error) => { console.warn("[political map]", error); failed = true; asked = null; tell(); }));
 
+export const loadShapesAgain = () => { failed = false; tell(); return loadShapes(); };
+
 export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners || {}); return ids.length > 0 && ids.filter((id) => areas.has(id)).length >= ids.length * ENOUGH; };
-const selectOwn = (world) => (world?.builtInMap === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
+// (A save that has lost the name of its map is judged by its areas alone, below.)
+const selectOwn = (world) => (world && (world.builtInMap || MADE_FOR) === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
 const selectCountry = (game) => String(game?.country ?? "");
 
-// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; net: as the Net; globe: on a ball (onBall.js); shapes }.
+// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; net: as the Net; globe: on a ball (onBall.js); failed: its file could not be read; shapes }.
 export const useFlatMap = () => {
   const owners = useRuntimeState("world", selectOwn), country = useRuntimeState("game", selectCountry) || "";
   const person = useRuntimeState("world", (world) => Boolean(world && country && playerIsPerson(world, country)), country);
@@ -39,9 +44,9 @@ export const useFlatMap = () => {
   const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
   const may = Boolean(owners && person && !role && !inSharedGame());
   useEffect(() => { if (may && !shapes && !failed) loadShapes(); }, [may]);
-  const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
+  const broken = may && now === "failed", can = may && (broken || !now || fitsShapes(owners, now.areas));
   const ground = can && mode === "world", net = can && mode === "net", globe = can && mode === "globe";
-  return { can, shown: can && ["political", "world", "net", "globe"].includes(mode), ground, net, globe, shapes: now === "failed" ? null : now };
+  return { can, failed: broken, shown: can && ["political", "world", "net", "globe"].includes(mode), ground, net, globe, shapes: now === "failed" ? null : now, person };
 };
 
 // "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the

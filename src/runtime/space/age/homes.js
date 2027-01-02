@@ -64,3 +64,5 @@ export const greatHomesIn = (world, n, date) => Object.keys(GREAT_HOMES).filter(
 export const homesRound = (world, star, date) => worldsRound(star).flatMap((it) => { const lived = homeWorldOf(world, it.key, date); return lived ? [{ world: it.name, name: lived.name }] : []; });
 /** Those he knows of on a day, for the map: { world: its look }. */
 export const homesSeen = (world, date) => Object.fromEntries(homeWorlds().map((place) => [place, homeWorldOf(world, place, date)?.look]).filter(([, look]) => look));
+/** The look of the home that goes round the same star as this world, as he knows it on a day, or "": whose works stand at the worlds round it. Only what is to be seen there goes by it. */
+export const settledFrom = (world, place, date) => { const star = starOf(place); return (star && homeWorlds().filter((one) => starOf(one) === star).map((one) => homeWorldOf(world, one, date)?.look).find(Boolean)) || ""; };

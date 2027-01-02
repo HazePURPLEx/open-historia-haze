@@ -164,7 +164,7 @@ test("App.jsx mounts the map only once a game is entered", () => {
   assert.match(app, /const gameEntered = useGameEntered\(\);/);
   // The one place the map is rendered is inside the check.
   assert.equal(app.match(/<WorldMap\b/g).length, 1);
-  assert.match(app, /\{gameEntered && \(\s*<Suspense fallback=\{null\}>\s*<WorldMap\s/);
+  assert.match(app, /\{gameEntered && \(\s*<PageGuard name="The world map"[^\n]*>\s*<Suspense fallback=\{null\}>\s*<WorldMapWhenNeeded\s/);
   // And it is still the lazy chunk, so the menu does not fetch MapLibre either.
   assert.match(app, /const WorldMap = lazy\(\(\) => import\("\.\/Game\/Map\/World\.jsx"\)\)/);
 });
@@ -217,7 +217,7 @@ test("the cover's wait, and its ceiling, start when a game is entered", () => {
   assert.match(cover, /return \{ active: entered && phase !== "done", phase, opening \};/);
   // Between a press of Play and the game landing the cover is up all the same, and cannot stay up over nothing.
   assert.match(main, /const awaitingGame = !gameEntered && !mainMenuOpen;/);
-  assert.match(main, /const showGameLoading = awaitingGame \|\| \(gameLoading\.active && Boolean\(activeGame\?\.id\)\);/);
+  assert.match(main, /const showGameLoading = awaitingGame \|\| comingBack \|\| \(gameLoading\.active && Boolean\(activeGame\?\.id\)\);/);
   assert.match(main, /if \(!awaitingGame\) return undefined;\s*const timer = setTimeout\(enterGame, LOADING_CEILING_MS\);/);
 });
 
