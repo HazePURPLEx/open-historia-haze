@@ -839,6 +839,18 @@ export const SPACE_POWERS = Object.freeze([
   part("h-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
   part("h-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
   part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+  part("h-bubble", 10, "With a power that shields your ship, nothing can hurt the ship you fly for {n} seconds. Deleted, for the whole battle.", { none: 99999, high: 99999 }),
+  part("h-bubble-rests", 60, "Then that power rests for {n} seconds.", { high: 9999 }),
+  part("h-leaps", 5, "With a power that strikes ships in a row, it leaps through up to {n} enemy ships in front of you. Deleted, through all it reaches.", { none: 9999, high: 9999 }),
+  part("h-leaps-rests", 20, "Then that power rests for {n} seconds.", { high: 9999 }),
+  part("h-leaps-reach", 3.6, "It reaches {n} km to the first ship,", { none: 9999, high: 9999 }),
+  part("h-leaps-next", 2, "and {n} km from each ship to the next.", { none: 9999, high: 9999 }),
+  part("h-leaps-beside", 29, "The first ship has to be within {n} degrees of where your ship points.", { none: 180, high: 180 }),
+  part("h-leaps-harm", 45, "It does {n} harm to each small ship, and a raider can take 30. Deleted, it destroys any small ship.", { none: 99999, high: 99999 }),
+  part("h-leaps-large", 240, "It does {n} harm to each large ship, and a warship can take 3,100 with its shield. Deleted, it destroys any large ship.", { none: 99999, high: 99999 }),
+  part("h-slows", 5, "With a power that slows time in a battle, everything but you goes {n} times slower. Deleted, it all but stands still.", { none: 1000, high: 1000 }),
+  part("h-slows-lasts", 10, "It lasts {n} seconds. Deleted, the whole battle.", { none: 99999, high: 99999 }),
+  part("h-slows-rests", 30, "Then that power rests for {n} seconds.", { high: 9999 }),
 ]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([

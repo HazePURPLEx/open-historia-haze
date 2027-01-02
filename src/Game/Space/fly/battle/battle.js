@@ -162,7 +162,7 @@ export const power = (state, key) => usePower(state, key, { foes: () => state.sh
 // The weapons fitted beside his own gun (arsenal/): fired with a key of their own.
 const secondGun = (state, input, dt) => {
   const { you } = state; if (!state.arsenal || !input) return; const strong = powerOf(state, "guns") * state.rules.his * state.sides[you.side].guns;
-  stepWeapons(state, you.down ? { ...input, second: false } : input, { gun: (spot) => gunOfHis(state, spot), meets: metShip, harm: (one, much, at, what) => harm(state, one, much, at, you.id, what), bare: (one, much, at) => bare(state, one, much, at), foes: () => state.ships.filter((one) => !one.you && there(one) && isFoe(state, you.side, one.side) && state.seconds > one.comes), low: (at) => state.balls.some((ball) => at.distanceTo(ball.at) < ball.r), aim: aimOf(state, input.aim) }, strong, dt);
+  stepWeapons(state, you.down ? { ...input, second: false } : input, { gun: (spot) => gunOfHis(state, spot), meets: metShip, harm: (one, much, at, what) => harm(state, one, much, at, you.id, what), bare: (one, much, at) => bare(state, one, much, at), foes: () => state.ships.filter((one) => !one.you && there(one) && isFoe(state, you.side, one.side) && state.seconds > one.comes), low: (at) => state.balls.some((ball) => at.distanceTo(ball.at) < ball.r), aim: aimOf(state, input.aim), now: state.mine, pace: paceOf(state) }, strong, dt);
 };
 
 // --- How they move
@@ -331,7 +331,7 @@ const counts = (state, one) => !one.k.post || !Object.keys(state.sides[one.side]
 /** A moment of it. `input`: as flight.js step takes it, for the ship he flies (left out when he flies none). */
 export const stepBattle = (state, input, own) => {
   // (`own`: how much time goes by for him, `dt`: for everybody else. The same, unless he slows it: powers.js.)
-  const dt = own * paceOf(state); state.seconds += dt; state.step = dt; const now = state.seconds, { ships } = state; state.beams.length = 0; state.large = ships.filter((one) => one.k.big && !one.gone);
+  const dt = own * paceOf(state); state.seconds += dt; state.mine = (state.mine || 0) + own; state.step = dt; const now = state.seconds, { ships } = state; state.beams.length = 0; state.large = ships.filter((one) => one.k.big && !one.gone);
   if (!(Math.floor(now * 2) === Math.floor((now - dt) * 2)) || !state.after) { state.after = new Map(); for (const one of ships) if (there(one) && one.goal) state.after.set(one.goal, (state.after.get(one.goal) || 0) + 1); }
   if (!state.planned && now > 2) { state.planned = true; if (state.sides.some(({ plan }) => plan)) tell(state, "plan", { plans: state.sides.map(({ plan }) => plan) }); }
   if (state.large.length) keepLine(state, { dt, there, isFoe, orderOf, got });
