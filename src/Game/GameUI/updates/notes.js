@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "People has a page In space: who leads your fleets, who governs your worlds and who works aboard your ships. Press one for their card there, and come back from it to their page.",
         "Power has a page In space: what waits for your answer, how far each country has come, those of yours who want something of their own and the peoples you have met. A country's own page says how it does in space as well.",
         "A card under Today about space now opens that very question, wherever you are.",
+        "The page of each people you meet says what they want.",
       ],
     }],
   },
@@ -340,7 +341,6 @@ const NEW_UPDATES = [
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
           "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
           "The Hurn may come for tribute once you have met them.",
-          "The page of each people you meet says what they want.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [
           "Borrow from them on their own page in space, once you have met them.",
