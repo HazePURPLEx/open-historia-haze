@@ -3,7 +3,8 @@
 // the same pieces, the same stones, each in the same place (land/scene.js), counted from the middle of his city. So it is one world, whichever way he came.
 import { Vector3 } from "three";
 import { overgrown } from "../../../../runtime/space/age/swampWorld.js";
-import { themeOf } from "../../../../runtime/space/age/worldThemes.js";
+import { themeFor } from "../special/quiet.js";
+import { createOver } from "./overIn.js";
 import { placeToFly } from "../../fly/places.js";
 import { groundOf } from "../../fly/oddWorld.js";
 import { landingsOn } from "../../fly/marks.js";
@@ -29,6 +30,7 @@ import { madeOn } from "./which.js";
 
 // (As far as he sees on foot over ground that goes on for ever, as land/scene.js has it.)
 // (And its haze is thinner than that over a city that stands alone, and lies low.)
+const HERE = Object.freeze({ x: 0, z: 0 });
 const FAR = 60000, CLEARER = 0.4, HAZE = 1400, RAD = Math.PI / 180;
 // (He waits until all of it is there, and nothing else goes on meanwhile: so more workers than on his way down, where he flies.)
 const MANY = Math.max(1, Math.min(5, (globalThis.navigator?.hardwareConcurrency || 4) - 2));
@@ -46,22 +48,22 @@ export const landRound = async ({ world, date, id, place, city }) => {
 export const createAfield = function* ({ from, city, seed = 0, near = "", start = undefined }) {
   const [ball] = from.balls, { place, mark } = from, { airless, seaTint, made } = from.world, { maps, look } = groundOf(from.world, null), radius = ball.r * ball.km * 1000, { bars } = city, world = { maps, look, radius, airless, seaTint, made }, plain = groundOfWorld(world), a = mark.lng * RAD, b = mark.lat * RAD, up = new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), levelAt = (at) => Math.max(plain.level(at.x, at.y, at.z), look.sea);
   const site = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(up), look.sea, heightHere(seaOf(bars))) }, ball, levelAt })(up, 0), airs = airsOf(made), its = { city, place, seed, near, lng: mark.lng, lat: mark.lat, radius, high: site.high }; yield;
-  const town = yield* townOn(its), heights = groundOfWorld({ ...world, towns: [town] }), lie = lieOn({ site, heights, town }), waiting = createWaiting(), eye = new Vector3(), last = new Vector3(); let open = null, things = null, blown = null; const hands = shared(createCrew({ world: { ...world, towns: [its] }, many: MANY, ...(start ? { start } : {}) })), ground = ahead(hands.ground, { eye: up.clone().multiplyScalar(site.radius + 1.7).toArray(), over: 1.7, radius, cuts: finestOf(radius, themeOf(place, bars)), close: [] });
+  const town = yield* townOn(its), heights = groundOfWorld({ ...world, towns: [town] }), lie = lieOn({ site, heights, town }), waiting = createWaiting(), eye = new Vector3(), last = new Vector3(); let open = null, things = null, blown = null, above = null; const hands = shared(createCrew({ world: { ...world, towns: [its] }, many: MANY, ...(start ? { start } : {}) })), ground = ahead(hands.ground, { eye: up.clone().multiplyScalar(site.radius + 1.7).toArray(), over: 1.7, radius, cuts: finestOf(radius, themeFor(place, bars, made)), close: [] });
   return {
     town, lie, /** Its air: walk/scene.js `airs`. */ airs,
     /** The ground, its stones and what the wind carries, into what walk/scene.js has made. */
     lay(walk, { calm = false } = {}) {
-      const { all, scene, camera } = walk; all.thins.value.x = 1 / (airs?.haze || HAZE); all.airy.value.z *= CLEARER; open = createOpen({ made: heights, crew: ground, radius, all, look: lookOf(soilOf(place), overgrown(place, bars), 0, () => 9999), seaTint, theme: themeOf(place, bars), land: ordinaryOf(place) }); things = createThings({ all, heights, radius, crew: hands.things }); open.from(site, site.high); things.from({ site, keepOff: lie.keepOff }); blown = createBlown(all, made, { calm }); if (blown) { blown.from({ height: lie.ground, seed }); scene.add(blown.group); }
-      scene.add(open.group, ...things.meshes); camera.far = FAR; camera.updateProjectionMatrix(); walk.ground = lie.ground;
+      const { all, scene, camera } = walk; all.thins.value.x = 1 / (airs?.haze || HAZE); all.airy.value.z *= CLEARER; open = createOpen({ made: heights, crew: ground, radius, all, look: lookOf(soilOf(place), overgrown(place, bars), 0, () => 9999), seaTint, theme: themeFor(place, bars, made), land: ordinaryOf(place) }); things = createThings({ all, heights, radius, crew: hands.things }); open.from(site, site.high); things.from({ site, keepOff: lie.keepOff }); blown = createBlown(all, made, { calm }); if (blown) { blown.from({ height: lie.ground, seed }); scene.add(blown.group); }
+      scene.add(open.group, ...things.meshes); above = made.special ? createOver(all, made) : null; if (above) scene.add(above.group); camera.far = FAR; camera.updateProjectionMatrix(); walk.ground = lie.ground;
     },
     /** Out of the way of its rocks, as solid.js says it for the city. */
     clear: (x, z, r) => things.clear(x, z, r),
     /** The ground round him, who stands at x, z, before each picture; `most`: how many pieces are taken in at a time. */
     round(walk, x, z, most = 4) {
-      eye.copy(walk.camera.position); if (!eye.lengthSq()) eye.set(x, lie.ground(x, z) + 1.7, z); const over = Math.max(0, eye.y - lie.ground(eye.x, eye.z)); open.round(eye, over, most); if (things.near(x, z) || last.distanceTo(eye) > 40) { last.copy(eye); walk.renderer.shadowMap.needsUpdate = true; } blown?.near(x, z, most > 4); things.before(walk.renderer, walk.scene, walk.camera); return over;
+      eye.copy(walk.camera.position); if (!eye.lengthSq()) eye.set(x, lie.ground(x, z) + 1.7, z); const over = Math.max(0, eye.y - lie.ground(eye.x, eye.z)); open.round(eye, over, most); if (things.near(x, z) || last.distanceTo(eye) > 40) { last.copy(eye); walk.renderer.shadowMap.needsUpdate = true; } blown?.near(x, z, most > 4); above?.near(eye, HERE, over); things.before(walk.renderer, walk.scene, walk.camera); return over;
     },
     /** Waits until what he sees first is there. */
     async ready(walk, x, z, gone) { await skinsReady(); for (;;) { const over = this.round(walk, x, z, 400), missing = open.lacks(eye, over) + things.missing; if (gone() || missing < 1 || waiting.over(missing, heights.version, performance.now())) return; await new Promise((next) => { setTimeout(next, 30); }); } },
-    dispose() { things?.dispose(); blown?.dispose(); if (open) open.dispose(); else ground.dispose(); },
+    dispose() { things?.dispose(); blown?.dispose(); above?.dispose(); if (open) open.dispose(); else ground.dispose(); },
   };
 };

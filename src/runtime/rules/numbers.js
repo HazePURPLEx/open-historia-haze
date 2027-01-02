@@ -7,7 +7,8 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
-  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive, and the day before somebody comes for your land or your money." },
+  { id: "n-lanes", usual: 1, only: true, text: "Everybody's fleets fly from star to star along the lanes, so most trips take longer than straight there. Your own ship still flies straight." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
@@ -358,6 +359,21 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
   part("b-less", 15, "and the other two {n}% weaker."),
   part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-line", 22, "Large ships do {n}% of their harm to the shield of another large ship,", { none: 100 }),
+  part("b-bare", 30, "and {n}% where that shield is down.", { none: 100 }),
+  part("b-broken", 16, "The shield of a large ship has four sides, and each breaks by itself. A broken side begins to come back {n} seconds after its last hit."),
+  part("b-grows", 1, "It comes back by {n}% a second."),
+  part("b-lame", 30, "Engines, heavy guns and what makes the shield can be shot out where the shield is down. A ship without engines still goes at {n}% of its speed.", { none: 100 }),
+  part("b-crippled", 25, "A large ship with less than {n}% of its hull left goes and shoots half as fast."),
+  part("b-part", 30, "A part of your own ship stops working once it has taken harm of {n}% of your hull.", never),
+  part("b-crew", 15, "Your crew has it working again after {n} seconds, sooner with a good engineer."),
+  part("b-gives", 60, "A side gives up and runs once it has lost {n}% of its strength. Yours never does while you are there.", never),
+  part("b-leads", 20, "The large ship that leads a side counts for {n}% more when it is lost."),
+  part("b-weaker", 20, "Without it the others of that side do {n}% less harm."),
+  part("b-hopeless", 5, "Whoever fights {n} times their own strength runs after nine seconds. Yours never do while you are there.", never),
+  part("b-at-once", 24, "At most {n} small ships of a side fly at once. The others wait for room.", { none: Infinity, high: 999 }),
+  part("b-outnumber", 2, "Once a side has {n} times as many small ships out as the other, all of them go for the large ships.", never),
+  part("b-plans", 4, "A fleet with {n} large ships or more begins with a plan, by chance: hold its line, send some of them round the other side, or shoot at one ship after another.", never),
   part("b-fitted", 3, "Your own ship takes {n} weapons beside its own gun, and one armor.", { none: 5, high: 5 }),
   part("b-mines", 5, "Of the mines you drop, {n} can be out at once. One more, and the oldest is gone.", { none: 40, high: 40 }),
   part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
@@ -688,6 +704,28 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-back", 45, "Half of that has worn off after {n} days.", { none: 0, high: 99999 }),
 ]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
+// Others in space (space/owners/): who wants what is his, a house of the Hurn that names its price, and what the Kessari lend. In the owner's approved words (2 January 2027). Only in a game that began with them.
+export const SPACE_RIVALS = Object.freeze([
+  part("q-friend", 50, "A nation or company that thinks {n} or more of 100 of you asks for your land and offers money. One that thinks less sends its warships. France, the United Kingdom, Canada, Italy and Castellane Lines only ever ask."),
+  part("q-months", 6, "Whoever comes for your land says so {n} months before they are there. Win the battle and you keep it. Lose, or have no warship there, and it is theirs, with everybody who lives there safe and sound."),
+  part("q-years", 3, "To be left alone you pay what the land brings in {n} years, and at least twice what a base there costs. That is also what a friend offers you for it."),
+  part("q-again", 10, "Whoever wanted land of yours leaves you alone for {n} years."),
+  part("q-between", 3, "At least {n} years lie between two who want something of yours."),
+  part("q-bluff", 30, "A bluff is believed {n} times in 100 by somebody as strong as you, more the stronger you are, and never more than 90 times or less than 5."),
+  part("q-hurn-first", 5, "{n} years after your first colony among the stars, a house of the Hurn may name its price."),
+  part("q-hurn-warns", 12, "It is named {n} months before they come for it. They never come to the Sun, take a world or harm whoever lives there."),
+  part("q-hurn-price", 2, "The price is what your colonies among the stars bring in {n} years, and at least £1,000,000,000. If you lose the battle they take it twice over."),
+  part("q-hurn-again", 10, "A house that was paid, or beaten, leaves you alone for {n} years."),
+  part("q-hurn-part", 25, "A house sends {n} of every 100 of its warships."),
+  part("q-hurn-won", 15, "Beat them, and the Hurn think {n} points of 100 better of you for ten years."),
+  part("k-lends", 5, "Once you have met the Kessari they lend you as much as your colonies bring in {n} years, and always up to £100,000,000. One loan at a time. They lend to your rivals as well."),
+  part("k-top", 20, "They want {n} of every 100 on top."),
+  part("k-years", 5, "You have {n} years to pay it back. You can pay sooner. Nothing is taken by itself."),
+  part("k-warns", 6, "If you haven't paid by then, Ruzhan says so and comes for it {n} months later. Until that is settled nobody believes a bluff of yours."),
+  part("k-more", 12, "Once for each loan you can ask for {n} months more, for the same part on top again."),
+  part("k-part", 5, "Ruzhan brings {n} of every 100 of their warships. Lose, and he takes what you owe out of your money. What isn't there stays owed for another year. He never takes land or harms anybody."),
+  part("k-grudge", 20, "Beat him, and you owe nothing. The Kessari think {n} points of 100 worse of you for ten years, and lend you nothing in that time."),
+]);
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -833,7 +871,7 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

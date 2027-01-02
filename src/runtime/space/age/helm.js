@@ -32,11 +32,11 @@ export const OWN_HELM = Object.freeze({
     // (Sent somewhere else on its way, it goes straight there from where it was then: him.js, `by`.)
     if (now.by && now.on >= left && now.on <= date) return { from: came, to, left: now.on, due, engine: engineByHand(world, date), by: now.by, share: part01((diffGameDays(now.on, date) + part) / Math.max(1, diffGameDays(now.on, due))) };
     const gone = part01((diffGameDays(left, date) + part) / Math.max(1, diffGameDays(left, due)));
-    const out = back && !now.by && !now.off ? roadOn(world, came, from, now.left)?.arrives : "", turned = !back ? 0 : out > now.left ? 1 - part01(diffGameDays(now.left, left) / diffGameDays(now.left, out)) : 0.5;
+    const out = back && !now.by && !now.off ? roadOn(world, came, from, now.left, { free: true })?.arrives : "", turned = !back ? 0 : out > now.left ? 1 - part01(diffGameDays(now.left, left) / diffGameDays(now.left, out)) : 0.5;
     // (Where he has flown it himself, the save knows how far it had come: the days since then have brought it on.)
     const { off: seen = null } = now, lasts = seen ? diffGameDays(seen.on, due) : 0, rests = Math.max(1, lasts) - (seen?.part || 0), rest = seen ? part01((diffGameDays(date, due) - part) / rests) : 1, off = seen?.at ? seen.at.map((v) => v * rest) : null, known = seen?.had !== undefined, share = known ? 1 - (1 - part01(seen.had)) * rest : turned + gone * (1 - turned);
     const had = known ? { had: part01(1 - (1 - part01(seen.had)) * (Math.max(1, lasts) / rests)), on: seen.on } : back ? { had: turned, on: left } : {};
-    return !from || from === to ? null : { ...(off ? { off } : {}), from, to, left, due, engine: roadOn(world, from, to, left)?.engine || engineByHand(world, date), ...had, share };
+    return !from || from === to ? null : { ...(off ? { off } : {}), from, to, left, due, engine: roadOn(world, from, to, left, { free: true })?.engine || engineByHand(world, date), ...had, share };
   },
   course: (world, to, days, when, had = 0, off = null) => withOwnCourse(world, to, days, when, off && { ...off, had: Math.round(part01(had) * 1e4) / 1e4 }),
   comes: (world, to, when) => { const on = boundFor(world, when.date) === to ? { world } : withOwnCourse(world, to, 1, when); return on.problem ? on : withCome(on.world, when); },

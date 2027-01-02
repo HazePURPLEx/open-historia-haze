@@ -18,6 +18,7 @@ import { himOn, withHimHome } from "./him.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
 import { runsShort } from "./runsShort.js";
 import { choicesOf } from "./waits.js";
+import { rivalsWaiting } from "../owners/waits.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -45,11 +46,11 @@ export const monthsOn = (date, months) => { const [year, month, day] = date.spli
 const homeOn = (world, to) => { const due = ageOf(world).him?.back?.due; return due && due < to ? due : to; };
 export const stepsAhead = (world, date) => AWAY.steps.map((step) => ({ ...step, to: monthsOn(date, step.years * 12 + step.months) })).filter(({ to }) => isGameDate(to)).map((step) => ({ ...step, to: homeOn(world, step.to) })).filter(({ to }, at, all) => to > date && (at === 0 || all[at - 1].to !== to));
 
-// What ends a skip of space on a day: a choice with `stops` that comes that day, or something a colony of his begins to run short of (runsShort.js). What was short
+// What ends a skip of space on a day: a choice with `stops` that comes that day, somebody who sets out for something of his (owners/waits.js), or something a colony of his begins to run short of (runsShort.js). What was short
 // when he pressed ends nothing: he has seen it. (What is in store changes on the first of a month and no other day.)
 const needsHim = (start, from) => {
-  const known = new Set(runsShort(start, from).map(({ key }) => key));
-  return (day, world) => choicesOf(world).open.some((one) => one.stops === true && one.on === day) || (day.endsWith("-01") && runsShort(world, day).some(({ key }) => !known.has(key)));
+  const asked = new Set(rivalsWaiting(start).map(({ id }) => id)), known = new Set(runsShort(start, from).map(({ key }) => key));
+  return (day, world) => choicesOf(world).open.some((one) => one.stops === true && one.on === day) || rivalsWaiting(world).some(({ id, stops }) => stops && !asked.has(id)) || (day.endsWith("-01") && runsShort(world, day).some(({ key }) => !known.has(key)));
 };
 
 // --- The days of space only ---------------------------------------------------------------------------------------------------------------------------

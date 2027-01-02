@@ -20,6 +20,7 @@ const FoundNow = lazy(() => import("../Space/WorthNow.jsx").then((made) => ({ de
 
 // Where each part of it is kept: his country's pages on Power, by name, or it opens on whichever country he looked at last.
 const PAGES = Object.freeze({
+  rivals: { space: true },
   business: { screen: "business", tab: "ventures" },
   family: { screen: "people", tab: "home" },
   people: { screen: "people", tab: "circle" },

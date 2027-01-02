@@ -1811,7 +1811,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["e8c18e15ae",90,"Every technology of space is found."],
 ["9a14190460",90,"Nothing is being spent on it."],
 ["c4b30b3582",90,"The galaxy: {begun} of {REGION_COUNT} regions begun{…}, {worlds} worlds{… 2}.{… 3}"],
-["85252405ab",90,"[The game's count, {date}] He is {where}.{…} Space brings {sum} a month and costs {sum 2}. People off the Earth: {people}."],
+["fab9bf37cf",90,"[The game's count, {date}] He is {where}.{…} Space brings {sum} a month and costs {creditsShort}. Prices in space are in credits (cr): 1,000 cr is worth {pounds}. People off the Earth: {people}."],
 ["c41ddb4267",90,"(The game, on what he had you do: {list}{…})"],
 ["4d551a3a8c",90,"[SPACE] crystals | do: build works or use | where: <black hole> | loads: <n>"],
 ["d2cc58027d",90,"[SPACE] relic | name: <relic> | do: sell, show or put away | to: <country that bids, or a home of his>"],

@@ -33,7 +33,7 @@ The three new lines, under "Payday and what you owe", each of which can be chang
 - No "pay now" button, and net worth doesn't take debts off.
 - What a company earns and pays still goes by the day; his own salary from it waits for the 1st.
 - Research in space that goes on by itself (`space/program.js`) doesn't hold back for bills: those files belong to the rivals' thread.
-- The AI: told since the owner's yes of 2 January 2027, 16:20 ("Yes, both lines"): "Payday: …" always, "Bills the player couldn't pay and still owes: …" only while something is owed, and "on the 1st of each month" for "every time skip" at wages, regular money, mortgage, a tenant's rent, a business's income and his own income tax. A company's tax is still paid every time skip, so that line says both. Where the payday rule is out, or nobody has a Fortune, the old words, letter for letter.
+- The AI: told since the owner's yes of 2 January 2027, 16:20 ("Yes, both lines"): "Payday: …" always, "Bills the player couldn't pay and still owes: …" only while something is owed, and "on the 1st of each month" for "every time skip" at wages, regular money, mortgage, a tenant's rent, a business's income and his own income tax. A company's tax is still paid every time skip, so that line says both. (That line went out in 0.0.76 before the owner had seen it; yes to it on 2 January, 17:33.) Where the payday rule is out, or nobody has a Fortune, the old words, letter for letter.
 
 ## Tests
 - New: 14 tests of the payday (`src/runtime/payday.test.js`) and 4 of the cards with the AI on. Older money tests were moved to paydays, because money no longer moves between them.
