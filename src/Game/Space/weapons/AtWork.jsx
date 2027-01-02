@@ -49,7 +49,7 @@ function Seed({ one, world, when, said }) {
 }
 // What came of the last flare: the same line his news has.
 const flareSaid = (world, one) => { const row = ageOf(world).told.findLast(({ on, what, id }) => on === one.flared && ((what === "weaponat" && id === one.id) || (what === "pirates" && id === one.at))); return row ? `${row.says}, on ${daySaid(one.flared)}.` : `The last one was on ${daySaid(one.flared)}.`; };
-const REST = { comets: "Press a world here to bring comets down on it.", thief: "Press a world here to take its heart.", stone: "Press a world here, and then one of its regions, to throw it.", shore: "No pirate and no storm gets past it.", scythe: "Press a world here, and then one of its regions, to burn a trench through it.", knell: "Press a world here to flatten everything on it.", grasp: "Press a world here to take its moon." };
+const REST = { comets: "Right-click a world here to bring comets down on it.", thief: "Right-click a world here to take its heart.", stone: "Right-click a world here, and then one of its regions, to throw it.", shore: "No pirate and no storm gets past it.", scythe: "Right-click a world here, and then one of its regions, to burn a trench through it.", knell: "Right-click a world here to flatten everything on it.", grasp: "Right-click a world here to take its moon." };
 const listed = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "");
 const trenchSaid = (world, place, land) => listed(trenchFrom(world, place, land).map(landSaid));
 // (Whether one of its moons is left: then the words go on after a comma.)
@@ -64,7 +64,7 @@ const workSaid = (world, { kind, at, work: { place = "", land, how, ends } }) =>
 };
 // The Maw where it lies: the pirates of its star, found or not.
 function Meals({ one, world, player, when, said }) {
-  return <><p>Press a planet with moons here, or a field of asteroids, for it to eat.</p>{!untouched(world, "maw", "", when.date, { star: one.at }) && <Quiet said={said} change={(was) => withWork(was, one.id, "", when, "", { player })}>Eat the pirates who live here</Quiet>}</>;
+  return <><p>Right-click a planet with moons here, or a field of asteroids, for it to eat.</p>{!untouched(world, "maw", "", when.date, { star: one.at }) && <Quiet said={said} change={(was) => withWork(was, one.id, "", when, "", { player })}>Eat the pirates who live here</Quiet>}</>;
 }
 export function StarPart(shared) {
   const { one, world, player, when, said } = shared; if (one.leg) return null;

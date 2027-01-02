@@ -1,4 +1,4 @@
-/*! Open Historia — sending a fleet by a press on the map: press the fleet, press where it goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — sending a fleet on the map: press the fleet, press where it goes with the right button © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner, 28 December 2026: "The fleet commands should be you seelect the ship and tell it where it goes". What is under the pointer is tried on a copy first, so the road and
 // the day on the map are those it will have. It is the same order as "Go somewhere" on its card (runtime/space/age/fleets.js, withOrder). Pure.
 import { diffGameDays } from "../../../runtime/gameDates.js";
