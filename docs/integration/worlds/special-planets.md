@@ -1,34 +1,43 @@
-# The 18 special planets: a new ground for each, drawn with the Fate Engine
+# Worlds: the 18 special planets are connected to the game
 
-**2 January 2027 · the thread "Design the 18 special planets" · `claude/project-thread-dqzh7u`.** Built on `claude/project-thread-sd66se` `e0e0edb4f`.
+**2 January 2027 · thread "Design the 18 special planets" · branch `claude/project-thread-dqzh7u`.** Built on `claude/project-thread-w0timo` `94c205b27` (the empty planets), which holds `try/editor` `629b77459`. Row 2.6 of `SATURDAY.md`.
 
 ## For the owner
-Each of the 18 planets that stand out from space now has a ground that matches what one sees from up there: the eye, the aurora, the diamond, the broken and the dry twin world, and 13 more with one idea each. Nothing of it shows in the game yet. It waits for a yes to the pictures.
+The five one-of-a-kind planets and the 13 with a theme have their new ground in the game, as in the pictures you said yes to on 2 January (15:49). Players see nothing of it yet: it is switched off with the other new worlds, and all of them come in one update.
+
+Not asked for, so it stands first: the large things of the pictures (ice blocks, towers of glass, cranes, lily leaves) now stand all over each planet and not only where one arrives. Lava there can be walked on and doesn't hurt, as on the other new planets.
 
 ## What changed
-Only new files, nothing that exists was touched:
-- `src/Game/Space/made/special/`: one file for each planet, `index.js` with the list (`specialOf(place)`), `kit.js` and `kitThemed.js` with their own shapes, `overhead.js` for the aurora.
-- `scripts/space-age/made-worlds/special.mjs` and `specialPage.js`: photographs them.
-
-## Look at one
-`WIDE=1920 node scripts/space-age/made-worlds/special.mjs <folder> start,hill p:trappist-1:4` (`HOUR=night` for its night; best for Eta Cassiopeiae IV). The views: start, hill, near, up, left, right, back, down, air.
-
-## To connect one (after the owner's yes)
-1. `madeOf(place)` in `ofPlace.js` has to ask `specialOf(place)` first, and `createMade` has to get `shapes: kitOf()` and, for the aurora, `withOver(made, say)`.
-2. `special.test.js` says that the game shows none of them yet. That line goes when they are connected.
-3. All new worlds go out in one update, with its notice.
-
-## Decided without asking
-- The sister worlds over the sea of lilies stand lower and half as wide again, so that one sees them over the flowers. The blue twin over the dry one is 9.5 degrees to each side; the red twin over the basalt coast too.
-- The violet giant over the sulphur moon is 21 degrees to each side: as large as a giant is from its nearest moon.
-- Alpha Centauri I is now a sea of lava with land afloat on it.
-- The colours are those the planets had (`worldThemes.js`), and no creature was added.
+- `made/join/which.js`: the 18 places get their own description (`special/index.js` `abroad(specialOf(place))`). Colours from space stay as they are (`fromSpace.js`).
+- `made/special/quiet.js` (new): which of the old drawing of such a planet no longer shows, so that there is one ground and not two.
+- `made/join/overIn.js` (new) and `made/special/overhead.js`: the aurora, and the floating pieces of the broken world.
+- Shared files, each with a small change that only a special planet sees: `made/join/afield.js`, `airs.js` (black sky where there is no air), `blown.js` (standing steam and smoke), `things.js`, `open/real.js`, `land/scene.js`, `life/wild/scene.js` (there only its animals, not its old plants), `fly/planet.js` and `fly/oddWorld.js` (the brown glow goes on the way down where the sky is black). `made/spread.js`: a row may say `stretch`, how much taller than wide; no other world uses it.
 
 ## Tests
-`node --test src/Game/Space/made/special/special.test.js`: 20 of 20. Each planet is the same every time, names only shapes that exist, one can stand where one arrives, and the game doesn't show it yet.
+- All tests under `src/Game/Space` and `src/runtime/space`: 2,212 pass. `updateNotices`, `noGradients`, `i18nCatalog` pass. FULLSUITE
+- Switched off: `madeOn` gives nothing for any of the 18 and no notice tells of them (`join/closed.test.js`, `special/special.test.js`).
+- All 18 landed on in the game's own drawing and photographed from 1.5 km and in four directions on the ground.
+- Landing: at each of the 220 or so named places of the 18 a ship finds room there or nearby, nowhere farther than about five kilometres.
+- Weight on the ground: 0.3 to 2.1 million triangles, 135 to 568 pieces, 43 to 55 kinds of shaders (the empty planets: up to 1.45 million and 507).
+- AI requests: nothing in this work writes to the AI. No request was captured.
 
-## Not done, not tried
-- A little over the limits of 2.5 million triangles and 330 pieces: the hot springs from the hill (2.7 million, 332 pieces) and the broken world from the hill and close by (2.7 to 2.9 million, up to 353 pieces). Fewer and simpler stones and terraces changed almost nothing, so it is probably the land itself.
-- On `sd66se` the OLD ground of the hot springs isn't drawn: `walk/air.js` and `walk/springs.js` both name something `hung`. Told "Get the Liss city playable", which holds those files.
-- The named places (shores, mountains) are not tied to the new ground yet, and the view from space hasn't been compared with it place by place.
-- Nobody has walked on one. Not tried: the built game, a real graphics card, Windows' own shaders. Of the nights only the one of Eta Cassiopeiae IV was looked at.
+## Players see
+Nothing yet. Opened (`madeOpen`): a part of the page "Ground worth landing on" in the notice `2027-01-the-liss` (`notesLiss.js`), "Eighteen worlds of their own". Pictures: `/mnt/project-files/special-planets/`.
+
+## For whoever joins it
+Join `claude/project-thread-w0timo` first; this branch lies on top of it. "Bring life to the great swamp" (`claude/project-thread-sovxla`) hangs its animals on `special/greatSwamp.js` from outside and needs nothing changed here.
+
+## Decided without asking
+- The sister worlds over the sea of lilies stand lower and half as wide again. The blue twin over the dry one is 9.5 degrees to each side; the red twin over the basalt coast too. The violet giant over the sulphur moon is 21 degrees.
+- Alpha Centauri I is a sea of lava with land afloat on it.
+- The colours are those the planets had (`worldThemes.js`), and no creature was added.
+
+## Open
+- The aurora world is blue from space and white and teal on the ground; the colours change on the way down between about 30 and 10 km. The broken world has its great cracks only from space and, smaller, on the ground.
+- Living light is made for its night. In the game only its day was looked at; its night only on the picture page.
+- Floating pieces are seen and can't be stood on or flown into.
+- Not tried: a real graphics card, Windows, a flight all the way down in the built game, saving after a landing.
+- `rooms.mjs` says "no room" for many places of these planets, old and new ground alike, because it uses rough maps; the count above was made in the game's own landing.
+
+## Look at one
+`WIDE=1920 node scripts/space-age/made-worlds/special.mjs <folder> start,hill p:trappist-1:4` (`HOUR=night` for its night). In the game's own drawing: `agree.mjs`.
