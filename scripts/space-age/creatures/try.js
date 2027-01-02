@@ -5,6 +5,7 @@ import { fitted } from "../../../src/Game/Space/made/look.js";
 import { kitOf } from "../../../src/Game/Space/made/special/index.js";
 import { withOver } from "../../../src/Game/Space/made/special/overhead.js";
 import { createBody, createKind, FINE } from "../../../src/Game/Space/made/creatures/body.js";
+import { giveLayers } from "../../../src/Game/Space/made/creatures/coat.js";
 import { kindOf } from "../../../src/Game/Space/made/creatures/kinds.js";
 import { inSteps } from "../../../src/Game/Space/fly/pace.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
@@ -14,6 +15,7 @@ const skins = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.SKINS), 
 const LEVELS = { maximum: "low", medium: "maximum", low: "medium" }; let graphics = "maximum", hour = "day", it = null, walker = null, herds = [], frame = 0, before = 0, busy = false, now_ = null, pictures = 0; const took = [], grown = new Map();
 // Each kind is grown once, by three workers side by side.
 const growers = Array.from({ length: 3 }, from_(window.GROWER)), asked = new Map(); let next = 0; for (const one of growers) one.onmessage = ({ data }) => { const back = asked.get(data.id); asked.delete(data.id); if (data.error) back.no(new Error(data.error)); else back.ok(data.made); };
+const skinDrawn = new Promise((ok, no) => { const id = (next += 1); asked.set(id, { ok, no }); growers[id % 3].postMessage({ id, layers: true }); }).then(giveLayers);
 const grownOf = (kind) => { if (!grown.has(kind.id)) grown.set(kind.id, new Promise((ok, no) => { const id = (next += 1); asked.set(id, { ok, no }); growers[id % 3].postMessage({ id, body: kind.body, fine: FINE }); })); return grown.get(kind.id); };
 
 /** A herd of one kind round a spot: each goes a little, stands, looks up, and goes on. */

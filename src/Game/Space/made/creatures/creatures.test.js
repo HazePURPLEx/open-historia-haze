@@ -1,10 +1,11 @@
 /*! Open Historia — what every creature has to keep to © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Group } from "three";
+import { BufferGeometry, Group, Material, Sphere, Vector3 } from "three";
 import { createGait } from "../../life/wild/gait.js";
 import { FINE, gaitOf } from "./body.js";
 import { grow } from "./grow.js";
+import { createJelly } from "./jelly.js";
 import { kindOf, WORLDS } from "./kinds.js";
 
 const SEEDS = [3, 11], every = Object.entries(WORLDS).flatMap(([world, { plans }]) => plans.flatMap((plan) => SEEDS.map((seed) => kindOf(world, seed, plan))));
@@ -16,4 +17,10 @@ test("every body grows: no broken numbers, every point held by bones, its feet o
 test("a coarser net has fewer faces", () => { const [a, b, c] = FINE.map((fine) => grow(every[0].body, fine).net.faces.length); assert.ok(a > b * 1.5 && b > c * 1.5, `${a} ${b} ${c}`); });
 test("walking, its feet keep their places while they stand", () => {
   for (const kind of every.filter(({ seed }) => seed === SEEDS[0])) { const { bones } = grow(kind.body, FINE[2]), gait = createGait(gaitOf(kind.body), bones, {}), on = new Group(); on.add(gait.root); const was = new Map(); let worst = 0; for (let n = 0; n < 240; n += 1) { on.position.z += kind.pace.walk / 60; on.updateWorldMatrix(true, false); gait.pose(1 / 60, { speed: kind.pace.walk }); for (const leg of gait.legs) { if (!leg.high && leg.at) { const before = was.get(leg.name); if (before) worst = Math.max(worst, before.distanceTo(leg.at)); was.set(leg.name, leg.at.clone()); } else was.delete(leg.name); } } assert.ok(worst < 0.02, `${kind.id} slides ${worst}`); }
+});
+test("a jelly is grown like the rest, makes its way only in the air, and never breaks", () => {
+  for (const world of Object.keys(WORLDS)) { const kind = kindOf(world, 1, "jelly"); assert.deepEqual(kindOf(world, 1, "jelly"), kind); const { net, skin, bones, size } = grow(kind.body, FINE[1]); for (const one of [net, skin]) for (const [name, list] of Object.entries(one)) for (const v of list) if (!Number.isFinite(v)) assert.fail(`${kind.id}: ${name}`);
+    const g = () => Object.assign(new BufferGeometry(), { boundingSphere: new Sphere(new Vector3(), 1) }), m = new Material(), shade = { mesh: new Group(), lay() {} }, of = { kind, size, bones, shapes: [g(), g(), g()], skins: [g(), g(), g()], walls: [m, m], coat: m }; shade.mesh.geometry = g(); const one = createJelly(of, shade), body = one.object.children[0]; let highest = 0, went = 0, stood = 0;
+    for (let n = 0; n < 1200; n += 1) { one.pose(1 / 60, { speed: 1, turn: 0.3 * Math.sin(n / 90), floor: () => 0 }); const y = body.position.y, flat = body.children.find((o) => o.isBone).scale.y; assert.ok(Number.isFinite(y) && y >= -1e-9 && flat > 0.5 && flat < 1.5, `${kind.id}: ${y} ${flat}`); highest = Math.max(highest, y); if (one.moves() === 0) { stood += 1; assert.equal(y, 0); } went += one.moves() / 60; }
+    assert.ok(highest > 0.1 && highest < 1, `leaps ${highest}`); assert.ok(stood > 300, `stands ${stood}`); assert.ok(went > 14 && went < 26, `went ${went} in 20 s at 1 m/s`); one.dispose(); }
 });
