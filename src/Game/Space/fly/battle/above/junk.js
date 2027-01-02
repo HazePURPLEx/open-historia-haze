@@ -1,7 +1,7 @@
 /*! Open Historia — a battle on one level: wreckage that floats, is dragged and thrown, and the pieces that break off © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Sums only. Each piece: { id, at, way, turn, axis, spin, r (how far round, in lengths), look ("" for a half of a ship: `of` has which), big (a half), held (who has hold of it), thrown: { by, side } while it was thrown and still flies fast, born }.
 import * as THREE from "three";
-import { HEAVY_ARMS } from "../../../../../runtime/space/weapons.js";
+import { middleOf } from "../../../made/battle/halves.js";
 import { ABOVE } from "./numbers.js";
 import { flat, level, shove } from "./sail.js";
 
@@ -36,17 +36,15 @@ export const tearOff = (kit, state, one, at) => {
   one.torn = cut; const out = V(ahead ? side * 0.5 : side, 0, ahead ? -0.8 : 0.1).applyQuaternion(one.turn); half(kit, state, one, new THREE.Vector4(-cut.x, -cut.y, -cut.z, -cut.w), one.way.clone().multiplyScalar(0.7).addScaledVector(out, 11), l * (ahead ? 0.24 : 0.2)); kit.tore.push({ id: one.id, of: kit.junk.at(-1) });
   for (const it of one.parts) if (it.gun !== undefined && it.at.x * cut.x + it.at.y * cut.y + it.at.z * cut.z < cut.w) it.out = true;
 };
-/** Where a piece is, to take hold of or to hit: a half of a ship turns about the ship's middle, and lies to one side of it. */
-export const middleOf = (one, into = V()) => (one.big ? into.set(one.cut.x, one.cut.y, one.cut.z).multiplyScalar(one.cut.w + one.r * 0.7).applyQuaternion(one.turn).add(one.at) : into.copy(one.at));
 /** A moment of all of them. */
 export const drift = (kit, state, dt, { harm, tell, isFoe, there }) => {
   for (const one of kit.junk) {
     one.at.addScaledVector(one.way, dt); one.turn.premultiply(q.setFromAxisAngle(one.axis, one.spin * dt)); one.hot = Math.max(0, one.hot - dt * 0.08); const quick = one.way.length(); if (!one.held) one.way.multiplyScalar(Math.exp(-(quick > 30 ? 0.22 : 0.05) * dt));
-    a.copy(one.at).sub(state.frame.at); const out = a.length(); if (out > ABOVE.field * 1.25) { one.gone = true; continue; }
+    a.copy(one.at).sub(state.frame.at); const out = a.length(); if (out > ABOVE.field * (state.kit.flat ? 1.25 : 4)) { one.gone = true; continue; }
     if (!one.thrown) continue; if (quick < FAST) { one.thrown = null; continue; } const mid = middleOf(one);
     for (const it of state.ships) {
-      if (!there(it) || state.seconds < it.comes || !isFoe(state, one.thrown.side, it.side) || one.thrown.had.has(it.id)) continue; q.copy(it.turn).invert(); a.copy(mid).sub(it.at).applyQuaternion(q); const [w, , l] = it.k.half; if (Math.hypot(a.x / (w + one.r), a.z / (l + one.r)) > 1) continue;
-      one.thrown.had.add(it.id); const much = HEAVY_ARMS.tractor.harm * (one.r / 10) * Math.min(1.3, quick / HEAVY_ARMS.tractor.quick), at = it.k.big ? mid.clone().lerp(it.at, 0.3) : it.at.clone(); shove(state, it, one.way.clone().multiplyScalar(Math.min(1, (one.r * 1.6) / it.k.half[2])), at); harm(state, it, much, at, one.thrown.by, "tractor", "tractor", one.thrown.side); tell(state, "heavy", { what: "crashed", at, r: one.r });
+      if (!there(it) || state.seconds < it.comes || !isFoe(state, one.thrown.side, it.side) || one.thrown.had.has(it.id)) continue; q.copy(it.turn).invert(); a.copy(mid).sub(it.at).applyQuaternion(q); const [w, , l] = it.k.half; if (Math.hypot(a.x / (w + one.r), state.kit.flat ? 0 : a.y / (it.k.half[1] + one.r), a.z / (l + one.r)) > 1) continue;
+      one.thrown.had.add(it.id); const much = kit.rows.tractor.harm * (one.r / 10) * Math.min(1.3, quick / kit.rows.tractor.quick), at = it.k.big ? mid.clone().lerp(it.at, 0.3) : it.at.clone(); shove(state, it, one.way.clone().multiplyScalar(Math.min(1, (one.r * 1.6) / it.k.half[2])), at); harm(state, it, much, at, one.thrown.by, "tractor", "tractor", one.thrown.side); tell(state, "heavy", { what: "crashed", at, r: one.r });
       if (it.k.big) { one.way.multiplyScalar(-0.18); one.thrown = null; break; }
     }
   }

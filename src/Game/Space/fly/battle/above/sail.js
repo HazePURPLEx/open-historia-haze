@@ -5,9 +5,9 @@ import { goes, turns } from "../parts.js";
 import { ABOVE } from "./numbers.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V(), want = V(), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
-/** On the plane: a way without what of it goes up, and a place brought down to it. */
-export const flat = (state, way) => way.addScaledVector(state.frame.up, -way.dot(state.frame.up));
-export const level = (state, at) => at.addScaledVector(state.frame.up, -a.copy(at).sub(state.frame.at).dot(state.frame.up));
+/** On the plane: a way without what of it goes up, and a place brought down to it. (In a battle that isn't on one level both are left as they are.) */
+export const flat = (state, way) => (!state.kit?.flat ? way : way.addScaledVector(state.frame.up, -way.dot(state.frame.up)));
+export const level = (state, at) => (!state.kit?.flat ? at : at.addScaledVector(state.frame.up, -a.copy(at).sub(state.frame.at).dot(state.frame.up)));
 /** How quickly a large ship goes at full burn, and turns. */
 export const topOf = (one) => one.k.speed * ABOVE.quicker * goes(one);
 export const turnOf = (one) => Math.min(ABOVE.turns, one.k.turn * ABOVE.nimbler) * turns(one);
@@ -43,12 +43,12 @@ export const sailItself = (state, one, { order, goal, led }, dt) => {
 export const settle = (state, one, dt) => {
   if (one.shove) { one.at.addScaledVector(one.shove, dt); one.shove.multiplyScalar(Math.exp(-ABOVE.slows * dt)); if (one.shove.lengthSq() < 0.04) one.shove = null; }
   if (one.twist) { one.front.applyAxisAngle(state.frame.up, one.twist * dt); one.twist *= Math.exp(-1.5 * dt); if (Math.abs(one.twist) < 0.004) one.twist = 0; }
-  level(state, one.at); flat(state, one.front); if (one.front.lengthSq() < 1e-6) one.front.copy(state.sides[one.side].face); one.front.normalize(); flat(state, one.way);
+  if (!state.kit.flat) { one.front.normalize(); return; } level(state, one.at); flat(state, one.front); if (one.front.lengthSq() < 1e-6) one.front.copy(state.sides[one.side].face); one.front.normalize(); flat(state, one.way);
   a.copy(one.at).sub(state.frame.at); const out = a.length(); if (out > ABOVE.field && !one.leaves) one.at.addScaledVector(a, -((out - ABOVE.field) / out) * ease(1.6, dt));
 };
 /** Something throws it: `way` times what it is, at most so quick. `at`: where it was hit, or nothing: then it isn't turned. */
 export const shove = (state, one, way, at = null) => {
-  if (one.k.still) return; (one.shove ||= V()).add(flat(state, a.copy(way))); const quick = one.shove.length(); if (quick > ABOVE.thrown) one.shove.multiplyScalar(ABOVE.thrown / quick);
+  if (one.k.still || one.you) return; (one.shove ||= V()).add(flat(state, a.copy(way))); const quick = one.shove.length(); if (quick > ABOVE.thrown) one.shove.multiplyScalar(ABOVE.thrown / quick);
   if (at && one.k.big) { b.copy(at).sub(one.at); one.twist = clamp((one.twist || 0) + b.cross(way).dot(state.frame.up) / (one.k.half[2] ** 2 * 1.6), -1.4, 1.4); }
 };
 /** Large ships are solid: two that meet are pushed apart, and two of different sides that meet hard are hurt. */

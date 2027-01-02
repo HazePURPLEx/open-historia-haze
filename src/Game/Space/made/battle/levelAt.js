@@ -1,5 +1,5 @@
-/*! Open Historia — which way a battle on one level lies, at the world it is fought at © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// From above one wants the dark sky behind the ships, so that shots and beams stand out, the Sun on their backs, and the great world ahead once one looks from behind his ship. So the level is turned until that is so; where the battle is stays as where.js withBattle has it.
+/*! Open Historia — the Fate Engine's battles: which way a battle on one level lies, at the world it is fought at © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// From above one wants the dark sky behind the ships, so that shots and beams stand out, the Sun on their backs, and the great world ahead once one looks from behind his ship. So the level is turned until that is so; where the battle is stays as fly/battle/where.js withBattle has it.
 import * as THREE from "three";
 
 const V = (...at) => new THREE.Vector3(...at), SIDE = 0.72, LEAN = 0.26, HIGH = 0.34;

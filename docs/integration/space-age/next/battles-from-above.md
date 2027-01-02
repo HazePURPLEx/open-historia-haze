@@ -35,14 +35,15 @@ Distances in km, harm as the battle counts it. For size: a warship's hull holds 
 Giving up is unchanged: the pirates run once 60% of their strength is lost.
 
 ## How it is built
-- `src/Game/Space/fly/battle/above/`: `numbers.js`, `kit.js` (the way in), `sail.js` (movement), `heavy.js` (the eight weapons), `junk.js` (wreckage), `view.js` (the two places to look from), `look.js` (drawing), `where.js` (which way the level lies).
+- On the Fate Engine, `src/Game/Space/made/battle/`: how all of it looks, and the view from above. How to use it elsewhere, also in an ordinary 3D battle: `battles-on-the-fate-engine.md`, last section.
+- The sums, `src/Game/Space/fly/battle/above/`: `numbers.js`, `kit.js` (the way in), `sail.js` (movement), `heavy.js` (the eight weapons), `junk.js` (wreckage).
 - `battle.js` and `scene.js` take an optional `kit` and `view`. Without them a fight is exactly as before: two fights gave the same result to the last digit on `5c39430c3` and here.
 - Weapons are rows of `WEAPONS`, their numbers `HEAVY_ARMS` in `weapons.js`. No normal ship carries one. Nothing is told to the AI.
 - No new shaders: the hole, lines, lightning and beams are the ones there were.
 - The page: `node scripts/space-age/battle-above/build.mjs [folder]`.
 
 ## Checked
-- All tests of battles, weapons and space sums, and nine new ones for this.
+- All tests of battles, weapons and space sums, and ten new ones for this.
 - Ten test fights of four ships against 29 pirates, as the page has them: simply flown, 5 of 5 won in 2 to 3 minutes; left alone, 3 of 5 won, all in 2½ to 5 minutes.
 - The page in Chromium with real keys and buttons; a whole fight to its end sheet and "Fight again". Drawn in software it is quicker from above than the 3D battle page, and slower from behind.
 

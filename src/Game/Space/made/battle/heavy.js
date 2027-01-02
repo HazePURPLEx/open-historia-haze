@@ -1,23 +1,20 @@
-/*! Open Historia — what the heavy weapons of a battle on one level look like © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Draws what stands in the kit's `things`, `beams`, `ropes` and `junk`, and tells of its "heavy" events. Everything is lent by battle/scene.js: its sparks, fires, rings, flames, beams and hulls; the hole and the lines are the arsenal's, the lightning the powers'.
+/*! Open Historia — the Fate Engine's battles: what the eight heavy weapons and torn-off pieces look like © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Giant cannon, sweeping beam, missile swarm, gravity well, drones, chain lightning, mines, tractor beam, and the wreckage it throws. Any battle can use it, seen from above or from a ship; what the weapons do is fly/battle/above/heavy.js, or whoever else works it out.
+// `heard({ what, … })` once for each thing that happens; `draw(dt, { things, beams, ropes, junk, tore, ships, shots, up, seconds })` for each picture, between begin and end of the lists that were lent.
 import * as THREE from "three";
-import { HEAVY_ARMS } from "../../../../../runtime/space/weapons.js";
-import { createBalls, createLines, SHAPES } from "../../arsenal/look.js";
-import { createLightning } from "../../../made/powers/lightning.js";
-import { box, hullOf, tube } from "../../shapes.js";
-import { middleOf } from "./junk.js";
+import { HEAVY_ARMS } from "../../../../runtime/space/weapons.js";
+import { createLightning } from "../powers/lightning.js";
+import { ARM_SHAPES } from "./armShapes.js";
+import { middleOf } from "./halves.js";
+import { createBalls } from "./holes.js";
+import { createLines } from "./lines.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HOT = [1, 0.62, 0.28], BLUE = [0.45, 0.74, 1], TEAL = [0.25, 1, 0.82], RED = [1, 0.16, 0.05], AMBER = [1, 0.7, 0.32], WHITE = [1, 0.95, 0.86];
-// A drone: a flat wedge with two small engines and a gun under its nose.
-const DRONE = (the) => {
-  the.add(hullOf([{ z: -1.5, w: 0.1, top: 0.08, flat: 0.6, side: 0.04 }, { z: -0.4, w: 0.42, top: 0.2, flat: 0.55, side: 0.1 }, { z: 0.9, w: 0.5, top: 0.26, flat: 0.55, side: 0.14 }, { z: 1.2, w: 0.34, top: 0.18, flat: 0.55, side: 0.1 }]), "dark2");
-  for (const s of [1, -1]) { const wing = box(s * 0.95, 0, 0.55, 1, 0.07, 0.72); the.add(wing, "side"); the.add(tube(s * 1.42, 0, -0.25, 1.05, 0.13, 0.13, 10), "steel"); the.engine(s * 0.24, 0, 1.2, 0.15, 0.9, BLUE); } the.add(tube(0, -0.2, -1.7, -0.2, 0.06, 0.06, 8), "steel"); the.lamp(0, 0.3, 0.3, 0.3, BLUE);
-};
-export const LOOKS = Object.freeze({ mine: SHAPES.mine, torpedo: SHAPES.torpedo, drone: { make: DRONE } });
-export const ROOMS = Object.freeze({ mine: 110, torpedo: 8, drone: 30 });
+export const HEAVY_SHAPES = Object.freeze({ mine: ARM_SHAPES.mine, torpedo: ARM_SHAPES.torpedo, drone: ARM_SHAPES.drone });
+export const HEAVY_ROOMS = Object.freeze({ mine: 110, torpedo: 8, drone: 30 });
 const SIZE = Object.freeze({ mine: 3.4, shell: 5, drone: 4 });
 
-/** `lent`: what scene.js lends. `heard(event)`, and `draw(state, dt)` between begin and end of the lists. */
+/** `lent`: what scene.js lends. Gives { group, heard, draw, clear, dispose }. */
 export const createHeavyLook = ({ all, camera, sparks, bursts, rings, flames, beams, hulls, spray, light, jolt, burning, grit, jet, shard, scar, pointOn, breaksOff, far, calm }) => {
   const group = new THREE.Group(), lines = createLines(all, 1400), balls = createBalls(all, 8), lightning = createLightning(all, { calm }); group.add(lines.mesh, balls.mesh, lightning.mesh);
   const dice = Math.random, any = () => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), m = new THREE.Matrix4(), turn = new THREE.Quaternion(), spot = V(), way = V(), size = V(), AHEAD = V(0, 0, -1), trails = new Map(); let seconds = 0, up = V(0, 1, 0);
@@ -60,25 +57,29 @@ export const createHeavyLook = ({ all, camera, sparks, bursts, rings, flames, be
   };
   return {
     group, heard: (one) => HEARD[one.what]?.(one), clear: () => { trails.clear(); lightning.clear(); },
-    draw: (state, dt) => {
-      const { kit } = state; seconds += dt; up = state.frame.up; lines.begin(); balls.begin(); for (const one of kit.things) DRAW[one.kind](one, dt);
+    draw: (dt, { things, beams: burns, ropes, junk, tore, ships, shots, up: up_, seconds: now }) => {
+      seconds += dt; up = up_; lines.begin(); balls.begin(); for (const one of things) DRAW[one.kind](one, dt);
       // The beam that sweeps: as thick as a house is high, with fire wherever it goes in.
-      for (const one of kit.beams) { const tint = one.side ? [1, 0.3, 0.08] : [0.3, 0.72, 1], wide = (9 + 0.8 * Math.sin(seconds * 40)) * one.much; beams.add([one.from.x, one.from.y, one.from.z, wide], [one.to.x, one.to.y, one.to.z, one.much], [...tint, 0]); sparks.show(one.from, 46 * one.much, tint); light(one.from, 16, 0.05, tint); for (const at of one.hits) { sparks.show(at, 30 + 8 * dice(), [1, 0.75, 0.45]); light(at, 14, 0.06, HOT); if (dt > 0) { spray(at, 4, 60, HOT, { size: 0.05, lives: 0.8, streak: 0.05 }); if (dice() < 0.3) bursts.burn({ at: at.clone().addScaledVector(any(), 4), r: 4 + 5 * dice(), lives: 0.7 }); } } }
+      for (const one of burns) { const tint = one.side ? [1, 0.3, 0.08] : [0.3, 0.72, 1], wide = (9 + 0.8 * Math.sin(seconds * 40)) * one.much; beams.add([one.from.x, one.from.y, one.from.z, wide], [one.to.x, one.to.y, one.to.z, one.much], [...tint, 0]); sparks.show(one.from, 46 * one.much, tint); light(one.from, 16, 0.05, tint); for (const at of one.hits) { sparks.show(at, 30 + 8 * dice(), [1, 0.75, 0.45]); light(at, 14, 0.06, HOT); if (dt > 0) { spray(at, 4, 60, HOT, { size: 0.05, lives: 0.8, streak: 0.05 }); if (dice() < 0.3) bursts.burn({ at: at.clone().addScaledVector(any(), 4), r: 4 + 5 * dice(), lives: 0.7 }); } } }
       // The swarm: each missile leaves a bright line behind it, that fades.
-      for (const one of state.shots) if (one.arm === "swarm" && one.trace) { const rows = [...one.trace.map(({ at }) => at), one.at], many = rows.length, tint = one.side ? [1, 0.42, 0.14] : [1, 0.74, 0.36]; for (let n = 1; n < many; n += 1) lines.add(rows[n - 1], rows[n], 2.6, tint, 1.3, 2, 0.75 * (1 - (n - 1) / (many - 1 || 1)), 3, 1.5, 0.75 * (1 - n / (many - 1 || 1))); sparks.show(one.at, 9, tint); }
+      for (const one of shots) if (one.arm === "swarm" && one.trace) { const rows = [...one.trace.map(({ at }) => at), one.at], many = rows.length, tint = one.side ? [1, 0.42, 0.14] : [1, 0.74, 0.36]; for (let n = 1; n < many; n += 1) lines.add(rows[n - 1], rows[n], 2.6, tint, 1.3, 2, 0.75 * (1 - (n - 1) / (many - 1 || 1)), 3, 1.5, 0.75 * (1 - n / (many - 1 || 1))); sparks.show(one.at, 9, tint); }
       // The tractor beam: threads of light that run from the ship round whatever it holds.
-      for (const one of kit.ropes) { const across = way.copy(one.to).sub(one.from).cross(up).normalize().clone(); for (let n = -2; n <= 2; n += 1) { const to = one.to.clone().addScaledVector(across, n * one.r * 0.42), from = one.from.clone().addScaledVector(across, n * 1.2); lines.add(from, to, 5, TEAL, 0.8 + 0.25 * Math.sin(seconds * 9 + n * 2), 1, 0.2, n * 7.7); } beams.add([one.from.x, one.from.y, one.from.z, 5], [one.to.x, one.to.y, one.to.z, 0.4], [...TEAL, 0]); sparks.show(one.to, one.r * 3, TEAL.map((v) => v * 0.28)); light(one.to, 8 + one.r * 0.2, 0.05, TEAL); }
+      for (const one of ropes) { const across = way.copy(one.to).sub(one.from).cross(up).normalize().clone(); for (let n = -2; n <= 2; n += 1) { const to = one.to.clone().addScaledVector(across, n * one.r * 0.42), from = one.from.clone().addScaledVector(across, n * 1.2); lines.add(from, to, 5, TEAL, 0.8 + 0.25 * Math.sin(seconds * 9 + n * 2), 1, 0.2, n * 7.7); } beams.add([one.from.x, one.from.y, one.from.z, 5], [one.to.x, one.to.y, one.to.z, 0.4], [...TEAL, 0]); sparks.show(one.to, one.r * 3, TEAL.map((v) => v * 0.28)); light(one.to, 8 + one.r * 0.2, 0.05, TEAL); }
       // Ships whose great cannon warms gather light at the bow.
-      for (const one of state.ships) for (const arm of one.heavy || []) if (arm.warm > 0 && !one.gone) { const t = 1 - arm.warm / HEAVY_ARMS.giant.warms, at = one.at.clone().addScaledVector(one.front, one.k.half[2]); sparks.show(at, 10 + 46 * t * t, AMBER.map((v) => v * (0.3 + 0.7 * t))); light(at, 20 * t, 0.05, AMBER); if (dt > 0) for (let n = 0; n < 3; n += 1) { const out = any().multiplyScalar(30 + 20 * dice()); sparks.add({ kind: 1, at: at.clone().add(out), way: out.clone().multiplyScalar(-2.4).add(one.way), lives: 0.4, size: 0.4, tint: AMBER, streak: 0.1 }); } }
-      for (const one of kit.junk) {
+      for (const one of ships) for (const arm of one.heavy || []) if (arm.warm > 0 && !one.gone) { const t = 1 - arm.warm / HEAVY_ARMS.giant.warms, at = one.at.clone().addScaledVector(one.front, one.k.half[2]); sparks.show(at, 10 + 46 * t * t, AMBER.map((v) => v * (0.3 + 0.7 * t))); light(at, 20 * t, 0.05, AMBER); if (dt > 0) for (let n = 0; n < 3; n += 1) { const out = any().multiplyScalar(30 + 20 * dice()); sparks.add({ kind: 1, at: at.clone().add(out), way: out.clone().multiplyScalar(-2.4).add(one.way), lives: 0.4, size: 0.4, tint: AMBER, streak: 0.1 }); } }
+      for (const one of junk) {
         if (one.big) { if (one.old && !one.seen) { one.seen = true; breaksOff({ k: one.old.k, id: 0, side: 1 }, one, 0.85); } if (one.thrown) trail({ id: one.id, at: middleOf(one) }, { lives: 0.5, thin: 1, wide: 4, tint: TEAL.map((v) => v * 0.5) }); continue; }
         m.compose(one.at, one.turn, size.setScalar(one.r)); hulls.put(one.look, m, { close: true, hurt: 0.4 + 0.5 * one.hot, seed: (one.id * 0.37) % 1, hot: one.hot * 0.5 }); if (one.hot > 0.4 && dt > 0 && dice() < dt * 2) bursts.burn({ at: one.at.clone(), way: one.way.clone(), r: one.r * 0.35, lives: 0.7 }); if (one.thrown) trail(one, { lives: 0.5, thin: 1, wide: one.r * 0.3, tint: TEAL.map((v) => v * 0.5) });
       }
-      for (const it of kit.tore.splice(0)) { const one = state.byId.get(it.id); breaksOff(one, it.of); }
+      for (const it of tore.splice(0)) { const one = ships.find(({ id }) => id === it.id); breaksOff(one, it.of); }
       // (Lightning crawls over whoever it has shut down.)
-      if (dt > 0) for (const one of state.ships) if (one.k.big && !one.gone && one.jammed > state.seconds && dice() < dt * 7) lightning.strike(pointOn(one), pointOn(one), { wide: 1.6, lives: 0.25, forks: 1 });
+      if (dt > 0) for (const one of ships) if (one.k.big && !one.gone && one.jammed > now && dice() < dt * 7) lightning.strike(pointOn(one), pointOn(one), { wide: 1.6, lives: 0.25, forks: 1 });
       drawTrails(dt); lines.end(); balls.end(); lightning.draw(dt, camera);
     },
     dispose: () => { lines.dispose(); balls.dispose(); lightning.dispose(); },
   };
 };
+/** For battle/scene.js `view`: a battle seen as it always was, with the heavy weapons in it. */
+export const HEAVY_VIEW = Object.freeze({ shapes: HEAVY_SHAPES, rooms: HEAVY_ROOMS, create: (lent) => { const looks = createHeavyLook(lent); return { ...looks, high: false, draw: (state, dt) => looks.draw(dt, heavyOf(state)) }; } });
+/** What `draw` needs, out of a battle with a kit (fly/battle/above/kit.js). */
+export const heavyOf = (state) => ({ things: state.kit.things, beams: state.kit.beams, ropes: state.kit.ropes, junk: state.kit.junk, tore: state.kit.tore, ships: state.ships, shots: state.shots, up: state.frame.up, seconds: state.seconds });

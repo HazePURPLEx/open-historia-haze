@@ -1,62 +1,18 @@
 /*! Open Historia — what the weapons fitted beside a ship's own gun look like © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Draws what stands in an arsenal's `things` (fire.js) and tells of its events: { kind: "arms", what }. The lights, bursts, rings, flames and hulls are those of whoever draws the rest (battle/scene.js); here are only the shapes
-// of what is fired, and three things nothing else has: a line with a coil round it (the rail gun), lightning, and a hole with its ring of fire.
+// Draws what stands in an arsenal's `things` (fire.js) and tells of its events: { kind: "arms", what }. The lights, bursts, rings, flames and hulls are those of whoever draws the rest (battle/scene.js); and the shapes of what is fired,
+// lines, lightning and holes are the Fate Engine's (made/battle: armShapes.js, lines.js, holes.js).
 import * as THREE from "three";
-import { ADDED, LOOPED, NOISE, OVER } from "../../works/real/kit.js";
-import { box, hullOf, tube } from "../shapes.js";
+import { ARM_SHAPES } from "../../made/battle/armShapes.js";
+import { createBalls } from "../../made/battle/holes.js";
+import { createLines } from "../../made/battle/lines.js";
 import { trailOf } from "../shots.js";
 import { chosen, frontOf } from "./fire.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ICE = [0.5, 0.78, 1], HOT = [1, 0.62, 0.28], AMBER = [1, 0.72, 0.34], ARC = [0.55, 0.85, 1], RED = [1, 0.14, 0.05];
 
-// --- The shapes, made as the ships are (battle/models.js `bake`), so that the same light, shade and dirt lie on them.
-const MINE = (the) => {
-  const ball = new THREE.IcosahedronGeometry(0.62, 2); the.add(ball, "slate"); the.studs(ball, 90, 0.07, () => true, "ribs");
-  for (const turn of [[0, 0, 0], [Math.PI / 2, 0, 0], [0, 0, Math.PI / 2]]) { const ring = new THREE.TorusGeometry(0.66, 0.055, 8, 26); ring.rotateX(turn[0]); ring.rotateY(turn[2]); the.add(ring, "burnt"); }
-  const rows = []; for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], ...[1, -1].flatMap((a) => [1, -1].flatMap((b) => [1, -1].map((c) => [a * 0.577, b * 0.577, c * 0.577])))]) rows.push({ at: [x * 0.55, y * 0.55, z * 0.55], to: [x * 1.12, y * 1.12, z * 1.12], thick: 0.085 }, { at: [x * 1.06, y * 1.06, z * 1.06], to: [x * 1.2, y * 1.2, z * 1.2], thick: 0.15 }); the.beams(rows, "steel");
-};
-const TORPEDO = (the) => {
-  the.add(tube(0, 0, -1.7, 1.5, 0.36, 0.36, 22), "deck"); the.add(hullOf([{ z: -2.35, w: 0.06, top: 0.06, flat: 0.6, side: 0.03 }, { z: -2.15, w: 0.24, top: 0.24, flat: 0.55, side: 0.1 }, { z: -1.7, w: 0.37, top: 0.37, flat: 0.45, side: 0.16 }]), "orange");
-  for (const z of [-1.62, -0.55, 0.75, 1.42]) the.add(tube(0, 0, z - 0.05, z + 0.05, 0.4, 0.4, 22), "ribs"); the.add(tube(0, 0, -1.35, -1.15, 0.372, 0.372, 22), "side"); the.add(box(0, 0.37, 0.1, 0.18, 0.1, 0.9), "dark"); the.add(box(0, -0.37, 0.1, 0.18, 0.1, 0.9), "dark");
-  for (let n = 0; n < 4; n += 1) { const t = (n * Math.PI) / 2 + Math.PI / 4, fin = box(0, 0.6, 1.25, 0.05, 0.5, 0.62); fin.rotateZ(t); the.add(fin, "night"); } the.engine(0, 0, 1.5, 0.3, 1.1, HOT);
-};
-const DART = (the) => { the.add(tube(0, 0, -0.5, 0.45, 0.085, 0.085, 10), "missile"); the.add(tube(0, 0, -0.78, -0.5, 0.085, 0.012, 10), "orange"); for (let n = 0; n < 4; n += 1) { const fin = box(0, 0.15, 0.34, 0.02, 0.16, 0.2); fin.rotateZ((n * Math.PI) / 2); the.add(fin, "dark"); } };
-/** For createHulls: what each is made from, and how many of it there can be. */
-export const SHAPES = Object.freeze({ mine: { make: MINE }, torpedo: { make: TORPEDO }, dart: { make: DART } });
+/** For createHulls: what each is made from (the engine's, made/battle/armShapes.js), and how many of it there can be. */
+export const SHAPES = Object.freeze({ mine: ARM_SHAPES.mine, torpedo: ARM_SHAPES.torpedo, dart: ARM_SHAPES.dart });
 export const ROOMS = Object.freeze({ mine: 44, torpedo: 4, dart: 32 });
-
-// --- Lines: a rail gun's (`kind` 0), lightning (1) and a piece of a trail (2: hot where it is new, then smoke), each always turned to whoever looks, and never thinner than can be seen.
-export const createLines = (all, most = 1600) => {
-  const flat = new THREE.PlaneGeometry(2, 2, 1, 1), g = new THREE.InstancedBufferGeometry(); g.index = flat.index; g.setAttribute("position", flat.attributes.position); const put = (name) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }, from = put("from_"), to = put("to_"), hue = put("hue"), how = put("how"); let used = 0;
-  const m = new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: all,
-    vertexShader: "attribute vec4 from_, to_, hue, how; varying vec2 q; varying vec4 c, h; varying float path; void main() { q = vec2(position.x, position.y * .5 + .5); c = hue; h = how; path = distance(from_.xyz, to_.xyz); vec3 a = (viewMatrix * vec4(from_.xyz, 1.)).xyz, b = (viewMatrix * vec4(to_.xyz, 1.)).xyz; if (a.z > -.2 && b.z < -.2) a = mix(b, a, (b.z + .2) / (b.z - a.z)); else if (b.z > -.2 && a.z < -.2) b = mix(a, b, (a.z + .2) / (a.z - b.z)); vec3 w = mix(a, b, q.y); w += normalize(cross(b - a, w)) * position.x * (mix(from_.w, to_.w, q.y) + (how.z > 1.5 ? .0016 : .003) * -w.z); gl_Position = projectionMatrix * vec4(w, 1.); }",
-    fragmentShader: `precision highp float; varying vec2 q; varying vec4 c, h; varying float path; uniform float seconds; ${NOISE}
-      void main() { float x = q.x, along = q.y * path, age = h.x, a; vec3 tint = c.rgb;
-        if (h.z < .5) { float left = 1. - age, turn = along * .42 - age * 5., wide = .16 + .66 * pow(age, .55), clear = 1. - smoothstep(.5, 2.4, fwidth(turn)), dust = cloudy(vec3(along * .11, x * 1.6, h.y + age * 1.4), 4);
-          float heart = exp(-x * x * (900. - 780. * age)) * pow(left, 1.4) * 2.6, coil = 0.; for (float n = 0.; n < 2.; n++) { float t = turn + n * 3.1416, d = x - sin(t) * wide; coil += exp(-d * d * (260. - 190. * age)) * (.45 + .55 * cos(t)) ; }
-          float haze = exp(-x * x * (14. - 9. * age)) * smoothstep(.34, .8, dust) * .55; a = heart + (coil * clear * .9 + haze) * pow(left, 1.7); a *= smoothstep(1., .75, abs(x)) * smoothstep(0., .004, q.y) * smoothstep(1., .6, q.y); tint = mix(tint, vec3(.95, .98, 1.), clamp(heart * .6, 0., 1.)); }
-        else if (h.z > 1.5) { float t = mix(h.x, h.w, q.y), hot = exp(-t * 9.); a = exp(-x * x * 5.) * smoothstep(1., .75, abs(x)) * pow(1. - t, 1.6); tint = mix(vec3(.085, .08, .077) * (.6 + .8 * wave(vec3(t * 40. + h.y, x * 2., h.y))), mix(c.rgb, vec3(1.), .5 * exp(-x * x * 12.) * hot), hot); }
-        else { float beat = floor(seconds * 24.) * 3.7 + h.y, still = 4. * q.y * (1. - q.y); a = 0.; for (float n = 0.; n < 3.; n++) { float bend = (cloudy(vec3(along * .16, beat + n * 9., n), 4) - .5) * 1.7 + (wave(vec3(along * .9, beat, n * 5.)) - .5) * .3, d = x - bend * still * (.6 + n * .5); a += (exp(-d * d * 1400.) * 1.7 + exp(-abs(d) * 9.) * .22) * (n < .5 ? 1. : .42 * step(.42, wave(vec3(along * .08, beat, n)))); } a *= pow(1. - age, .8) * (.7 + .3 * dice(vec3(beat, 1., 2.))) * smoothstep(1., .8, abs(x)); tint = mix(tint, vec3(1.), clamp(a - .6, 0., .8)); }
-        gl_FragColor = vec4(tint * a * c.a, 0.); }` }), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 9; g.instanceCount = 0;
-  return { mesh, begin: () => { used = 0; }, add: (a, b, wide, tint, bright, kind, age, seed, wide2 = wide, age2 = age) => { if (used >= most) return; from.setXYZW(used, a.x, a.y, a.z, wide); to.setXYZW(used, b.x, b.y, b.z, wide2); hue.setXYZW(used, ...tint, bright); how.setXYZW(used, age, seed, kind, age2); used += 1; }, end: () => { g.instanceCount = used; for (const one of [from, to, hue, how]) { one.clearUpdateRanges(); one.addUpdateRange(0, used * 4); one.needsUpdate = true; } }, dispose: () => { g.dispose(); flat.dispose(); m.dispose(); } };
-};
-
-// --- A ball of lightning (`kind` 0), and a hole that light itself falls into, with what it has torn off going round it in a glowing ring (1): the line of sight is bent on its way past, so the ring's far side stands up over it.
-export const createBalls = (all, most = 6) => {
-  const flat = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = flat.index; g.setAttribute("position", flat.attributes.position); const put = (name) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }, spot = put("spot"), axis = put("axis"), how = put("how"); let used = 0;
-  const m = new THREE.ShaderMaterial({ ...OVER, depthWrite: false, uniforms: { ...all, still: { value: 0 } },
-    vertexShader: "attribute vec4 spot, axis, how; varying vec3 p, c; varying vec4 n, h; varying vec2 q; void main() { q = position.xy; c = spot.xyz; n = vec4(axis.xyz, spot.w); h = how; vec4 w = viewMatrix * vec4(c, 1.); w.xy += position.xy * spot.w; p = (inverse(viewMatrix) * w).xyz; gl_Position = projectionMatrix * w; }",
-    fragmentShader: `precision highp float; varying vec3 p, c; varying vec4 n, h; varying vec2 q; uniform vec3 eye; uniform float seconds; ${LOOPED}
-      void main() { float d = length(q); if (d > 1.) discard; float r = n.w, age = h.y, much = h.z;
-        if (h.x < .5) { float t = seconds * 3.4 + age, ang = atan(q.y, q.x), arcs = 0.; for (int k = 0; k < 3 + still; k++) { float s = float(k) * 7.3, bend = cloudy(vec3(q * 3.2 + s, t + s), 3); arcs += exp(-abs(fract(bend * 3. + ang * .3183 * float(k + 1)) - .5) * 26.) * smoothstep(.95, .25, d) * .7; } float shell = exp(-pow((d - .42 + .07 * wave(vec3(q * 5., t * 2.))) * 15., 2.)), heart = exp(-d * d * 26.); vec3 v = vec3(.45, .8, 1.) * (arcs + shell * .8 + exp(-d * 4.6) * .7) + vec3(1.) * heart * 1.5; gl_FragColor = vec4(v * much * smoothstep(1., .7, d), 0.); return; }
-        // (In lengths of the hole itself, whose edge is at 1.)
-        float unit = r / 9.; vec3 at = (eye - c) / unit, way = normalize(p - eye), up = normalize(n.xyz); float toMiddle = -dot(at, way); at += way * max(0., toMiddle - 10.); vec3 sum = vec3(0.); float hid = 0., spin = seconds * 5.; bool fell = false; vec3 cross_ = cross(at, way); float h2 = dot(cross_, cross_);
-        for (int k = 0; k < 64 + still; k++) { float far = length(at); if (far < 1.) { fell = true; break; } if (far > 13. && dot(at, way) > 0.) break; float stepped = clamp(far * .16, .06, .8); vec3 next = at + way * stepped; way = normalize(way - 1.5 * h2 * at / pow(far, 5.) * stepped); float s0 = dot(at, up), s1 = dot(next, up);
-          if (s0 * s1 < 0.) { vec3 hit = mix(at, next, s0 / (s0 - s1)); float a = length(hit); if (a > 1.7 && a < 6.6) { vec3 east = normalize(cross(up, vec3(.31, .2, .93))), north = cross(up, east); float t = atan(dot(hit, north), dot(hit, east)), swirl = t - spin / pow(a, 1.5) + 2.6 * log(a); float w = cloudy(vec3(cos(swirl) * a * 1.1, sin(swirl) * a * 1.1, a * 1.6), 5), band_ = smoothstep(1.7, 2.1, a) * smoothstep(6.6, 3., a), side = 1. + .62 * dot(normalize(cross(up, hit)), -normalize(at - next)); vec3 f = mix(vec3(1.25, .36, .07), vec3(1.3, 1.12, .92), smoothstep(4.6, 1.9, a)) * band_ * smoothstep(.28, .8, w) * pow(side, 2.4) * 2.1; sum += f * (1. - hid); hid = 1. - (1. - hid) * (1. - .75 * band_ * smoothstep(.3, .7, w)); } }
-          at = next; }
-        float dark = fell ? 1. : 0., b = sqrt(h2), rim = exp(-pow((b - 2.62) * 5., 2.)) * (fell ? 0. : 1.); sum += vec3(1., .86, .7) * rim * 1.1; dark = max(dark, exp(-max(0., b - 2.6) * .9) * .55); float edge = smoothstep(1., .72, d); gl_FragColor = vec4((1. - exp(-sum * 1.25)) * much * edge, max(dark, hid) * much * edge); }` }), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 7; g.instanceCount = 0;
-  return { mesh, begin: () => { used = 0; }, add: (at, r, kind, age, much, way = null) => { if (used >= most) return; spot.setXYZW(used, at.x, at.y, at.z, r); axis.setXYZW(used, way?.x || 0, way?.y ?? 1, way?.z || 0, 0); how.setXYZW(used, kind, age, much, 0); used += 1; }, end: () => { g.instanceCount = used; for (const one of [spot, axis, how]) { one.clearUpdateRanges(); one.addUpdateRange(0, used * 4); one.needsUpdate = true; } }, dispose: () => { g.dispose(); flat.dispose(); m.dispose(); } };
-};
 
 /**
  * `with_`: what whoever draws the rest lends: { all (what every shader of its shares), sparks, bursts, rings, flames, hulls, light(at, strong, lives, tint), jolt(at, much), spray(at, many, quick, tint, how), far(at) (1 close by, more the further off), and where it has them burning(at, many, quick, wide, way, lives) and grit(at, many, quick, way, wide) }.
