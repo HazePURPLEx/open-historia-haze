@@ -130,7 +130,7 @@ function Steered({ fleet = "", weapon = "", kind, seen = null, said, bars, onEnd
       fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); if (weapon) fly.current.within = true; size(); await fly.current.ready(); if (gone) return; void roam.current.fill(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
     })().catch((error) => { console.warn("[fleet]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
-      const { movementX: right, movementY: up } = event, small = Math.abs(right) < 400 && Math.abs(up) < 400, { eyes } = held.current; if (latest.current.mode !== "in") return; /* (A browser tells of a move as well where only what lies under a still pointer has changed: his ship would turn to where the button was that he pressed.) */ if (event.type === "pointermove" && !right && !up) return;
+      const { movementX: right, movementY: up } = event, small = Math.abs(right) < 400 && Math.abs(up) < 400, { eyes } = held.current; if (latest.current.mode !== "in") return;
       if (eyes) { if (small) { eyes.right += right * 0.0035; eyes.up = Math.max(-1.35, Math.min(1.35, eyes.up - up * 0.0035)); } return; }
       pointer.current = { x: (event.clientX / window.innerWidth) * 2 - 1, y: 1 - (event.clientY / window.innerHeight) * 2 };
     }, onOut = () => { pointer.current = { x: 0, y: 0 }; }, onUp = (event) => { if (event.button === 0) { held.current.fire = false; held.current.power = false; } if (event.button === 2 && held.current.eyes) { held.current.eyes = null; onMove(event); } };

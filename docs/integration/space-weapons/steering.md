@@ -16,7 +16,6 @@ Press a superweapon on the map of space, then **Take control**: you sit on its b
 - Sitting down in another ship straight from the map of the last gave no picture (`FleetFlight.jsx`, a picture of its own for each).
 - Coming back from the map in a cockpit at another star closed the map of space with a fault (`FleetFlight.jsx`).
 - At a small world one sat down with that world hidden under the bow. One whose bridge is high over its bow stands farther off now. (Left: from the Long Winter's bridge a moon as small as Titania still lies below the picture; V shows it.)
-- On sitting down the ship turned to where the mouse had last been, on the button, before the player moved it.
 - The Flare Hook's fire came in with a straight cut edge. It is a ball of fire now.
 - At a giant the text named the giant while the arrow pointed to its moon. Both name the moon now.
 - The card of a chosen superweapon had lost its name under the new card's buttons (`near/near.css`).
