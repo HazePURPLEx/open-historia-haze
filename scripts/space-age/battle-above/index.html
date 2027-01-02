@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space battle from above</title>
+<meta name="claude:search" content="A space battle seen from above, to play in the browser with mouse and keyboard: fly one of four large warships against 29 pirates near Saturn, switch ship mid-fight, give orders, and use eight heavy weapons such as a giant cannon, a gravity well, chain lightning and a tractor beam. Top-down action like an arcade space shooter, with realistic 3D ships; one key looks from behind the ship. A trial page for a game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/*! Open Historia — the trial page of a space battle seen from above © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(13 18 24 / 88%); --line: #35404c; --ink: #f1f4f6; --soft: #b4bec8; --gold: #dba94c; --blue: #7fb2dd; --green: #86c98c; --red: #ff7a5c; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #000; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#over { pointer-events: none; }
+.fights #space { cursor: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: default; }
+h1 { margin: 0; font-size: 32px; line-height: 1.1; }
+h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+p { margin: 0; }
+.gold { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; padding: 8px 32px; }
+.gold:hover:enabled { background: #ecbf69; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.sheet { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow-y: auto; padding: 24px 28px; display: grid; gap: 18px; }
+.soft { color: var(--soft); }
+.two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; }
+dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; font-size: 15px; align-content: start; }
+dt { font-weight: 600; white-space: nowrap; }
+dd { margin: 0; color: var(--soft); }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th { text-align: start; font-weight: 400; color: var(--soft); padding: 5px 16px 5px 0; }
+td { padding: 5px 0; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#fight { position: fixed; inset: 0; pointer-events: none; }
+#fight > * { position: absolute; }
+#names { left: 16px; top: 14px; padding: 7px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#names b { color: var(--ink); font-size: 16px; display: block; }
+#right { right: 16px; top: 14px; display: flex; gap: 8px; align-items: center; }
+#right button { pointer-events: auto; }
+#quick:not(:empty) { padding: 9px 12px; background: var(--panel); border-radius: 10px; }
+#quick { font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#call { left: 50%; top: 60px; transform: translateX(-50%); padding: 8px 18px; font-size: 17px; font-weight: 600; text-align: center; }
+#squad { left: 16px; bottom: 16px; width: 250px; display: grid; gap: 6px; }
+#squad > div { padding: 6px 12px 9px; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
+#squad b { font-size: 16px; }
+#squad span { font-size: 14px; color: var(--soft); }
+#squad .on { border-color: var(--gold); background: #2b2517; }
+#squad .gone { opacity: .5; }
+.bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: #2b343d; margin-top: 4px; overflow: hidden; }
+.bar::before { content: ""; display: block; height: 100%; width: calc(var(--much, 1) * 100%); background: var(--tint); }
+#arms { left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; }
+#arms > div { width: 196px; padding: 8px 14px 11px; position: relative; overflow: hidden; }
+#arms b { display: block; font-size: 16px; }
+#arms span { font-size: 14px; color: var(--soft); }
+#arms > div::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--much, 1) * 100%); background: var(--blue); }
+#arms .ready { border-color: var(--blue); }
+#arms .ready::after { background: var(--gold); }
+#orders { right: 16px; bottom: 16px; padding: 10px 14px; width: 210px; font-size: 15px; color: var(--soft); display: grid; gap: 3px; }
+#orders b { color: var(--ink); display: inline-block; width: 22px; }
+#orders .on { color: var(--gold); }
+@media (max-width: 1080px) { #orders { bottom: auto; top: 74px; } }
+@media (max-width: 780px) { .two { grid-template-columns: 1fr; } #arms > div { width: 130px; } #squad { width: 180px; } }
+</style>
+</head>
+<body>
+<canvas id="space"></canvas><canvas id="over"></canvas>
+<div id="fight" hidden>
+  <div id="names"><b id="ours"></b><span id="theirs"></span></div>
+  <div id="right"><span id="quick"></span><button type="button" id="turn">From behind (V)</button><button type="button" id="sound" aria-pressed="true">Sound on</button><button type="button" id="stop">Stop</button></div>
+  <div id="call" class="panel" role="status" hidden></div>
+  <div id="squad"></div>
+  <div id="arms"><div class="panel"><b>Main guns</b><span>Left mouse button</span></div><div class="panel" data-arm="0"><b></b><span>Right mouse button</span></div><div class="panel" data-arm="1"><b></b><span>Space</span></div></div>
+  <div id="orders" class="panel"></div>
+</div>
+<div id="start" class="sheet panel">
+  <div><h1>Space battle from above</h1><p class="soft">Four ships of yours against 29 pirates. You fly one and can switch to another at any moment. The other three fight by themselves.</p></div>
+  <div class="two">
+    <section><h2>Keys</h2><dl><dt>W, S</dt><dd>ahead, back</dd><dt>A, D</dt><dd>turn</dd><dt>Mouse</dt><dd>aim, left button: main guns</dd><dt>Right button</dt><dd>first heavy weapon</dd><dt>Space</dt><dd>second heavy weapon</dd><dt>1 to 4</dt><dd>switch to another ship</dd><dt>Q</dt><dd>others attack what you point at</dd><dt>E, R, F</dt><dd>follow you, hold, fall back</dd><dt>V</dt><dd>look from behind the ship, and back</dd><dt>Wheel</dt><dd>nearer, further</dd></dl></section>
+    <section><h2>Your ships and their heavy weapons</h2><dl id="what"></dl></section>
+  </div>
+  <div class="row"><button type="button" id="go" class="gold" disabled>Getting ready…</button><span id="wrong" class="soft"></span></div>
+</div>
+<div id="end" class="sheet panel" hidden style="width:min(560px,calc(100% - 32px))"><h1 id="how"></h1><table id="sums"></table><div class="row"><button type="button" id="again" class="gold">Fight again</button></div></div>
+<script type="module" src="./page.js"></script>
+</body>
+</html>

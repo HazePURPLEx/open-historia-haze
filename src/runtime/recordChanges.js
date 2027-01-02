@@ -38,7 +38,7 @@ import { normalizeSums, withSumsWoundBack } from "./countrySums.js";
 import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
-import { spaceMoved, withLaunchesBack } from "./space/program.js";
+import { SPACE_CHANGED, spaceMoved, withLaunchesBack } from "./space/program.js";
 import { formatGameDateReadable } from "./gameDates.js";
 import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
@@ -853,8 +853,11 @@ const lastBuilt = (before, after) => {
   const last = Object.fromEntries(Object.entries(now.last || {}).filter(([key, on]) => was.last?.[key] !== on).map(([key]) => [key, was.last?.[key] || ""]));
   return { ...(Object.keys(last).length ? { last } : {}), ...(same(was.form, now.form) ? {} : { form: { was: was.form || null, made: now.form || null } }) };
 };
+// `says`: what came of it, in the words of whatever did it. It stands where there would only be a line that says nothing.
+const SAYS_NOTHING = new Set([SPACE_CHANGED, "What others have in space changed"]);
+const saidIn = (notes, says) => { const more = says ? notes.filter((note) => !SAYS_NOTHING.has(note)) : notes; return says && (!notes.length || more.length < notes.length) ? [says, ...more] : notes.length ? notes : ["Records changed"]; };
 const PEOPLE_LISTS = ["circle", "household", "phone"];
-export const withRecordChange = (before, asGiven, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
+export const withRecordChange = (before, asGiven, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null, says = "" } = {}) => {
   if (!asGiven || typeof asGiven !== "object") return asGiven;
   const given = withDeathDays(before, asGiven, text(date, 20));
   // What it makes of the people on his lists is part of it: somebody he has now met, in the words of their card. It was worked out only as the
@@ -879,7 +882,7 @@ export const withRecordChange = (before, asGiven, { id = "", source = "", date =
     source: text(source, 80) || "Unknown",
     player: text(player, 120),
     ...(text(messageId, 160) ? { messageId: text(messageId, 160) } : {}),
-    notes: notes.length ? notes : ["Records changed"],
+    notes: saidIn(notes, text(says, 200)),
     ...(sheet.length ? { sheet } : {}),
     sections,
     stats,

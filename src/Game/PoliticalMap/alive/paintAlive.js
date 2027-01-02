@@ -83,16 +83,16 @@ export const paintFaces = (g, marks, { picture, colours, over = null, names = fa
 export const HAPPENS = Object.freeze({
   news: ["#f2b33d", "M12 5v8.5M12 18v.4"], crowd: ["#f2b33d", "M7 21V4h11l-2.5 4L18 12H7"], war: ["#ff6b57", "M5 4l14 14M19 4L5 18M4 15l5 5M20 15l-5 5"], enemy: ["#ff6b57", "M12 4v9M12 18v.4"], friend: ["#7cb8f0", "M5 12l5 5L20 7"], storm: ["#8fd0e6", "M6 14a4 4 0 0 1 1-7.9A5.5 5.5 0 0 1 17.6 8 3.6 3.6 0 0 1 18 14M12 12l-3 5h5l-3 5"],
 });
-// `tags`: [{ x, y, w, h, mark, title, age }]. `age`: how many seconds it has been there, for the ring that calls him to it.
+// `tags`: [{ x, y, w, h, mark, title, age }]. `age`: how many seconds it has been there, for the one ring as it comes.
 export const paintTags = (g, tags, { over = null, still = false } = {}) => {
   g.save(); g.lineCap = g.lineJoin = "round"; g.textBaseline = "middle";
   for (const one of tags) {
     const { x, y, h, mark, title, age, wide } = one, [colour, path] = HAPPENS[mark] || HAPPENS.enemy, left = x - h / 2, top = y - h / 2;
-    if (!still && age < 4) { const t = (age % 1.3) / 1.3; g.globalAlpha = (1 - t) * 0.8; g.strokeStyle = colour; g.lineWidth = 3; g.beginPath(); g.roundRect(left - t * 16, top - t * 16, h + t * 32, h + t * 32, 8 + t * 12); g.stroke(); g.globalAlpha = 1; }
-    g.fillStyle = "rgba(20,24,31,.96)"; g.strokeStyle = one === over ? "#fff" : colour; g.lineWidth = 2; g.beginPath(); g.roundRect(left, top, wide, h, 8); g.fill(); g.stroke();
-    g.fillStyle = colour; g.beginPath(); g.roundRect(left, top, h, h, 8); g.fill();
-    g.save(); g.translate(x - 9, y - 9); g.scale(0.75, 0.75); g.strokeStyle = INK; g.lineWidth = 2.8; g.stroke(new Path2D(path)); g.restore();
-    if (wide > h) { g.font = `700 14px ${FONT}`; g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText(title, left + h + 9, y + 0.5); }
+    if (!still && age < 1.3) { const t = age / 1.3; g.globalAlpha = (1 - t) * 0.6; g.strokeStyle = colour; g.lineWidth = 1.5; g.beginPath(); g.roundRect(left - t * 8, top - t * 8, h + t * 16, h + t * 16, 5 + t * 7); g.stroke(); g.globalAlpha = 1; }
+    g.fillStyle = "rgba(20,24,31,.88)"; g.strokeStyle = one === over ? "#fff" : INK; g.lineWidth = one === over ? 1.5 : 1; g.beginPath(); g.roundRect(left, top, wide, h, 5); g.fill(); g.stroke();
+    g.fillStyle = colour; g.beginPath(); g.roundRect(left, top, h, h, 5); g.fill();
+    g.save(); g.translate(x - 6, y - 6); g.scale(0.5, 0.5); g.strokeStyle = INK; g.lineWidth = 2.8; g.stroke(new Path2D(path)); g.restore();
+    if (wide > h) { g.font = `600 12px ${FONT}`; g.textAlign = "left"; g.fillStyle = "#eef1f4"; g.fillText(title, left + h + 7, y + 0.5); }
   }
   g.restore();
 };

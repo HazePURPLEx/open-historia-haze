@@ -21,7 +21,7 @@ import { beforeDoors } from "./seatInside.js";
 import { createWalker, EYE } from "./walker.js";
 import { createWalkers } from "./walkers.js";
 import { joinsReady } from "../zoom/madeReady.js";
-import { createLife, homesOn, livesOn } from "../made/join/beastsIn.js";
+import { createLife, homesOn, LIVES, livesOn } from "../made/join/beastsIn.js";
 
 /** How wide he sees, in degrees: going about, and while he talks to somebody. */
 export const SEES = 65; const TALKS = 42, BESIDE = 6, ROOM = 0.55;
@@ -59,7 +59,7 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
   // What stops a shot: the houses and what stands between them, not the glass (arms/glass.js) and not the ground.
   const solids = []; walk.town.traverse((mesh) => { if (mesh.isMesh && mesh.castShadow && !mesh.isInstancedMesh && mesh.geometry.attributes.stuff) solids.push(mesh); }); walk.camera.near = 0.1;
   // (The animals of a world that has any: made/join/beastsIn.js. Whoever shoots one has killed nobody.)
-  const since = performance.now(), life = livesOn(place, city.bars) ? createLife({ walk, walker, clear: (outdoors?.solid || solid).clear, ground, sea, off: outdoors?.off || off, back: () => outdoors?.back?.() || begins, ready, calm, bitten: () => { sounds.bite(); tell("bitten"); }, out: () => tell(outdoors ? "out" : "outHome"), ...(outdoors?.site || site ? { homes: homesOn({ place, dice, site: outdoors?.site || site }) } : {}), /* (An hour of theirs goes by in a minute of his.) */ clock: () => hours * 60 + (performance.now() - since) / 1000 }) : null, folk_ = life ? life.withThem(bodies) : bodies;
+  const since = performance.now(), life = livesOn(place, city.bars) ? createLife({ life: LIVES[place], walk, walker, clear: (outdoors?.solid || solid).clear, ground, sea, off: outdoors?.off || off, back: () => outdoors?.back?.() || begins, ready, calm, bitten: () => { sounds.bite(); tell("bitten"); }, out: () => tell(outdoors ? "out" : "outHome"), ...(outdoors?.site || site ? { homes: homesOn({ place, dice, site: outdoors?.site || site }) } : {}), /* (An hour of theirs goes by in a minute of his.) */ clock: () => hours * 60 + (performance.now() - since) / 1000 }) : null, folk_ = life ? life.withThem(bodies) : bodies;
   const fight = createFight({ walk, walker, clear: barred.clear, solids, sounds, city, air, people: () => folk_, tell: life ? (what, more) => { if (what !== "man" || !life.his(more)) tell(what, more); } : tell, rocket: rules.rocket, blade: rules.blade }); if (mines) dig = createDig({ walk, walker, fight, sounds, place, soil: soilOf(place), at: begins, clear: (outdoors?.solid || solid).clear, sea, seed: 1 + Math.abs(Math.round(begins.x / 40) * 7919 + Math.round(begins.z / 40) * 104729) % 1000003, ready, calm, ...mines }); let talks = null, sees = SEES, shots = 0; const head = new Vector3();
   // Whoever goes home, and whoever comes instead of them, does it where he doesn't look.
   const seen = (one) => { const { me } = walker, dx = one.x - me.x, dz = one.z - me.z, far = Math.hypot(dx, dz); return far < 8 || (far < 70 && dx * Math.sin(me.turn) - dz * Math.cos(me.turn) > far * 0.35); }, sameWay = (a, b) => a.spot.at === b.spot.at || ["street", "park"].includes(a.spot.at) === ["street", "park"].includes(b.spot.at) && ["street", "park"].includes(a.spot.at); let coming = [], going = [], brings = false, waits = false;

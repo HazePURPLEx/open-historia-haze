@@ -88,6 +88,7 @@ import { usesPhoneForChats } from "./hudDock.js";
 import { politicsView } from "./politics/model.js";
 import { PoliticsPage } from "./politics/PoliticsPage.jsx";
 import { askAdvisor } from "../../runtime/quickCommands.js";
+import { MoneyUpThere } from "./business/MoneyUpThere.jsx";
 import { SuitsPanel } from "./suits.jsx";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { readyPowersFor } from "../../runtime/readyPowers.js";
@@ -588,6 +589,7 @@ export const SheetScreen = ({ which, onClose }) => {
             {worth.shares > 0 && <div><div style={soft}>Shares</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.shares)}</div></div>}
             <div><div style={soft}>Possessions</div><div data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{fmt(worth.possessions)}</div></div>
           </div>
+          <MoneyUpThere player={game.country} date={game.gameDate} round={game.round} fmt={fmt} />
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet) + own.in)}</div></div>
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet, game?.gameDate) + posts.reduce((sum, post) => sum + post.pay, 0))}</div></div>

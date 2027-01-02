@@ -13,7 +13,7 @@ import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { whileAnswering } from "../../GameUI/phoneAnswering.js";
 
 const at = async () => { const game = await readGameData({ force: true }); return { player: String(game?.country ?? ""), date: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 }; };
-/** One meeting with somebody, wherever it is. `person`: { author, role }; `meets(world, when)`: the world once he has spoken to them, or { problem }; `here(spoken)`: where they stand, as runtime/talk/told.js has it (`spoken`: they have answered him already). Gives { speak(text), change(work) }. */
+/** One meeting with somebody, wherever it is. `person`: { author, role }; `meets(world, when)`: the world once he has spoken to them, or { problem }; `here(spoken)`: where they stand, as runtime/talk/told.js has it (`spoken`: they have answered him already). Gives { speak(text, { done }), change(work) }; `done`: he does it and doesn't say it. */
 export const meeting = ({ person, meets, here }) => {
   const talk = `talk-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`; let unanswered = "", spoken = false;
   const change = async (work) => {
@@ -22,10 +22,10 @@ export const meeting = ({ person, meets, here }) => {
   };
   return {
     change,
-    async speak(text) {
+    async speak(text, { done = false } = {}) {
       // (Only once he says something: whoever he walked up to and left again gets no card.)
       const problem = await change(meets); if (problem) throw new Error(problem);
-      const again = unanswered === text; unanswered = text; const back = await whileAnswering(person.author, () => speakFaceToFace({ person, text, talk, again, here: here(spoken) }));
+      const key = `${done}:${text}`, again = unanswered === key; unanswered = key; const back = await whileAnswering(person.author, () => speakFaceToFace({ person, text, talk, done, again, here: here(spoken) }));
       if (!back?.replied) throw new Error("They didn't answer. Say it again."); unanswered = ""; spoken = true; return back;
     },
   };

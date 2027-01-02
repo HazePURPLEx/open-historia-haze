@@ -11,6 +11,7 @@ import { leaving } from "../../runtime/links/leaving.js";
 import { designOf } from "../../runtime/space/age/design.js";
 import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
 import { againstHim } from "../../runtime/space/age/aloft.js";
+import { spaceHolds } from "../../runtime/space/age/credits.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
 import { jobOf, nameBy } from "../../runtime/space/age/named.js";
@@ -37,6 +38,7 @@ import { flownShip } from "../../runtime/space/age/pilot.js";
 import { SendIt } from "./send/ShipsPanel.jsx";
 import "./fleets.css";
 import { canSteer, seatsOf, WhichShip } from "./near/TakeControl.jsx";
+import { YouHave } from "./ChangeMoney.jsx";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB");
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
@@ -102,7 +104,7 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
       {!devModeOn(world) && <div className="oh-space-line"><span>Metal</span><b>{metalSaid(metalOfShips(world, what, count, at, date))}</b></div>}
       {tried?.yard && !devModeOn(world) && <div className="oh-space-line"><span>{count > 1 ? "The last is finished on" : "Finished on"}</span><b data-no-translate="">{daySaid(yardDone(tried.world, tried.yard.id, date))}</b></div>}
       {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
-      <button type="button" className="oh-space-go" ref={foot} disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>{`Build ${shipsSaid({ [what]: count })}${devModeOn(world) ? "" : `, ${creditSaid(priceOfShips(world, what, count, at, date))}`}`}</button>
+      <button type="button" className="oh-space-go" ref={foot} disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>{`Build ${shipsSaid({ [what]: count })}${devModeOn(world) ? "" : `, ${creditSaid(priceOfShips(world, what, count, at, date))}`}`}</button>{!tried?.problem && !devModeOn(world) && <YouHave holds={spaceHolds(world, player)} />}
     </>}
     {being.map((row) => <p key={row.id} className="oh-space-under">Being built: {shipsSaid({ [row.what]: row.count })}{row.count > 1 ? ", the last on " : ", on "}<span data-no-translate="">{daySaid(yardDone(world, row.id, date))}</span></p>)}
   </article>;
