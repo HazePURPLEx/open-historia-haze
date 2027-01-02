@@ -56,6 +56,8 @@ const put = (world, id, change) => shared(world, { quarrels: quarrelsOf(world).m
 const line = (world, date, id, says) => withAge(world, (age) => told(age, { on: date, what: "owner", id, says }));
 const houseName = ({ house }) => HOUSES.find(({ id }) => id === house)?.name || "";
 /** Whoever it is with, as a sentence begins. */
+// (Inside a sentence: "the United States".)
+const midway = (name) => name.replace(/^The /, "the ");
 const whoOf = (one) => houseName(one) || nameOf(one.by);
 /** "China", "The United States", "Orrery Works", as a sentence begins. */
 const nameOf = (ref) => { const { kind, name } = ownerRow(ref); return kind === "country" ? withThe(name).replace(/^the /, "The ") : name; };
@@ -157,9 +159,9 @@ export const withQuarrelAnswer = (world, player, id, answer, { date }) => {
   const one = quarrelsOf(world).find((each) => each.id === id); if (!one || one.over) return { world, problem: "That is over already." };
   if (!ANSWERS[one.how].includes(answer)) return { world, problem: "Choose one of these." };
   const ends = (next, end, says, more = {}) => ({ world: withAgeOn(line(put(next, id, { ...more, answer, over: date, end }), date, id, says), date, () => ({})), says }), tribute = one.how === "tribute", name = whoOf(one), land = tribute ? "your worlds" : landAt(one.place, one.land)?.name;
-  if (answer === "no") return ends(world, "kept", `You keep ${land}, and ${name} lets it rest`);
+  if (answer === "no") return ends(world, "kept", `You keep ${land}, and ${midway(name)} lets it rest`);
   if (answer === "sell") { const sold = withLandTo(world, one, date); return ends(withMoneyIn(sold, player, { amount: one.price, text: `${land}, to ${ownerRow(one.by).name}`, date, taxable: true }).world, "sold", `${name} has ${land} now, and paid you ${wholeSaid(one.price)}`); }
-  if (answer === "pay") { const paid = pay(world, player, one.price, `${houseName(one) || ownerRow(one.by).name}, to leave ${land} alone`, date); return paid.problem ? { world, problem: paid.problem } : ends(tribute ? paid.world : paidTo(paid.world, one.by, one.price, `For leaving ${land} alone`, date), "paid", `You paid ${wholeSaid(one.price)}, and ${name} turned its ships round`); }
+  if (answer === "pay") { const paid = pay(world, player, one.price, `${houseName(one) || ownerRow(one.by).name}, to leave ${land} alone`, date); return paid.problem ? { world, problem: paid.problem } : ends(tribute ? paid.world : paidTo(paid.world, one.by, one.price, `For leaving ${land} alone`, date), "paid", `You paid ${wholeSaid(one.price)}, and ${midway(name)} turned its ships round`); }
   if (answer === "bluff") {
     if (one.called) return { world, problem: "They didn't believe you the first time." };
     if (throwOf(world.spaceShared.seed, "bluff", id) * 100 < bluffWorks(world, one, date)) return ends(world, "believed", `${name} believed you, and turned its ships round`);
@@ -182,7 +184,7 @@ export const withFought = (start, player, one, { yours, theirs }, result, date) 
   const won = result.won === YOU, land = landAt(one.place, one.land)?.name, name = nameOf(one.by), shared = withLissLost(start, yours, result.sides[0].downed, date), lost = { you: warshipsIn(shared.his), they: warshipsIn(result.sides[1].downed) };
   let world = withDropped(shared.world, yours.ids, shared.his, date); world = closeBook(world, one.by, withDropped(openBook(world, one.by), theirs.ids, result.sides[1].downed, date));
   world = won ? withHeld(world, { ...one, by: YOU }, date) : withLandTo(world, one, date);
-  const cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing"), says = won ? `You held ${land} against ${name}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : yours.worth ? `${name} won the battle for ${land}, and has it now. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : `${name} took ${land}: no warship of yours was there`;
+  const cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing"), says = won ? `You held ${land} against ${midway(name)}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : yours.worth ? `${name} won the battle for ${land}, and has it now. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : `${name} took ${land}: no warship of yours was there`;
   const row = { on: date, what: "owner", id: one.id, place: one.place, says }; return { world: withAge(put(world, one.id, { over: date, end: won ? "held" : "taken", won: won ? YOU : one.by, lost }), (age) => told(age, row)), happened: [row] };
 };
 /** What is due on a first of the month: { world, happened }. */

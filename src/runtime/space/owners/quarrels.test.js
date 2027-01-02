@@ -83,3 +83,7 @@ test("his last order says what he answered, and an undo takes it back", () => {
   const noted = (answer) => { const world = asked(), done = withQuarrelAnswer(world, HIM, quarrelOpen(world).id, answer, { date: "2040-02-03" }); return withRecordChange(world, done.world, { source: "You (Space)", date: "2040-02-03", player: HIM, says: done.says }).recordChanges.at(-1).notes; };
   assert.deepEqual(noted("fight"), ["You meet them on 1 August 2040"]); assert.match(noted("pay")[0], /^You paid £.+ China turned its ships round$/); assert.ok(!noted("pay").includes("What you have in space changed")); assert.match(noted("pay").join(), /Fortune/);
 });
+test("a country's \"the\" is small inside a sentence", () => {
+  const world = asked(), one = quarrelOpen(world), us = { ...world, spaceOwners: { ...world.spaceOwners, "country:United States": world.spaceOwners["country:China"] }, spaceShared: { ...world.spaceShared, quarrels: [{ ...one, by: "country:United States" }] } };
+  assert.match(withQuarrelAnswer(us, HIM, one.id, "pay", { date: "2040-02-03" }).says, /, and the United States turned its ships round$/);
+});
