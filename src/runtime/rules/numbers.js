@@ -240,6 +240,9 @@ export const LINKS = Object.freeze([
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
   part("l-weapon", 10, "When you demand a country, each finished superweapon of yours adds {n} to who you are, up to what that can count for."),
   part("l-colonists", 100, "When you demand a country, 1 in {n} people of your colonies counts as somebody in the streets for you.", { ...never, high: 99999999 }),
+  part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
+  part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
+  part("l-fare", 10, "And taking people up costs you {n}% less."),
   part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.

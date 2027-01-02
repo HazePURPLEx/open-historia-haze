@@ -29,6 +29,7 @@ import { holdingNow, holdingOf, monthOfAge, spaceNow, walletOf } from "./age/mon
 import { partsOf } from "./age/parts.js";
 import { creditsSaid } from "./age/credits.js";
 import { ageOf } from "./age/record.js";
+import { leaving } from "../links/leaving.js";
 import { homeAt } from "./age/settled.js";
 import { landAt, landsOn, standsAt } from "./age/lands.js";
 import { GOODS } from "./age/spots.js";
@@ -72,7 +73,7 @@ export const priceOf = {
   crew: (world, place, people, date) => two(((25e6 + 2e6 * people) * makes(world) + lift(world, place, 2, date)) * asleep(world, date)),
   base: (world, place, people, date) => two(({ orbit: 4e7, moon: 6e7, mars: 1.2e8 }[place] || 2e8) * makes(world) + 1e6 * people + lift(world, place, 3, date)),
   part: (world, place, what, date) => two(({ homes: 1.5e7, farm: 1e7, water: 1.2e7, works: 2e7, lab: 1e7, visitors: 2.5e7 }[what] || 1e7) * makes(world) + lift(world, place, 1, date)),
-  people: (world, place, people, date) => two((1e6 * people + lift(world, place, 1, date)) * asleep(world, date)),
+  people: (world, place, people, date) => two((1e6 * people + lift(world, place, 1, date)) * asleep(world, date) * leaving(world).fare),
   pad: () => 3e6, business: () => 2e6,
 };
 
