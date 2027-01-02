@@ -1,5 +1,5 @@
 /*! Open Historia — creatures: a jelly that hops © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A lump one sees into, with what floats in it: two eyes, a core, bubbles, grit. It has no legs: it gathers itself, leaps, is long in the air and flat when it lands, and wobbles till it stands still. grow.js and body.js hand over to this when a description has `jelly`, so it is used as every other creature is.
+// A lump one sees into, with what floats in it: a core, bubbles, grit; it has no eyes. It has no legs: it gathers itself, leaps, is long in the air and flat when it lands, and wobbles till it stands still. grow.js and body.js hand over to this when a description has `jelly`, so it is used as every other creature is.
 import { BackSide, Bone, FrontSide, Group, MeshStandardMaterial, Skeleton, SkinnedMesh, Vector3 } from "three";
 import { clamp } from "./skinned.js";
 
