@@ -129,14 +129,14 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
     {!locked && <CatchUpStrip compact date={ahead} gameDate={today} />}
     {asked && !locked && <div className="ohc-card oh-plan-asked" data-oh-week-asked=""><p><b data-no-translate>{asked.what}</b> <span>Press + Plan on the day you want.</span></p><button type="button" className="oh-win-quiet" onClick={() => onAsked(null)}>Cancel</button></div>}
     {always.length > 0 && <div className="ohc-card oh-plan-always">{always.map((one) => <p key={one.id || one.name}><b data-no-translate>{one.role || one.subject || one.name}</b>{one.role || one.subject ? <span data-no-translate>, {one.name}</span> : null} <em data-no-translate>{one.hours}</em></p>)}</div>}
-    <div className="ohc-card oh-plan-days" data-oh-week-panel="">{days.map((day) => {
+    <div className="ohc-card oh-plan-days" data-oh-week-panel="">{days.map((day, at) => {
       const own = plans.filter((plan) => plan.date === day.date).sort((a, b) => partOrder(a) - partOrder(b) || String(a.time || "").localeCompare(String(b.time || "")));
       const fixed = day.items.filter((item) => item.kind !== "plan"), said = votes.filter((vote) => vote.date === day.date);
       const place = day.away ? `Away${day.where && day.where !== "away" ? `: ${day.where}` : ""}` : day.where && day.where !== home ? day.where : "";
       return <div key={day.date} data-oh-week-day={day.date}>
         <time><b>{dayWord(day.date, today) === "Today" ? "Today" : weekdayOf(day.date)}</b><em data-no-translate>{shortDate(day.date)}</em></time>
         <div>
-          {place && <em className="oh-plan-place" data-no-translate>{place}</em>}{upThere({ schedule: records.schedule }, day.date) && <SeeJourney date={today} />}
+          {place && <em className="oh-plan-place" data-no-translate>{place}</em>}{/* (Once for each place, not on every day of it.) */}{day.where !== days[at - 1]?.where && upThere({ schedule: records.schedule }, day.date) && <SeeJourney date={today} />}
           {said.map((vote) => <div key={vote.id} className="oh-plan-line" data-oh-week-vote=""><p><span>{vote.won ? "Counted:" : "Vote:"}</span> <Link to={{ kind: "vote", id: vote.id, name: vote.name }}>{vote.name}</Link>{vote.country ? <span data-no-translate>, {vote.country}</span> : null}</p></div>)}
           {fixed.map((item) => <div key={item.id || item.what} className="oh-plan-line"><p><span>{`${FIXED_WORD[item.kind] || "Work"}:`}</span> <b data-no-translate>{item.what}</b></p>
             {!locked && item.kind === "routine" && (sure === `${day.date}|${item.id}`

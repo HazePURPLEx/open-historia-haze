@@ -1,7 +1,7 @@
 /*! Open Historia — from Plan to the map of space, and from a find back to its world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The sums are runtime/links/theWay.js's and his own days' (schedule.js `there`, written by space/age/him.js).
 import React from "react";
-import { getRuntimeValue } from "../../runtime/useRuntimeState.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { wayBack } from "../../runtime/links/theWay.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { findHim } from "./findHim.js";
