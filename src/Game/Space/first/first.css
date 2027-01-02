@@ -87,7 +87,7 @@
 .fp-wheel-says { align-items: center; display: flex; flex-direction: column; inset: 30%; justify-content: center; position: absolute; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 .fp-wheel-says span { font-size: .88em; line-height: 1.25; }
 
-.fp-bag { background: var(--back); border: 1px solid var(--line); border-radius: .4em; display: grid; grid-template: auto 1fr / 1.15fr 1fr; height: min(33em, 86vh); left: 50%; pointer-events: auto; position: absolute; top: 50%; transform: translate(-50%, -50%); width: min(50em, 94vw); }
+.fp-bag { background: var(--back); border: 1px solid var(--line); border-radius: .4em; display: grid; grid-template: auto 1fr / 1.15fr 1fr; height: min(44em, 86vh); left: 50%; pointer-events: auto; position: absolute; top: 50%; transform: translate(-50%, -50%); width: min(50em, 94vw); }
 .fp-bag:focus { outline: none; }
 .fp-bag-head { align-items: center; border-bottom: 1px solid var(--line); display: flex; grid-column: 1 / -1; justify-content: space-between; padding: .7em 1em .7em 1.3em; }
 .fp-bag h2 { font-size: 1.3em; font-weight: 700; }
