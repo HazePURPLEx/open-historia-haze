@@ -25,7 +25,7 @@ const lightOf = (town) => {
 };
 
 /** What stands on the sand also gets the red light it throws back: without it pale things out there were violet from the sky. */
-const warmed = ([r, g, b]) => [r * 1.18, g * 1.02, Math.min(b, g * 0.86)];
+const warmed = ([r, g, b]) => [r * 1.18, g * 1.02, Math.min(b, g * 0.98)];
 /** Shapes of the town's materials, put together point by point. */
 const builder = (lightAt, sun) => {
   const pos = [], way = [], dye = [], light = [], stuff = [], on = [], order = [], flat = Math.hypot(sun.x, sun.z), UP = Math.max(0.05, sun.y), SUN = [0.249, 0.164, 0.095];
@@ -59,7 +59,7 @@ const builder = (lightAt, sun) => {
 
 /** The sheet over the sand. `aside`: metres from the middle of the road; `along`; `half`: its half width, below 0 for a path; `old`: one of the town's own, whose sand is dark already; `pool`: how near a lamp. */
 const sheetLook = (all) => new ShaderMaterial({
-  transparent: true, depthWrite: false, toneMapped: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { grain: all.grain, film: all.film, toSun: all.toSun, eye: all.eye },
+  transparent: true, depthWrite: false, toneMapped: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: { grain: all.grain, film: all.film, toSun: all.toSun, eye: all.eye },
   vertexShader: "attribute vec4 on_;attribute vec4 more;varying vec4 vOn;varying vec4 vMore;varying vec3 vAt;void main(){vOn=on_;vMore=more;vAt=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
   // (on_: aside, along, half, sure. more: the way across, old, pool.)
   fragmentShader: `varying vec4 vOn,vMore;varying vec3 vAt;uniform sampler2D grain;uniform float film;uniform vec3 toSun,eye;
@@ -74,7 +74,7 @@ k*=1.+vMore.w*vMore.w*vec3(1.55,.92,.46);float ends=smoothstep(half_+${AROUND.to
 gl_FragColor=vec4((film<.5?pow(k,vec3(.4545)):k)*.5,1.);}`,
 });
 /** Long soft shades of the low sun behind stones and posts. */
-const shadeLook = (all) => new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { film: all.film, eye: all.eye }, vertexShader: "attribute vec3 on_;varying vec3 vOn;varying vec3 vAt;void main(){vOn=on_;vAt=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}", fragmentShader: "varying vec3 vOn;varying vec3 vAt;uniform float film;uniform vec3 eye;void main(){float soft=.12+.6*vOn.y,k=1.-vOn.z*smoothstep(1.,1.-soft,abs(vOn.x))*smoothstep(1.,.35,vOn.y)*smoothstep(110.,60.,length(vAt-eye));gl_FragColor=vec4(vec3(film<.5?pow(k,.4545):k)*.5,1.);}" });
+const shadeLook = (all) => new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { film: all.film, eye: all.eye }, vertexShader: "attribute vec3 on_;varying vec3 vOn;varying vec3 vAt;void main(){vOn=on_;vAt=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}", fragmentShader: "varying vec3 vOn;varying vec3 vAt;uniform float film;uniform vec3 eye;void main(){float soft=.12+.6*vOn.y,k=1.-vOn.z*smoothstep(1.,1.-soft,abs(vOn.x))*smoothstep(1.,.35,vOn.y)*smoothstep(110.,60.,length(vAt-eye));gl_FragColor=vec4(vec3(film<.5?pow(k,.4545):k)*.5,1.);}" });
 
 /** What a list of lines gives: for every spot of the ground near one, how it lies to the nearest. */
 const fieldOf = () => {
@@ -102,7 +102,7 @@ export const createWays = ({ made, town, free }) => {
         const long = one.line.reduce((sum, [x, z], n) => (n ? sum + Math.hypot(x - one.line[n - 1][0], z - one.line[n - 1][1]) : 0), 0), many = Math.max(1, Math.round(long / LAMPS)); let side = 1; goes(one.line, () => long / many, long / many / 2, (x, z, tx, tz) => {
           for (const to of [side, -side]) for (const more of [0, 1.5, -1.5]) { const off = one.half + 0.55, px = x + tx * more - tz * off * to, pz = z + tz * more + tx * off * to; if (!clear(px, pz, 0.35) || before(px, pz) || own.far[cell(px, pz)] < 0.2 || lamps.some((l) => Math.hypot(l.x - px, l.z - pz) < 6)) continue; lamps.push({ x: px, z: pz, to: [tz * to, -tx * to] }); side = -to; return; }
         });
-      } else for (const side of [-1, 1]) goes(one.line, () => 0.64, 0.45 + (side > 0 ? 0.05 : 0), (x, z, tx, tz) => { if (r() < 0.08) return; const off = 0.43 * side + (r() - 0.5) * 0.05, px = x - tz * off, pz = z + tx * off; if (deepIn(px, pz, who) || !clear(px, pz, 0.3) && inTown(px, pz, 0.3)) return; const y = level(px, pz) + 0.026 + r() * 0.022; build.slab(px, y, pz, 0.40, 0.285, 0.09, Math.atan2(tx, tz) + (r() - 0.5) * 0.11, ((tone) => TAN.map((v, c) => (v * 0.82 + PALE[c] * 0.18) * tone))(0.85 + r() * 0.34), LIME, [(r() - 0.5) * 0.03, (r() - 0.5) * 0.03]); shades.push([px, pz, 0.36, 0.52, 0.4]); });
+      } else for (const side of [-1, 1]) goes(one.line, () => 0.64, 0.45 + (side > 0 ? 0.05 : 0), (x, z, tx, tz) => { if (r() < 0.08) return; const off = 0.43 * side + (r() - 0.5) * 0.05, px = x - tz * off, pz = z + tx * off; if (deepIn(px, pz, who) || !clear(px, pz, 0.3) && inTown(px, pz, 0.3)) return; const y = level(px, pz) + 0.042 + r() * 0.02; build.slab(px, y, pz, 0.40, 0.285, 0.09, Math.atan2(tx, tz) + (r() - 0.5) * 0.11, ((tone) => TAN.map((v, c) => (v * 0.82 + PALE[c] * 0.18) * tone))(0.85 + r() * 0.34), LIME, [(r() - 0.5) * 0.03, (r() - 0.5) * 0.03]); shades.push([px, pz, 0.36, 0.52, 0.4]); });
     });
     for (const { x, z, to } of lamps) {
       const y = level(x, z), high = 3.3, put = (a, h) => [x + to[0] * a, y + h, z + to[1] * a]; build.round(x, y, z, [[-0.1, 0.24], [0.12, 0.21], [0.17, 0.11], [0.2, 0.07]], 14, PALE, LIME); build.pipe(put(0, 0.1), put(0, high), 0.045, 8, IRON, STEEL, { rough: 0.45 }); build.pipe(put(0, high), put(0.16, high + 0.2), 0.04, 8, IRON, STEEL, { rough: 0.45 }); build.pipe(put(0.16, high + 0.2), put(0.72, high + 0.25), 0.035, 8, IRON, STEEL, { rough: 0.45 });
