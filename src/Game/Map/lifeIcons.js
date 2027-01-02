@@ -15,6 +15,8 @@ export const LIFE_ICONS = Object.freeze({
   friend: { colour: "#e07a5f", paths: ["M12 19.5c-7-5-8.4-9.3-6-11.6 2-1.9 4.6-1 6 1.3 1.4-2.3 4-3.2 6-1.3 2.4 2.3 1 6.6-6 11.6z"] },
   agent: { colour: "#c0392b", paths: ["M2.5 12c3.5-5.5 15.5-5.5 19 0-3.5 5.5-15.5 5.5-19 0z", "M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 1 0 0-5.6z"] },
   people: { colour: "#b8c0c8", paths: ["M12 4.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 1 0 0-6.8z", "M5.2 19.6c.9-4.4 12.7-4.4 13.6 0"] },
+  // Land he has bought (runtime/plots.js).
+  plot: { colour: "#e0a43a", paths: ["M4 7.5 14 4.5l6 11-12 4z", "M9 6l5.5 11.5"] },
   // What kind of home, vehicle or business it is, where its record says so (the one map's plan, "His mark on the map").
   warehouse: { colour: "#e0a43a", paths: ["M3 19.5V9.6l9-5.1 9 5.1v9.9", "M7.5 19.5v-7h9v7", "M7.5 16h9"] },
   tower: { colour: "#e0a43a", paths: ["M12 2.5v4", "M8.5 20V6.5h7V20", "M4.5 20h15", "M12 10.5v5"] },

@@ -2,6 +2,7 @@
 // The same questions as height.js answers for the worlds whose ground is made up, asked of a world that was measured (relief.js): its mountains, valleys and coasts are where they really are.
 // Only what is smaller than its points lie apart is made up here: humps and hollows of a few metres, rougher where the land is steep, none on a shore.
 import { madeOver } from "../made/join/heights.js";
+import { lookFor } from "../made/special/quiet.js";
 import { createHeights, ripple, smooth } from "./height.js";
 import { createRelief, sheetFor } from "./relief.js";
 import { cutsOf } from "./tiles.js";
@@ -37,7 +38,7 @@ export const woodedAt = (X, Y, Z, steep = 0) => smooth(-0.01, 0.05, ripple(X / 1
 // (A world whose land is all its description's has none of the shapes the game gives its kind. Where he lands and has built nothing it is as wild as everywhere.)
 // (`low`: where it has a sea, the map's land is the low land of the description, with that one's own bays and islands: so high over the water, and a little higher the higher the map has it.)
 const bareLook = ({ tables, canyons, dunes, ...look }, { sea, base }) => ({ ...look, ...(sea && look.sea > -8000 ? { low: { high: base, rise: 0.002 } } : {}), forms: { smooth: true, calm: 0.4, marks: [] }, own: true });
-export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : its.made ? madeOver(createHeights(its.made.whole ? { ...its, look: bareLook(its.look, its.made) } : its), its.made, { towns: its.towns, cuts: cutsOf(its.radius) }) : createHeights(its));
+export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : its.made ? madeOver(createHeights(its.made.whole ? { ...its, look: bareLook(lookFor(its.look, its.made), its.made) } : its), its.made, { towns: its.towns, cuts: cutsOf(its.radius) }) : createHeights(its));
 // (`ports`: his space port there, { lng, lat, freighters }, and his launch site, { lng, lat, launch }: the ground is levelled for each, on the height the land has there, and it lies the way the land is evenest, its road away from the water, unless its `turn` is given. port/plan.js)
 export const createReal = ({ maps, look, radius, real, take, ports: ports_ = [] }) => {
   const ports = ports_.map((one) => ({ ...one, high: 0 })), flats = ports.map((port) => levelFor(port, radius)), has = (i, j) => hasStreets(i, j) && !ports.some((port) => underPort(port, radius, i, j));

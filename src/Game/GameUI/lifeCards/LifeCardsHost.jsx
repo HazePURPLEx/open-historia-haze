@@ -9,6 +9,7 @@ import { useActiveFeatures } from "../../../runtime/gameFeatures.js";
 import { mutateWorldState, readGameData } from "../../../runtime/gameState.js";
 import { getLibraryState } from "../../../runtime/library.js";
 import { CARD_PROBLEM_TEXTS, chooseLifeCard, lifeCardsShown } from "../../../runtime/lifeCards/deal.js";
+import { chooseScheme, schemeCardsShown } from "../../../runtime/schemes/deal.js";
 import { dismissCard, dismissedCards, subscribeDismissed, withoutDismissed } from "../../../runtime/nativeEvents/host/dismissed.js";
 import { nativeEventsSwitchOn } from "../../../runtime/nativeEvents/host/switch.js";
 import { uiString } from "../../../runtime/translator.js";
@@ -17,11 +18,12 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 const campaign = () => { try { return String(getLibraryState()?.activeGameId ?? "").trim(); } catch { return ""; } };
 const putAwayCount = () => dismissedCards(campaign()).size;
 
-export default function LifeCardsHost({ compact = false }) {
+export default function LifeCardsHost({ compact = false, only = "" }) {
   const world = useRuntimeState("world"), game = useRuntimeState("game"), features = useActiveFeatures(), off = useAiOff();
   const putAway = useSyncExternalStore(subscribeDismissed, putAwayCount, putAwayCount);
   const [refused, setRefused] = useState(null);
-  const cards = useMemo(() => (nativeEventsSwitchOn() && world?.lifeCards && game ? withoutDismissed(lifeCardsShown(world, { player: game.country, date: game.gameDate, ai: !off }), campaign()) : []), [world, game, features, off, putAway]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (What people are up to comes first: runtime/schemes/deal.js.)
+  const cards = useMemo(() => (nativeEventsSwitchOn() && (world?.lifeCards || world?.schemes) && game ? withoutDismissed([...schemeCardsShown(world, { player: game.country, date: game.gameDate }), ...(only ? [] : lifeCardsShown(world, { player: game.country, date: game.gameDate, ai: !off }))], campaign()) : []), [world, game, features, off, putAway, only]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cards.length) return null;
   const onChoose = async ({ occurrenceId, optionId }) => {
     const expectedGameId = campaign();
@@ -32,7 +34,8 @@ export default function LifeCardsHost({ compact = false }) {
       const now = await readGameData({ force: true });
       await mutateWorldState((latest) => {
         if (!expectedGameId || campaign() !== expectedGameId) { problem = CARD_PROBLEM_TEXTS.gone; return null; }
-        const done = chooseLifeCard(latest, { id: occurrenceId, option: optionId }, { player: now.country, date: now.gameDate, round: Number(now.round) || 0, ai: !aiOff() });
+        const when = { player: now.country, date: now.gameDate, round: Number(now.round) || 0 }, theirs = latest?.schemes?.open?.some((one) => one.id === occurrenceId);
+        const done = theirs ? chooseScheme(latest, { id: occurrenceId, option: optionId }, when) : chooseLifeCard(latest, { id: occurrenceId, option: optionId }, { ...when, ai: !aiOff() });
         problem = done.problem || "";
         return problem ? null : done.world;
       }, { expectedGameId });
@@ -45,7 +48,7 @@ export default function LifeCardsHost({ compact = false }) {
     if (problem) setRefused({ id: occurrenceId, problem });
   };
   return (
-    <div data-life-cards="" className={compact ? undefined : "oh-ne-advisor"}>
+    <div data-life-cards="" className={compact || only ? undefined : "oh-ne-advisor"}>
       <NativeEventCards cards={cards} onChoose={onChoose} onDismiss={({ occurrenceId }) => dismissCard(campaign(), occurrenceId)} compact={compact} />
       {refused ? <p className="oh-ne-status oh-ne-refused" role="alert">{uiString(refused.problem)}</p> : null}
     </div>

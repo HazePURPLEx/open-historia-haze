@@ -8,6 +8,7 @@ export const WHY = Object.freeze({
   crime: "What you did in their city",
   beside: "You fought beside them", fought: "You fought against them",
   beat: "You beat their warships",
+  wish: "You did what they asked", "wish-no": "You said no to them", "wish-broken": "You broke your word to them",
   word: "You spoke between them and another people", help: "You sent them what they lacked",
 });
 // What moves one voice of theirs (councilLiss.js, throneHurn.js). The same words for each side of it.

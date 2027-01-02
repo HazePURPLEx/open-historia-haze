@@ -101,3 +101,12 @@ Not tested yet: any of the above in the built game, a real graphics card, the Wi
 - **Played in the built game, on the merge with 0.0.42, in Chromium without a graphics card:** Kourou, Andøya, Baikonur, Cape Canaveral and the player's own port chosen by their numbers one after the other, landed at and left again; walked at Kourou and at the player's own; 33 to 38 s from the press until the ship stood there. Left the ship at the player's own port, closed the game, opened it again: it stands there.
 - **Not tested:** a real graphics card, the Windows application, the merge with 0.0.43 in the built game.
 - **Saves:** nothing new is saved.
+
+### 2 January 2027: no stops where people come into sight
+
+- **What it is:** the finished `worlds/ports-no-stops` (`e59059a65`), on the newest `try/editor`. No new feature.
+- **Before:** the game stood still at Kourou when the port came into sight and again when one came near the people there: what draws them, and their shadows, was only made the moment it was needed. Two such pieces at landing, three near the people.
+- **Now:** the port is made ready together with its shadows (`land/scene.js` bring, `zoom/madeReady.js` joinsReady). Each of the people is made ready beside the game and comes as soon as that is done (`streets/strollers.js`, `ready`; `port/people.js`). Other places that use `createStrollers` are as before: they don't pass `ready`.
+- **Mended on the way:** the first version of this waited for all 13 people before it showed one. On a slow computer, where each takes half a minute and more, the port was empty for many minutes.
+- **Played** in the built game, in Chromium without a graphics card: landing at Kourou, out, across the field: none of these late pieces; a worker walks there. Cape Canaveral was played before the last change only. What is still made at landing are four small ones for the light of the sky (8 to 15 kB), as before.
+- **Not tested:** a real graphics card, the Windows application.
