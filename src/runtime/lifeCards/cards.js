@@ -8,6 +8,7 @@
 //   yours        comes of something he did, and so sooner than the rest
 //   day(life)    comes on its very day, and no other card in the week before
 //   follows      comes only after another (effects.js later); `comes`: what it brings by itself, whatever he chooses
+//   soon         he has only days to answer it: time running by itself stops on its day, and a skip brings it in its last days (deal.js SOON)
 //   keeps        how many days it waits for him, where that is more than KEEPS (deal.js)
 //
 // A new one: its words in texts.js, a row here, and `node --test src/runtime/lifeCards`.
@@ -112,7 +113,7 @@ export const CARDS = Object.freeze([
     ["take", so(takesOn())], ["raise", { ...nothing, else: ["business", 30, "raiseWon", so(raise(1200))] }], ["pass", so(meets({ ...WORKMATE, met: "You told them of a job", owes: "you let them have the job" }))]], { follows: true }),
   // A delivery that has to catch a rocket, and what came of it, read from the delivery itself (freight.js).
   card("crate", (he, facts) => yes(he.working(facts.job), { ...facts, order: `wheel-${he.date}`, closes: said(addGameDays(he.date, LOADS)), leaves: said(addGameDays(he.date, LOADS + 1)), slow: said(addGameDays(he.date, TAKES.ordinary)) }), [
-    ["drive", so(gain(20), sent("express"), comesDown(1))], ["extra", so(gain(60), sent("ordinary"), comesDown(1))], ["ring", { needs: ["connections", 15], ...so(held(1), sent("ordinary"), comesDown(2)) }]], { follows: true, comes: ordered(WHEEL, SITE) }),
+    ["drive", so(gain(20), sent("express"), comesDown(1))], ["extra", so(gain(60), sent("ordinary"), comesDown(1))], ["ring", { needs: ["connections", 15], ...so(held(1), sent("ordinary"), comesDown(2)) }]], { follows: true, soon: true, comes: ordered(WHEEL, SITE) }),
   card("flew", (he, facts) => yes(he.order(facts.order)?.state === "flown", { ...facts, came: true }), [["dish", so(gain(120), up("intellect"))], ["watch", so(up("connections"))]], { follows: true }),
   card("stayed", (he, facts) => { const order = he.order(facts.order); return yes(order && order.state !== "flown" && order.missed.length, { ...facts, came: true, again: order?.missed.length ? said(addGameDays(order.missed[0].on, NEXT_FLIGHT + 1)) : "" }); }, [["see", so(up("reputation"), flies(NEXT_FLIGHT - 7))], ["bench", so(up("intellect"), flies(NEXT_FLIGHT - 7))]], { follows: true }),
   card("window", (he) => yes(he.city && he.about && !he.jobs.length && !he.running.length), [["in", so(gain(55), up("fitness"))], ["ask", so(up("connections"), meets({ drawn: "", ages: [35, 70], title: "Has the newsagent’s on your street", met: "You asked who was hiring", notes: "Knows who is looking for people." }))], ["walk", nothing]], { yours: true }),

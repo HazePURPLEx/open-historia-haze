@@ -13,7 +13,8 @@ import { undoRecordChange } from "../recordChanges.js";
 import { ageSaid } from "../sceneGate.js";
 import { barValue, withYourStatsBegun, yourStatRows } from "../yourStats.js";
 import { cardOf, CARDS, WITHOUT_AI } from "./cards.js";
-import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown, OPEN_MOST } from "./deal.js";
+import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown, OPEN_MOST, soonDay } from "./deal.js";
+import { nextStretch } from "../live/liveDays.js";
 import { lifeOf } from "./life.js";
 import { LIFE_CARD_NOTE_TEXTS, LIFE_CARD_TEXTS } from "./texts.js";
 
@@ -330,6 +331,18 @@ test("a job has its first day at once, a choice in the second week and a better 
   const busy = game({ world: { lifeCards: { last: "2016-01-01", given: [{ card: "cat", on: "2016-01-01" }] } } }), going = jobsGoing(busy, "2016-01-02").find((one) => one.fits && ["warehouse", "courier", "office", "shop", "parts"].includes(one.key));
   const taken = withJobTaken(busy, going.key, "2016-01-02", { cards: true, seed: "g" }).world; assert.deepEqual(lifeCardsOf(taken).open, []); assert.ok(live(taken, "2016-01-02", 8).came.some(([card, on]) => /^first[A-Z]/.test(card) && on === "2016-01-08"));
   assert.equal(withJobTaken(busy, going.key, "2016-01-02").world.lifeCards, busy.lifeCards);
+});
+test("a second job where rockets are made begins at its bench, and brings no card of the first one again within the year", () => {
+  const { world, at } = start("parts"), month = live(world, at, 31, { pick: { firstSpace: "breaks", crate: "drive", opening: "take" } }), rest = live(month.world, addGameDays(at, 31), 60, { pick: { opening: "take" } }), cards = ["firstSpace", ...month.came, ...rest.came].flat();
+  assert.equal(cards.filter((card) => card === "firstSpace").length, 1); assert.equal(cards.filter((card) => card === "crate").length, 1); assert.equal(cards.filter((card) => card === "firstBench").length, 1);
+});
+test("a card with a rocket to catch stops running time on its day, and a skip brings it while there is still time", () => {
+  const { world, at } = start("parts"), on = lifeCardsOf(world).later.find((one) => one.card === "crate").on;
+  assert.equal(nextStretch(world, { from: at, player: HIM, month: true }).to, on); assert.equal(soonDay(world, { from: on, to: addGameDays(on, 30) }), "");
+  const to = addGameDays(at, 31), skipped = landLifeCards(world, { player: HIM, from: at, to, seed: "g" }).world, crate = lifeCardsOf(skipped).open.find((one) => one.card === "crate");
+  assert.ok(diffGameDays(crate.on, to) <= 2); const sent = chooseLifeCard(skipped, { id: crate.id, option: "drive" }, { player: HIM, date: to }).world;
+  assert.equal(orderOf(settleFreight(sent, addGameDays(to, 10)), crate.facts.order).state, "flown");
+  assert.ok(!landLifeCards(world, { player: HIM, from: at, to: addGameDays(at, 365), seed: "g" }).came.includes("crate"));
 });
 test("whoever one meets at work comes back for a drink, without the AI; who leaves the job hears no more of it", () => {
   const { world, at } = start("warehouse"), met = live(world, at, 30, { pick: { firstFloor: "ask" } }), mate = normalizeCircle(met.world.circle).people[0];

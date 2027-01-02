@@ -34,7 +34,7 @@ import { LIFE_CARD_NOTE_TEXTS as NOTE, LIFE_CARD_TEXTS } from "./texts.js";
 
 // A card a week at the most; after that, one day in four brings the next, and one in two while he has had fewer than two: a new life has some at once. How long it waits for him, and one of a day of its own or that follows from
 // another. How many wait at once: after a skip of a year, the newest. How long until the same one may come again. What comes of something he did, against the rest.
-export const APART = 7, CHANCE = 1 / 4, FIRST = 2, CHANCE_FIRST = 1 / 2, KEEPS = 14, KEEPS_LONG = 45, AGAIN = 365, YOURS = 3, OPEN_MOST = 5;
+export const APART = 7, CHANCE = 1 / 4, FIRST = 2, CHANCE_FIRST = 1 / 2, KEEPS = 14, KEEPS_LONG = 45, AGAIN = 365, YOURS = 3, OPEN_MOST = 5, SOON = 2;
 // (The people on them have phones, a television and a bus to catch.)
 const FROM = 2005, UNTIL = 2080;
 
@@ -61,6 +61,12 @@ const withDoubled = (world, state, date) => {
   return { world: counted(world, { stat: "fitness", by: BUILDS.training.fitness, date, why: `What ${state.double.why} showed you` }).world, state: rest };
 };
 
+/** The first day after `from` and up to `to` on which a card comes that he has only days to answer (cards.js `soon`), or "": time running by itself stops there (liveDays.js). */
+export const soonDay = (world, { from, to }) => {
+  const kept = lifeCardsOf(world), free = kept.last ? addGameDays(kept.last, APART) : "";
+  return kept.later.filter((one) => cardOf(one.card).soon).map((one) => (free && later(free, one.on) ? free : one.on)).filter((day) => later(day, from) && !later(day, to)).sort(compareGameDates)[0] || "";
+};
+
 /** The days from `from` to `to` have passed: { world, came }, `came` the keys of the cards they brought. `before`: the world as it was on `from`. `ai`: the game is
  * played with the AI. `deals` false: no new ones, and only those that have waited too long go. */
 export const landLifeCards = (given, { player = "", from = "", to = "", seed = "", before = given, beats = [], ai = false, deals = true } = {}) => {
@@ -70,6 +76,9 @@ export const landLifeCards = (given, { player = "", from = "", to = "", seed = "
   const came = [], see = () => (he ||= lifeOf(world, player, beats)), draw = (what, date) => lot(`${state.seed}|${what}|${date}`);
   ({ world, state } = withDoubled(world, state, to));
   const fits = (card, date, facts = {}) => { const told = openTo(card, state.given, date) ? card.when({ ...see().on(date) }, facts, state.since) : null; return told ? { ...told, seed: state.seed } : null; };
+  // (One he has only days to answer comes in the last days of what has passed, never so long ago that it is over before he sees it; after a longer skip, not at all.)
+  const waits = (one, date) => cardOf(one.card).soon && diffGameDays(date, to) > SOON;
+  state = { ...state, later: state.later.filter((one) => !cardOf(one.card).soon || diffGameDays(one.on, to) <= KEEPS_LONG) };
   const deal = (card, date, facts) => {
     const id = `${card.key}-${date}`;
     if (card.comes) { world = card.comes(world, { date, player, facts, why: titleOf(card) }); he = null; }
@@ -82,7 +91,7 @@ export const landLifeCards = (given, { player = "", from = "", to = "", seed = "
     if (!deals || !modern(date) || (state.last && diffGameDays(state.last, date) < APART)) continue;
     // What follows from a choice, on its day or as soon as a week has gone by; what no longer fits doesn't come.
     let dealt = false;
-    for (const due of state.later.filter((one) => !later(one.on, date))) {
+    for (const due of state.later.filter((one) => !later(one.on, date) && !waits(one, date))) {
       state = { ...state, later: state.later.filter((one) => one !== due) };
       const card = cardOf(due.card), facts = comesWith(due.card, ai) && diffGameDays(due.on, date) <= KEEPS_LONG ? card.when({ ...see().on(date) }, due.facts, state.since) : null;
       if (facts) { deal(card, date, facts); dealt = true; break; }

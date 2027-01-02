@@ -32,7 +32,7 @@ import { advanceProjectsInWorld, applyProjectOutcomesToWorld } from "../gameStat
 import { keepsHousehold, settleArrangements, withContactsTexted, withHouseholdStats } from "../household.js";
 import { leaderOf } from "../leadersChanged.js";
 import { activateNativeEvents, landNativeEvents } from "../nativeEvents/host/session.js";
-import { landLifeCards } from "../lifeCards/deal.js";
+import { landLifeCards, soonDay } from "../lifeCards/deal.js";
 import { settleFreight } from "../freight.js";
 import { settleInvestors } from "../investors.js";
 import { advanceInstitutionLifecycleCore } from "../institutionLifecycleCore.js";
@@ -84,6 +84,9 @@ const monthAfter = (day) => { const [year, month] = String(day).split("-").map(N
 export const nextStretch = (world, { from, beats = [], player = "", month = false, until = "", fired = {}, rolls = {} }) => {
   const far = month ? monthAfter(from) : nextBooks(from);
   let end = until && until < far ? until : far;
+  // (A card he has only days to answer is not run past.)
+  const soon = stoppedOf(world) ? "" : soonDay(world, { from, to: end });
+  if (soon) end = soon;
   const written = stoppedOf(world) ? null : decided(world, beats.filter((beat) => changesMap(beat) && beat.date > from && beat.date <= end && !fired[beat.id]), { fired, rolls, player }).eligible.find(changesMap);
   if (written) end = addGameDays(written.date, -1);
   if (end <= from) return { to: from, stops: { date: from, name: `${written.title} is next, and only a skip can play it. Skip a day to go on`, vote: false } };
