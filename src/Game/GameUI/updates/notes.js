@@ -69,6 +69,9 @@ const NEW_UPDATES = [
         "New under You, Work and study: work where rockets and satellites are made, from packing parts to directing launches.",
         "There you may have to get a part to a launch in time. If it's late, the rocket flies without your satellite.",
         "Without work, look out for the card in the newsagent's window.",
+      ],
+    }],
+  },
   // runtime/heirs/, GameUI/people/Heirs.jsx
   {
     id: "2027-01-family-carries-on",
