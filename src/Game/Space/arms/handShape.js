@@ -9,14 +9,14 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 const turned = (m, p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2], m[3] * p[0] + m[4] * p[1] + m[5] * p[2], m[6] * p[0] + m[7] * p[1] + m[8] * p[2]], times = (a, b) => [0, 3, 6].flatMap((r) => [0, 1, 2].map((c) => a[r] * b[c] + a[r + 1] * b[c + 3] + a[r + 2] * b[c + 6]));
 const about = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
 const rad = Math.PI / 180, { joints: REST } = CAGE, boneAt = (f, k) => 2 + (f - 1) * 3 + (k - 1), wayOf = (b) => unit(sub(REST[b][1], REST[b][0]));
-// The line each finger bends about, and how far it is bent at each joint as the net has it: what is asked for is counted from straight.
-const FINGERS = [1, 2, 3, 4, 5].map((f) => { const [a, b, c] = [1, 2, 3].map((k) => wayOf(boneAt(f, k))), hinge = unit(cross(a, c)), bent = (p, q) => Math.acos(Math.min(1, dot(p, q))) / rad; return { hinge, first: f === 1 ? 0 : Math.asin(-a[1]) / rad, second: bent(a, b), third: bent(b, c) }; });
+// The line each finger bends about, and how far it hangs at the knuckle as the net has it: what is asked for is counted from straight.
+const FINGERS = [1, 2, 3, 4, 5].map((f) => ({ hinge: CAGE.hinges[f - 1], first: f === 1 ? 0 : Math.asin(-wayOf(boneAt(f, 1))[1]) / rad }));
 
 /** Where its bones are in a hold: for each { m, from, to } (p goes to m * (p - from) + to). `hold`: { at: the wrist, turn: [about x, y, z] in degrees, arm: the way the forearm goes from the wrist, fingers: for the first to the little one [up at the knuckle, aside, second joint, last joint], thumb: [about x, y, z at its root, second joint, last joint] } */
 export const bonesOf = ({ at, turn, arm, fingers, thumb }) => {
   const whole = times(times(about([0, 1, 0], turn[1] * rad), about([1, 0, 0], turn[0] * rad)), about([0, 0, 1], turn[2] * rad)), out = Array(CAGE.bones.length), far = unit(arm), rest = turned(whole, [0, 0, 1]), line = cross(rest, far), much = Math.hypot(...line); out[1] = { m: whole, from: [0, 0, 0], to: at }; out[0] = { m: much < 1e-6 ? whole : times(about(line.map((v) => v / much), Math.atan2(much, dot(rest, far))), whole), from: [0, 0, 0], to: at };
   const on = (b, p) => { const { m, from, to } = out[b], q = turned(m, sub(p, from)); return [q[0] + to[0], q[1] + to[1], q[2] + to[2]]; };
-  for (let f = 1; f <= 5; f += 1) { const { hinge, first, second, third } = FINGERS[f - 1], a = boneAt(f, 1), bends = f === 1 ? thumb.slice(3) : fingers[f - 2].slice(2); let m = f === 1 ? times(times(about([0, 1, 0], thumb[1] * rad), about([1, 0, 0], thumb[0] * rad)), about([0, 0, 1], thumb[2] * rad)) : times(about([0, 1, 0], fingers[f - 2][1] * rad), about(hinge, (fingers[f - 2][0] - first) * rad)); m = times(whole, m); out[a] = { m, from: REST[a][0], to: on(1, REST[a][0]) }; for (const [k, was] of [[1, second], [2, third]]) { m = times(m, about(hinge, (bends[k - 1] - was) * rad)); out[a + k] = { m, from: REST[a + k][0], to: on(a + k - 1, REST[a + k][0]) }; } }
+  for (let f = 1; f <= 5; f += 1) { const { hinge, first } = FINGERS[f - 1], a = boneAt(f, 1), bends = f === 1 ? thumb.slice(3) : fingers[f - 2].slice(2); let m = f === 1 ? times(times(about([0, 1, 0], thumb[1] * rad), about([1, 0, 0], thumb[0] * rad)), about([0, 0, 1], thumb[2] * rad)) : times(about([0, 1, 0], fingers[f - 2][1] * rad), about(hinge, (fingers[f - 2][0] - first) * rad)); m = times(whole, m); out[a] = { m, from: REST[a][0], to: on(1, REST[a][0]) }; for (const k of [1, 2]) { m = times(m, about(hinge, bends[k - 1] * rad)); out[a + k] = { m, from: REST[a + k][0], to: on(a + k - 1, REST[a + k][0]) }; } }
   return out;
 };
 const unpack = (Kind, text) => { const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)); return new Kind(bytes.buffer); };
@@ -39,8 +39,8 @@ const sewn = (p, n) => {
   let off = 1.0, f = 0, part = 0, least = 1e9; const up = n[1];
   for (let q = 1; q <= 5; q += 1) for (let k = 1; k <= 3; k += 1) { const [a, c] = REST[boneAt(q, k)], d = sub(c, a), t = dot(sub(p, a), d) / dot(d, d), u = Math.max(0, Math.min(1, t)), e = sub(p, a.map((v, i) => v + d[i] * u)), l = Math.hypot(...e); if (l < least) { least = l; f = q; part = k - 1 + (k === 3 ? t : u); } }
   const finger = f > 1 ? soft(-88, -100, p[2]) * soft(0.18, 0.34, part) : soft(-48, -58, p[2]) * soft(0.5, 0.9, part), side = f === 1 ? up * (1 - finger * 0.65) + finger * (0.1 - n[0] * 0.75) : up, z = p[2];
-  if (finger > 0.5) { off += 0.35 * soft(2.40, 2.48, part); if (f > 1) off += 0.5 * Math.max(soft(0.3, 0.5, part) * soft(0.9, 0.7, part), soft(1.12, 1.3, part) * soft(1.9, 1.7, part)) * soft(0.3, 0.7, up); }
-  if (f > 1 && up > 0) { const along = 1 - Math.abs((z - (-98 + 0.0055 * (p[0] - 3) ** 2)) / 14) ** 4, wide = 1 - Math.abs((p[0] - 9) / 40) ** 6, k = soft(0.08, 0.5, Math.min(along, wide)) * soft(0.2, 0.5, up), ridge = Math.max(0, Math.cos(((p[0] + 22) / 20.5) * 2 * Math.PI)); off += k * (1.7 + 1.4 * ridge * soft(0.1, 0.9, along)); }
+  if (finger > 0.5) off += 0.15 * soft(2.36, 2.52, part);
+  if (f > 1 && up > 0) { const along = 1 - Math.abs((z - (-98 + 0.0055 * (p[0] - 3) ** 2)) / 14) ** 4, wide = 1 - Math.abs((p[0] - 9) / 40) ** 6, k = soft(0.08, 0.5, Math.min(along, wide)) * soft(0.2, 0.5, up), ridge = Math.max(0, Math.cos(((p[0] + 22) / 20.5) * 2 * Math.PI)); off += k * (1.3 + 0.7 * ridge * soft(0.1, 0.9, along)); }
   off += soft(-34, -10, z) * 0.9 + soft(-10.5, -7.5, z) * soft(10.5, 7.5, z) * 1.5; return { off, side, part: part * finger };
 };
 /** How open each point lies to the light, 1 to 0.3: the other fingers and the palm stand in its way. */

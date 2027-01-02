@@ -80,7 +80,7 @@ export const createSounds = ({ fetchBytes = fetched, volume = effectsVolume } = 
     },
     /** The dome's alarm: two notes, over and over. */
     siren(on) { if (!on || ctx.currentTime < nextSiren) return; nextSiren = ctx.currentTime + 1.5; tone({ long: 0.62, loud: 0.1, from: 620, type: "square", echo: 0.5 }); tone({ at: 0.7, long: 0.62, loud: 0.1, from: 465, type: "square", echo: 0.5 }); },
-    loading(kind, seconds) { if (kind === "shotgun") return; play("mag-out", { loud: 0.42, at: seconds * 0.16 }); play("mag-in", { loud: 0.55, at: seconds * 0.70 }); play("bolt", { loud: 0.5, at: seconds * 0.88 }); }, shell() { play("shell", { loud: 0.45, pitch: 0.96 + Math.random() * 0.08 }); },
+    loading(kind, seconds) { if (kind === "shotgun") return; play("mag-out", { loud: 0.42, at: seconds * 0.16 }); play("mag-in", { loud: 0.55, at: seconds * 0.70 }); play("bolt", { loud: 0.5, at: seconds * 0.88 }); }, /** He pulls, and nothing is in it. */ clicks() { play("bolt", { loud: 0.3, pitch: 1.7 }); }, shell() { play("shell", { loud: 0.45, pitch: 0.96 + Math.random() * 0.08 }); },
     steel(far, big = 1) { one("metal", { loud: 0.52 * big, far }); },
     ground(far, big = 1) { one("dirt", { loud: 0.55 * big, far, fades: 0.05, pitch: 1 - (big - 1) * 0.5 }); }, bone(far, big = 1) { one("bone", { loud: 0.6 * big, far, fades: 0.05 }); }, flesh(far) { one("flesh", { loud: 0.7, far, fades: 0.07 }); },
     /** The animals: a dry rattle as they come, a shriek when they die. */

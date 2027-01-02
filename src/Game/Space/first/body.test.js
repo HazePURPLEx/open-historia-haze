@@ -15,6 +15,12 @@ test("hunger makes him slower and weaker and never hurts him, and eating puts it
   const b = createBody({ food: 26 }); assert.equal(b.pace, 1); run(b, 60); assert.ok(b.hungry && b.pace === 0.85 && b.it.stamina === 50); run(b, 600); assert.equal(b.it.food, 0); assert.equal(b.pace, 0.7); assert.equal(b.it.health, 100);
   b.struck(150); run(b, 8); const slow = b.it.health - 50; assert.ok(slow > 15 && slow < 25, `${slow}`); assert.equal(b.eats(), true); assert.equal(b.pace, 1); b.eats(2); assert.equal(b.eats(), false);
 });
+test("rounds come out of what he carries, and once they are gone it only clicks", async () => {
+  const { createShooter } = await import("../arms/shooter.js"); for (const [kind, carried] of [["pistol", 20], ["shotgun", 3], ["launcher", 2], ["long", 7]]) {
+    let left = carried; const g = createShooter({ kind, spare: { left: () => left, takes: (n) => { const got = Math.min(n, left); left -= got; return got; } } }), seen = []; for (let t = 0, n = 0; t < 120; t += 1 / 60, n += 1) seen.push(...g.step(1 / 60, { fire: n % 40 < 3 }).map((one) => one.type));
+    assert.equal(seen.filter((one) => one === "shot").length, g.arm.holds + carried, kind); assert.equal(left, 0); assert.equal(g.loaded, 0); assert.equal(seen.at(-1), "dry"); left = 5; for (let t = 0; t < 6; t += 1 / 60) g.step(1 / 60, {}); assert.ok(g.loaded > 0, `${kind} loads again`);
+  }
+});
 test("where a magazine is used up, the next goes in by itself and he can shoot again", async () => {
   const { createShooter } = await import("../arms/shooter.js"), g = createShooter({ kind: "pistol", empties: true }), seen = []; for (let t = 0, n = 0; t < 30; t += 1 / 60, n += 1) seen.push(...g.step(1 / 60, { fire: n % 20 < 3 }).map((one) => one.type));
   const first = seen.indexOf("loading"); assert.equal(seen.slice(0, first).filter((one) => one === "shot").length, g.arm.holds); assert.ok(seen.slice(first).includes("loaded") && seen.slice(first).includes("shot"));
