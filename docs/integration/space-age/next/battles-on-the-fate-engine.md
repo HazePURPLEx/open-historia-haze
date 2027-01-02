@@ -4,6 +4,7 @@ Branch `claude/project-thread-1slwja`. Built on the engine's branch (`claude/pro
 
 ## Not asked for, first
 - The Marksman of the duels holds 1.15 times what an ace does (was 1), and one shell of his does 42 (was 46). His duels were over in about 44 seconds.
+- Large ships do less harm to one another: 0.22 of a shot gets through to the shield (was 0.4) and 0.3 to the bare hull (was 0.5). Equal fleets were done after about two minutes, and the brief asks for two to eight.
 - Which of two sides begins its oval half a round behind the other is chance now. It was always the second, and of two equal fleets the first won 7 battles in 10.
 - The guns on the Hurn's great ship: the owner's picture shows none. Two-barrelled plasma guns and small dust guns, in the ship's own iron. They only look so: they do what a warship's usual guns do.
 - It fights as a warship does (weight 3). Its length, 420 metres, is the owner's.
@@ -29,7 +30,9 @@ Human and pirate ships go through the engine's drawer but keep their own paint. 
 - The Liss's four, near: 11,300 (great), 6,000 (small fighting ship), 8,800 (cargo), 11,200 (passenger).
 - Green Liss, near: 22,500 (great), 7,400, 18,000 (cargo), about 19,000 (passenger). Violet Liss: 5,400, 3,300, 4,400, 2,600.
 - Duels by script, 100 flights each, plain and good pilot: Hunter 80% and 81%, 99 and 98 s; Marksman 78% and 77%, 50 and 51 s; Ambusher 80% and 73%, 110 and 111 s.
-- Equal fleets without a player: the first side won 43 and 44 of 100 (it was 75 and 66).
+- Equal fleets without a player, half of them shorter than: 218 s (3 warships and 12 small ones a side), 197 s (1 battleship, 4 Cruisers, 16), 184 s (with a fleet carrier, 48 small ones), 224 s (1 flagship and 10 more, 50 small ones), 268 s (the Huge battle's size). Before: 116 to 135 s. The shortest of 180 took 113 s, the longest 580.
+- Who wins those: the first side 740 of 1,400 (3 warships and 12 small ones). But whose ships begin on the near end of their oval, which is chance, wins about two of three. A better mend would be to have both begin alike, and then the distance between the lines goes up and down and a battle takes nearly twice as long: tried, not done.
+- A pilot by script in an equal fleet: 3 warships and 12 small ones a side, he wins 92% (plain) and 75% (good) against 50% without him; led by a flagship 83% and 79% against 54%. 24 battles each.
 
 ## Tested
 The tests of `fly/battle`, `fly/arsenal`, `age/battles.test.js` (98), `settled.test.js` (3) and `made/ships/ships.test.js` (2) pass. The trial page ran in Chromium from a subfolder without an error.

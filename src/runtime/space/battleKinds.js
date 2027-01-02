@@ -110,7 +110,7 @@ export const YOURS = Object.freeze({
 });
 // Every other number of the fight. (Of `power`: what he pushes it to does so much more, and the other two so much less. `his`: his own shots do so much more than anybody's; `lance`: what of a great beam's
 // harm reaches him; `line`: how much of a large ship's harm gets through the plates of another large one; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
-export const FIGHT = Object.freeze({ apart: 900, apartLarge: 1250, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015, line: 0.4 });
+export const FIGHT = Object.freeze({ apart: 900, apartLarge: 1250, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015, line: 0.22 });
 // (`apartLarge`: how far apart they begin where there are large ships.)
 // Beside another people's fleet he begins further back, with their ships to his left and right, and the other side nearer, so that he sees both from the first moment.
 export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
@@ -155,7 +155,7 @@ export const PLANS = Object.freeze({ least: 4, flank: 0.34, begins: 12, round: 8
 export const MIX = Object.freeze(["pulse", "rail"]);
 // A large ship's four sides together hold `whole` times what its kind says; a side grows by `mends` of itself a second, and a broken one begins again only `back` seconds after it was last hit. Once a side is broken its ship falls `falls` back behind its line to mend it, once,
 // for at most `rests` seconds, unless less than `stays` of its hull is left. `draws`: how much rather large ships go for one whose shield is down towards them. `line`: what of a large ship's fire gets through to another's bare hull (FIGHT.line: to its shield).
-export const SHIELD = Object.freeze({ whole: 2, mends: 0.01, back: 16, falls: 600, rests: 40, stays: 0.3, draws: 2.2, line: 0.5 });
+export const SHIELD = Object.freeze({ whole: 2, mends: 0.01, back: 16, falls: 600, rests: 40, stays: 0.3, draws: 2.2, line: 0.3 });
 // Small guns shoot at missiles that come near before anything else, and each such shot brings one down so often. His own always get through.
 export const POINT = Object.freeze({ downs: 0.03 });
 // What becomes of a large ship: below `burns` of its hull it burns and pieces come off; below `cripples` it goes and shoots so much slower (`slow`), and then it breaks up.
