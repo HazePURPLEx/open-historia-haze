@@ -14,6 +14,8 @@ import { homesOn } from "../join/beastsIn.js";
 import { siteOn } from "../../land/way.js";
 import { createHomes } from "./homes.js";
 import { KINDS, MANY, STUDY, TAMES } from "./swamp.js";
+import { fromCreature, lifeOf, SIGHTS } from "./life.js";
+import { kindOf as creature } from "../creatures/kinds.js";
 
 const say = specialOf("p:delta-pavonis:3"), land = createLand(say), diced = (s = 7) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, STEP = 1 / 30;
 // (Exactly those one asks for: [kind, how many homes, how many in each, how far off the nearest and the farthest is].)
@@ -112,4 +114,27 @@ test("a herd that begins to flee near him is watched as it runs, one that begins
 test("on the globe of the game a home is at one place, whatever it is counted from, and elsewhere in another new game", () => {
   const ball = { r: 1000, km: 6.2, low: 20 }, rows = (lng, lat, dice, reach = 260) => { const site = siteOn({ ...ball, lng, lat, high: lat }), list = homesOn({ place: "p", dice, site: () => site }).near(0, 0, reach, () => true); return new Map(list.map((one) => { const up = new Vector3(one.x, Math.sqrt(site.radius ** 2 - one.x ** 2 - one.z ** 2), one.z).normalize().applyQuaternion(site.turn); assert.ok(Math.hypot(one.x, one.z) < reach + 1); return [one.key, up.toArray().map((v) => v * 6.2e6)]; })); };
   const a = rows(30, 12, "one"), b = rows(30.0009, 12.0005, "one"), c = rows(30, 12, "two"); let both = 0; assert.ok(a.size > 5, `${a.size}`); for (const [key, at] of a) if (b.has(key)) { both += 1; assert.ok(Math.hypot(...at.map((v, k) => v - b.get(key)[k])) < 0.1); } assert.ok(both > 2, `${both} of ${a.size}`); assert.notDeepEqual([...a.keys()], [...c.keys()]);
+});
+
+// The same for any creature of another world: nothing but its description is given.
+const redLife = lifeOf({ kinds: { runner: fromCreature(creature("red", 2, "runner")), tank: fromCreature(creature("red", 2, "tank")), strider: fromCreature(creature("red", 2, "strider")), slender: fromCreature(creature("red", 2, "slender")), jelly: fromCreature(creature("red", 2, "jelly")) } });
+const red = (there, more) => swamp(false, 3, { ground: () => 1, sea: -1e9, start: { x: 0, z: 0 }, there, life: redLife, ...more });
+test("creatures of a dry world live by the same rules: a herd flees, a calm one lets him come, a hunter bites on land by day", () => {
+  const near = (kind) => { const { minds } = red([[kind, 1, 3, [30, 30]]]), { x, z } = minds.groups[0], l = Math.hypot(x, z), him = { x: 0, z: 0, speed: 2, vx: (x / l) * 2, vz: (z / l) * 2 }; let least = 1e9; runs(minds, 60, him, () => { const to = minds.all.reduce((a, b) => (off(a, him) < off(b, him) ? a : b)), d = off(to, him) || 1; him.vx = ((to.x - him.x) / d) * 2; him.vz = ((to.z - him.z) / d) * 2; for (const one of minds.all) if (!(one.scared > 0)) least = Math.min(least, off(one, him)); }); return [least, minds.all.some((one) => one.scared > 0)]; };
+  const [herd, fled] = near("runner"), [calm] = near("tank"); assert.ok(fled && herd > 4, `${herd}`); assert.ok(calm < herd, `${calm} ${herd}`);
+  const { minds, heard } = red([["strider", 1, 1, [15, 15]]]); assert.ok(runs(minds, 40, still(0, 0)) > 0); assert.ok(heard.some(([what]) => what === "warns"));
+});
+test("any creature can be studied by its temper, and a tame one that is big enough bears him", () => {
+  for (const [kind, { temper }] of Object.entries(redLife.kinds)) assert.deepEqual(redLife.study.sights[kind], SIGHTS[temper]); assert.ok(!redLife.tames.kinds.includes("strider")); assert.ok(redLife.kinds.runner.rides); assert.ok(!redLife.kinds.slender.rides);
+  const { minds } = red([["runner", 1, 5, [20, 22]]]), told = [], bonds = createBonds({ minds, mine: { ...fresh(), seen: { runner: [5, 5, 5] } }, tell: (what) => told.push(what) }), him = { ...still(minds.all[0].x, minds.all[0].z + 20), turn: 0 };
+  for (let t = 0; t < 230 && !told.includes("tame"); t += STEP) { const one = bonds.offered?.one || minds.all.find((each) => each.lured) || minds.all[0]; him.turn = Math.atan2(one.x - him.x, -(one.z - him.z)); him.knows = bonds.knows; bonds.step(STEP, him, true); minds.step(STEP, him); }
+  assert.ok(told.includes("tame"), told.join()); const mine = bonds.his[0]; him.x = mine.x + 1; him.z = mine.z; assert.equal(bonds.mount(him), mine); const from = { x: mine.x, z: mine.z }; for (let t = 0; t < 4; t += STEP) minds.rides(mine, STEP, { ahead: true, fast: true }, 0); assert.ok(off(mine, from) > 15);
+});
+test("the bodies of other worlds stand, graze, bite and fall, a jelly too, and can be hit", () => {
+  for (const kind of ["runner", "strider", "slender", "jelly"]) {
+    const body = structuredClone(redLife.kinds[kind].body), of = kindOf(kind, all, [1, 0.45, 0.2].map((fine) => grownOf(body, fine)), body), { minds } = red([[kind, 1, 1, [9, 9]]]), one = minds.all[0], it = createAlive(one, of, { all, into: new Group(), ground: () => 1 });
+    const steps = (n, how) => { for (let k = 0; k < n; k += 1) { Object.assign(one, how); if (one.health <= 0) one.dead += 1 / 30; it.step(1 / 30); } it.object.updateMatrixWorld(true); it.object.traverse((each) => assert.ok(each.matrixWorld.elements.every(Number.isFinite), `${kind} ${each.name}`)); };
+    steps(60, { low: 0, speed: 0 }); const up = it.head[1]; steps(60, { low: 1 }); if (kind === "runner") { let least = 9; for (let k = 0; k < 90; k += 1) { steps(1, {}); least = Math.min(least, it.head[1]); } assert.ok(least < up - 0.5, `${up} ${least}`); } steps(30, { low: 0, jaw: 1 });
+    const y = it.y, hit = it.meets([one.x, y, one.z + 20], [0, 0, -1], 100, rod); assert.ok(hit && Math.abs(hit.far - 20) < 4, kind); steps(60, { health: 0, dead: 0.01, jaw: 0 }); assert.ok(it.y < y, kind); it.dispose(); of.dispose();
+  }
 });

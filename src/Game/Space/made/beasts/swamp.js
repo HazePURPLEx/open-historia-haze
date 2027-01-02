@@ -3,7 +3,7 @@
 export const KINDS = Object.freeze({
   /** Flees. */
   walker: { name: "Reedwalker", temper: "flees", health: 120, wide: 0.45, pace: { walk: 1.1, run: 9, /** With him on its back, slow and fast. */ ridden: [5, 11] }, turns: 2.4,
-    /** How near he may come before it runs: when he walks, and when he runs. */ fears: { walking: 8.5, running: 34 }, hears: 140, /** How long it runs. */ runs: [5, 9], /** So near it comes to be fed, and so deep it goes with him. */ nears: 2.7, wades: 1.5, /** In what water it likes to stand. */ water: [0.05, 1.0] },
+    /** How near he may come before it runs: when he walks, and when he runs. */ fears: { walking: 8.5, running: 34 }, hears: 140, /** How long it runs. */ runs: [5, 9], /** So near it comes to be fed, and so deep it goes with him. */ nears: 2.7, wades: 1.5, rides: true, /** In what water it likes to stand. */ water: [0.05, 1.0] },
   /** Hunts. */
   lurker: { name: "Mirelurk", temper: "hunts", health: 170, wide: 0.6, pace: { walk: 1.5, run: 7.4 }, turns: 2.6, harm: 22, /** What its bite does to other animals. */ kills: 65,
     /** From the middle of its trunk to whom it bites. */ reach: 3.1, /** So near it comes: its head is that far ahead of the middle. */ stops: 2.5, /** It opens its jaws this long before it bites: time to get away. */ warns: 0.55, rests: 2.6, /** How long it can run, and how long it has to rest after it. */ breath: [5, 7],
@@ -14,6 +14,7 @@ export const KINDS = Object.freeze({
 });
 /** How many live at one home (homes.js), by day and by night. */
 export const MANY = Object.freeze({ day: { walker: 6, lurker: 1, lampkin: 3 }, night: { walker: 6, lurker: 2, lampkin: 3 } });
+/** How much of all squares of the land each kind has (homes.js). What stands first is asked first. */ export const SHARES = Object.freeze([["walker", 0.36], ["lurker", 0.36], ["lampkin", 0.24]]);
 /** So near a home has to be that whoever lives there is counted, and so far off he has to be that they aren't any more. */ export const NEAR = Object.freeze({ comes: 210, goes: 290 });
 /** A herd goes to another place round its home every so many seconds, so far from it. */ export const ROAMS = Object.freeze({ every: 100, far: 38 });
 /** A home whose animals are all dead stays empty so long. */ export const BACK = 600;
