@@ -1,0 +1,36 @@
+# Being with somebody
+
+**For:** whoever joins it. **Branch:** `claude/project-thread-6qq5v4`, on `try/editor` `0ad96a1c`. **State:** built and played with a pretend AI. The owner said yes to building it and to the AI's words on 2 January 2027, and sees it before it joins.
+
+The evening screen has become the screen for being with anybody he has met. There is no second one beside it.
+
+## Not asked for, or decided by us
+
+1. **Two small cuts in what the AI is told**, needed for the approved words to be true. A line he *did* stands in the conversation as `[face to face, in the pub …]` where a spoken one has `[said face to face, …]`. And the last line of the request is `Answer.` after something he did, where it is `… has spoken to you. Answer.` after something he said. No word was added.
+2. What they do is kept in the conversation as a line of its own, so they know it later, as with what they say.
+3. The buttons that weren't on the trial page: Train together, Arm wrestle (gym), Look round together, Walk along together, Show them your phone. "Take the report back" of the trial isn't there: it belonged to that one story.
+4. A rival, a colleague or anybody else he has met and isn't close to can be met too, from their page. That begins in the street. At work, those against him can be picked as well.
+5. A round is two drinks at the game's price, and one of them counts as his. It is paid once they have answered.
+6. Sitting down, a dance and a kiss cost no request, as before. A hug now does, because it is answered. Whether they want to is the game's own word, as before.
+7. "Spend the evening" is now called "Be with them" everywhere.
+8. In the scene player (`player.js`), with Reduce motion on, the camera goes to its place before the people are posed, so that somebody who looks at the camera does.
+
+## How it works
+
+- `src/Game/GameUI/evening/Evening.jsx` is the picture, `WithThem.jsx` all that stands over it, `eveningMoves.js` `throughHisEyes` the view of one person from in front. A dance, a hug and a kiss show both of them.
+- `src/runtime/talk/told.js` has the words, `faces.js` the seven faces, `doHere.js` the buttons, `evening.js` the places.
+- The two new fields, `does` and `face`, are added to one request only (`faceToFaceTool`), when `here.does` is set. A text, a call and a talk in a street of a colony are asked as they were.
+
+## Checked
+
+- **The requests**, out of the real game with a pretend AI (`tools/ask.mjs`): a text, a call and a talk in a street are the same to the letter, before and after. Being with somebody differs by the approved words, the two fields and the two cuts of point 1.
+- **Played in Chromium:** a pub, at home, at work, the street; from somebody's page and from a bar on the map of London; said and done; a round paid; how they are with him changing; the end; Reduce motion; a window 700 pixels wide.
+- **Tests:** in `src/runtime/talk/evening.test.js`. The full suite: see below.
+
+## Not done
+
+- A gym, a shop and a street have no room in the scene maker: there he sees them before a plain wall.
+- Arm wrestling, a handshake and the like have no movement yet. One reads them and sees the face.
+- Small smiles hardly show on most heads. Laughing, surprised, worried and sad do.
+- It uses the scene maker's rooms, as the evening did, and not the Fate Engine, which has no such rooms yet.
+- Not checked: the built Windows client, a real AI, the speed on a real graphics card.
