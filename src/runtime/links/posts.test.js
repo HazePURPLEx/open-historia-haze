@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays, diffGameDays } from "../gameDates.js";
 import { grown } from "../growing.js";
+import { undoRecordChange, withRecordChange } from "../recordChanges.js";
 import { spokenPosts } from "../socialFeed.js";
 import { settleSpace } from "../space/program.js";
 import { BARS, withYourStatsBegun, yourStatRows } from "../yourStats.js";
@@ -27,6 +28,11 @@ test("a borough and a war that is over, each on its day, with nobody's name in i
 test("a borough bought by a press, before the time goes on, is told too, and once", () => {
   const bought = { ...game(), ...turf(["Hackney", DAY]) }, one = step(bought, {}, DAY, "2030-01-02"); assert.deepEqual(posts(one), [`${DAY} Hackney`]); assert.equal(step(one, {}, "2030-01-02", "2030-03-01").socialFeed.length, 1);
   const ends = step(game(), turf(["Hackney", "2030-01-09"]), DAY, "2030-01-09"); assert.equal(step(ends, {}, "2030-01-09", "2030-02-01").socialFeed.length, 1);
+});
+test("a million reached by a press of his is told on that day, once, and not when it is undone", () => {
+  const start = game(firm(9e5)), press = withRecordChange(start, { ...start, ...firm(1.2e6) }, { id: "a", date: DAY, player: HIM }), one = step(json(press), {}, DAY, "2030-02-10"); assert.deepEqual(posts(one), [`${DAY} Pocket`]);
+  assert.equal(step(one, {}, "2030-02-10", "2030-04-01").socialFeed.length, 1); assert.equal(step(undoRecordChange(press, "a").world, {}, DAY, "2030-02-10").socialFeed, undefined);
+  assert.deepEqual(posts(step(step(json(press), {}, DAY, "2030-01-02"), {}, "2030-01-02", "2030-02-10")), posts(one));
 });
 test("two a month however the time is cut, by his number, and none where the rule is deleted", () => {
   const rows = ["03", "05", "09", "20"].map((day) => [`Area ${day}`, `2030-01-${day}`]), all = step(game(), turf(...rows), DAY, "2030-02-15"); assert.deepEqual(posts(all), ["2030-01-03 Area 03", "2030-01-05 Area 05"]);
