@@ -11,6 +11,7 @@ import { placeName } from "../../../runtime/space/places.js";
 import { daySaid } from "../spaceView.js";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { Aim } from "./Aim.jsx";
 import { PowerLife } from "./PowerLife.jsx";
 import { Voice } from "./Voices.jsx";
 import "../factions.css";
@@ -35,6 +36,7 @@ export function HurnCard({ world, player, when, said, go }) {
       <FaceToFace id={HURN} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. {`${now.name} has it.`} You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
+      <Aim id={HURN} />
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
       {now.moodReasons.map((row) => <div className="oh-space-line" key={row.kind}><span>{WHY[row.kind]}{row.till && <em className="oh-people-till">{`until ${daySaid(row.till)}`}</em>}</span><b data-no-translate="">{pointsSaid(row)}</b></div>)}
       {homeWorldOf(world, home, date) && <button type="button" className="oh-win-row" onClick={() => go({ place: home, level: 1 })}><span>They live on <span data-no-translate="">{placeName(home)}</span></span><em>Go there</em></button>}

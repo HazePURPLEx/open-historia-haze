@@ -11,6 +11,7 @@ import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { shortDay } from "../GameUI/shortDay.js";
 import { MAP_CARD_OPENED } from "../../runtime/mobileUi.js";
+import { liveNow, onLive } from "../Live/liveClock.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -21,6 +22,7 @@ import { UnderPath } from "../GameUI/menu/UnderPath.jsx";
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
 import { Alive, useDaysGo, useHidden } from "./alive/Alive.jsx";
+import { calendarPlaces, storyNow } from "./alive/calendar.js";
 import { tagsOf } from "./alive/happens.js";
 import { groupOf } from "./alive/kinds.js";
 import { isFace, whoIsWhere } from "./alive/people.js";
@@ -105,6 +107,7 @@ import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
 
 // (Only for whoever comes near one: MapLibre comes with it.)
+const toldNow = () => liveNow().told;
 const CityView = lazy(() => import("./city/CityView.jsx"));
 // The outlines worked out so far: kept while he looks at another map.
 const memory = { outlines: new Map(), colours: new Map() };
@@ -310,8 +313,8 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // The living map (alive/): his people as faces, what moves and what happens, on Political and the Atlas as he plays on them. There the map itself draws only what isn't a face.
   const alive = useRef(null), living = Boolean(world) && showRobots && !net && !isGlobe && !under, daysGo = useDaysGo(), marked = useMemo(() => (living ? life.filter((one) => !isFace(one)) : life), [living, life]), [listAt, setListAt] = useState(null), [leftNow, setLeftNow] = useState(0);
   const who = useMemo(() => { const province = him && provinceAt(model, him.x, him.y, NEAR_KM); return whoIsWhere(world, all, him && { ...him, region: province ? { id: province.id, holder: province.holder } : null }, player); }, [world, all, him, model, player]);
-  const story = useRuntimeState("events"), unseenIds = useUnseenEventIds(), standing = watching.standing;
-  const tags = useMemo(() => { const spotIn = (id) => { const at = model.province.get(id)?.shape.name; return at ? { x: at[0], y: at[1], region: id } : null; }; return tagsOf({ events: Array.isArray(story) ? story : [], wars: standing, date, faces: who.faces, things: all.filter((one) => !isFace(one)), unseen: unseenIds, gone: new Set(leftAlone), spotOfRegion: (id) => spotIn(model.areaIn.get(String(id))?.id), spotOfWar: (war) => spotIn(war.going[0]?.province) }); }, [story, standing, date, who, all, unseenIds, model, leftNow]); // eslint-disable-line react-hooks/exhaustive-deps -- `leftNow`: he has left one
+  const story = useRuntimeState("events"), unseenIds = useUnseenEventIds(), standing = watching.standing, told = useSyncExternalStore(onLive, toldNow, toldNow), calendar = useMemo(() => calendarPlaces(when.beats), [when]);
+  const tags = useMemo(() => { const spotIn = (id) => { const at = model.province.get(id)?.shape.name; return at ? { x: at[0], y: at[1], region: id } : null; }; return tagsOf({ ...storyNow(story, told, date), calendar, find, wars: standing, faces: who.faces, things: all.filter((one) => !isFace(one)), unseen: unseenIds, gone: new Set(leftAlone), spotOfRegion: (id) => spotIn(model.areaIn.get(String(id))?.id), spotOfWar: (war) => spotIn(war.going[0]?.province) }); }, [story, told, calendar, find, standing, date, who, all, unseenIds, model, leftNow]); // eslint-disable-line react-hooks/exhaustive-deps -- `leftNow`: he has left one
   const showOne = ({ kind, x, y }) => map.current?.flyToPlace([x, y], Math.max(map.current.view.k, groupOf(kind) && groupOf(kind) !== "people" ? CLOSE * 1.2 : 0.35));
   // How strong he is, the gold edges: on the map as it is and on Yours, clear of the other buttons, and not while he watches days gone by.
   const edges = !watched && (!layer || layer.key === "yours"), strong = useMemo(() => (world && edges ? hisMarks(world, { ...when, player }) : null), [world, when, player, edges]);

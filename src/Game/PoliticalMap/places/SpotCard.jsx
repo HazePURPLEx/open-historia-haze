@@ -23,8 +23,10 @@ import { Close, Line } from "./PlaceParts.jsx";
 const NIGHTS = STAYS.filter(([key]) => key !== "lives"), PARTS = [["", "Any time"], ["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["night", "Night"]];
 // What he would do there, as his plan begins: his to change.
 const FIRST = { bar: "Drinks", food: "A meal", bank: "The bank", shop: "Shopping", hotel: "A night at the hotel", gym: "Training", out: "A night out", home: "", job: "Work" }, OF_KIND = { gym: "training", job: "work" };
-// Whoever could come: grown up, met, and not against him (talk/evening.js looks once more before it begins).
-export const whoMayCome = (world, date) => reachablePeople(world).filter(({ name }) => { const card = findPerson(world.circle, name, { loose: false }), may = mayMeet(world, name, date); return card && !neverMet(card) && closeness(world, name) > 0 && (may.ok || may.needsAge.length > 0); }).map(({ name }) => name);
+// Where he can be with somebody (talk/evening.js), by the kind of place.
+const WITH = { bar: "bar", food: "bar", out: "bar", gym: "gym", shop: "shop" }, withAt = ({ kind, one }) => (kind === "bar" && one === "Pub" ? "pub" : WITH[kind]);
+// Whoever could come: grown up, met, and not against him (talk/evening.js looks once more before it begins). `against`: somebody against him too, who is at work with him whether they like it or not.
+export const whoMayCome = (world, date, { against = false } = {}) => reachablePeople(world).filter(({ name }) => { const card = findPerson(world.circle, name, { loose: false }), may = mayMeet(world, name, date); return card && !neverMet(card) && (against || closeness(world, name) > 0) && (may.ok || may.needsAge.length > 0); }).map(({ name }) => name);
 
 function Cash({ purse, fmt, back, said, onDone, change }) {
   const [amount, setAmount] = useState(""), has = Number(back ? purse.cash : purse.bank) || 0;
@@ -49,7 +51,7 @@ export function Company({ people, onPick }) {
   if (!people.length) return <p className="oh-spot-note">You know nobody yet who could come.</p>;
   return <form className="oh-spot-form" onSubmit={(event) => { event.preventDefault(); onPick(who); }}>
     <label><span>Who</span><select value={who} onChange={(event) => setWho(event.target.value)}>{people.map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label>
-    <button type="submit">Begin the evening</button>
+    <button type="submit">Be with them</button>
   </form>;
 }
 
@@ -73,7 +75,7 @@ export function SpotCard({ spot, town, world, date, player, round, onMarker, onC
   // (Only what he does there himself needs him there: `needs`.)
   const does = [
     spot.kind === "bar" && { key: "drink", needs: true, kind: "bar", title: "Have a drink", sub: drinks ? <><span data-no-translate="">{drinks}</span> <span>{felt ? "today, and people can tell" : "today. After three, people can tell"}</span></> : "After three, people can tell", right: fmt(cost, { pence: true }), press: () => void said.write((was) => withDrink(was, player, where, { date })) },
-    ["bar", "food"].includes(spot.kind) && { key: "evening", needs: true, paths: DO_LOOKS.people, title: "Spend the evening with someone", sub: "Pick who comes", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: "bar", place: where })} /> },
+    WITH[spot.kind] && { key: "evening", needs: true, paths: DO_LOOKS.people, title: "Be here with someone", sub: "Talk, or do something together", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: withAt(spot), place: where })} /> },
     spot.kind === "bank" && { key: "take", needs: true, kind: "bank", title: "Take out cash", sub: done === "take" ? "It's in your pocket" : "From your bank to your pocket", form: <Cash purse={purse} fmt={fmt} said={said} onDone={finish("take")} change={(amount) => (was) => takeOutCash(was, player, { amount, date })} /> },
     spot.kind === "bank" && { key: "pay", needs: true, paths: DO_LOOKS.pay, title: "Pay in cash", sub: done === "pay" ? "It's in your bank" : "From your pocket to your bank", form: <Cash back purse={purse} fmt={fmt} said={said} onDone={finish("pay")} change={(amount) => (was) => payInCash(was, player, { amount, date })} /> },
     spot.kind === "shop" && { key: "shop", needs: true, kind: "shop", title: "Buy something", sub: "Opens the Shop on your phone", press: () => goTo({ screen: "phone", app: "shop" }) },

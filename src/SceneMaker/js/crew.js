@@ -5,7 +5,8 @@
 import { createMover } from "./move/move.js"; import { createExtras, joinExtras } from "./parts/parts.js"; import { createPieces } from "./parts/pieces.js";
 const WHO = ["him", "her"];
 /** The first two, made one after the other, so that the page can go on between them: createCrew has them as `first`. */
-export const firstTwo = async (cast) => { const first = {}; for (const w of WHO) { first[w] = cast.create(w); await new Promise((done) => { setTimeout(done); }); } return first; };
+// (`as`: { him, her }, each { shape, look }, where it is known already who will be seen: nobody is dressed twice then.)
+export const firstTwo = async (cast, as = null) => { const first = {}; for (const w of WHO) { first[w] = cast.create(w, as?.[w] ?? undefined); await new Promise((done) => { setTimeout(done); }); } return first; };
 export const createCrew = ({ cast, stage, insides = null, first = null }) => {
   const pairs = new Map(); let on = "1", inside = null;
   const key = (id, w) => (id === "1" ? w : `${id}:${w}`);

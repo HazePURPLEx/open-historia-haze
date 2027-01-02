@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { placeOf } from "../geometry.js";
 import { lifeAt } from "../lifeMarks.js";
+import { calendarPlaces, storyNow } from "./calendar.js";
 import { tagsOf } from "./happens.js";
 import { groupOf, hiddenFrom, withHidden } from "./kinds.js";
 import { whoIsWhere } from "./people.js";
@@ -58,4 +59,26 @@ test("what he owns stays on the map while another country is open", () => {
   const view = { x: 0, y: placeOf(0, 48)[1], k: 0.04, width: 1400, height: 800 }, life = [on("business", "b1", "Shop", -0.1, 51.5, LONDON)];
   assert.equal(lifeAt(view, { life, land: "Spain", far: true }).length, 1);
   assert.equal(lifeAt(view, { life, land: "Spain" }).length, 0);
+});
+// The scenario says where its events happen; the event in the save doesn't, and the map looks it up by the event's id.
+const NICE = { id: "cal-nice", date: "2016-03-05", places: [city("Nice", 7.26, 43.7)] }, TEST = { id: "cal-test", date: "2016-03-06", places: [{ kind: "structure", name: "Punggye-ri test site", lng: 129.08, lat: 41.28 }] };
+test("a real event of the calendar is on the map wherever it happens, by its id, with nobody of his near", () => {
+  const events = [event("live-cal-nice", "2016-03-05"), event("live-cal-test", "2016-03-06"), event("live-cal-nowhere", "2016-03-06"), event("far", "2016-03-05", [city("Tokyo", 139.7, 35.7)])], calendar = calendarPlaces([NICE, TEST, { id: "cal-nowhere", date: "2016-03-06" }]);
+  const tags = tagsOf({ events, calendar, date: "2016-03-08", faces, things });
+  assert.deepEqual(tags.map(({ id, place, town, about }) => [id, place, town, about]), [["live-cal-test", "Punggye-ri test site", false, null], ["live-cal-nice", "Nice", true, null]]);
+  assert.equal(tagsOf({ events, calendar, date: "2016-03-08", gone: new Set(["live-cal-nice", "live-cal-test"]) }).length, 0);
+  const towned = (lng) => tagsOf({ events, calendar, date: "2016-03-08", find: () => ({ lng, lat: 43.7 }) }).find(({ place }) => place === "Nice").town;
+  assert.deepEqual([towned(7.3), towned(-80)], [true, false], "one is sent there by name only where the map has that very town");
+  assert.equal(tagsOf({ events, calendar, date: "2016-04-20" }).length, 0, "not for ever");
+});
+test("what the country voted on is where its vote was", () => {
+  const places = [city("London", -0.13, 51.51)], calendar = calendarPlaces([{ id: "cal-2016-06-24-britain-votes-to-leave-the-eu", places }, { id: "brexit-article-50", vote: { name: "Start leaving the EU" }, places }]);
+  assert.deepEqual([...calendar.keys()].sort(), ["live-cal-2016-06-24-britain-votes-to-leave-the-eu", "live-vote-brexit-article-50", "live-vote-eu-referendum-2016"]);
+});
+test("it is there on its day, before the days are written down, and only once after", () => {
+  const told = [{ id: "live-cal-nice", date: "2016-03-05", title: "Nice", description: "Said" }], before = storyNow([event("old", "2016-03-01")], told, "2016-03-01");
+  assert.deepEqual([before.date, before.events.map(({ id, unsaved }) => [id, unsaved])], ["2016-03-05", [["old", undefined], ["live-cal-nice", true]]]);
+  const after = storyNow([event("live-cal-nice", "2016-03-05")], told, "2016-03-08");
+  assert.deepEqual([after.date, after.events.length], ["2016-03-08", 1]);
+  assert.equal(storyNow([], told, "2016-03-08").events.length, 0, "one that days worked out again no longer bring is gone");
 });
