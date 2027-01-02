@@ -34,6 +34,10 @@ test("a new game knows the near stars, and everything else is dark", () => {
   const world = { hisSpace: { on: "2016-01-01" } }, dark = every.filter((star) => sightOf(world, star, "2016-01-01") === "dark"); assert.equal(sightOf(world, "sun"), "been"); assert.equal(sightOf(world, "proxima-centauri"), "known"); assert.equal(dark.length, 5985);
   assert.equal(REGIONS.filter(({ n }) => sightOfRegion(world, n) === "dark").length, 479); assert.equal(starsKnown(world, SUN_REGION).length, STARS.length); assert.equal(whoseRegion(world, homeRegion("liss"), "2016-01-01"), null);
 });
+test("whom he has met shows where they live and how far their space goes, and nobody else does", () => {
+  const world = { hisSpace: { on: "2060-01-01", age: { others: { liss: { knows: "met", met: "2059-05-01" } } } } }, home = homeRegion("liss");
+  assert.notEqual(sightOfRegion(world, home, "2060-01-01"), "dark"); assert.equal(whoseRegion(world, home, "2060-01-01")?.party, "other:liss"); assert.equal(sightOfRegion(world, homeRegion("hurn"), "2060-01-01"), "dark");
+});
 test("where a ship has been is seen, the next stars along its lanes are known, and nothing past them", () => {
   const star = starsIn(homeRegion("liss"))[0].key, world = { hisSpace: { on: "2060-01-01", age: { stars: { [star]: { seen: "2059-05-01" } } } } }; assert.equal(sightOf(world, star, "2060-01-01"), "been"); assert.equal(sightOf(world, star, "2059-01-01"), "dark");
   const beside = new Set(lanesFrom(star).map(({ to }) => to)); for (const to of beside) assert.notEqual(sightOf(world, to, "2060-01-01"), "dark");
