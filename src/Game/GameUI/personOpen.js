@@ -33,7 +33,7 @@ export const followPersonRequests = (panel, open) => {
 };
 
 // The People screen: one of its pages (people/model.js TABS), or somebody's own, by their name or, of one he hasn't met, by `who`
-// (people/strangers.js). `add`: the form for somebody new. `find`: what stands in "Find somebody", his to change.
+// (people/strangers.js). `add`: the form for somebody new, `name` written in it. `find`: what stands in "Find somebody", his to change.
 export const openPeople = ({ tab = "", name = "", who = "", add = false, find = "" } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who), ...(clean(find) ? { find: clean(find) } : {}), ...(add ? { add: true } : {}) });
 // (By the trail, so that Back is what he pressed their name on.)
 export const openPersonPage = (name) => { if (clean(name) && !goTo({ screen: "people", name: clean(name) })) openPeople({ name }); };

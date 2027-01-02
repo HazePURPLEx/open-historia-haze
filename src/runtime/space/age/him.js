@@ -107,7 +107,9 @@ export const withHimAboard = (world, date) => (ageOf(world).him?.at === "flagshi
 
 // --- The way ------------------------------------------------------------------------------------------------------------------------------------------
 // (One he flies himself does as well: pilot.js.)
-export const hasShip = (world, date) => (Boolean(ageOf(world).pilot) && shipWithHim(world, date)) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
+// (His own ship keeps to no lane; one of his fleets does.)
+const shipHis = (world, date) => Boolean(ageOf(world).pilot) && shipWithHim(world, date);
+export const hasShip = (world, date) => shipHis(world, date) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
 // How he would get to a place from where he is, on a ship of his own, for nothing: { leaves, arrives, engine } or { problem }.
 export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);
@@ -118,11 +120,11 @@ export const wayFor = (world, key, date) => {
   if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
   const from = startOf(world, now, date);
   if (from === to) return { leaves: date, arrives: date, engine: "" };
-  return roadOn(world, from, to, date) || { problem: "No ship of yours can reach it yet." };
+  return roadOn(world, from, to, date, { free: shipHis(world, date) }) || { problem: "No ship of yours can reach it yet." };
 };
 const startOf = (world, now, date) => (!now || (now.state === "waiting" && !now.from) ? "earth" : worldOf(world, now.state === "waiting" ? now.from : now.at, date));
 // The way home from a place, for whoever is ready on a day: whatever he has takes him.
-const homeFrom = (world, place, date) => (place === "earth" ? { left: date, due: date } : ((road) => (road ? { left: road.leaves, due: road.arrives } : { left: date, due: date }))(roadOn(world, place, "earth", date)));
+const homeFrom = (world, place, date) => (place === "earth" ? { left: date, due: date } : ((road) => (road ? { left: road.leaves, due: road.arrives } : { left: date, due: date }))(roadOn(world, place, "earth", date, { free: shipHis(world, date) })));
 
 // --- Pressing a button ----------------------------------------------------------------------------------------------------------------------------------
 // He goes. `stay`: a number of days there, "open" (till he says) or "lives". { world, him } or { world, problem }.

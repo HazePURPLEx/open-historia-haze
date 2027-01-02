@@ -79,3 +79,17 @@ test("taken back over the month of the fight, all of it is as it was: by one Und
   const noted = withRecordChange(start, run(start, day, "2040-08-20"), { id: "c", source: "Test", player: HIM, date: day, round: 1 }), undone = undoRecordChange(noted, "c"), back = undone.world || undone, step = backTo(after, "m"), stepped = step?.world || step;
   for (const world of [back, stepped]) for (const key of ["hisSpace", "spaceOwners", "spaceShared"]) same(world[key], start[key]); same(back.person.values, start.person.values);
 });
+
+// --- His powers -------------------------------------------------------------------------------------------------------------------------------------------------------------
+const able = (world, space, more = {}) => ({ ...world, character: { ...world.character, powers: [{ name: "Gift", space, ...more }] } });
+test("with a power that brings luck a bluff is always believed, unless it is off or its rule is deleted", () => {
+  const world = asked(), lucky = able(world, "luck"), one = quarrelOpen(world), day = "2040-02-03"; assert.equal(bluffWorks(lucky, one, day), 100); assert.equal(quarrelsOf(press(lucky, "bluff"))[0].end, "believed"); const house = able(priced(), "luck"); assert.equal(quarrelsOf(press(house, "bluff"))[0].end, "believed");
+  for (const other of [able(world, "luck", { settings: "Off, On", setting: "Off" }), able(world, "lead"), { ...lucky, builtInRules: { "h-bluff": "" } }]) assert.equal(bluffWorks(other, one, day), bluffWorks(world, one, day));
+});
+test("with a power that makes peoples like him he wins them over: they turn round and offer to buy, and a house leaves him alone", () => {
+  const world = able(asked(), "liked"), { price, id } = quarrelOpen(world), won = press(world, "win"), one = quarrelOpen(won); assert.equal(one.how, "asks"); assert.equal(one.price, price); assert.equal(one.ships, undefined); assert.match(ageOf(won).told.at(-1).says, /^You won China over\. Their ships turn round/);
+  assert.equal(fortuneOf(press(won, "sell"), HIM) - fortuneOf(won, HIM), price); const later = run(won, "2040-02-03", "2040-12-01"); assert.equal(quarrelsOf(later)[0].end, "kept"); assert.equal(holderOf(later, "moon", "shackleton", "2040-12-01").kind, "his");
+  const house = able(priced(), "liked"), left = press(house, "win"); assert.equal(quarrelsOf(left)[0].end, "won"); assert.equal(fortuneOf(left, HIM), fortuneOf(house, HIM));
+  for (const other of [asked(), { ...world, builtInRules: { "h-wins": "" } }]) assert.ok(withQuarrelAnswer(other, HIM, id, "win", { date: "2040-02-03" }).problem);
+  const decided = press(press(world, "fight"), "win"); assert.equal(quarrelOpen(decided).answer, undefined);
+});
