@@ -1,6 +1,6 @@
 /*! Open Historia — the shop on his phone, and the black market behind it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "a ingame internet type shop / amazon where you can buy gear / items / illegal stuff" (HazePURPLEx, 2026-12-25). What it sells and what
-// each costs, in the game's money. The shop is paid from his bank, the black market in cash and nothing else ("Cash only", 2026-12-25). What he buys is an ordinary thing of his from then on (character.js
+// each costs, in the game's money. The shop on his phone is paid from his bank, one he stands in as a drink at a bar is (his bank, or cash where that has too little: townPlaces.js), the black market in cash and nothing else ("Cash only", 2026-12-25). What he buys is an ordinary thing of his from then on (character.js
 // possessions, belongings.js): told, worn, carried, sold and given as any other. Nothing here asks the AI. Pure.
 import { mostOf } from "./rules/numbers.js";
 import { ARMS } from "./carriedArms.js";
@@ -63,6 +63,9 @@ export const withGoods = (world, goods, count, { holder = "", date = "" } = {}) 
   return { ...world, character: normalizeCharacter({ ...character, possessions }) };
 };
 
+const fromPocket = ({ bank, cash }, cost) => !(Number(bank) >= cost) && Number(cash) >= cost;
+/** Whether he can pay so much in a shop he stands in. */
+export const canPayIn = (purse, cost) => Number(purse?.bank) >= cost || fromPocket(purse || {}, cost);
 // Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
 // `at`: the shop on the map he is in, for his statement. `off`: hundredths off the price, where he buys from somebody who came down for him, and `told`: what his bank or his cash says of it then (talk/dealer.js).
 export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, told = "", at = "" } = {}) => {
@@ -70,8 +73,8 @@ export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, 
   const count = Math.max(1, Math.min(100, Math.trunc(Number(many)) || 1));
   if (!goods) return { world, paid: 0, problem: "It isn't sold here." };
   const cost = cents(cents(goodsPrice(world, goods) * (1 - off / 100)) * count);
-  const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret) && ruleHolds(world, "n-cash"), has = inCash ? cash : bank;
-  if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
+  const { name: holder, bank, cash } = purseOf(world, player), onlyCash = Boolean(goods.secret) && ruleHolds(world, "n-cash"), inCash = onlyCash || (Boolean(at) && !goods.secret && fromPocket({ bank, cash }, cost)), has = inCash ? cash : bank;
+  if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: onlyCash ? "You don't have that much in cash." : "You don't have that much." };
   const before = normalizeCharacter(world?.character);
   if (!hadOf(before, goods, holder) && before.possessions.length >= mostOf("m-possessions")) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
   const out = withMoneyOut(world, player, { amount: cost, text: told || `${goods.shelf === "armoury" ? "Bought at the garrison" : at ? `Bought at ${at}` : "Bought online"}: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });

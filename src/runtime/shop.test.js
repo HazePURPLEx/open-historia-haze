@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DRUGS, canOffer, drugById, hisDrugs, highText, offerText, onNow, saidYes, takeOne, theirHighText, tookIt, withoutTakes } from "./drugs.js";
-import { ARMOURY, BLACK_MARKET, SHELVES, SHOP, buyFrom, goodsById } from "./shop.js";
+import { ARMOURY, BLACK_MARKET, SHELVES, SHOP, buyFrom, canPayIn, goodsById } from "./shop.js";
 import { ARMS, armsWithHim } from "./carriedArms.js";
 import { withArm } from "./bodyScreen.js";
 import { beginBuild } from "./workshopRecords.js";
@@ -127,4 +127,15 @@ test("every shelf has something on it, and every thing a shelf", () => {
   const shelves = SHELVES.map(([key]) => key).filter((key) => key !== "gifts");
   for (const key of shelves) assert.ok(SHOP.some((one) => one.shelf === key), key);
   for (const one of SHOP) assert.ok(shelves.includes(one.shelf), one.name);
+});
+test("in a shop he stands in, cash pays where the bank has too little; on his phone it doesn't", () => {
+  const poor = world(); poor.person.values.fortune = 0;
+  const cashOf = (now) => normalizeCharacter(now.character).cash;
+  assert.equal(buyFrom(poor, "United Kingdom", { id: "loaf-of-bread", date: day }).paid, 0);
+  const bought = buyFrom(poor, "United Kingdom", { id: "loaf-of-bread", date: day, at: "Corner Shop, London" });
+  assert.equal(bought.paid, 1.1); assert.equal(cashOf(bought.world), cashOf(poor) - 1.1); assert.equal(things(bought.world)[0].name, "Loaf of bread");
+  const rich = buyFrom(world(), "United Kingdom", { id: "loaf-of-bread", date: day, at: "Corner Shop, London" });
+  assert.equal(cashOf(rich.world), cashOf(world()), "the bank first");
+  assert.equal(buyFrom(poor, "United Kingdom", { id: "television", date: day, at: "Corner Shop, London" }).problem, "You don't have that much.");
+  assert.equal(canPayIn({ bank: 0, cash: 5 }, 5), true); assert.equal(canPayIn({ bank: 3, cash: 3 }, 5), false);
 });
