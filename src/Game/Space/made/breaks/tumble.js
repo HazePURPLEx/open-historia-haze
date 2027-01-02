@@ -6,6 +6,12 @@ import { WAYS } from "./cut.js";
 const STEP = 1 / 120, RUB = 0.72, SLEEPS = 0.55, ALONG = new Float32Array(WAYS.flat()), CELL = 1.6;
 const turned = (q, x, y, z, out) => { const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); out[0] = x + w * tx + b * tz - c * ty; out[1] = y + w * ty + c * tx - a * tz; out[2] = z + w * tz + a * ty - b * tx; return out; };
 const back = (q, x, y, z, out) => { const [a, b, c, w] = q, tx = 2 * (c * y - b * z), ty = 2 * (a * z - c * x), tz = 2 * (b * x - a * y); out[0] = x + w * tx + c * ty - b * tz; out[1] = y + w * ty + a * tz - c * tx; out[2] = z + w * tz + b * tx - a * ty; return out; };
+/** Where a line first meets one of them: { far, n }, or null. `b`: { at, turn, out, wide }. */
+export const rayOf = (b, from, way, far) => {
+  const dx = from[0] - b.at[0], dy = from[1] - b.at[1], dz = from[2] - b.at[2], m = -(dx * way[0] + dy * way[1] + dz * way[2]); if (m < -b.wide || m - b.wide > far || dx * dx + dy * dy + dz * dz - m * m > b.wide * b.wide) return null; const a_ = back(b.turn, dx, dy, dz, [0, 0, 0]), b_ = back(b.turn, way[0], way[1], way[2], [0, 0, 0]); let t0 = 0, t1 = far, side = -1;
+  for (let k = 0; k < 26; k += 1) { const at = a_[0] * ALONG[k * 3] + a_[1] * ALONG[k * 3 + 1] + a_[2] * ALONG[k * 3 + 2] - b.out[k], go = b_[0] * ALONG[k * 3] + b_[1] * ALONG[k * 3 + 1] + b_[2] * ALONG[k * 3 + 2]; if (Math.abs(go) < 1e-9) { if (at > 0) return null; continue; } const t = -at / go; if (go < 0) { if (t > t0) { t0 = t; side = k; } } else if (t < t1) t1 = t; if (t0 > t1) return null; }
+  return side < 0 ? null : { far: t0, n: turned(b.turn, ALONG[side * 3], ALONG[side * 3 + 1], ALONG[side * 3 + 2], [0, 0, 0]) };
+};
 /** `ground(x, z)`; `pull`: how strongly the world pulls, in metres a second a second; `lands(body, [x, y, z], how hard)`: one has struck the ground. */
 export const createTumble = ({ ground, pull = 9.8, most = 150, lands = () => {} }) => {
   const all = new Set(), awake = new Set(), grid = new Map(), a_ = [0, 0, 0], b_ = [0, 0, 0], c_ = [0, 0, 0], d_ = [0, 0, 0]; let rest = 0, now = 0;
@@ -53,7 +59,7 @@ export const createTumble = ({ ground, pull = 9.8, most = 150, lands = () => {} 
     all, awake, wakes,
     /** A piece: `mid` where its middle is; `much` m³; `two`: how it is spread; `out`, `points`: cut.js's; `heavy`: so many times as much as stone; `of`: which thing it was part of. `fixed`: it stays where it is, others knock against it. */
     add({ mid, much, two, out, points, go = [0, 0, 0], spin = [0, 0, 0], of = 0, heavy = 1, fixed = false, turn = [0, 0, 0, 1] }) {
-      let wide = 0; for (let n = 0; n < points.length; n += 3) wide = Math.max(wide, Math.hypot(points[n], points[n + 1], points[n + 2])); const mass = Math.max(1e-4, much * heavy), least = wide * wide * 0.06, b = { id: next, at: [...mid], turn: [...turn], go: [...go], spin: [...spin], light: fixed ? 0 : 1 / mass, slack: fixed ? [0, 0, 0] : [1 / (mass * Math.max(least, two[1] + two[2])), 1 / (mass * Math.max(least, two[0] + two[2])), 1 / (mass * Math.max(least, two[0] + two[1]))], out, points, wide, much, of, fixed, cells: [], still: 0, age: 0, held: 0, low: false, struck: -9, slept: fixed }; next += 1; all.add(b); if (fixed) laid(b); else awake.add(b);
+      let wide = 0; for (let n = 0; n < points.length; n += 3) wide = Math.max(wide, Math.hypot(points[n], points[n + 1], points[n + 2])); const mass = Math.max(4e-3, much * heavy), least = wide * wide * 0.06, b = { id: next, at: [...mid], turn: [...turn], go: [...go], spin: [...spin], light: fixed ? 0 : 1 / mass, slack: fixed ? [0, 0, 0] : [1 / (mass * Math.max(least, two[1] + two[2])), 1 / (mass * Math.max(least, two[0] + two[2])), 1 / (mass * Math.max(least, two[0] + two[1]))], out, points, wide, much, of, fixed, cells: [], still: 0, age: 0, held: 0, low: false, struck: -9, slept: fixed }; next += 1; all.add(b); if (fixed) laid(b); else awake.add(b);
       if (awake.size > most) { const slow = [...awake].filter((o) => o.low && o !== b).sort((p, q) => Math.hypot(...p.go) - Math.hypot(...q.go))[0]; if (slow) sleeps(slow); } return b;
     },
     drop(b) { awake.delete(b); lifted(b); all.delete(b); },
@@ -61,6 +67,6 @@ export const createTumble = ({ ground, pull = 9.8, most = 150, lands = () => {} 
     /** What lay on or beside a place that has gone finds out whether it still lies. */ stirs(at, far) { for (const b of this.near(at, far)) wakes(b); },
     step(dt) { rest = Math.min(0.06, rest + dt); while (rest >= STEP) { rest -= STEP; if (awake.size) step(); else now += STEP; } },
     /** Where a line first meets a piece: { b, far, n }, or null. */
-    ray(from, way, most_) { let best = null, far = most_; for (const b of all) { const dx = from[0] - b.at[0], dy = from[1] - b.at[1], dz = from[2] - b.at[2], m = -(dx * way[0] + dy * way[1] + dz * way[2]); if (m < -b.wide || m - b.wide > far || dx * dx + dy * dy + dz * dz - m * m > b.wide * b.wide) continue; back(b.turn, dx, dy, dz, a_); back(b.turn, way[0], way[1], way[2], b_); let t0 = 0, t1 = far, side = -1; for (let k = 0; k < 26; k += 1) { const at = a_[0] * ALONG[k * 3] + a_[1] * ALONG[k * 3 + 1] + a_[2] * ALONG[k * 3 + 2] - b.out[k], go = b_[0] * ALONG[k * 3] + b_[1] * ALONG[k * 3 + 1] + b_[2] * ALONG[k * 3 + 2]; if (Math.abs(go) < 1e-9) { if (at > 0) { t0 = 1e9; break; } continue; } const t = -at / go; if (go < 0) { if (t > t0) { t0 = t; side = k; } } else if (t < t1) t1 = t; if (t0 > t1) break; } if (t0 <= t1 && side >= 0 && t0 < far) { far = t0; best = { b, far, n: [...turned(b.turn, ALONG[side * 3], ALONG[side * 3 + 1], ALONG[side * 3 + 2], c_)] }; } } return best; },
+    ray(from, way, most_) { let best = null; for (const b of all) { if (b.group) continue; const hit = rayOf(b, from, way, best ? best.far : most_); if (hit) best = { b, ...hit }; } return best; },
   };
 };
