@@ -12,7 +12,7 @@ RIM = 8  # each square goes on a little past its edges, so that packing doesn't 
 GROUNDS = {
     "sand": ("dense_sand", 0.5, 0.8), "gravel": ("rock_ground_02", 0.35, 0.9), "rock": ("Rock030", 0.45, 0.7), "slate": ("dark_rock_02", 0.4, 0.8),
     "plates": ("rock_boulder_cracked", 0.45, 0.8), "crust": ("rocks_ground_08", 0.4, 0.8), "salt": ("mud_cracked_dry_03", 0.15, 0.9), "snow": ("Snow010A", 0.3, 0.9),
-    "ice": ("Ice004", 0.6, 0.6), "scree": ("river_small_rocks", 0.6, 0.8), "ledge": ("rocks_ground_06", 0.5, 0.55),
+    "ice": ("Ice004", 0.6, 0.6), "scree": ("river_small_rocks", 0.6, 0.8), "ledge": ("rocks_ground_06", 0.5, 0.55), "grass": ("sparse_grass", 0.5, 0.8),
 }
 
 

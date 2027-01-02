@@ -4,13 +4,14 @@
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from "three";
 import { rgb } from "../noise.js";
 
-/** For each: how many metres one picture covers, how deep it goes, in metres, and how strongly it leans. (Grass has none: it is blades, not ground.) */
-export const GROUNDS = Object.freeze({ sand: [1.9, 0.012, 1.6], gravel: [3, 0.045, 1.3], rock: [2.6, 0.05, 0.75], slate: [2.2, 0.03, 1.5], plates: [2.4, 0.045, 1.5], crust: [3, 0.06, 1.3], salt: [2.6, 0.04, 0.9], snow: [2.4, 0.04, 1.8], ice: [3.2, 0.02, 1], scree: [2.9, 0.05, 1.3], ledge: [3.4, 0.07, 1.4] });
+/** For each: how many metres one picture covers, how deep it goes, in metres, and how strongly it leans. (Grass only where most of the ground is grass: elsewhere it stands for moss and the like.) */
+export const GROUNDS = Object.freeze({ sand: [1.9, 0.012, 1.6], gravel: [3, 0.045, 1.3], rock: [2.6, 0.05, 0.75], slate: [2.2, 0.03, 1.5], plates: [2.4, 0.045, 1.5], crust: [3, 0.06, 1.3], salt: [2.6, 0.04, 0.9], snow: [2.4, 0.04, 1.8], ice: [3.2, 0.02, 1], scree: [2.9, 0.05, 1.3], ledge: [3.4, 0.07, 1.4], grass: [2, 0.03, 1.2] });
 const RIM = 8, NAMES = 6, NONE = "";
-/** Which photographs a world has: those of its four skins, then what lies in patches: loose stones, bare ground. A description without pebbles has neither; one that wants others says so: `underfoot: { scree, ledge }`, by the names above, "" for none. Pure. */
+/** Which photographs a world has: those of its four skins, then what lies in patches: loose stones, bare ground. A description without pebbles has neither; one that wants others says so: `underfoot: { scree, ledge }`, by the names above, "" for none; and one whose ground is none of these, such as glass: `underfoot: false`. Pure. */
 export const groundsOf = (say) => {
+  if (say.underfoot === false) return Array(NAMES).fill(NONE);
   const skins = say.skins || ["sand", "grass", "rock", "gravel"], stony = (say.grows || []).some((one) => one.shape === "pebble"), bare = { salt: NONE, crust: "crust", slate: "slate", plates: "plates", snow: skins.includes("ice") ? "ice" : "ledge" }[skins[0]] ?? "ledge";
-  return [...skins, ...(stony ? [say.underfoot?.scree ?? "scree", say.underfoot?.ledge ?? bare] : [NONE, NONE])].map((name) => (GROUNDS[name] ? name : NONE));
+  return [...skins, ...(stony ? [say.underfoot?.scree ?? "scree", say.underfoot?.ledge ?? bare] : [NONE, NONE])].map((name) => (GROUNDS[name] && (name !== "grass" || skins[0] === name) ? name : NONE));
 };
 /** The colour of what shows through: that of the description's steep ground, or half way to it for loose stones. Pure. */
 export const bedOf = (say) => { const rows = say.ground || [], it = rows.find((one) => one.steep && !one.within) || rows[rows.length - 1]; return it ? [0, 1, 2].map((k) => it.colours.reduce((sum, hex) => sum + rgb(hex)[k], 0) / it.colours.length) : [0.2, 0.2, 0.2]; };

@@ -27,6 +27,7 @@
 | `salt.webp` | "Mud Cracked Dry 03" | Dario Barresi, Dimitrios Savva |
 | `scree.webp` | "River Small Rocks" | Rob Tuytel, Rico Cilliers |
 | `ledge.webp` | "Rocks Ground 06" | Rob Tuytel |
+| `grass.webp` | "Sparse Grass" | Amal Kumar |
 | `rock.webp`, `ice.webp`, `snow.webp` | "Rock030", "Ice004", "Snow010A" | ambientCG |
 
 Look for traces of people before taking a picture: "Snow 01" has boot prints in it.
