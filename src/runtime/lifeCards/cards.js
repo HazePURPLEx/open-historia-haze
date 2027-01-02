@@ -1,5 +1,5 @@
 /*! Open Historia — the cards that come to him: when, and what each choice brings © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For a life played without the AI. Each card, by its key (its words are texts.js's):
+// Each card, by its key (its words are texts.js's):
 //
 //   when(life)   what it is about, where it fits that day (life.js), else null: { who, name, job, firm, … }; `who` is somebody's id, `name` their first name
 //   options      [key, { does, costs, said, needs: [bar, least], firm }]: `costs` is paid first (`said`: its label says it already); under `needs` he can't choose it;
@@ -53,7 +53,7 @@ export const CARDS = Object.freeze([
     ["nine", nothing], ["help", so(meets({ drawn: "him", title: "Lives upstairs", met: "Over a drill, on a Sunday", owes: "you hung his shelf", ...adult }))], ["music", so(life("warlord"))]]),
   card("parcel", (he) => yes(he.neighbours && he.about), [["round", so(meets({ drawn: "her", title: "Teaches the piano at number nine", met: "You signed for her metronome", ...adult }))], ["open", nothing], ["mat", nothing]]),
   card("cat", (he) => yes(he.home && he.neighbours && he.about), [["feed", { costs: 12, ...so(owns("A grey cat", "Other", "It has one white foot. It came in through the window.")) }], ["notice", nothing], ["out", nothing]]),
-  card("twoYears", (he, _facts, kept) => yes(he.rented && !he.unpaidLately && he.since(kept[`home:${he.home.id}`]) >= 90), [
+  card("twoYears", (he, _facts, kept) => yes(he.rented && !he.unpaidLately && he.since(kept[`home:${he.home.id}`]) >= 90, { home: he.home?.id }), [
     ["sign", so(home((one, date) => ({ notes: [one.notes, `The rent stays as it is until ${addGameMonths(date, 24)}.`].filter(Boolean).join(" ") })))],
     ["less", { ...so(up("business")), else: ["reputation", 40, "lessWon", so(up("business"), home((one) => ({ upkeep: Math.max(1, one.upkeep - 240) })))] }], ["leave", nothing]], { yours: true }),
   card("first", (he) => yes(he.funds > 500, {}), [
@@ -117,6 +117,10 @@ export const CARDS = Object.freeze([
     ["be", so(up("connections"), life("architect"))], ["not", so(meets({ drawn: "her", title: "Had the list at the wrong party", met: "At a party neither of you belonged to", ...adult }))],
     ["coat", so(life("warlord"), owns("Rupert's coat", "Wardrobe", "Better than yours."))]]),
 ]);
+// With the AI on, people of his are its to speak for, and the story it has told may have gone another way. So then none come about his mother or father, his
+// friends, whom he loves or loved, Sir Julian and his own, Harriet and JAX; nor the one where money lent comes back with a card, which one skip could pass by.
+export const WITHOUT_AI = new Set(["first", "printerMum", "printerDad", "piano", "jumper", "chapter", "busy", "rye", "virus", "yearToday", "chemist", "brother", "rowing", "genius", "watch", "shareholder", "meeting", "outside", "breakfast"]);
+export const comesWith = (key, ai) => !ai || !WITHOUT_AI.has(key);
 export const cardOf = (key) => CARDS.find((one) => one.key === key) || null;
 function meetsGraham(met) { return knows(GRAHAM, { group: "people", title: "Has a chemist's shop in Croydon", role: "Sir Julian Marchbank's brother", where: "Croydon, London", born: "1963-09-25", met, standing: "warm" }); }
 function meetsHarriet(world, told) { return knows(HARRIET, { met: "On the next rowing machine", standing: "warm" })(world, told); }

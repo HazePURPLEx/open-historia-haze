@@ -52,7 +52,7 @@ test("30% of what he earns: paying himself, his salary, his own business's profi
   assert.equal(fortune(taxed.world), before - 750);
   assert.ok(!("taxable" in normalizeCharacter(taxed.world.character)));
   // A director's salary: the company's cost, his income.
-  const paid = settleCharacterPeriod(world({}, { directors: [{ name: "him", role: "Director", salary: 36500 }] }), P, "2016-03-01", "2016-03-11").world;
+  const paid = settleCharacterPeriod(world({}, { directors: [{ name: "him", role: "Director", salary: 36500 }] }), P, "2016-03-22", "2016-04-01").world;
   assert.equal(firm(paid).taxable, -1000);
   assert.equal(normalizeCharacter(paid.character).taxable, 1000);
 });
@@ -64,8 +64,10 @@ test("the rates are his settings: 20 and 30 by default, 0 for none; the skip pay
   assert.deepEqual([taxed.paid.him, taxed.paid.companies], [0, {}]);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /company: entry\.company \|\| "", taxable: !entry\.cash \}\);/);
-  assert.match(gameplay, /const taxed = settleTaxes\(worldWithImpacts, player, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
+  assert.match(gameplay, /const taxed = settleTaxes\(worldWithImpacts, player, \{ date: normalizeString\(nextGame\.gameDate\), own: false \}\);/);
   assert.ok(gameplay.indexOf("const taxed = settleTaxes(") > gameplay.indexOf("const settled = settleVentures("), "after the ventures pay in and out");
+  // His own once, when space and the Net have paid as well.
+  assert.ok(gameplay.indexOf("from: normalizeString(baseGame.gameDate) });\n    worldWithImpacts = taxed.world;") > gameplay.indexOf("const taxed = settleTaxes("));
 });
 
 // "can you do a review how this links to my bank account and business bank account and make sure it all actually
@@ -83,8 +85,8 @@ test("a whole skip: salary, premises rent, an app's takings and costs, paying hi
       possessions: [{ name: "Rivington Street office", category: "Properties", value: 900000, upkeep: 36500, let: 73000, usedBy: "Z Corpo Ltd", use: "Head office" }],
     },
   };
-  const from = "2016-03-01";
-  const to = "2016-03-11";
+  const from = "2016-03-22";
+  const to = "2016-04-01";
   // His period: his salary (2,000 for ten days), the office's upkeep (1,000) and its rent to him (2,000).
   w = settleCharacterPeriod(w, P, from, to).world;
   // His ventures, as the skip pays them.

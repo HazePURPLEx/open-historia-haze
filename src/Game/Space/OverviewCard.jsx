@@ -13,6 +13,9 @@ import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../ru
 import { techNamed } from "../../runtime/space/age/techs.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { leftWith } from "../../runtime/space/age/theirs.js";
+import { broughtBy } from "../../runtime/links/trips.js";
+import "../GameUI/window/openSpot.js";
+import { goTo } from "../GameUI/window/trail.js";
 import { Choices, StandingAnswers } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { GreatDay } from "./people/Legend.jsx";
@@ -91,11 +94,12 @@ export function OverviewCard({ world, player, when, said, at, go, map, onTree, o
 export function Trip({ world, id, date, said, when }) {
   const one = normalizeSpace(world?.hisSpace).craft.find((craft) => craft.id === id);
   if (!one) return null;
-  const now = craftOn(one, date), days = [[one.left, "Leaves the Earth"], [one.due, one.to === "orbit" ? "In orbit" : `Reaches ${placeSaid(one.to)}`], ...(one.back ? [[one.back.left, "Sets off home"], [one.back.due, "Home"]] : [])], found = happened(world, "", date).find((row) => row.id === id && row.find);
+  const now = craftOn(one, date), days = [[one.left, "Leaves the Earth"], [one.due, one.to === "orbit" ? "In orbit" : `Reaches ${placeSaid(one.to)}`], ...(one.back ? [[one.back.left, "Sets off home"], [one.back.due, "Home"]] : [])], found = happened(world, "", date).find((row) => row.id === id && row.find), brought = broughtBy(world, id, date);
   return <div className="oh-space-days">
     <ol>{days.map(([day, what]) => <li key={what} data-done={day <= date ? "" : undefined}><span>{what}</span><em data-no-translate="">{daySaid(day)}</em></li>)}</ol>
     {one.people > 0 && <p>{one.people === 1 ? "1 person" : `${one.people} people`} aboard.</p>}
     {found && <p>It found: {[found.find, ...(found.rest || [])].join(". ")}</p>}
+    {brought > 0 && <p>It has brought you <b data-no-translate="">{moneySaid(brought)}</b>. <button type="button" className="oh-link" onClick={() => goTo({ screen: "business", tab: "wealth" })}>See it in your money</button></p>}
     {!one.back && now.state === "there" && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withHomeward(was, id, when))}>Bring it home at the next chance</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </div>;

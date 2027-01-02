@@ -17,7 +17,7 @@ function Ask({ one, onDone, onClose }) {
   return <article className="ohc-card ft-heir" role="group" aria-label="Carry on as them">
     <small>Carry on as</small><h4 data-no-translate="">{one.name}</h4>
     {HOWS.map(([key, title, text]) => <label key={key} data-on={how === key ? "" : undefined}><input type="radio" name="ft-how" checked={how === key} disabled={busy} onChange={() => setHow(key)} /><span><b>{title}</b><em>{text}</em></span></label>)}
-    <p><b>Goes on with them:</b> <span>your money, homes and things, companies, everything in space, your projects and science, your enemies, and the people who work for you.</span></p>
+    <p><b>Goes on with them:</b> <span>your money, what you owe, homes and things, companies, everything in space, your projects and science, your enemies, and the people who work for you.</span></p>
     <p><b>Stays yours alone:</b> <span>your body, powers, secret names, job, offices, love life, chats and plans.</span></p>
     <p><span>The date stays the same. Undo takes all of it back.</span></p>
     {problem && <p className="oh-people-error" role="alert">{problem}</p>}

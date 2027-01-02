@@ -1,6 +1,6 @@
 # Heirs: your children carry on
 
-**2 January 2027 · the thread "Let your children carry on" · `claude/project-thread-b3rfnk`.** Built on `try/editor` `1465208a8`.
+**2 January 2027 · the thread "Let your children carry on" · `claude/project-thread-b3rfnk`.** Built on `try/editor` `bd8bc06bf`.
 
 **It waits for the owner's yes and joins nothing before that:** it has new rules and new words for the AI (both below).
 
@@ -9,7 +9,7 @@ Open Love life, then Family tree. Beside the tree stands who can carry on for yo
 
 ## The rules in it, each waiting for a yes
 1. Who: anybody of your blood on the family tree who is alive and 18 or over by their day of birth. Children first, then grandchildren, then brothers, sisters, parents and others.
-2. Goes on, whole and at once: money, cash, homes and things, companies, regular income and bills, everything in space, projects and science, deals, enemies, and everybody who works for you.
+2. Goes on, whole and at once: money, what is owed, cash, homes and things, companies, regular income and bills, everything in space, projects and science, deals, enemies, and everybody who works for you.
 3. Stays with the old one: body, powers, secret names, studies, job, offices in countries, love life, chats and plans. Money under a secret name becomes the heir's ordinary money.
 4. The heir's bars (Charm, Fame and so on) begin where the scenario has them begin. The heir's own trade becomes their job, with pay 0.
 5. The heir's grown partner, if there is one, is with them from the first day. Whoever the old one was with isn't.
@@ -49,4 +49,4 @@ Notice `2027-01-family-carries-on`.
 4. Papers and worn things pass on like everything else in the list of possessions, Rise to Power's ring among them.
 5. A pregnancy the old one doesn't know of yet isn't carried over to the family.
 6. Not tried with a real AI or in the Windows client.
-7. "Add debts and a monthly payday" changes `character.js`; debts kept on the person should go on with the heir. Nothing of that file was touched here: once it is joined, its list of debts has to be looked at in `sheetOf` (`succession.js`).
+

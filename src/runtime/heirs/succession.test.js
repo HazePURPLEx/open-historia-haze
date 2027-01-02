@@ -104,3 +104,9 @@ test("the AI isn't told that the heir's brothers and sisters are grandchildren",
   assert.match(before, /His grandchildren and those after them \(2\): Ada Berg/); assert.doesNotMatch(before, /Others of his family/);
   assert.match(now, /Others of his family \(3\): Daniel Marsh \(.*Poppy Marsh \(.*Leo Marsh \(/); assert.doesNotMatch(now, /grandchildren/);
 });
+
+test("what is owed goes on with the money", () => {
+  const owing = { ...world, character: { ...world.character, debts: [{ id: "debt-1", of: "rent", to: "The landlord", sum: 500, since: "2053-12-01" }], taxOwed: 70 } };
+  const { world: now } = carriedOn({ ...docs, world: owing }, { heir: heirsFor(world, DATE, ME)[0].key });
+  assert.deepEqual(now.character.debts.map((row) => [row.of, row.sum]), [["rent", 500]]); assert.equal(now.character.taxOwed, 70);
+});

@@ -72,7 +72,7 @@ test("asked for more, they go up to twice as far for one they trust", () => {
 });
 test("a mortgage costs up to a quarter less in interest, and half at level 5; its payment stays", () => {
   const house = { character: { settings: { fortuneStat: "fortune" }, possessions: [{ id: "h", name: "Flat", category: "Properties", value: 300000, owed: 200000, rate: 5, years: 25 }] } };
-  const month = (world) => { const done = settleCharacterPeriod(world, player, DAY, "2016-01-31"), [flat] = done.world.character.possessions; return { paid: done.mortgages, interest: flat.owed + done.mortgages - 200000 }; };
+  const month = (world) => { const done = settleCharacterPeriod(world, player, DAY, "2016-02-01"), [flat] = done.world.character.possessions; return { paid: done.mortgages, interest: flat.owed + done.mortgages - 200000 }; };
   const [was, none, top] = three("reputation", house, month), good = month(at("reputation", 60, house));
   assert.deepEqual(none, was); assert.equal(top.paid, was.paid);
   near(top.interest / was.interest, 0.5); near(good.interest / was.interest, 0.85);

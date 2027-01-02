@@ -41,14 +41,14 @@ export function WorkAndStudy({ game, sheet, fmt, locked, busy, writeWorld, List,
     const wrote = await writeWorld((was) => { done = act(was); return done.problem ? was : done.world; });
     if (wrote && done) setSaid(done.problem ? { wrong: done.problem } : words);
   };
-  const take = (one) => void order((was) => withJobTaken(was, one.key, date), { at: "work", who: one.employer, text: "You start today. Your wages come with every time skip." });
+  const take = (one) => void order((was) => withJobTaken(was, one.key, date), { at: "work", who: one.employer, text: "You start today. Your wages come on the 1st of each month." });
   const start = (one) => void order((was) => withCourseStarted(was, player, one.key, date), { at: "study", who: one.subject, text: "You have your place, and the fee is paid." });
   const told = (at) => said && (said.wrong ? at === "work" && <p role="alert" className="oh-going-said" data-wrong="">{said.wrong}</p> : said.at === at && <p role="status" className="oh-going-said"><b data-no-translate>{said.who}</b> <span>{said.text}</span></p>);
   const group = (part) => jobs.filter((one) => one.part === part);
   return <div className="oh-going">
     <h3>Your work</h3>
     {told("work")}
-    <List {...common} collection="jobs" records={nowFirst(sheet.jobs, "working")} empty="No job yet. Take one of those below, and its wages come with every time skip." addLabel="Write one in by hand" defaults={{ status: "working" }}
+    <List {...common} collection="jobs" records={nowFirst(sheet.jobs, "working")} empty="No job yet. Take one of those below, and its wages come on the 1st of each month." addLabel="Write one in by hand" defaults={{ status: "working" }}
       extra={(record) => (!locked && record.status === "working" && jobOf(record) ? <button type="button" className="oh-going-leave" disabled={busy} onClick={() => void order((was) => withJobLeft(was, record.id), { at: "work", who: record.name, text: "You have left. Your wages stop today." })}>Leave this job</button> : null)} />
     {!locked && away && <p className="oh-going-note">You are away from the Earth. The jobs and courses are here when you are home.</p>}
     {!locked && !away && jobs.length > 0 && [["Jobs going near you", false], ["Beside a full-time job", true]].map(([name, part]) => group(part).length > 0 && <section key={name} aria-label={name}>
