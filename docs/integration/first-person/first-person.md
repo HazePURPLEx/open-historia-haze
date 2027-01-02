@@ -10,7 +10,7 @@ State, 2 January 2027: a trial page on the storm planet. Nothing is in the game.
 - What the trial lets one carry: scanner, rifle, long rifle, pistol, laser sword, Lightning. Lightning only strikes and lights up; it does no harm and has no cost.
 - The scanner as a thing in the hand with a working screen; names float over the finds only while it is held.
 - The numbers of the body below, the ration packs and nut bars of the trial, that his rover hands out food again when fewer than two kinds are left, and the stones that fly in the trial's storm so that the bars can be felt.
-- A magazine empties and loads by itself; rounds never run out.
+- How many rounds one starts with on the trial page (three full magazines for each gun), and that the three crates beside the wreck hold two more of one kind each.
 - Lightning burns into what it strikes and breaks rock for the eye only: nothing that stands there is removed or hurt.
 - The display hides what isn't needed: the goal shows for nine seconds when it changes, a gauge only when it isn't full, the keys for the first fourteen seconds.
 
@@ -22,7 +22,9 @@ One for everywhere one walks. A place tells it what happens: `first.struck(harm,
 - Health 100. Five seconds after the last hit it comes back, 14 a second. At 0 he wakes at a safe place with everything he had.
 - Stamina 100. Running takes 8 a second (about 12 seconds), a jump 8. One second after, it comes back, 20 a second. At 0 he walks until it is at 25 again.
 - Food 100. Lasts 30 minutes on foot. One portion gives 45, a nut bar half of that. At 25 and under he is hungry: 15% slower, half the stamina, health comes back half as fast. At 0: 30% slower. Hunger never hurts and never kills.
-- Ammunition: what is left in the magazine, and how many a magazine holds.
+- Ammunition runs out (the owner's choice, 2 January). The display shows what is in the magazine, how many it holds and how many more one carries. Loading takes only what is missing, so nothing is thrown away. An empty magazine loads by itself while there are rounds; after that the gun clicks and the display says "No rounds left". Swords, beam weapons and powers need none.
+
+Rounds are an ordinary possession with `loads` (which weapon). `createFirst({ spare })` asks for them: `spare(id)` gives `{ left(), takes(n) }`, or null where a weapon never runs out.
 
 Food is an ordinary possession with `takes: "food"` (`runtime/taking.js`), eaten from the bag or the wheel.
 
