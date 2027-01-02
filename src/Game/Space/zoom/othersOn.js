@@ -1,6 +1,7 @@
 /*! Open Historia — everybody else on the one zoom: their fleets, and the stars they live at © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A flat canvas of its own under the player's ships. Each in its owner's own colour, and never in gold, which is the player's: a fleet with its road and the day it arrives, and a ring round a
 // star where somebody else's people live. Who they are is runtime/space/map/others.js's. Drawn again only when he moves the picture or a day has gone by; fleets close together are one.
+import { pointsOf } from "./alongLanes.js";
 import { shareOn, fewOf } from "../ships/formation.js";
 import { drawMarks } from "../ships/drawFleet.js";
 import { clamp, ln, smooth } from "./levels.js";
@@ -31,9 +32,9 @@ export const createOthersOn = (canvas, { roadOf }) => {
       for (const { star, colours } of apart > 0.02 ? what.stars : []) { const p = spotOf(star), at = p && seen(p); if (!at || !inside(at)) continue; g.globalAlpha = apart; g.lineWidth = 2; colours.forEach((colour, n) => { const part = TAU / colours.length; g.strokeStyle = `rgb(${rgbOf(colour)})`; g.beginPath(); g.arc(at.x, at.y, 14, n * part, (n + 1) * part); g.stroke(); }); }
       const rows = []; for (const one of what.fleets) {
         const ink = rgbOf(one.colour); if (!one.flying) { const p = spotOf(one.from), at = p && seen(p), much = Math.max(among, apart); if (at && much > 0.02 && inside(at)) rows.push({ one, ink, x: at.x - ((p.size || 0) / view.far) * at.k * 0.75 - 13, y: at.y + 11, way: 168, much }); continue; }
-        if (!roads.has(one.id)) { const way = roadOf(one); roads.set(one.id, way && { way, points: Array.from({ length: 41 }, (_, n) => way(n / 40)).filter(Boolean) }); } const road = roads.get(one.id), share = shareOn(one, what.date); if (!road || share === null) continue;
-        const points = road.points.map(seen), much = one.far ? Math.max(apart, among) : among; if (much < 0.02 || Math.hypot(points[0].x - points.at(-1).x, points[0].y - points.at(-1).y) < 34) continue;
-        for (const [from, to, dash, strong] of [[0, share, [], 0.55], [share, 1, [3, 5], 0.8]]) { g.globalAlpha = much * strong; g.strokeStyle = `rgb(${ink})`; g.lineWidth = 1.5; g.setLineDash(dash); g.beginPath(); let on = false; for (const p of [seen(road.way(from)), ...points.filter((_, n) => n / 40 > from && n / 40 < to), seen(road.way(to))]) { if (p.deep < 0.1) { on = false; continue; } if (on) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); on = true; } g.stroke(); } g.setLineDash([]);
+        if (!roads.has(one.id)) { const way = roadOf(one); roads.set(one.id, way && { way, points: pointsOf(way, 40) }); } const road = roads.get(one.id), share = shareOn(one, what.date); if (!road || share === null) continue;
+        const points = road.points.map((p) => ({ ...seen(p), share: p.share })), much = one.far ? Math.max(apart, among) : among; if (much < 0.02 || Math.hypot(points[0].x - points.at(-1).x, points[0].y - points.at(-1).y) < 34) continue;
+        for (const [from, to, dash, strong] of [[0, share, [], 0.55], [share, 1, [3, 5], 0.8]]) { g.globalAlpha = much * strong; g.strokeStyle = `rgb(${ink})`; g.lineWidth = 1.5; g.setLineDash(dash); g.beginPath(); let on = false; for (const p of [seen(road.way(from)), ...points.filter((p) => p.share > from && p.share < to), seen(road.way(to))]) { if (p.deep < 0.1) { on = false; continue; } if (on) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); on = true; } g.stroke(); } g.setLineDash([]);
         const at = seen(road.way(share)), next = seen(road.way(Math.min(1, share + 0.01))); if (inside(at)) rows.push({ one, ink, x: at.x, y: at.y, way: (Math.atan2(at.y - next.y, next.x - at.x) * 180) / Math.PI, much });
       }
       for (const { x, y, all } of grouped(rows)) {

@@ -5,12 +5,12 @@ import { Group, Mesh } from "three";
 import { gloved } from "./handShape.js";
 import { builder, KIND } from "./kit.js";
 
-export const RIGHT = { at: [11.1, -55.7, 121.3], turn: [13.8, -22.5, -87.4], arm: [70, -125, 270], fingers: [[43.5, -12, 0.4, 16.6], [60.2, -4.2, 48.3, 60.4], [62.1, 3.3, 46.7, 60.3], [71.8, 2.3, 36.2, 23]], thumb: [-11.2, -31.8, 13.6, 21.5, 40.9] };
+export const RIGHT = { at: [19.3, -62.6, 123.3], turn: [18.5, -15.5, -83.4], arm: [70, -125, 270], fingers: [[24.3, -7.2, 15, 13.2], [50, 3.1, 64.7, 38.7], [54, 3.3, 58.5, 41.4], [54.7, -4.7, 49.3, 29.7]], thumb: [-10.5, 30.7, 60, 17, 26.7] };
 // A whole fist round a handle, for what is swung or held in one hand: the sword, the scanner.
-const FIST = { at: [23.5, -55.6, 110.8], turn: [11.6, -18, -87.4], arm: [70, -125, 270], fingers: [[59, -1.6, 52.6, 38.8], [75.4, 1.8, 41.1, 55.5], [77.8, 3.8, 33.8, 59.5], [88, 1, 23.8, 16.3]], thumb: [-19.8, -34.9, 23.5, 28.6, 51.6] };
+const FIST = { at: [15.5, -59.8, 128.8], turn: [14.3, -16.5, -85.6], arm: [70, -125, 270], fingers: [[27, -6.2, 72.1, 34.7], [47.8, 1.9, 63.1, 41.6], [48.6, 1.5, 60.1, 42.7], [45.6, -5.9, 53.3, 29.9]], thumb: [-12.3, 9.6, 17.7, 49.5, 21.2] };
 // From below: the palm under it, the fingers up its right side and the thumb up its left. 0 is where the weapon says a hand goes, on its underside.
-const UNDER = { left: true, at: [62.5, -26.2, 62.5], turn: [-8.4, 44.3, 186.7], arm: [95, -140, 240], fingers: [[35.7, -12.1, 35.5, 41.9], [56.9, 1.4, 38.4, 23.2], [67.5, 12, 29.7, 26.5], [88.1, -6.4, 17.2, -0.1]], thumb: [26, -14.9, 7.4, -0.1, -8] };
-const BOTH = { left: true, at: [43.9, -50.5, 103.5], turn: [-1.7, -12.3, -91.8], arm: [100, -130, 270], fingers: [[61.8, -12.1, 8.5, 40.3], [70.2, 12, 15.6, 35.2], [72.1, 12, 12.3, 34.4], [77.8, 12, 7.3, 12.2]], thumb: [-11.9, -45, -18.8, 17.1, 7.7] };
+const UNDER = { left: true, at: [64.4, -33.7, 67.9], turn: [-1.2, 27.8, 206.5], arm: [90, -200, 170], fingers: [[16.8, -12.1, 22.9, 49.4], [37.9, 0.4, 34.7, 59.3], [51.1, 12, 29.9, 50.4], [65.8, 12, 16.8, 16.1]], thumb: [-9.4, -32, -39.8, -0.1, -8] };
+const BOTH = { left: true, at: [67.4, -54.4, 98.5], turn: [4.5, 0, -89.7], arm: [100, -130, 270], fingers: [[50.9, -12, 17.8, 25.4], [63.5, 4, 16.9, 25.4], [69.1, 0.1, 7, 18.8], [73.8, -7.3, 1.2, 11.2]], thumb: [16.2, -8.7, -5.6, 13.7, 6.6] };
 // An empty left hand that goes out to something: flat and open to lay on it, or closing round it. 0 is the middle of the palm, which looks down; the fingers go forwards.
 const FREE = {
   open: { left: true, at: [0, 10, 52], turn: [0, 0, 0], arm: [43, -36, 346], fingers: [[2, -8, 2, 1], [2, -2, 2, 1], [3, 4, 2, 1], [4, 11, 3, 1]], thumb: [0, 8, 0, 4, 2] },

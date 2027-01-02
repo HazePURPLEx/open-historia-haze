@@ -134,5 +134,5 @@ test("where life is bad more people leave for his colonies, for less, and by his
 });
 test("what builds Fame is told by this scenario's own numbers, and a deleted one isn't", () => {
   assert.equal(waysTo("publicProfile", {}).length, 6); assert.equal(waysTo("publicProfile", {})[0].by, "+20");
-  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 19);
+  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 25);
 });

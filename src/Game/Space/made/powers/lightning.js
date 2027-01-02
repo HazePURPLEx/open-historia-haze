@@ -3,7 +3,7 @@
 // `calm` (Reduce motion): each keeps one shape and only fades. How much harm it does is its caller's.
 import * as THREE from "three";
 import { ADDED } from "../../works/real/kit.js";
-import { listOf } from "../../fly/battle/listOf.js";
+import { listOf } from "../battle/listOf.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLUE = [0.5, 0.74, 1], AGAIN = 0.07;
 /** The corners of a broken line from `a` to `b`, `deep` times halved: each new corner is thrown aside by `off` of its piece's length. Pure but for `dice`. */

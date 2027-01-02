@@ -40,7 +40,6 @@ const sewn = (p, n) => {
   for (let q = 1; q <= 5; q += 1) for (let k = 1; k <= 3; k += 1) { const [a, c] = REST[boneAt(q, k)], d = sub(c, a), t = dot(sub(p, a), d) / dot(d, d), u = Math.max(0, Math.min(1, t)), e = sub(p, a.map((v, i) => v + d[i] * u)), l = Math.hypot(...e); if (l < least) { least = l; f = q; part = k - 1 + (k === 3 ? t : u); } }
   const finger = f > 1 ? soft(-88, -100, p[2]) * soft(0.18, 0.34, part) : soft(-48, -58, p[2]) * soft(0.5, 0.9, part), side = f === 1 ? up * (1 - finger * 0.65) + finger * (0.1 - n[0] * 0.75) : up, z = p[2];
   if (finger > 0.5) off += 0.15 * soft(2.36, 2.52, part);
-  if (f > 1 && up > 0) { const along = 1 - Math.abs((z - (-98 + 0.0055 * (p[0] - 3) ** 2)) / 14) ** 4, wide = 1 - Math.abs((p[0] - 9) / 40) ** 6, k = soft(0.08, 0.5, Math.min(along, wide)) * soft(0.2, 0.5, up), ridge = Math.max(0, Math.cos(((p[0] + 22) / 20.5) * 2 * Math.PI)); off += k * (1.3 + 0.7 * ridge * soft(0.1, 0.9, along)); }
   off += soft(-34, -10, z) * 0.9 + soft(-10.5, -7.5, z) * soft(10.5, 7.5, z) * 1.5; return { off, side, part: part * finger };
 };
 /** How open each point lies to the light, 1 to 0.3: the other fingers and the palm stand in its way. */

@@ -17,6 +17,9 @@ import { bookLands, claimKey, homesOn } from "../age/settled.js";
 import { throwOf } from "../age/rule.js";
 import { bookOn, closeBook, hasOwners, openBook, ownersOf } from "./books.js";
 import { decide } from "./decide.js";
+import { withLoanDay } from "./loans.js";
+import { withQuarrelDay, withWanted } from "./quarrels.js";
+import { withLissMonth } from "./wants.js";
 
 const firstAfter = (date) => `${addGameDays(`${date.slice(0, -2)}01`, 32).slice(0, -2)}01`;
 // (Every world round the Sun: nobody of them goes further yet.)
@@ -42,22 +45,24 @@ const withChoices = (start, date) => {
 };
 const met = (world) => Object.values(ageOf(world).others).some((one) => one?.met);
 // One month of all of them: { world, happened }, `happened` the first of each of them on each world.
-const withMonth = (start, date) => {
+const withMonth = (start, date, player) => {
   let world = withClaims(start, mine(start), date); const order = ownersOf(start).map(({ ref }) => ref).sort((a, b) => draw(start, date, a) - draw(start, date, b) || (a < b ? -1 : 1)), was = bookOnAll(start);
   for (const ref of order) { const book = world.spaceOwners[ref], from = bookOn(book); if (!(from < date)) continue; const open = settleSpace(openBook(world, ref), book.name, from, date).world; world = closeBook(world, ref, met(open) ? withPowers(open, date) : open); world = withClaims(world, landsOf(world, ref), date); }
   const happened = ownersOf(world).flatMap(({ ref, name, kind }) => WORLDS.flatMap((place) => { const [one] = bookLands(world, place).filter(({ party }) => party === ref).sort((a, b) => (a.from < b.from ? -1 : 1)); return one && one.from > was && one.from <= date ? [{ on: one.from, what: "owner", id: `${ref}:${place}`, place, says: `${kind === "country" ? withThe(name).replace(/^the /, "The ") : name} has people living on ${placeSaid(place)}: ${one.name}` }] : []; }));
-  return { world: withChoices(world, date), happened };
+  // (Whoever wants something of his: only in a game begun with that.)
+  world = withChoices(world, date); if (!world.spaceShared.rivals) return { world, happened };
+  const due = withQuarrelDay(world, date, player), owed = withLoanDay(due.world, date, player), wants = withWanted(owed.world, date, player), liss = withLissMonth(wants.world, date, player); return { world: liss.world, happened: [...happened, ...due.happened, ...owed.happened, ...wants.happened, ...liss.happened] };
 };
 const bookOnAll = (world) => world.spaceShared.on;
 /** Every first of a month up to a day that the others haven't had yet: { world, happened }. */
-export const withOwnersTo = (start, day) => {
+export const withOwnersTo = (start, day, player = "") => {
   let world = start; const happened = []; if (!hasOwners(world)) return { world, happened };
-  for (let first = firstAfter(world.spaceShared.on); first <= day; first = firstAfter(first)) { const done = withMonth(world, first); world = { ...done.world, spaceShared: { ...done.world.spaceShared, on: first } }; happened.push(...done.happened); }
+  for (let first = firstAfter(world.spaceShared.on); first <= day; first = firstAfter(first)) { const done = withMonth(world, first, player); world = { ...done.world, spaceShared: { ...done.world.spaceShared, on: first } }; happened.push(...done.happened); }
   return { world, happened };
 };
 /** The last of the player's own parts (age/parts.js), in a game with others in it. */
 export const ownersPart = Object.freeze({
   key: "owners",
   nextDay: (_age, from) => firstAfter(from),
-  onDay: (world, day) => withOwnersTo(world, day),
+  onDay: (world, day, { player }) => withOwnersTo(world, day, player),
 });

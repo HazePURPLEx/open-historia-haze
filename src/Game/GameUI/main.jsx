@@ -49,6 +49,7 @@ import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
+import { useAdvisorPlace } from "./advisorPlace.js";
 import { sized } from "../../runtime/interfaceSize.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -808,7 +809,9 @@ const Main = ({
   const isMobile = useIsMobile();
   // (Either way it keeps clear of a notch or rounded corner on the right, like
   // the drawer; the inset is 0 on a desktop.)
-  const rightDrawerOpen = isAdvisorOpen || isCountryOpen || isWarRoomOpen;
+  // (As a window of its own the Advisor takes no room from the rest: advisorPlace.js.)
+  const advisorOff = useAdvisorPlace().off && !isMobile;
+  const rightDrawerOpen = (isAdvisorOpen && !advisorOff) || isCountryOpen || isWarRoomOpen;
   useLayoutEffect(() => {
     noteRightDrawer(rightDrawerOpen && !isMobile ? advisorWidth : 0);
     return () => noteRightDrawer(0);
@@ -1097,7 +1100,7 @@ const Main = ({
             /></PageGuard>
             <SpaceSaid />
             {clear && !mainMenuOpen && <MainScreen activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} onAdvisor={openAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} begins={begins} />}
-            {joined && !isMobile && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
+            {joined && !isMobile && !(isAdvisorOpen && advisorOff) && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
             <PageGuard name="Map views"><MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} /></PageGuard>
             {!powered && <Other
               dockStyle={advisorDockStyle}

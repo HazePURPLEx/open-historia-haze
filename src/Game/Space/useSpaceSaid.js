@@ -12,7 +12,7 @@ import { spaceSound } from "../../runtime/spaceSound.js";
 import { sentToStar } from "./sentToStar.js";
 
 export const SPACE_SOURCE = "You (Space)";
-// `write(change, done)`: `change(world)` gives { world, problem }. (What leaves the ground by it never takes him off the map he is on: SpaceHost.jsx says when it is up.)
+// `write(change, done)`: `change(world)` gives { world, problem, says }, `says` what came of it, for the history where nothing else tells it. (What leaves the ground by it never takes him off the map he is on: SpaceHost.jsx says when it is up.)
 export const useSpaceSaid = ({ player, date, round }) => {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const write = async (change, done) => {
@@ -24,7 +24,7 @@ export const useSpaceSaid = ({ player, date, round }) => {
         const next = change(now);
         problem = next.problem || "";
         jumps = !problem && sentToStar(now, next.world, date);
-        return next.world === now ? now : withRecordChange(now, devModeOn(next.world) ? withAllBuilt(next.world, date) : withHeldUp(now, next.world, player, date), { source: SPACE_SOURCE, date, round, player });
+        return next.world === now ? now : withRecordChange(now, devModeOn(next.world) ? withAllBuilt(next.world, date) : withHeldUp(now, next.world, player, date), { source: SPACE_SOURCE, date, round, player, says: next.says });
       });
       if (problem) setError(problem); else { done?.(); if (jumps) spaceSound().jump(); }
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }

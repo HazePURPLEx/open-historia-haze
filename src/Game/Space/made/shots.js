@@ -34,17 +34,21 @@ export const crossed = (net, ox, oy, oz, dx, dy, dz, most) => {
 export const createShots = ({ near, shape, stops }) => {
   const nets = new Map(), net = (name) => { let it = nets.get(name); if (it === undefined) { const g = shape(name); it = null; if (g?.index) { const { position, stuff } = g.attributes, get = ["getX", "getY", "getZ"]; it = sorted((n, k) => position[get[k]](n), g.index.array, stuff ? (n) => SOFT.has(stuff.getX(n)) : undefined); it.wide = 0; for (let n = 0; n < it.tris.length; n += 3) it.wide = Math.max(it.wide, Math.hypot(it.tris[n], it.tris[n + 2])); } nets.set(name, it); } return it; };
   const off = (x, z, ax, az, dx, dz, l2) => { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
+  // (What a line meets first of all that stands there: `tell`: told each time something nearer is found.)
+  const along = ([ax, ay, az], [bx, by, bz], best, tell) => {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+    for (const it of near()) {
+      if (!it.rows || off(it.x, it.z, ax, az, dx, dz, l2) > it.r + FAR * 2.6) continue;
+      for (const [name, list] of it.rows) { const own = net(name); if (!own?.many) continue; for (let n = 0; n < list.length; n += ROW) { const x = list[n], z = list[n + 2], w = list[n + 4] || 1, tall = list[n + 5] || 1; if (off(x, z, ax, az, dx, dz, l2) > own.wide * w) continue; const c = Math.cos(list[n + 3]), s = Math.sin(list[n + 3]), px = ax - x, pz = az - z, part = crossed(own, (px * c + pz * s) / w, (ay - list[n + 1]) / tall, (pz * c - px * s) / w, (dx * c + dz * s) / w, dy / tall, (dz * c - dx * s) / w, best); if (part < best) { best = part; tell?.(it, name, list, n); } } }
+    }
+    return best;
+  };
   return {
     /** Sorts everything that stands within so many metres, so that the first shot waits for nothing. */
     ready(x, z, far) { for (const it of near()) if (it.rows && Math.hypot(it.x - x, it.z - z) < it.r + far) for (const [name] of it.rows) net(name); },
     /** The first thing between two points, as a part of the way (0 to 1); 1: nothing. */
-    first([ax, ay, az], [bx, by, bz]) {
-      const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9; let best = stops ? stops.struck(ax, ay, az, bx, by, bz) : 1;
-      for (const it of near()) {
-        if (!it.rows || off(it.x, it.z, ax, az, dx, dz, l2) > it.r + FAR * 2.6) continue;
-        for (const [name, list] of it.rows) { const own = net(name); if (!own?.many) continue; for (let n = 0; n < list.length; n += ROW) { const x = list[n], z = list[n + 2], w = list[n + 4] || 1, tall = list[n + 5] || 1; if (off(x, z, ax, az, dx, dz, l2) > own.wide * w) continue; const c = Math.cos(list[n + 3]), s = Math.sin(list[n + 3]), px = ax - x, pz = az - z; best = crossed(own, (px * c + pz * s) / w, (ay - list[n + 1]) / tall, (pz * c - px * s) / w, (dx * c + dz * s) / w, dy / tall, (dz * c - dx * s) / w, best); } }
-      }
-      return best;
-    },
+    first(a, b) { return along(a, b, stops ? stops.struck(...a, ...b) : 1); },
+    /** The same, and what it is: { part, key: the square it came with, name: the shape's, list, n: where in `list` its row begins }, or null. */
+    struck(a, b) { let got = null; const part = along(a, b, 1, (it, name, list, n) => { got = { key: it.key, name, list, n }; }); return got && { part, ...got }; },
   };
 };

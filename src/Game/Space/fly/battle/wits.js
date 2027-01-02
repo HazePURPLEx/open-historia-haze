@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { WITS } from "../../../../runtime/space/battleKinds.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), a = V(), b = V(), side = V();
-const here = (state, one) => !one.gone && !one.dying && !one.out && state.seconds >= one.comes, small = (one) => !one.k.big && !one.k.post && !one.you;
+const here = (state, one) => !one.gone && !one.dying && !one.out && state.seconds >= one.comes, small = (one) => !one.k.big && !one.k.post && !one.you && !one.k.ace;
 const foes = (state, one) => state.sides[state.you.side].against.includes(one.side);
 
 /** How a ship goes, as somebody who shoots at it sees it. */
@@ -53,7 +53,7 @@ const takeTurns = (state) => {
 /** Once each step, before anybody moves. */
 export const think = (state, dt, { fire: fires, aim } = {}) => {
   const { you } = state; if (!you || you.down) return; you.seen = (you.seen || you.way.clone()).lerp(you.way, 1 - Math.exp(-dt / WITS.late)); keepChosen(state, aim); you.still = you.way.lengthSq() < 400 ? (you.still || 0) + dt : 0;
-  for (const one of state.ships) if (small(one)) one.eyed = state.aimed === one && fires ? (one.eyed || 0) + dt : Math.max(0, (one.eyed || 0) - dt * 2);
+  for (const one of state.ships) if (small(one) || one.k.ace) one.eyed = state.aimed === one && fires ? (one.eyed || 0) + dt : Math.max(0, (one.eyed || 0) - dt * 2);
   if (state.seconds >= (state.asks || 0)) { state.asks = state.seconds + 0.35; takeTurns(state); state.behind = state.ships.filter((one) => small(one) && here(state, one) && foes(state, one) && !one.leaves && one.goal === you.id && one.part === "run" && one.mode === "run" && (a.copy(one.at).sub(you.at), a.length() < 260 && a.dot(b.set(0, 0, -1).applyQuaternion(you.turn)) < -0.3 * a.length())).length; }
 };
 /** One that has had its turn lets another have his. */

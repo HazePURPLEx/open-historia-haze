@@ -9,14 +9,14 @@ const add = (circle, name) => applyCircleOps(circle, [{ op: "add", fields: { nam
 test("in a game from before this was kept everybody keeps the face they have, however many heads are added", () => {
   const was = faces(), looks = names.map((n) => headed("her", { shape: { age: 30 }, look: { skin: "fair", hair: "bob" } }, n)), together = newcomers("her", names.slice(0, 5)); assert.equal(WHOLE_HEADS.length >= BEFORE, true);
   const old = WHOLE_HEADS.length === BEFORE ? was : (() => { openGame({ round: 3 }); try { return faces(); } finally { close(); } })();
-  withMore(54, () => { assert.ok(apart(old, faces()) > 100, "without a game open they would change"); openGame({ round: 3 }); try { assert.deepEqual(faces(), old); if (WHOLE_HEADS.length === BEFORE + 54) assert.deepEqual(newcomers("her", names.slice(0, 5)), together); } finally { close(); } assert.deepEqual(names.map((n) => headed("her", { shape: { age: 30 }, look: { skin: "fair", hair: "bob" } }, n)), looks); });
+  withMore(72, () => { assert.ok(apart(old, faces()) > 100, "without a game open they would change"); openGame({ round: 3 }); try { assert.deepEqual(faces(), old); if (WHOLE_HEADS.length === BEFORE + 54) assert.deepEqual(newcomers("her", names.slice(0, 5)), together); } finally { close(); } assert.deepEqual(names.map((n) => headed("her", { shape: { age: 30 }, look: { skin: "fair", hair: "bob" } }, n)), looks); });
 });
 test("a new game has them all from its first day, and keeps those when more are added later", () => {
   withMore(20, () => { const all = faces(), many = WHOLE_HEADS.length; openGame({ faces: many }); try { assert.deepEqual(faces(), all); withMore(30, () => assert.deepEqual(faces(), all)); } finally { close(); } });
 });
 test("whoever joins a running game later may have any there are by then, and keeps it; those who were there keep theirs", () => {
   const old = names.slice(0, 60), later = names.slice(60, 160); openGame({ round: 3 }); let circle = { people: old.map((name) => ({ name, group: "people" })) }; openWorld({ circle }); const was = faces(old), theirs = later.map((n) => facesFor(n)); assert.ok(theirs.every((n) => n === BEFORE)); close(); openGame({ round: 3 });
-  withMore(54, () => {
+  withMore(72, () => {
     circle = normalizeCircle({ people: [...circle.people, ...later.map((name) => ({ name, group: "people", faces: WHOLE_HEADS.length }))] }); openWorld({ circle }); assert.deepEqual(faces(old), was); const now = faces(later); assert.ok(now.filter((p) => p.includes("later-")).length > 40, "some of them have one of the new ones");
     withMore(40, () => { assert.deepEqual(faces(later), now); assert.deepEqual(faces(old), was); });
   }); close();

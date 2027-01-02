@@ -7,7 +7,8 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
-  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive, the day somebody in space makes a demand on you, and the day before somebody comes for your land or your money." },
+  { id: "n-lanes", usual: 1, only: true, text: "Everybody's fleets fly from star to star along the lanes, so most trips take longer than straight there. Your own ship still flies straight." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
@@ -250,6 +251,12 @@ export const LINKS = Object.freeze([
   part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
   part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
   part("l-fare", 10, "And taking people up costs you {n}% less."),
+  part("l-firm", 10, "Each construction firm, software studio, aerospace, robotics, energy and semiconductor company of yours takes {n}% off what you build and send up in space:"),
+  part("l-firm-most", 25, "{n}% at most, all of them together.", { none: 100 }),
+  part("l-firm-paid", 10, "And each of them is paid {n}% of what you pay for it, with the same most for all of them together."),
+  part("l-desk", 10, "Each {n} square metres in finished offices of yours hold 1 of the staff of your firms in that country that work for clients: no rent is paid for them, and you keep the rent the offices bring. Deleted, they hold nobody.", { ...never, high: 99999999 }),
+  part("l-housed", 25, "For every {n} thousand people who live in homes of yours in a country, life there gets 1 point better and your grip on it grows by 1. Deleted, neither does.", { ...never, high: 99999999 }),
+  part("l-housed-most", 10, "{n} points at most, for each of the two.", { none: 100 }),
   { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
   part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
   part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
@@ -358,6 +365,21 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
   part("b-less", 15, "and the other two {n}% weaker."),
   part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-line", 22, "Large ships do {n}% of their harm to the shield of another large ship,", { none: 100 }),
+  part("b-bare", 30, "and {n}% where that shield is down.", { none: 100 }),
+  part("b-broken", 16, "The shield of a large ship has four sides, and each breaks by itself. A broken side begins to come back {n} seconds after its last hit."),
+  part("b-grows", 1, "It comes back by {n}% a second."),
+  part("b-lame", 30, "Engines, heavy guns and what makes the shield can be shot out where the shield is down. A ship without engines still goes at {n}% of its speed.", { none: 100 }),
+  part("b-crippled", 25, "A large ship with less than {n}% of its hull left goes and shoots half as fast."),
+  part("b-part", 30, "A part of your own ship stops working once it has taken harm of {n}% of your hull.", never),
+  part("b-crew", 15, "Your crew has it working again after {n} seconds, sooner with a good engineer."),
+  part("b-gives", 60, "A side gives up and runs once it has lost {n}% of its strength. Yours never does while you are there.", never),
+  part("b-leads", 20, "The large ship that leads a side counts for {n}% more when it is lost."),
+  part("b-weaker", 20, "Without it the others of that side do {n}% less harm."),
+  part("b-hopeless", 5, "Whoever fights {n} times their own strength runs after nine seconds. Yours never do while you are there.", never),
+  part("b-at-once", 24, "At most {n} small ships of a side fly at once. The others wait for room.", { none: Infinity, high: 999 }),
+  part("b-outnumber", 2, "Once a side has {n} times as many small ships out as the other, all of them go for the large ships.", never),
+  part("b-plans", 4, "A fleet with {n} large ships or more begins with a plan, by chance: hold its line, send some of them round the other side, or shoot at one ship after another.", never),
   part("b-fitted", 3, "Your own ship takes {n} weapons beside its own gun, and one armor.", { none: 5, high: 5 }),
   part("b-mines", 5, "Of the mines you drop, {n} can be out at once. One more, and the oldest is gone.", { none: 40, high: 40 }),
   part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
@@ -688,6 +710,44 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-back", 45, "Half of that has worn off after {n} days.", { none: 0, high: 99999 }),
 ]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
+// Others in space (space/owners/): who wants what is his, a house of the Hurn that names its price, and what the Kessari lend. In the owner's approved words (2 January 2027). Only in a game that began with them.
+export const SPACE_RIVALS = Object.freeze([
+  part("q-friend", 50, "A nation or company that thinks {n} or more of 100 of you asks for your land and offers money. One that thinks less sends its warships. France, the United Kingdom, Canada, Italy and Castellane Lines only ever ask."),
+  part("q-months", 6, "Whoever comes for your land says so {n} months before they are there. Win the battle and you keep it. Lose, or have no warship there, and it is theirs, with everybody who lives there safe and sound."),
+  part("q-years", 3, "To be left alone you pay what the land brings in {n} years, and at least twice what a base there costs. That is also what a friend offers you for it."),
+  part("q-again", 10, "Whoever wanted land of yours leaves you alone for {n} years."),
+  part("q-between", 3, "At least {n} years lie between two who want something of yours."),
+  part("q-bluff", 30, "A bluff is believed {n} times in 100 by somebody as strong as you, more the stronger you are, and never more than 90 times or less than 5."),
+  part("q-hurn-first", 5, "{n} years after your first colony among the stars, a house of the Hurn may name its price."),
+  part("q-hurn-warns", 12, "It is named {n} months before they come for it. They never come to the Sun, take a world or harm whoever lives there."),
+  part("q-hurn-price", 2, "The price is what your colonies among the stars bring in {n} years, and at least £1,000,000,000. If you lose the battle they take it twice over."),
+  part("q-hurn-again", 10, "A house that was paid, or beaten, leaves you alone for {n} years."),
+  part("q-hurn-part", 25, "A house sends {n} of every 100 of its warships."),
+  part("q-hurn-won", 15, "Beat them, and the Hurn think {n} points of 100 better of you for ten years."),
+  part("k-lends", 5, "Once you have met the Kessari they lend you as much as your colonies bring in {n} years, and always up to £100,000,000. One loan at a time. They lend to your rivals as well."),
+  part("k-top", 20, "They want {n} of every 100 on top."),
+  part("k-years", 5, "You have {n} years to pay it back. You can pay sooner. Nothing is taken by itself."),
+  part("k-warns", 6, "If you haven't paid by then, Ruzhan says so and comes for it {n} months later. Until that is settled nobody believes a bluff of yours."),
+  part("k-more", 12, "Once for each loan you can ask for {n} months more, for the same part on top again."),
+  part("k-part", 5, "Ruzhan brings {n} of every 100 of their warships. Lose, and he takes what you owe out of your money. What isn't there stays owed for another year. He never takes land or harms anybody."),
+  part("k-grudge", 20, "Beat him, and you owe nothing. The Kessari think {n} points of 100 worse of you for ten years, and lend you nothing in that time."),
+]);
+// What the Liss want of him (runtime/space/owners/wants.js). Shown only where the Liss are open (GameUI/BuiltInRules.jsx).
+export const SPACE_LISS = Object.freeze([
+  part("w-first", 12, "The Liss begin to ask something of you {n} months after you first spoke. Deleted, they never do."),
+  part("w-between", 36, "They wait {n} months after one thing before they ask the next."),
+  part("w-answer", 3, "You have {n} months to answer. No answer counts as a no."),
+  part("w-alone", 10, "If you trade with a young people or help one, they ask you to leave it alone for {n} years. Your yes ends the trade or the help that day. You can begin it again whenever you like, but that breaks your word. Deleted, they never ask this."),
+  part("w-peace", 50, "If somebody comes for your land or your money, they ask you to pay and not to fight. Once you have paid, they give you back {n} of every 100 of it. If you fight, you break your word. A bluff that is believed keeps it too, but they give you nothing for that. Deleted, they never ask this.", { high: 100 }),
+  part("w-yes", 10, "Each time you do what they ask, they think {n} of 100 better of you."),
+  part("w-no", 8, "Each time you say no, they think {n} of 100 worse of you."),
+  part("w-broken", 25, "If you break your word, they think {n} of 100 worse of you, and you lose your seat."),
+  part("w-years", 10, "They remember each of these for {n} years."),
+  part("w-votes", 4, "Each time you do what they ask, their seven Tidemothers vote, each as she would on a treaty. With {n} votes you get a seat at their Long Table."),
+  part("w-stand", 40, "After a no or a broken word they vote too. A Tidemother stands by you while she thinks {n} or more of 100 of you. If fewer stand by you than a seat takes, they shut their door."),
+  part("w-shut", 3, "While their door is shut, they don't trade with you, sign no treaty, and you have no seat. It opens again after {n} years. Deleted, they never shut it."),
+  part("w-help", 10, "While you have a seat, {n} of every 100 of their warships stand beside yours when somebody comes for your land, or the Hurn for their price. Others see them when you bluff. What they lose is lost.", { high: 100 }),
+]);
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -802,9 +862,26 @@ export const SPACE_POWERS = Object.freeze([
   part("h-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
   part("h-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
   part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+  { id: "h-bluff", usual: 1, only: true, text: "With a power that brings luck, whoever comes for your land or names a price always believes your bluff. Deleted, they believe it as often as anybody's." },
+  { id: "h-wins", usual: 1, only: true, text: "With a power that makes peoples like you, you can win over whoever comes for your land or names a price. They turn round, and whoever wanted land offers to buy it instead. Deleted, you can't." },
+  part("h-bubble", 10, "With a power that shields your ship, nothing can hurt the ship you fly for {n} seconds. Deleted, for the whole battle.", { none: 99999, high: 99999 }),
+  part("h-bubble-rests", 60, "Then that power rests for {n} seconds.", { high: 9999 }),
+  part("h-leaps", 5, "With a power that strikes ships in a row, it leaps through up to {n} enemy ships in front of you. Deleted, through all it reaches.", { none: 9999, high: 9999 }),
+  part("h-leaps-rests", 20, "Then that power rests for {n} seconds.", { high: 9999 }),
+  part("h-leaps-reach", 3.6, "It reaches {n} km to the first ship,", { none: 9999, high: 9999 }),
+  part("h-leaps-next", 2, "and {n} km from each ship to the next.", { none: 9999, high: 9999 }),
+  part("h-leaps-beside", 29, "The first ship has to be within {n} degrees of where your ship points.", { none: 180, high: 180 }),
+  part("h-leaps-harm", 45, "It does {n} harm to each small ship, and a raider can take 30. Deleted, it destroys any small ship.", { none: 99999, high: 99999 }),
+  part("h-leaps-large", 240, "It does {n} harm to each large ship, and a warship can take 3,100 with its shield. Deleted, it destroys any large ship.", { none: 99999, high: 99999 }),
+  part("h-slows", 5, "With a power that slows time in a battle, everything but you goes {n} times slower. Deleted, it all but stands still.", { none: 1000, high: 1000 }),
+  part("h-slows-lasts", 10, "It lasts {n} seconds. Deleted, the whole battle.", { none: 99999, high: 99999 }),
+  part("h-slows-rests", 30, "Then that power rests for {n} seconds.", { high: 9999 }),
 ]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+// His own end (runtime/heirs/end.js): a rule without a number.
+export const OLD_AGE = "f-self";
 export const FAMILY = Object.freeze([
+  { id: OLD_AGE, usual: 1, only: true, text: "Some day between 80 and 100 you die of old age. The game stops and asks who carries on. A switch turns this off." },
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
   part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
   part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
@@ -833,7 +910,23 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// People with plans of their own (runtime/schemes): friends, rivals and two families, for and against the player. A number of 0, or a deleted one, does nothing.
+export const SCHEMES = Object.freeze([
+  { id: "sc-against", usual: 1, only: true, text: "Somebody who doesn't like you can have a plan against you: to talk you down, to get at your money, to win over a friend of yours or to hire away your crew. Deleted, nobody does." },
+  part("sc-families", 2, "{n} families of the game's own come into your life, the first after about a month. They can become friends or rivals.", { high: 2 }),
+  part("sc-start", 30, "Each week somebody begins a plan of their own in {n} of 100 cases."),
+  part("sc-most", 3, "Other people have at most {n} plans under way that concern you.", { high: 12 }),
+  part("sc-step", 3, "A plan of theirs has four steps, and each takes {n} weeks.", { none: 3, high: 52 }),
+  part("sc-notice", 30, "At each step of a plan against you, you hear of it in {n} of 100 cases."),
+  part("sc-friends", 20, "Each friend who is Loyal or Suspicious, up to two, adds {n} to that."),
+  part("sc-money", 5, "A plan that gets at your money takes {n}% of what you have, and never more than a million."),
+  part("sc-yours", 2, "You can have {n} plans of your own under way at once.", { ...never, high: 12 }),
+  part("sc-weeks", 6, "A plan of yours takes {n} weeks, one less for each friend who helps, and never under two.", { none: 2, high: 52 }),
+  part("sc-apart", 10, "There are at least {n} days between two cards about people's plans, unless one says how something ended or what you have found out.", { high: 365 }),
+  part("sc-memory", 5, "What you did to somebody is forgotten little by little, over {n} years.", { high: 100 }),
+  part("sc-crew", 20, "What you do about trouble aboard moves what one of your crew thinks of you by up to {n} of 100."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...SCHEMES, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_LISS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

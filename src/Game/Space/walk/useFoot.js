@@ -15,7 +15,7 @@ import { freeMouse } from "../seat/seat.js";
 import { SEES } from "./afoot.js";
 import { writeFought } from "./fought.js";
 
-const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, BUTTONS = { 0: "fire", 2: "aim" }, SAID = { hole: "The glass is cracked. Air whistles out.", burst: "A pane is gone! The dome is losing its air.", shut: "The passages have shut. Whoever is still inside is trapped.", choked: "There was no air left to breathe. You wake where the air is good." };
+const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, BUTTONS = { 0: "fire", 2: "aim" }, SAID = { hole: "The glass is cracked. Air whistles out.", burst: "A pane is gone! The dome is losing its air.", shut: "The passages have shut. Whoever is still inside is trapped.", choked: "There was no air left to breathe. You wake where the air is good.", out: "Your suit gave out. You wake where you landed.", outHome: "Your suit gave out. You wake in your colony." };
 
 const NOBODY = Object.freeze({ near: null, passes: null, shut: false });
 /** Everything somebody on foot has about him. `busy`: he talks or looks through his things. */
@@ -34,7 +34,7 @@ export const useFoot = () => {
     return {
       begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; setDigs(Boolean(afoot.dig)); },
       end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setShut(false); setTalk(null); setThings(false); setHand(""); setSaid(""); setDigs(false); had?.dispose(); return had; },
-      tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) say(SAID[what]); }, /** A line over the picture for a few seconds. */ say,
+      tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if ((what === "hurt" || what === "bitten") && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) say(SAID[what]); }, /** A line over the picture for a few seconds. */ say,
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
       turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const driving = Boolean(on.walker.rides), { near: next, passes, shut: doors } = driving ? NOBODY : on.see(); setDrives(driving); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
@@ -82,6 +82,6 @@ const write = (on, it, passes, dt) => {
   const gap = 5 + (Math.tan((wide * Math.PI) / 180) / Math.tan((SEES * Math.PI) / 360)) * (tall / 2) * (1 + Math.min(1, Math.hypot(walker.me.vx, walker.me.vz) / 4) * 0.6);
   on.cross.hidden = !gun && !it.dig?.out; on.cross.style.opacity = it.dig?.out || (gun && gun.aim < 0.4) ? "0.85" : "0"; on.cross.style.setProperty("--gap", `${Math.round(gap)}px`); on.scope.hidden = !scoped; const red = Number(on.red.style.opacity || 0); if (red) on.red.style.opacity = String(Math.max(0, red - dt * 1.4));
   const bar = (box, shown, part) => { box.hidden = !shown; if (!shown) return; box.querySelector("div i").style.width = `${Math.round(part * 100)}%`; if (part < 0.5) box.dataset.low = ""; else delete box.dataset.low; };
-  bar(on.health, fight.health < 100, fight.health / 100); const dome = air.domes[air.under(walker.me.x, walker.me.z)], leaks = Boolean(dome && (dome.holes || dome.open.length || dome.air < 0.995)); bar(on.air, leaks, it.breath); if (leaks) on.air.querySelector("b").textContent = `${Math.round(it.breath * 100)}%`;
+  bar(on.health, fight.health < 100, fight.health / 100); const worn = it.life?.suit.strain || 0; bar(on.suit, worn > 0, 1 - worn); const dome = air.domes[air.under(walker.me.x, walker.me.z)], leaks = Boolean(dome && (dome.holes || dome.open.length || dome.air < 0.995)); bar(on.air, leaks, it.breath); if (leaks) on.air.querySelector("b").textContent = `${Math.round(it.breath * 100)}%`;
   on.passes.hidden = !passes; if (passes) { const [x, y] = it.over(passes); on.passes.textContent = passes.says; const half = on.passes.offsetWidth / 2 + 12; on.passes.style.transform = `translate(calc(${Math.round(Math.max(half, Math.min(window.innerWidth - half, x * window.innerWidth)))}px - 50%), calc(${Math.round(Math.max(tall * 0.24, y * tall))}px - 100%))`; }
 };

@@ -273,6 +273,7 @@ import {
   withPlayerRecords,
   decodeGameMasterTransportPayload,
   decodePregameHistoryTransportPayload,
+  faceToFaceTool,
   foldJumpTool,
   mergePregameHistoryTransportSections,
   extractPregameHistoryStableRetrySections,
@@ -327,6 +328,7 @@ const directLawRule = (world, game) => {
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
+import { demandAhead } from "../../runtime/space/owners/demandAhead.js";
 import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
 import { heldOn } from "../../runtime/space/age/held.js";
@@ -379,6 +381,8 @@ import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { landLifeCards } from "../../runtime/lifeCards/deal.js";
+import { settleFreight } from "../../runtime/freight.js";
+import { landSchemes } from "../../runtime/schemes/deal.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
@@ -413,6 +417,7 @@ import { withMoreOfChange, withWordsOf } from "../../runtime/sceneWriteUp.js";
 import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage, withLeftOnRead } from "../../runtime/rostraPeople.js";
+import { DIED, diedOn, whoCarriesOn, withDied } from "../../runtime/heirs/end.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
@@ -442,7 +447,7 @@ import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswe
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
 import { crewLine } from "../../runtime/space/age/crewed.js";
 import { computerSpeaks, computerTold, isComputer } from "../../runtime/space/age/vesper.js";
-import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
+import { answerWhatHeDid, cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
 import { colonyBy } from "../../runtime/space/age/standing.js";
 import { thereWithHim } from "../../runtime/space/age/together.js";
 import { groupEndsWithHis, groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupLeft, withGroupMessages } from "../../runtime/phoneGroups.js";
@@ -6177,10 +6182,11 @@ const afterJumpWritten = async (applied, { applyArgs, signal, phases = null, dat
     if (error?.name !== "AbortError") logDebugEvent("turn", `History fold: the request after the skip failed (${error?.message || error}); it is asked again after the next skip.`, undefined, { problem: true });
   });
   // And the player's polls the skip left unanswered (answerPollsAfterSkip): one small request, never awaited.
-  void answerPollsAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate) }).catch((error) => {
+  // (Neither for days that nobody played: `waitsFor`.)
+  if (!applyArgs.result?.left) void answerPollsAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate) }).catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra polls: the request after the skip failed (${error?.message || error}); they stay open for the next skip.`, undefined, { problem: true });
   });
-  void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
+  if (!applyArgs.result?.left) void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra: the period's further posts could not be written: ${error?.message || error}`);
   });
   // Where the skip's time and requests went, in one line (skipPhases.js),
@@ -11965,11 +11971,18 @@ const applySimulationResult = async ({
   }
   // The small cards of daily life (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI. With the AI on new ones
   // come only while the clock runs (liveTime.js): a skip only lets go of those that have waited too long.
+  if (!away) worldWithImpacts = settleFreight(worldWithImpacts, growing.to);
   try {
     const without = aiOff();
     if (nativeEventsSwitchOn() && !away && (without || worldWithImpacts.lifeCards)) worldWithImpacts = landLifeCards(worldWithImpacts, { ai: !without, deals: without, player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
   } catch (error) {
     logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
+  }
+  // What people are up to around him (runtime/schemes/deal.js), under the same setting, with the AI and without: it is asked nothing and told nothing of it.
+  try {
+    if (nativeEventsSwitchOn() && !away) worldWithImpacts = landSchemes(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId });
+  } catch (error) {
+    logDebugEvent("turn", `People's plans: the days left them as they were (${error?.message || error}).`, undefined, { verbose: true });
   }
 
   let nextWorld = worldWithImpacts;
@@ -12465,7 +12478,7 @@ const applySimulationResult = async ({
     // (Coming home from space takes back the coming home alone: the game as it was that day, the Earth still stopped.)
     game: away ? away.game : baseGame,
     // As it is stored: with nothing lent (runtime/seatBoards.js).
-    world: away ? away.left ?? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
+    world: away ? away.left ?? away.world : withBoardsHome(result.left ?? baseWorld, { before: baseWorld, game: baseGame }),
     events: baseEvents,
     actions: away ? away.actions : baseActions,
     chat: baseChats,
@@ -15362,7 +15375,9 @@ const withPhoneText = (latest, phone) => ({ ...latest, phone, ...(latest?.househ
 // What a scenario's rules for its chats say of someone, for a text from them or a scene with them: all of it that names
 // them for a channel the household keeps private (JAX), and for anyone else their own entry alone (runtime/rulesAbout.js
 // ownRules), the rest being the Advisor's. That entry is how they began, so their card and records come before it.
-const rulesOfPerson = (world, name, said) => {
+// (Said before either of them where somebody of his family has carried on since they were written: runtime/heirs/end.js.)
+const rulesOfPerson = (world, name, said, player) => { const rules = writtenOfPerson(world, name, said); return rules && [whoCarriesOn(world, player), rules].filter(Boolean).join("\n"); };
+const writtenOfPerson = (world, name, said) => {
   const told = chatOnlyRules(world, { conversation: true, speakingAs: name });
   if (told) { const about = rulesAbout(rulesForTurn(told), namesOf(name)); return about && `${said}\n${about}`; }
   const own = ownRules(rulesForTurn(normalizeString(world?.chatRules)), name);
@@ -15415,7 +15430,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const card = computer ? own.join("") : author ? [cardLineOf(world, author, { date: normalizeString(bundle.game?.gameDate) }), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
-  const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
+  const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):", country) : "";
   const places = placesOfHisLife(world);
   // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
   const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
@@ -15478,13 +15493,14 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 // their conversation; `ringing`, its first moment, when they pick up or do not. { replied, reply, ended }
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
 // He says something to somebody he is standing in front of, in a city of his (Game/Space/talk): the same person as on the phone, out of the same conversation.
-// `talk`: this meeting's id; `here`: { colony, place, spot, hour, stranger, dealer } (runtime/talk/told.js). { replied, reply, ended, off }: `off`, a dealer came down.
-export const speakFaceToFace = async ({ person, text, talk, here, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work").replace(" with him", "")} in ${here.place}` } });
+// `talk`: this meeting's id; `here`: { colony, place, spot, hour, stranger, dealer } (runtime/talk/told.js). `done`: he does it and doesn't say it.
+// { replied, reply, ended, does, face, off }: what they do and how they look, where `here.does` asked for it; `off`, a dealer came down.
+export const speakFaceToFace = async ({ person, text, talk, here, done = false, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, done, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work").replace(" with him", "")} in ${here.place}` } });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
 // `again`: he presses Send on the same words once more, no answer having come: they are in the conversation already.
 // `offer`: what he is offering them in it, a drug's id or that of a drink or a smoke of his (runtime/drugs.js takeable; GameUI/phoneShop.jsx): whether they take it is theirs to say.
-export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false, here = null } = {}) => {
+export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false, here = null, done = false } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -15498,7 +15514,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), aboard = !built && isComputer(bundle.world, author), robot = built ? { robot: built.id } : aboard ? { robot: SHIP_COMPUTER } : {};
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
   if (!built && !aboard && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
-  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(here ? { here: here.said } : {}), ...(fromDraft ? { fromDraft } : {}) })));
+  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(here ? { here: here.said, ...(done ? { done } : {}) } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   // (Read, and left at that: it is waiting for nothing.)
   const leftOnRead = async () => {
     if (!call) await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withTextLeft(latest.phone, author) }));
@@ -15513,15 +15529,17 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return leftOnRead();
   const thread = textThreadWith(bundle.world?.phone, author);
-  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), here, ask: here ? `He is in front of you. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), here, ask: here && done ? answerWhatHeDid(author) : here ? `He is in front of you. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
   const { payload: said } = await runJsonTask("phoneText", {
     signal,
-    userMessage: here ? `${him} has spoken to you. Answer.` : `${him} has texted you. Answer.`,
+    ...(here?.does ? { toolTransform: faceToFaceTool } : {}),
+    userMessage: here && done ? "Answer." : here ? `${him} has spoken to you. Answer.` : `${him} has texted you. Answer.`,
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
-  const heard = warmerIn(said?.records), machine = built || aboard, payload = machine ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
-  if (!reply) return leftOnRead();
+  const heard = warmerIn(said?.records), machine = built || aboard, payload = machine ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text), { does, face } = here?.does ? readTextAnswer(payload) : {};
+  // (Somebody in front of him may answer with what they do and no word.)
+  if (!reply && !does) return leftOnRead();
   const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, here, went: machine ? "" : heard.word, told: machine ? "" : heard.told, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = withoutDeals(offer ? withoutTakes(payload?.records) : normalizeArray(payload?.records)).map(normalizeString).filter(Boolean).join("\n");
@@ -15543,8 +15561,8 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
       return done ? withRecordChange(latest, { ...latest, character: done.character }, { source: `Text from ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
     });
   } else if (lines && !leftCampaign(campaign)) await fileHouseholdReply(lines, { speaker: author, source: `Text from ${author}` });
-  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"${did.length ? ` (${did.join("; ")})` : ""}`);
-  return { replied: true, reply, ended: payload?.endsCall === true, ...(off ? { off } : {}) };
+  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply || does}"${did.length ? ` (${did.join("; ")})` : ""}`);
+  return { replied: true, reply, ended: payload?.endsCall === true, ...(here?.does ? { does, face } : {}), ...(off ? { off } : {}) };
 };
 // A group chat (runtime/phoneGroups.js): he writes, and whoever in it would answer does, all in ONE request of the
 // phoneGroup task. Each is told of their own past with him alone, and that the rest of it is not theirs to know.
@@ -15717,7 +15735,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const beatNow = scene.beats.at(-1);
   const detail = ending ? null : detailOfBeat(scene, forms, { world, asked: move, last: lastNights, heat: Math.max(beatNow?.him ?? 0, ...(beatNow?.women || []).map((woman) => woman.pct ?? 0)) });
   const impact = ending ? null : impactOf(scene, world.household, { asked: move });
-  const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):")).filter(Boolean).join("\n\n");
+  const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):", country)).filter(Boolean).join("\n\n");
   const variables = await buildTemplateVariables(bundle, { taskKey });
   return {
     ...variables,
@@ -23210,6 +23228,8 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     ...(merged.loop ? { loop: merged.loop } : {}),
     // Coming home from space (runtime/space/age/homecoming.js): the days he was away for, and the game as he left it.
     ...(context.away ? { away: context.away } : {}),
+    // The game as it was before he was written down as dead, which is what Undo brings back (`waitsFor`).
+    ...(context.left ? { left: context.left } : {}),
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,
@@ -23334,7 +23354,7 @@ const yearsAway = async (read, { phases, signal, fly = false }) => {
 // turn"): its round fails instead, says why on every screen, and is tried
 // again (multiplayer/host/round.js).
 // `told`: the length in days as the AI is told it, where that isn't `days` (runtime/jumpDates.js jumpDaysTold).
-export const simulateTimelineJump = async ({ days, told = days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false } = {}) => {
+export const simulateTimelineJump = async ({ days, told = days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false, waitsFor = "" } = {}) => {
   // Starting a fresh turn abandons any jump still held on a failed segment. Its
   // state was captured against a world snapshot this one is about to re-read, so
   // applying it later would write a turn built on stale ground.
@@ -23369,7 +23389,10 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   const stopped = stoppedOf(read.world);
   if (stopped && !home) throw new Error(EARTH_WAITS.skip);
   if (home && !stopped) throw new Error("The Earth isn't stopped.");
-  const { bundle, away } = home ? await yearsAway(read, { phases, signal, fly: home === "fly" }) : { bundle: read, away: null };
+  // He has died of old age (runtime/heirs/end.js): time goes on once somebody of his family carries on, or to the day they can (`waitsFor`, its days worked out without the AI: carryOn.js).
+  const died = votesHere(read) ? diedOn(read.world, { date: normalizeString(read.game.gameDate), player: normalizeString(read.game.country), start: normalizeString(read.game.startDate) }) : "";
+  if (died && !waitsFor) throw new Error(DIED);
+  const { bundle, away } = home ? await yearsAway(read, { phases, signal, fly: home === "fly" }) : { bundle: waitsFor ? { ...read, world: withDied(read.world, died) } : read, away: null };
   assertPreparingCampaign();
   if (away) days = Math.min(365, Math.max(1, diffGameDays(away.from, away.to)));
   // Auto-jump, where no AI is there to choose its day: to the next thing that is known to come, or a month on.
@@ -23378,14 +23401,19 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   // date only advances in whole days, so a sub-day skip keeps the same date.
   // It ends on the day of a vote he has a part in, where it would pass it: "a skip should stop on election days so it plays
   // out" (HazePURPLEx, 2026-12-22; runtime/votes.js). A skip that picks its own stop goes no further than that day.
-  const { vote: voteDay, days: safeDays } = !away && votesHere(bundle)
-    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country) })
+  const { vote: voteDay, days: daysThen } = !away && !waitsFor && votesHere(bundle)
+    ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country), start: normalizeString(bundle.game.startDate) })
     : { vote: null, days: Math.max(0, Number(days) || 0) };
+  // (Or on the day somebody in space makes a demand on him, where that comes sooner: runtime/space/owners/demandAhead.js.)
+  const startsOn = normalizeString(bundle.game.gameDate), demand = !away && !waitsFor && daysThen >= 1 && votesHere(bundle) ? await besideThePage(demandAhead(bundle.world, normalizeString(bundle.game.country), { from: startsOn, to: jumpTargetDate(startsOn, daysThen) }), BESIDE.rest, BESIDE.most) : null;
+  assertPreparingCampaign();
+  if (demand) logDebugEvent("turn", `The skip ends on ${demand.date}: ${demand.name}.`);
+  const safeDays = demand ? diffGameDays(startsOn, demand.date) : daysThen;
   if (safeDays <= 0) {
     throw new Error("Choose a time-skip amount greater than zero.");
   }
   // (And on the day a country catches him on the Net, which stops it the same way: runtime/net/program.js netStop.)
-  if (voteDay) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
+  if (voteDay && !demand) logDebugEvent("turn", `The skip ends on ${voteDay.date}: ${voteDay.name}.`);
   // Time stands still while the player is in an interactive event: the scene is
   // a moment, and a skip would leave it half played at a date long gone.
   if (hasSceneInProgress(bundle.world)) {
@@ -23494,6 +23522,7 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   // is HELD rather than swapped for a canned round.
   const jumpContext = {
     ...(away ? { away } : {}),
+    ...(waitsFor ? { left: read.world } : {}),
     baseColors,
     bundle,
     // Captured before any async read, not from whichever campaign is open now.

@@ -2504,6 +2504,17 @@ const PERFORMANCE_MODES = [
     { key: "full", label: "Full" },
 ];
 
+// The same switch as the one on that screen (evening/Evening.jsx).
+const TalkPictureSetting = () => {
+    const on = useMapSettingDefaultOn(MAP_SETTING_KEYS.talkPicture);
+    return (
+        <>
+            <Toggle label="3D picture when you are with somebody" enabled={on} onToggle={() => setMapSetting(MAP_SETTING_KEYS.talkPicture, !on)} />
+            <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On (default): you see them in front of you. Off: you see their photo or initials and what is said, and nothing in 3D is loaded.</div>
+        </>
+    );
+};
+
 const PerformanceModeSetting = () => {
     const [mode, setMode] = useState(() => getDeviceProfileOverride());
     const running = isConstrainedDevice();
@@ -3214,6 +3225,7 @@ const SettingsWorkspace = ({
                         <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>{"On: the vault door appears every time you start the game. Off: only the first time you start it after an update."}</div>
                     </>
                     )}
+                    <TalkPictureSetting />
                 </SettingsSection>
                 {!isWebsiteBuild(import.meta.env) && (
                 <SettingsSection title="Interface appearance" description="Choose the colours of the main menu, the panels and the popups.">

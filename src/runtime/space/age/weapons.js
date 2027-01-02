@@ -284,7 +284,7 @@ export const withFold = (world, id, when) => {
 const stopped = ({ order: _order, round: _round, ...fleet }, day) => (fleet.leg?.left > day ? { ...fleet, leg: null } : fleet);
 // Some regions of a world emptied (`lands`), or all of its ground (null): whoever lives there gets out first where `out`, to the nearest world of his or home to the Earth where he has no other, or dies, but for those
 // still on their way, and him. Nothing of anybody's is left standing there. { world, homes, dead, says: what became of them }. (A world destroyed has more to it: withGone.)
-const emptied = (world, place, lands, out, day) => {
+export const emptied = (world, place, lands, out, day) => {
   const all = !lands, on = (one) => one.place === place && (all || lands.has(standsAt(one).land?.id)), here = ageOf(world).colonies.filter(on), ids = new Set(here.map(({ id }) => id)), touches = (key) => ids.has(key) || (all && key === place), lost = ({ order }) => [order?.from, order?.to].some(touches);
   // (With them, those on their way there in his ships.)
   const living = here.reduce((sum, one) => sum + (one.people || 0), 0), dead = out ? 0 : living, people = here.reduce((sum, one) => sum + (out ? one.people || 0 : 0) + (one.coming || []).reduce((sums, each) => sums + each.people, 0), 0) + ageOf(world).fleets.reduce((sum, one) => sum + (lost(one) ? one.aboard || 0 : 0), 0);
