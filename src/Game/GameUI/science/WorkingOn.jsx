@@ -4,6 +4,7 @@ import { addGameDays, formatGameDateReadable, isGameDate } from "../../../runtim
 import { personStatRow } from "../../../runtime/person.js";
 import { FUNDING, daysLeft, missingFor, onlyGranted, techStatus, withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf } from "../../../runtime/science.js";
 import { techSaid } from "../../../runtime/techAtWork.js";
+import { findsUnderWay } from "../../../runtime/space/age/underWay.js";
 import { hasYourStats } from "../../../runtime/yourStats.js";
 
 const FEW = 8, money = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value)).toLocaleString("en-GB") : "—");
@@ -13,7 +14,7 @@ const about = (days) => (days === null ? "" : days <= 1 ? "About a day" : days <
 
 // `science`: as it is kept; `view`: with what his standing knows already (runtime/science.js withKnownTechs). `does`: whether what a technology
 // does is his to see: a game of one person's life (techAtWork.js).
-export function WorkingOn({ science, view, world, game, does, locked, busy, write }) {
+export function WorkingOn({ science, view, world, game, does, locked, busy, write, onFind }) {
   const [all, setAll] = useState(false), sheet = { world, player: game.country };
   const next = useMemo(() => view.tree.filter((tech) => techStatus(view, tech) === "available" && !onlyGranted(view, tech))
     .map((tech) => ({ tech, days: daysLeft(view, { tech: tech.name, progress: 0, funding: "standard", lab: "" }, { world, player: game.country }) })).sort((a, b) => (a.days ?? 1e9) - (b.days ?? 1e9) || a.tech.name.localeCompare(b.tech.name)), [view, world, game.country]);
@@ -22,9 +23,11 @@ export function WorkingOn({ science, view, world, game, does, locked, busy, writ
   const his = sheetHas === undefined ? personStatRow(world?.person, science.settings.moneyStat) : null, purse = his ? world.person.values?.[his.key] : sheetHas;
   const paid = (value) => `${his?.prefix || ""}${money(value)}${his?.suffix || ""}`;
   const lacks = (project) => { const tech = view.tree.find((one) => one.name === project.tech); return tech ? missingFor(view, tech) : []; };
+  // (What is under way on the space tree and its lines of the Earth, which are kept apart: runtime/space/age/underWay.js. What is paid for here stands above already.)
+  const finds = useMemo(() => (does ? findsUnderWay(world, game.country, game.date) : []), [does, world, game.country, game.date]);
   const start = (tech) => write((s) => withScienceRecord(s, "research", { tech: tech.name, funding: "standard", started: game.date }));
   return <div className="oh-sci">
-    {science.research.length === 0 && <p>Nothing is being worked on. Start one below, or let the game choose.</p>}
+    {science.research.length === 0 && finds.length === 0 && <p>Nothing is being worked on. Start one below, or let the game choose.</p>}
     <div className="oh-people">{science.research.map((project) => {
       const tech = science.tree.find((one) => one.name === project.tech) || { name: project.tech }, left = project.stalled ? null : daysLeft(science, project, sheet), done = left !== null && isGameDate(game.date) ? addGameDays(game.date, left) : "";
       return <article key={project.id} className="ohc-card oh-found">
@@ -42,6 +45,9 @@ export function WorkingOn({ science, view, world, game, does, locked, busy, writ
         </div>}
       </article>;
     })}</div>
+    {finds.length > 0 && <section className="ohc-card" aria-label="Under way in space and on Earth"><small>Under way in space and on Earth</small>
+      {finds.map((one) => <div key={one.name} className="oh-found-next"><span><span data-no-translate>{one.name}</span><em>{one.side === "earth" ? "New on Earth" : "In space"}</em></span><b data-no-translate>{about(one.days) || "Stopped"}</b><button type="button" className="oh-win-quiet" onClick={() => onFind(one.name, one.side)}>Show</button></div>)}
+    </section>}
     <section className="ohc-card" aria-label="Next, if you want it"><small>Next, if you want it</small>
       {next.length === 0 ? <p>Nothing new is open to you yet. Each thing found opens others.</p> : (all ? next : next.slice(0, FEW)).map(({ tech, days }) => <div key={tech.id || tech.name} className="oh-found-next"><span><span data-no-translate>{tech.name}</span>{does && <em data-no-translate>{techSaid(science, tech, { yours: hasYourStats(world) }).short}</em>}</span><b>{about(days)}</b>{!locked && <button type="button" className="oh-win-quiet" aria-label={`Research ${tech.name}`} disabled={busy} onClick={() => void start(tech)}>Research</button>}</div>)}
       {next.length > FEW && <button type="button" className="oh-win-quiet" onClick={() => setAll((was) => !was)}>{all ? "Show fewer" : `Show all ${next.length}`}</button>}

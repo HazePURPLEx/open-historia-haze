@@ -4,6 +4,8 @@
 import React, { useMemo, useState } from "react";
 import { carryOnAs } from "../../AI/gameplayLazy.js";
 import { formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
+import { mutateWorldState } from "../../../runtime/gameState.js";
+import { isNamed, withWill } from "../../../runtime/heirs/end.js";
 import { cantHandOver, heirsFor } from "../../../runtime/heirs/succession.js";
 import { keepsPerson } from "../../../runtime/person.js";
 
@@ -32,13 +34,16 @@ export function Heirs({ world, date, player, who, you, show }) {
   if (!all.length) return null;
   const problem = cantHandOver(world, date);
   if (asked && one) return <Ask key={one.key} one={one} onDone={() => { setAsked(""); show(you); }} onClose={() => setAsked("")} />;
-  const press = (each) => <div className="oh-person-press"><button type="button" disabled={Boolean(problem)} onClick={() => setAsked(each.key)}>Carry on as them</button></div>;
-  if (who !== you) return one?.ready ? <article className="ohc-card ft-heir">{press(one)}{problem && <p>{problem}</p>}</article> : null;
+  const will = (each) => <button type="button" aria-pressed={isNamed(world, each)} onClick={() => void mutateWorldState((now) => withWill(now, isNamed(now, each) ? null : each)).catch(() => { /* left as it was */ })}>{isNamed(world, each) ? "Named in your will" : "Name in your will"}</button>;
+  const press = (each) => <div className="oh-person-press">{each.ready && <button type="button" disabled={Boolean(problem)} onClick={() => setAsked(each.key)}>Carry on as them</button>}{will(each)}</div>;
+  if (who !== you) return one ? <article className="ohc-card ft-heir">{press(one)}{one.ready && problem && <p>{problem}</p>}</article> : null;
   const ready = all.filter((each) => each.ready), later = all.filter((each) => !each.ready && isGameDate(birthday18(each.born))).slice(0, 6);
   return <article className="ohc-card ft-heir"><small>Who can carry on for you</small>
     {ready.slice(0, 12).map((each) => <div className="ft-heir-row" key={each.key}><span><button type="button" className="oh-link" onClick={() => show(each.key)} data-no-translate="">{each.name}</button><em><span>{each.kin}</span>{each.age === null ? "" : <span data-no-translate="">, {each.age}</span>}</em></span>{press(each)}</div>)}
     {!ready.length && <p>Nobody of your family is 18 yet.</p>}
     {later.map((each) => <div className="pol-line" key={each.key}><span data-no-translate="">{each.name}</span><b><span>From</span> <span data-no-translate="">{formatGameDateReadable(birthday18(each.born), "D MMMM YYYY")}</span></b></div>)}
+    <p><span>You can name who carries on. If you named nobody, you pick when it happens.</span></p>
+    <p><span>One heir gets everything. What you want the others to have, you give them while you live. There is no tax on what you leave.</span></p>
     {problem && <p>{problem}</p>}
   </article>;
 }

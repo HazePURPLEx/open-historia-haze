@@ -289,6 +289,75 @@ export const LIFE_CARD_TEXTS = Object.freeze({
     not: { label: "“I’m not Rupert.”", outcome: "“Nobody is,” says the woman with the list, and gives you a drink." },
     coat: { label: "Leave in a better coat", outcome: "It’s Rupert’s." },
   } },
+  firstFloor: { title: "The first shift", body: "The scanner they’ve given you beeps at everything except parcels. Two bays down, somebody has been watching you fight it for ten minutes, eating an apple.", options: {
+    ask: { label: "Ask them how it works", outcome: "There’s a knack to it, and a name for the scanner that you can’t repeat. You have lunch together." },
+    alone: { label: "Work it out yourself", outcome: "By two o’clock it beeps when you want it to." },
+    carry: { label: "Leave it and carry twice as much", outcome: "Nobody asks about the scanner. Your arms do." },
+  } },
+  firstCounter: { title: "The kettle", body: "A man puts a kettle on the counter and wants his money back. You’ve worked here for an hour. You don’t sell kettles.", options: {
+    kind: { label: "Explain, kindly", outcome: "He thanks you and takes the kettle home again." },
+    ask: { label: "Ask whoever’s on with you", outcome: "“He comes every week,” they say. “It’s always a kettle.” You have an ally." },
+    buy: { label: "Give him {{money8}} for it", outcome: "You own a kettle. It works." },
+  } },
+  firstDesk: { title: "No login", body: "Nobody has a login for you. You’ve sat at an empty desk since nine, and every few minutes somebody asks whether you’re being looked after.", options: {
+    round: { label: "Go round and introduce yourself", outcome: "Fourteen names. You keep nine of them." },
+    tea: { label: "Make tea for the whole row", outcome: "The one without sugar shows you where everything is, and who to avoid." },
+    read: { label: "Read every file on the shelf", outcome: "By five you know what the firm does. Not everybody here does." },
+  } },
+  firstBench: { title: "The wrong side of the glass", body: "Your badge opens every door but the one to your own bench. Through the glass somebody waves, and goes on working.", options: {
+    knock: { label: "Knock until they let you in", outcome: "They show you the bench, and which machine lies." },
+    badge: { label: "Get the badge put right", outcome: "It takes an hour. Security knows your name now." },
+    follow: { label: "Walk in behind the next one", outcome: "Nobody asks." },
+  } },
+  firstSpace: { title: "The thing behind the glass", body: "Past the second door, under white light, stands a satellite the size of a fridge. Soon it’ll go round the Earth every ninety minutes. Your new boss is waiting for you to say something.", options: {
+    how: { label: "“How does it get up there?”", outcome: "Somebody who works with rockets spends their whole lunch telling you." },
+    breaks: { label: "“What breaks first?”", outcome: "“The wheels that turn it,” says your boss, and looks at you twice." },
+    nice: { label: "“Nice.”", outcome: "It is nice." },
+  } },
+  double: { title: "Who can stay till ten?", body: "Two people are off and the lorry is early. Your supervisor goes from bay to bay, asking who can stay till ten.", options: {
+    stay: { label: "Stay for {{money70}}", outcome: "It’s dark when you leave, and the {{money70}} is yours tonight." },
+    train: { label: "Stay without the extra, if they show you how the shift is run", outcome: "You learn who decides what, and how little of it is written down." },
+    home: { label: "Go home", outcome: "They manage." },
+  } },
+  till: { title: "Short in the till", body: "The till is {{money20}} short. There were two of you on tonight, and the manager is counting it a third time.", options: {
+    pay: { label: "Put in {{money20}} of your own", outcome: "The manager saw you do it. From next week you close up." },
+    count: { label: "Count it with the manager", outcome: "It’s one note stuck to another. You’re shown how the books are done." },
+    me: { label: "“It wasn’t me.”", outcome: "It wasn’t." },
+  } },
+  nought: { title: "A nought too many", body: "A price went out this morning with a nought too many. Your name isn’t on the letter. The one whose name it is has gone to lunch.", options: {
+    ring: { label: "Ring the customer yourself", outcome: "They laugh, and ask for you by name from then on." },
+    tell: { label: "Tell whoever wrote it, and nobody else", outcome: "It’s put right by two. They owe you a favour." },
+    boss: { label: "Tell the boss", outcome: "The boss is grateful. Nobody else is." },
+  } },
+  oneDrink: { title: "One drink", body: "{{name}} from work is waiting by the door with a coat on. “One drink,” they say, and then, not looking at you, that the rent is {{money60}} short this month.", options: {
+    go: { label: "Go, and buy the first round for {{money15}}", outcome: "It’s four drinks. You know a lot more about {{name}} now." },
+    lend: { label: "Lend them the {{money60}}", outcome: "{{name}} writes it on a beer mat and signs it. They owe you one." },
+    home: { label: "Go home", outcome: "“Next week, then,” says {{name}}." },
+  } },
+  opening: { title: "There’s a job going", body: "It’s on the board by the kettle: {{role}}, {{at}}. Two people have already told you it should be you, and the pay is better.", options: {
+    take: { label: "Take it", outcome: "You start today. What you had learned was enough." },
+    raise: { label: "Stay, and show your boss the note", outcome: "“Good luck with it,” says your boss." },
+    raiseWon: { label: "Stay, and show your boss the note", outcome: "Your boss reads it twice. You’re paid {{money100}} a month more." },
+    pass: { label: "Tell somebody who needs it more", outcome: "They get it. They owe you a favour." },
+  } },
+  crate: { title: "It has to catch a rocket", body: "A wheel the size of a cake tin, without which the satellite can’t turn. It has to be at the launch site by {{closes}}, and the rocket goes on {{leaves}}. The ordinary van gets there on {{slow}}.", options: {
+    drive: { label: "Drive it there tonight, for {{money20}}", outcome: "Four hours there and four back. Somebody signs for it at the gate." },
+    extra: { label: "Take tonight’s extra shift for {{money60}}, and let the van have it", outcome: "The {{money60}} is yours. The crate goes with the van." },
+    ring: { label: "Ring the launch site and ask for one more day", outcome: "“One day,” they say. “Because you asked.” The van will do." },
+  } },
+  flew: { title: "It’s up", body: "On the canteen television a rocket goes up, very slowly and then very fast, and the satellite with your wheel in it is on top. They need somebody on Saturday to set up the dish that will listen to it.", options: {
+    dish: { label: "Go, for {{money120}}", outcome: "At 14:06 it comes over the hill and says its own name. You’re the first to hear it." },
+    watch: { label: "Stay and watch the first pass with the others", outcome: "Everybody claps at a green line. You now know everybody." },
+  } },
+  stayed: { title: "Still behind the glass", body: "The rocket went without it. The crate came a day too late, and the satellite is still behind the glass. The next flight is on {{again}}, and the Saturday’s work at the dish waits with it.", options: {
+    see: { label: "See to it that it’s on the next one", outcome: "You put your own name on the list." },
+    bench: { label: "Ask to help test it while it waits", outcome: "You learn what every wire on it is for." },
+  } },
+  window: { title: "The card in the window", body: "HANDS WANTED, says a card in the newsagent’s window. TODAY. CASH. Outside stands a van with its engine running.", options: {
+    in: { label: "Get in", outcome: "A whole restaurant, down four flights of stairs. {{money55}} and a sandwich." },
+    ask: { label: "Go in and ask who else is hiring", outcome: "The newsagent knows everybody. Now you know the newsagent." },
+    walk: { label: "Walk on", outcome: "The van leaves without you." },
+  } },
 });
 
 // Around a card's own words.

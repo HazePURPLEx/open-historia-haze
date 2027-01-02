@@ -49,7 +49,7 @@ export const createAfield = function* ({ from, city, seed = 0, near = "", start 
   const [ball] = from.balls, { place, mark } = from, { airless, seaTint, made } = from.world, { maps, look } = groundOf(from.world, null), radius = ball.r * ball.km * 1000, { bars } = city, world = { maps, look, radius, airless, seaTint, made }, plain = groundOfWorld(world), a = mark.lng * RAD, b = mark.lat * RAD, up = new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), levelAt = (at) => Math.max(plain.level(at.x, at.y, at.z), look.sea);
   const site = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(up), look.sea, heightHere(seaOf(bars))) }, ball, levelAt })(up, 0), airs = airsOf(made), its = { city, place, seed, near, lng: mark.lng, lat: mark.lat, radius, high: site.high }; yield;
   const town = yield* townOn(its), heights = groundOfWorld({ ...world, towns: [town] }), lie = lieOn({ site, heights, town }), waiting = createWaiting(), eye = new Vector3(), last = new Vector3(); let open = null, things = null, blown = null, above = null; const hands = shared(createCrew({ world: { ...world, towns: [its] }, many: MANY, ...(start ? { start } : {}) })), ground = ahead(hands.ground, { eye: up.clone().multiplyScalar(site.radius + 1.7).toArray(), over: 1.7, radius, cuts: finestOf(radius, themeFor(place, bars, made)), close: [] });
-  return {
+  return { /** What everything here is counted from (land/way.js). */ site,
     town, lie, /** Its air: walk/scene.js `airs`. */ airs,
     /** The ground, its stones and what the wind carries, into what walk/scene.js has made. */
     lay(walk, { calm = false } = {}) {

@@ -71,7 +71,7 @@ import { createGuns } from "./guns.js";
 import { createLamps } from "./lamps.js";
 import { lieOn, padsOf, roofsOf } from "./lie.js";
 import { createStanding } from "./ship.js";
-import { joinsReady, lampsReady, picturesReady, screenReady } from "../zoom/madeReady.js";
+import { joinsReady, lampsReady, screenReady } from "../zoom/madeReady.js";
 import { call, CLOSE, comes, placeFor as placeBy, roomOf } from "./call.js";
 import { between, byItself, createWay, FOOT, goesDown, hangOver, highOf, liftOff, moveTo, placesOn, ROOM, roomNear, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
 
@@ -147,10 +147,10 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   };
   // His space port on the Earth, or his launch site: a great deal of it, so it is only built once he comes near (port/havens.js).
   const bring = function* (port) {
-    const its = yield* makePortScene({ all: walk.all, heights, port, folk }), { group } = its; walk.scene.add(group); if (its.crowd) walk.scene.add(its.crowd); if (!ready) return its;
+    const its = yield* makePortScene({ all: walk.all, heights, port, folk, ready: (people) => joinsReady(renderer, walk.scene, walk.camera, people, { gone: () => over_ }) }), { group } = its; walk.scene.add(group); if (its.crowd) walk.scene.add(its.crowd); if (!ready) return its;
     // (He is flying over that land already: the graphics card gets it a thing at a time, and it is seen from then on.)
-    group.visible = false; let compiled = false; const small = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), was = renderer.getRenderTarget(); renderer.setRenderTarget(small); group.visible = true; renderer.compileAsync(group, walk.camera, walk.scene).catch(() => {}).then(() => { compiled = true; }); group.visible = false; renderer.setRenderTarget(was); while (!compiled) yield "wait"; small.dispose();
-    { const meshes = []; let there = false; group.traverse((one) => { if (one.material) meshes.push(one); }); picturesReady(renderer, meshes, () => over_).then(() => { there = true; }); while (!there) yield "wait"; }
+    // (With what draws its shadows: the first of them would hold everything up.)
+    group.visible = false; let there = false; joinsReady(renderer, walk.scene, walk.camera, group, { gone: () => over_ }).then(() => { there = true; }); while (!there) yield "wait";
     for (const one of group.children) one.visible = false; group.visible = true; its.from(site, site.high); for (const one of group.children) { one.visible = true; yield "wait"; } return its;
   };
   const nearPort = (at, ms) => { if (!havens?.work(at, ms)) return; haven = havens; counted(site); renderer.shadowMap.needsUpdate = true; };
@@ -180,7 +180,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const follow = (always = false) => {
     if (glide) return; const at = mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at, next = placeFor(upAt(site, at).applyQuaternion(site.turn), state.over, site); if (next === site && !always) return; if (next === site) { counted(site); return; }
     const to = moveTo(state, next); look.premultiply(to.turn); camera.position.copy(to.at(camera.position)); if (walker) { const { me } = walker, p = to.at(V(me.x, me.y, me.z)), way = to.way(V(Math.sin(me.turn), 0, -Math.cos(me.turn))), going = to.way(V(me.vx, 0, me.vz)); Object.assign(me, { x: p.x, y: p.y, z: p.z, turn: me.turn + Math.atan2(Math.sin(Math.atan2(way.x, -way.z) - me.turn), Math.cos(Math.atan2(way.x, -way.z) - me.turn)), vx: going.x, vz: going.z }); }
-    if (door) { const p = to.at(V(door.x, 0, door.z)); door = { ...door, x: p.x, z: p.z }; } spot = null; guns.clear(); counted(next); rover?.moved(to);
+    if (door) { const p = to.at(V(door.x, 0, door.z)); door = { ...door, x: p.x, z: p.z }; } spot = null; guns.clear(); counted(next); rover?.moved(to); if (afoot?.life) { const way = to.way(V(0, 0, -1)); afoot.life.moved(({ x, z }) => to.at(V(x, 0, z)), Math.atan2(way.x, -way.z)); }
   };
   const work = make();
   /** Goes on with it for so many milliseconds. Gives whether it is done. */
@@ -270,7 +270,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   };
   const steps_ = (at, round) => {
     const its = site.home ? city : cityOf({ plots: [], bars }), near_ = (x, z) => Math.hypot(x - him.x, z - him.z) < 50, seen = Object.create(walk, { ground: { value: (x, z) => (near_(x, z) ? lie.ground(x, z) : lie.far(x, z)) }, solid: { value: () => (site.home ? built : besides(createSolid())) }, /* (Shadows are drawn round him as high as he is, or on a hill far from where all is counted from they fall beside the ground.) */ follow: { value: (x, z, now) => walk.follow(x, z, now, 0, site.home && Math.hypot(x, z) < 1300 ? 0 : walker?.me.y ?? 0) }, render: { value: () => { if (rover?.driving) rover.view(walk.camera); const { position, quaternion } = walk.camera; fov = walk.camera.fov; suit = locks ? locks.suit : its.roof > 0.01 ? 1 : 0; draw(paced, position.clone(), quaternion.clone(), fov); } } });
-    him.x = at.x; him.z = at.z; const there = stood(); afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { solid: rover ? rover.round(round) : round, rides: rover?.rides, ground: footing, sea: (x, z) => lie.sea(x, z), edge: 1e9 } }); ({ walker, locks } = afoot); lights(); arrives(there);
+    him.x = at.x; him.z = at.z; const there = stood(); afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { solid: rover ? rover.round(round) : round, rides: rover?.rides, ground: footing, sea: (x, z) => lie.sea(x, z), edge: 1e9, off: (x, z) => lie.keepOff(x, z), back: () => door, site: () => site } }); ({ walker, locks } = afoot); lights(); arrives(there);
   };
   // (Where he walks so far that all is counted from another place, or its rocks and trees come late, one may be set down right where he stands: he is put beside it.)
   let round_ = null; const freed = () => { if (rover?.driving) return; const { me } = walker, within = [scrub, outdoors].find((one) => one?.inside?.(me.x, me.z, WIDE)); if (!within || !round_) return; const to = round_.clear(me.x, me.z, WIDE, me.y); if (!within.inside(to.x, to.z, WIDE) && !lie.wet(to.x, to.z)) { me.x = to.x; me.z = to.z; } };

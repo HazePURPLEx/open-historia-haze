@@ -7,11 +7,14 @@ import { ageOn } from "../ages.js";
 import { fortuneOf, normalizeCharacter, settleCharacterPeriod } from "../character.js";
 import { fileCircleReply, normalizeCircle } from "../circle.js";
 import { addGameDays, diffGameDays } from "../gameDates.js";
+import { orderOf, settleFreight, withOrderMade, withOrderSent } from "../freight.js";
+import { jobsGoing, withJobLeft, withJobTaken } from "../workAndStudy.js";
 import { undoRecordChange } from "../recordChanges.js";
 import { ageSaid } from "../sceneGate.js";
 import { barValue, withYourStatsBegun, yourStatRows } from "../yourStats.js";
 import { cardOf, CARDS, WITHOUT_AI } from "./cards.js";
-import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown, OPEN_MOST } from "./deal.js";
+import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown, OPEN_MOST, soonDay } from "./deal.js";
+import { nextStretch } from "../live/liveDays.js";
 import { lifeOf } from "./life.js";
 import { LIFE_CARD_NOTE_TEXTS, LIFE_CARD_TEXTS } from "./texts.js";
 
@@ -30,6 +33,9 @@ const power = (name) => [{ name, setting: "On" }];
 const SHARES = { ventures: { ventures: [], enterprise: { version: 1, firms: [], receipts: [], registry: { version: 1, seed: "s", created: "2016-01-01", issuers: [{ id: "hp", name: "Haverstock Pryce" }], shocks: [] }, market: [{ id: "hp", units: 10 }] } } };
 const press = (kind, date) => ({ deals: { press: [{ id: "press-1", kind, outlet: "The Echo", build: "Bolt", status: "out", date }] } });
 const ON = "2016-03-15";
+// Work taken from the page Work and study, and a delivery of it.
+const worked = (key, name, more = {}) => ({ character: { jobs: [job({ id: `going-${key}-2016-02-15`, role: key, name, started: "2016-02-15", pay: 17000 })] }, ...more }), AT = { job: "going-warehouse-2016-02-15", firm: "Longline Logistics" }, PACKS = { job: "going-parts-2016-02-15", firm: "Tern Space Systems" };
+const wheel = (on, how = "") => { const made = withOrderMade({}, { id: `wheel-${on}`, job: PACKS.job, owner: PACKS.firm, what: "A wheel", date: on }); return (how ? withOrderSent(made, `wheel-${on}`, how, { date: on }) : made).freight; };
 
 // A life each card fits, and the day it does: [world, date, facts given]. Every card has one.
 const LIVES_FOR = {
@@ -44,6 +50,9 @@ const LIVES_FOR = {
   radios: [game({ character: { possessions: [ROOM, { id: "wb", name: "Workbench and tools", category: "Gear" }] } }), "2016-03-12"], pauline: [game({ character: { jobs: [job()] } }), ON], profit: [game({ world: { ventures: { ventures: [firm({ history: [{ date: "2016-03-01", earned: 900, operatingResult: 900 }] })] } } }), ON],
   polling: [game(), "2016-06-23"], birdcage: [game({ world: { wars: [{ id: "w-1", name: "The war", status: "active", startedDate: "2015-01-01", sideA: ["Syria"], sideB: ["Rebels"] }] } }), ON], photo: [game({ world: press("interview", "2016-03-01") }), ON],
   virus: [game({ people: [person("JAX", { group: "secret", title: "Quantum intelligence" })] }), ON],
+  ...Object.fromEntries(["firstFloor", "firstCounter", "firstDesk", "firstBench", "double", "till", "nought", "opening"].map((key) => [key, [game(worked("warehouse", AT.firm)), ON, AT]])), firstSpace: [game(worked("parts", PACKS.firm)), ON, PACKS],
+  oneDrink: [game({ ...worked("warehouse", AT.firm), people: [person("Priya Shah", { title: "From work", standing: "warm" })] }), ON, { ...AT, who: "p-priya-shah", name: "Priya" }], window: [game(), ON],
+  crate: [game(worked("parts", PACKS.firm, { world: { freight: wheel(ON) } })), ON, PACKS], flew: [game(worked("parts", PACKS.firm, { world: { freight: wheel("2016-03-01", "express") } })), ON, { ...PACKS, order: "wheel-2016-03-01" }], stayed: [game(worked("parts", PACKS.firm, { world: { freight: wheel("2016-03-01", "ordinary") } })), ON, { ...PACKS, order: "wheel-2016-03-01" }],
   yearToday: [rise(), "2016-02-19"], chemist: [rise(), ON], brother: [rise(), ON, {}], rowing: [rise({ stats: { fitness: 20 } }), ON], genius: [rise({ stats: { publicProfile: 20 } }), ON], dark: [rise({ character: { powers: power("Lightning") } }), ON],
   watch: [rise({ character: { possessions: [ROOM, { id: "watch", name: "Dad's watch", category: "Other" }] } }), "2016-10-02"], fridge: [rise({ character: { builds: [{ id: "b-1", name: "Bolt", size: "human", status: "ready", started: "2016-01-01", ready: "2016-03-01" }] } }), ON], onTime: [rise({ world: press("show", "2016-03-01") }), ON],
   jar: [rise({ character: { powers: power("Kinetic Engine") } }), ON], shareholder: [rise({ world: SHARES }), ON], meeting: [rise({ world: SHARES }), ON, {}], outside: [rise({ stats: { publicProfile: 20 } }), ON], breakfast: [rise(), ON],
@@ -61,10 +70,10 @@ const dealt = (key) => { const [world, date] = structuredClone(LIVES_FOR[key].sl
 const choose = (key, option) => { const { id, date, world } = dealt(key), needs = cardOf(key).options.find(([one]) => one === option)[1].needs; if (needs) world.person.values[needs[0]] = Math.max(needs[1], world.person.values[needs[0]] || 0); return { before: world, date, id, ...chooseLifeCard(world, { id, option }, { player: HIM, date, round: 3 }) }; };
 const bars = (world) => Object.fromEntries(yourStatRows().map((row) => [row.key, barValue(world, row.key)]).filter(([, value]) => value));
 
-test("there are fifty, and what follows from them, each with its words and none without a row", () => {
+test("there are fifty-one, and what follows from them, each with its words and none without a row", () => {
   assert.deepEqual(CARDS.map((card) => card.key).sort(), Object.keys(LIFE_CARD_TEXTS).sort());
   // (The printer is one card in two sets of words. Of what follows, "Who mended bench four?" and "The tie" are among the fifty.)
-  assert.equal(CARDS.filter((card) => !card.follows || ["mended", "tie"].includes(card.key)).length - 1, 50);
+  assert.equal(CARDS.filter((card) => !card.follows || ["mended", "tie"].includes(card.key)).length - 1, 51);
   for (const card of CARDS) {
     const words = Object.keys(LIFE_CARD_TEXTS[card.key].options), better = card.options.map(([, more]) => more.else?.[2]).filter(Boolean);
     assert.deepEqual([...card.options.map(([key]) => key), ...better].sort(), words.sort(), card.key);
@@ -77,7 +86,7 @@ test("each comes in the life it is for, and not in an empty one or on another's 
   const nobody = game({ character: { possessions: [], born: "" }, money: 0 });
   for (const { key } of CARDS) assert.ok(factsOf(key), `${key} should fit`);
   const fits = CARDS.filter((card) => !card.follows && card.when(lifeOf(nobody, HIM, beats).on("2016-03-15"), {}, {})).map((card) => card.key);
-  assert.deepEqual(fits, ["courier", "yearEight", "wallet", "rowC", "cheese", "terry"]);
+  assert.deepEqual(fits, ["courier", "yearEight", "wallet", "rowC", "cheese", "terry", "window"]);
   // Rise to Power's come in no other scenario.
   for (const key of ["yearToday", "chemist", "rowing", "genius", "dark", "watch", "fridge", "onTime", "jar", "shareholder", "outside", "breakfast", "barber", "colander", "rupert"]) assert.equal(factsOf(key, { ...LIVES_FOR[key][0], scenarioFirms: [] }), null, key);
 });
@@ -299,4 +308,63 @@ test("the money for a boiler comes on its day once, in a skip of a month, whatev
   const { world, id, date } = dealt("boiler"), paid = chooseLifeCard(world, { id, option: "pay" }, { player: HIM, date }).world, to = addGameDays(date, 31), on = addGameDays(date, 30);
   const after = JSON.parse(JSON.stringify(settleCharacterPeriod(paid, HIM, date, to).world)), next = landLifeCards(settleCharacterPeriod(after, HIM, to, addGameDays(to, 1)).world, { player: HIM, from: to, to: addGameDays(to, 1), seed: "g", ai: true, deals: false }).world;
   assert.deepEqual(normalizeCharacter(next.character).ledger.filter((line) => line.amount === 90).map((line) => line.date), [on]);
+});
+
+// --- What a job brings (firstDay.js) ------------------------------------------------------------------------------------------------------------------------
+const start = (key, date = "2016-01-01", more = {}) => { const world = game(more), at = Array.from({ length: 36 }, (_, n) => `${2016 + Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}-02`).find((day) => day >= date && jobsGoing(world, day).some((one) => one.key === key && one.fits)); return { at, ...withJobTaken(world, key, at, { cards: true, seed: "g" }) }; };
+const live = (given, from, days, { pick = {}, ai = false } = {}) => {
+  let world = given; const came = [];
+  for (let day = from, n = 0; n < days; n++) {
+    for (const one of lifeCardsOf(world).open) { const option = pick[one.card]; if (option) { const done = chooseLifeCard(world, { id: one.id, option }, { player: HIM, date: day, ai }); assert.equal(done.problem, undefined, one.card); world = done.world; } }
+    const next = addGameDays(day, 1), landed = landLifeCards(settleFreight(world, next), { player: HIM, from: day, to: next, seed: "g", ai }); world = landed.world; came.push(...landed.came.map((key) => [key, next])); day = next;
+  }
+  return { world, came };
+};
+test("a job has its first day at once, a choice in the second week and a better job after a month; still one a week at the most, with the AI and without it", () => {
+  for (const ai of [false, true]) for (const [key, first, then] of [["warehouse", "firstFloor", "double"], ["shop", "firstCounter", "till"], ["office", "firstDesk", "nought"], ["parts", "firstSpace", "crate"]]) {
+    const { world, at } = start(key); assert.deepEqual(lifeCardsOf(world).open.map((one) => one.card), [first]);
+    const { came } = live(world, at, 40, { ai }), days = [[first, at], ...came];
+    assert.ok(came.some(([card, on]) => card === then && diffGameDays(at, on) <= 17), `${key}: ${JSON.stringify(came)}`); assert.ok(came.some(([card]) => card === "opening"), key);
+    days.forEach(([card, on], n) => { if (n) assert.ok(diffGameDays(days[n - 1][1], on) >= APART, `${card} ${on}`); });
+  }
+  // One that came this week is not followed by another the same day; and with the cards off a job brings none.
+  const busy = game({ world: { lifeCards: { last: "2016-01-01", given: [{ card: "cat", on: "2016-01-01" }] } } }), going = jobsGoing(busy, "2016-01-02").find((one) => one.fits && ["warehouse", "courier", "office", "shop", "parts"].includes(one.key));
+  const taken = withJobTaken(busy, going.key, "2016-01-02", { cards: true, seed: "g" }).world; assert.deepEqual(lifeCardsOf(taken).open, []); assert.ok(live(taken, "2016-01-02", 8).came.some(([card, on]) => /^first[A-Z]/.test(card) && on === "2016-01-08"));
+  assert.equal(withJobTaken(busy, going.key, "2016-01-02").world.lifeCards, busy.lifeCards);
+});
+test("a second job where rockets are made begins at its bench, and brings no card of the first one again within the year", () => {
+  const { world, at } = start("parts"), month = live(world, at, 31, { pick: { firstSpace: "breaks", crate: "drive", opening: "take" } }), rest = live(month.world, addGameDays(at, 31), 60, { pick: { opening: "take" } }), cards = ["firstSpace", ...month.came, ...rest.came].flat();
+  assert.equal(cards.filter((card) => card === "firstSpace").length, 1); assert.equal(cards.filter((card) => card === "crate").length, 1); assert.equal(cards.filter((card) => card === "firstBench").length, 1);
+});
+test("a card with a rocket to catch stops running time on its day, and a skip brings it while there is still time", () => {
+  const { world, at } = start("parts"), on = lifeCardsOf(world).later.find((one) => one.card === "crate").on;
+  assert.equal(nextStretch(world, { from: at, player: HIM, month: true }).to, on); assert.equal(soonDay(world, { from: on, to: addGameDays(on, 30) }), "");
+  const to = addGameDays(at, 31), skipped = landLifeCards(world, { player: HIM, from: at, to, seed: "g" }).world, crate = lifeCardsOf(skipped).open.find((one) => one.card === "crate");
+  assert.ok(diffGameDays(crate.on, to) <= 2); const sent = chooseLifeCard(skipped, { id: crate.id, option: "drive" }, { player: HIM, date: to }).world;
+  assert.equal(orderOf(settleFreight(sent, addGameDays(to, 10)), crate.facts.order).state, "flown");
+  // What came of it stays his to answer in another job too.
+  const up = live(world, at, 25, { pick: { firstSpace: "nice", crate: "drive" } }).world, flew = lifeCardsOf(up).open.find((one) => one.card === "flew"), moved = withJobLeft(up, flew.facts.job, addGameDays(at, 25)).world;
+  assert.ok(lifeCardsShown(moved, { player: HIM, date: addGameDays(at, 25) }).some((one) => one.occurrenceId === flew.id));
+  assert.ok(!landLifeCards(world, { player: HIM, from: at, to: addGameDays(at, 365), seed: "g" }).came.includes("crate"));
+});
+test("whoever one meets at work comes back for a drink, without the AI; who leaves the job hears no more of it", () => {
+  const { world, at } = start("warehouse"), met = live(world, at, 30, { pick: { firstFloor: "ask" } }), mate = normalizeCircle(met.world.circle).people[0];
+  assert.equal(mate.title, "From work"); assert.ok(met.came.some(([card]) => card === "oneDrink")); assert.equal(lifeCardsOf(met.world).open.find((one) => one.card === "oneDrink")?.facts.who ?? mate.id, mate.id);
+  assert.ok(!live(world, at, 40, { pick: { firstFloor: "ask" }, ai: true }).came.some(([card]) => card === "oneDrink"));
+  const gone = withJobLeft(world, normalizeCharacter(world.character).jobs[0].id, at).world; assert.deepEqual(lifeCardsShown(gone, { player: HIM, date: at }), []);
+  assert.ok(!live(gone, at, 60).came.some(([card]) => ["double", "opening"].includes(card)));
+});
+test("the better job is taken from the card: the old one ends, the new pays more and begins with a first day of its own", () => {
+  const { id, date, world } = dealt("opening"), done = chooseLifeCard(world, { id, option: "take" }, { player: HIM, date }).world, jobs = normalizeCharacter(done.character).jobs;
+  assert.deepEqual(jobs.map((one) => [one.status, one.ended || ""]), [["left", date], ["working", ""]]); assert.equal(jobs[1].role, "Team leader"); assert.ok(jobs[1].pay > jobs[0].pay);
+  assert.ok(lifeCardsOf(done).later.some((one) => one.card === "opening" && one.facts.job === jobs[1].id));
+});
+test("whether the satellite flew is read from the delivery and not from the button: the same express that closes too early stays behind, and flies a month later", () => {
+  const { world, at } = start("parts"), run_ = (crate) => live(world, at, 75, { pick: { crate, stayed: "see" } });
+  const [drove, van] = [run_("drive"), run_("extra")], keys = (one) => one.came.map(([key]) => key).filter((key) => ["flew", "stayed"].includes(key));
+  assert.deepEqual([keys(drove), keys(van)], [["flew"], ["stayed", "flew"]]);
+  const on = drove.came.find(([key]) => key === "crate")[1], early = settleFreight(withOrderSent({ freight: { ...wheel(on), flights: wheel(on).flights.map((one) => ({ ...one, closes: on })) } }, `wheel-${on}`, "express", { date: on }), addGameDays(on, 10));
+  assert.equal(orderOf(early, `wheel-${on}`).missed.length, 1);
+  // The days may be cut as one likes.
+  const sent_ = { freight: wheel(ON, "ordinary") }; let daily = sent_; for (let n = 1; n <= 60; n++) daily = settleFreight(daily, addGameDays(ON, n)); assert.deepEqual(daily, settleFreight(sent_, addGameDays(ON, 60)));
 });

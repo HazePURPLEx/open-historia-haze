@@ -23,6 +23,7 @@ export const FootScreen = ({ foot, plays, shown, colony, onCall = null }) => {
       {said && <p className="oh-walk-said" role="status">{said}</p>}
       {free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}
       <div className="oh-walk-bar" data-of="health" ref={set("health")} hidden><span>Health</span><div><i /></div></div>
+      <div className="oh-walk-bar" data-of="suit" ref={set("suit")} hidden><span>Your suit</span><div><i /></div></div>
       <div className="oh-walk-bar" data-of="air" ref={set("air")} hidden><span>Air here <b /></span><div><i /></div></div>
       {arms.length > 0 && !talk && <ul className="oh-walk-arms">{arms.slice(0, 9).map((one, n) => <li key={one.id} data-on={one.id === hand ? "" : undefined}><kbd>{n + 1}</kbd> <span data-no-translate={ARMS[one.arm].name === one.name ? undefined : ""}>{one.name}</span></li>)}</ul>}
     </div>
