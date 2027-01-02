@@ -82,6 +82,7 @@ const NEW_UPDATES = [
       title: "Things that are mended",
       items: [
         "A new game under a name you have played before no longer changes your face in the older game.",
+        "Nothing lies over the research and countries pages in space any more: every part of them can be read and pressed.",
         "People you ask in the peoples' cities don't give you the same answer twice while they have something new to say.",
       ],
     }],
