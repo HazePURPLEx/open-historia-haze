@@ -29,7 +29,9 @@ The evening screen has become this screen, so there is no second one beside it.
 
 - **The requests**, out of the real game with a pretend AI (`tools/ask.mjs`): a text, a call and a talk in a street are the same to the letter, before and after. Being with somebody differs by the approved words, the two fields and the two cuts of point 1.
 - **Played in Chromium:** a pub, at home, at work, the street; from somebody's page and from a bar on the map of London; said and done; a round paid; how they are with him changing; the end; Reduce motion; a window 700 pixels wide.
-- **Tests:** in `src/runtime/talk/evening.test.js`. The full suite: see below.
+- **Tests:** new ones in `src/runtime/talk/evening.test.js`. The full suite, run in parts. What fails was failing on `try/editor` already: the 22 language packs, two in `rules.test.js` (they come from the owner's own commits), one in `skipNights.test.js` and one in `scripts/scenarios/roboticist67.test.js` (each run without these changes too). The time limit in `doings.test.js` was missed once while the machine was full and holds when it is run alone.
+- **Changed test:** `phoneTexts.test.js` looked for the old name of the schema an answer is checked against.
+- **Not run to the end:** the four `head-shape` tests (240 heads, about 20 seconds each): 60 heads passed, then they were stopped. Nothing they read was changed here.
 
 ## Players see
 
