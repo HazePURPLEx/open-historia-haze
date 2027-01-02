@@ -1,7 +1,7 @@
 /*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Color, ShaderLib } from "three";
+import { Color, Quaternion, ShaderLib, Vector3 } from "three";
 import { placeAt } from "../../../../runtime/space/places.js";
 import { heightTo } from "../../world/worldMaps.js";
 import { groundOfWorld } from "../../open/real.js";
@@ -12,7 +12,7 @@ import { airsOf } from "./airs.js";
 import { byLowSun, onGlobe } from "./arrive.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
-import { lit } from "./things.js";
+import { createThings, lit } from "./things.js";
 import { thingLook, thingShade } from "../look.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
@@ -123,4 +123,10 @@ test("whoever has no clothes of a made city's own looks as their people do, also
   const { looksBy } = await import("./peopleIn.js"), plain = (kind) => `as every ${kind}`;
   assert.equal(await looksBy(async (row) => (row.kind === "liss" ? "in armour" : null), "/", plain)({ kind: "liss" }), "in armour");
   assert.equal(await looksBy(async (row) => (row.kind === "liss" ? "in armour" : null), "/", plain)({ kind: "found" }), "as every found"); assert.equal(await looksBy(null, "/", plain)({ kind: "found" }), "as every found");
+});
+test("however many of a shape lie round him, all of them are drawn", () => {
+  const heights = madeOver(level(), JOINED.moon, { cuts }), asked = [], crew = { ask: (names) => asked.push(...names.splice(0, 40)), take: () => { const name = asked.shift(); if (!name) return null; const [, kind, id, i, j, size] = name.split("/"); return { name, things: heights.things(kind, Number(id), Number(i), Number(j), Number(size)) }; } }, turn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...way(700)));
+  const things = createThings({ all: { toSun: { value: new Vector3(0, 1, 0) }, seconds: { value: 0 } }, heights, radius: R, crew }), gone = new Map(); for (const { geometry } of things.meshes) geometry.addEventListener("dispose", () => gone.set(geometry, geometry.attributes.dyeAt.data.count)); const before = things.meshes.map(({ geometry }) => geometry.attributes.dyeAt.data);
+  things.from({ site: { turn, high: 0 }, keepOff: () => 1e9 }); for (let n = 0; n < 6; n += 1) things.near(0, 0); things.before({ shadowMap: {} }, null, { position: new Vector3(0, 2, 0) });
+  let many = 0; things.meshes.forEach(({ geometry, count }, n) => { const { data } = geometry.attributes.dyeAt; assert.ok(count <= data.count); if (data === before[n]) return; many += 1; /* (three has to let go of the shape before it gets a larger buffer, or it goes on drawing as many as the first one held.) */ assert.ok(gone.has(geometry)); }); assert.ok(many > 0, "nothing lay there often enough"); things.dispose();
 });

@@ -5,7 +5,7 @@ import { settled, skyOf } from "../kinds/parts.js";
 
 export default (p) => {
   const wind = p.span(0, 360), steam = (high, wide) => ({ high, wide, colour: "#ffffff", up: 0.05, off: 0.3 }), say = {
-    name: "The hot springs", seed: p.seed, base: -0.5, skins: ["stone", "salt", "sand", "rock"], own: { look: "dry", drift: "#f0e8d8", blows: [wind, 0.2] }, sea: { at: 0, colour: "#1f97a4", drink: [0.34, 0.045, 0.035], foam: "#ffffff", froth: 0.2 },
+    name: "The hot springs", seed: p.seed, base: -0.5, drowned: [60, -0.4], skins: ["stone", "salt", "sand", "rock"], own: { look: "dry", drift: "#f0e8d8", blows: [wind, 0.2] }, sea: { at: 0, colour: "#1f97a4", drink: [0.34, 0.045, 0.035], foam: "#ffffff", froth: 0.2 },
     sky: skyOf(p, { own: true, high: [22, 25], strong: 4.3, far: 5200, deep: 200, haze: "#dfe9e8", top: "#3f8fc4", clouds: { many: 26, high: [1000, 2000], wide: [900, 2600], tall: 0.26 }, shade: ["#a8cce0", "#d0b88c", 1.0], ripples: 0.06 }),
     land: [{ shape: "rolling", high: 2.6, wide: 300, turns: 2 }, { shape: "pieces", wide: 40, rim: 1.25, edge: 3.0, odd: 0.16, slope: 1.2 }, { shape: "mesas", high: 110, wide: 1300, from: 0.60, ledges: 7 }, { shape: "rolling", high: 0.15, wide: 6, turns: 3 }],
     ground: [{ skin: "stone", colours: ["#d2c3a6", "#f0e8d8"], wide: 60 }, { skin: "salt", colours: ["#ece4d2", "#fbf7ee"], patch: [130, 0.50, 0.60], much: 0.9 }, { skin: "stone", colours: ["#b08a52", "#d9b878"], patch: [90, 0.56, 0.66], much: 0.8 }, { skin: "sand", colours: ["#a8602a", "#d08a3c"], below: [1.5, 0.35], much: 0.85 }, { skin: "salt", colours: ["#bfe6de", "#eef8f2"], below: [0.10, -0.5], much: 0.9 }, { skin: "stone", colours: ["#b9a688", "#efe6d2"], steep: [0.16, 0.30], strata: 3 }],

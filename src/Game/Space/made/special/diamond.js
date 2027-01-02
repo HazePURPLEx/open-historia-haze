@@ -4,7 +4,7 @@ import { settled, skyOf } from "../kinds/parts.js";
 
 export default (p) => {
   const way = p.span(0, 3.1), soot = ["#17181b", "#26282d", "#0f1012"], gem = { ice: ["#3d5a66", "#e6f6fb"] }, say = {
-    name: "The diamond world", seed: p.seed, base: 0, skins: ["gravel", "slate", "rock", "ice"], own: { look: "ice", colours: ["#101c22", "#9fc8d6"], drift: "#3a3d44", blows: [0, 0] }, sky: skyOf({ ...p, air: 0, bodies: p.bodies.slice(0, 1) }, { high: [13, 15], strong: 5, seen: 0.95, shade: ["#9fb6c8", "#3c4650", 0.62] }),
+    name: "The diamond world", seed: p.seed, base: 0, skins: ["gravel", "slate", "rock", "ice"], underfoot: { scree: "", ledge: "" }, own: { look: "ice", colours: ["#101c22", "#9fc8d6"], drift: "#3a3d44", blows: [0, 0] }, sky: skyOf({ ...p, air: 0, bodies: p.bodies.slice(0, 1) }, { high: [13, 15], strong: 5, seen: 0.95, shade: ["#9fb6c8", "#3c4650", 0.62] }),
     land: [{ shape: "downs", high: 70, wide: 1300 }, { shape: "blades", high: 62, wide: 260, long: 3.4, way, some: 0.50, lean: 0.60 }, { shape: "blades", high: 9, wide: 54, long: 4.5, way: way + 0.3, some: 0.5, lean: 0.85 }, { shape: "pieces", wide: 19, rim: -0.25, edge: 0.8, odd: 0.30, slope: 1.4 }, { shape: "rolling", high: 0.4, wide: 8, turns: 3 }],
     ground: [{ skin: "gravel", colours: [soot[2], soot[1]], wide: 50 }, { skin: "slate", colours: [soot[0], "#34373d"], patch: [180, 0.48, 0.60], much: 0.9 }, { skin: "ice", colours: ["#111a1f", "#3c525c"], patch: [110, 0.61, 0.66], flat: [0.30, 0.14], own: 1 }, { skin: "ice", colours: ["#2a3c45", "#a4c4d0"], steep: [0.14, 0.26], own: 1, much: 0.95 }],
     dyes: gem, grows: [

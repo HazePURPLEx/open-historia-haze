@@ -1,0 +1,6 @@
+Photographed surfaces, all CC0 (free for any use, also in a game that is sold; no credit owed)
+
+ambientCG (ambientcg.com): Metal063, MetalPlates013, Metal009, PaintedMetal013, Metal017, Concrete031, Granite005A, Asphalt031, Leather030, SurfaceImperfections014, SurfaceImperfections003, Scratches005
+Poly Haven (polyhaven.com): rusty_metal_05, metal_plate_02, cliff_side, rock_face, rock_wall_16, poly_wool_herringbone
+
+Changes: made smaller and packed (scripts/space-age/made-worlds/real.py).
