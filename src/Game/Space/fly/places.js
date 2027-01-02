@@ -48,6 +48,13 @@ function* skinned(key) { const w = 640, h = 320, given = { w, h, data: new Uint8
 
 // (For the ships that go about there: where its station hangs and where he begins, in thousandths of half the world's width.)
 const hungNear = (marks, balls, { at }) => { const { at: hangs, turn, there } = middleOf({ marks, balls }), k = 1000 / balls[0].r; return { station: { at: hangs.multiplyScalar(k), turn, there }, begin: times(at, k), low: balls[0].low * k }; };
+// The maps its ball is drawn from. Those of a world under another star are worked out, which takes a while.
+const mapsOf = async (place, home) => {
+  const it = placeAt(place) || {}, far = Boolean(starOf(place)); if (it.moonship) return loadMaps("moon"); if (!far || place === NOVA) return loadMaps(place);
+  return it.kind === "giant" ? loadSkin(typeOf({ ...it, home }).moon || it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds: (await loadMaps("mars")).clouds };
+};
+// (Begun as he sets out, while the days pass on his way: then they are there as he is.)
+let soon = null; export const mapsAhead = (place, { home = "", settled = "" } = {}) => { if (place === "earth") return; const as = home || settledLook(place, settled), maps = mapsOf(place, as); maps.catch(() => {}); soon = { key: `${place}:${as}`, maps }; };
 /** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over, or `spot`: where, { lng, lat, and `landed`, `turn` where his ship stands there };
     `arms`: the superweapons that stand there (arms.js); `gone`: "now" where it is destroyed as he looks, "was" where it has been; `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one; `settled`: how the home looks that goes round the same star, if he knows it (homes.js settledFrom). `date`: the day of the game, for the Earth, whose Sun stands where it truly does then. (`from`, in what it gives: the station his ship is docked at.) */
 export const placeToFly = async ({ place, bars, marks = [], over = "", arms = [], gone = "", spot = null, towns = [], home = "", settled = "", date = "" }) => {
@@ -57,7 +64,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   home ||= settledLook(place, settled); const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || (themeOf(place, bars)?.springs ? 0.7 : 1); // (White stone all round, by day: his eyes take in less of it.)
-  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(type.moon || it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds }) : await loadMaps(place);
+  const maps = await (soon?.key === `${place}:${home}` ? soon.maps : mapsOf(place, home)); soon = null;
   const airless = bars.air < 0.05 && bars.life < 0.05, look = withLand(worldLook(giant && place !== "saturn" && !themeOf(place, bars)?.sulphur ? "" : place, bars), place), low = airless ? 9 : 9 + 14 * Math.min(1, bars.air), land = landsOn(place)[0], begin = beginOver(first || land || { lng: 0, lat: 10 }, r, 34 + r * 0.09, 0.36);
   const exotic = type?.exotic || "", balls = [{ r, low, km: real / r }]; let beside = null, twin = null;
   // (A world that always shows its star one side has it standing over that side, and he comes to it over the edge of the day. What is best seen at dusk has it low.)

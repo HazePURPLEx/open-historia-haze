@@ -18,6 +18,7 @@ import { LEAK } from "../arms/leak.js";
 import { landingsOn } from "../fly/marks.js";
 import { createPace } from "../fly/pace.js";
 import { twinOver } from "../land/skies.js";
+import { givesWay, isComing } from "../seat/seat.js";
 import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { createSharpness } from "../sharpness.js";
 import { wildRound } from "../life/wild/scene.js";
@@ -33,6 +34,7 @@ import { cityThere } from "./hisCity.js";
 import { cityOf } from "./plan.js";
 import { readyHands } from "../arms/hands.js";
 import { makeWalk } from "./scene.js";
+import { quietly } from "../../../runtime/quiet.js";
 import { between } from "../ground/laidOut.js";
 import { WIDE } from "./solid.js";
 import { sceneReady } from "../zoom/madeReady.js";
@@ -51,14 +53,14 @@ export default function Walk({ colony: id, from = null, onEnd }) {
 
   // --- The city, as it is today
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, sharp = createSharpness(window.devicePixelRatio), pace = createPace(), painted = null, walk = null, pass = null, wild = null, turf = null, mist = null, field = null, his = null; const calm = reduceMotionEnabled(), box = canvas.current;
+    let gone = false, frame = 0, before = 0, sharp = createSharpness(window.devicePixelRatio), pace = createPace(), painted = null, walk = null, pass = null, wild = null, turf = null, mist = null, field = null, his = null, loud = () => {}; const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => walk?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
     // (What lives on that world stands and goes about round the city, and moves while he does.)
     const grows = (dt, now = false) => { if (wild.near(his.x, his.z, now)) walk.renderer.shadowMap.needsUpdate = true; wild.moves(dt, his.x, his.z, sunWay(hourNow()).y); turf.near(his.x, his.z, now); mist?.near(his.x, his.z, now, box.height); field?.round(walk, his.x, his.z); };
-    const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, by = pace(real); before = now; if (!own.moves()) return;
+    const gives = givesWay(); const turn = (now) => {
+      if (gone) return; frame = requestAnimationFrame(turn); if (gives(now)) return; const real = (now - before) / 1000, by = pace(real); before = now; if (!own.moves()) return;
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js. Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.)
-      if (sharp.frame(real)) size();
+      if (!isComing() && sharp.frame(real)) size();
       pass(); const dt = Math.min(0.05, Math.max(0, real)); grows(dt); own.turn(by, box.height);
     };
     (async () => {
@@ -73,14 +75,15 @@ export default function Walk({ colony: id, from = null, onEnd }) {
       wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); await breath(); if (gone) return; turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed }); if (walk.theme?.sky.mist) { mist = createMist(walk.all, walk.theme); mist.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed: stands.seed }); walk.scene.add(mist.group); } await breath(); if (gone) return;
       const afoot = await between(makeAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell })); if (gone) { afoot.dispose(); return; } his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
       // (What draws it all, and its pictures, are in the graphics card before it is first drawn.)
-      afoot.walker.stands(begins.current); size(); afoot.step(0, {}); await field?.ready(walk, his.x, his.z, () => gone); if (gone) return; await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
-      afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
+      afoot.walker.stands(begins.current); size(); afoot.step(0, {}); await field?.ready(walk, his.x, his.z, () => gone); if (gone) return; await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return; await walk.finish.ready(); if (gone) return;
+      afoot.draw(); // (Whom he sees as he comes is there. The others are made while he walks, a little with each picture, and are there once he looks.)
+      await new Promise((go) => { void afoot.fill(undefined, () => { go(); if (!gone) loud = quietly(); }).catch((error) => console.warn("[walk] the people could not be fetched", error)).then(() => { go(); loud(); }); }); await wild.comes; if (gone) return; grows(0.001, true);
       // (He stands on that world from now on, and hasn't only flown there.)
       void mutateWorldState((world) => withStood(world, colony.place, now.date));
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
-    return () => { gone = true; cancelAnimationFrame(frame); window.removeEventListener("resize", size); own.end(); wild?.dispose(); turf?.dispose(); mist?.dispose(); field?.dispose(); walk?.dispose(); painted?.dispose(); };
+    return () => { gone = true; loud(); cancelAnimationFrame(frame); window.removeEventListener("resize", size); own.end(); wild?.dispose(); turf?.dispose(); mist?.dispose(); field?.dispose(); walk?.dispose(); painted?.dispose(); };
   }, [id, own]);
 
   useSlowTime(stage === "wait" ? "earth" : mode);

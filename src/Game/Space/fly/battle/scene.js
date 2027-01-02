@@ -2,6 +2,7 @@
 // Draws what battle.js works out, with the world, the sky and the ship of flight's own (planet.js, earth.js, ships.js) round it. It knows no keys, as fly/scene.js: `frame` is given what is held
 // down and where the pointer is, and gives back what to mark and write. createBattleScene(canvas, { place, sides, craft, calm }).
 import * as THREE from "three";
+import { joinsReady, screenReady } from "../../zoom/madeReady.js";
 import { createBeside } from "../beside.js";
 import { createEyes } from "../firstPerson.js";
 import { createEarth, createSky } from "../earth.js";
@@ -70,7 +71,7 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
   const target = new THREE.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new THREE.DepthTexture(SHADOW, SHADOW, THREE.FloatType) }), sunCamera = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0, REACH * 5), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
 
   let state = null, ship = null, width = 1, height = 1, ratio = 1, seconds = 0, shake = 0, above = 0, lost = null, shards = [], wrecks = [], struck = [], lit = [], glints = []; const look = new THREE.Quaternion(), eyes = createEyes({ calm }), ray = new THREE.Raycaster(), over = { at: V(), far: 1250 }, dust = Array.from({ length: 170 }, () => V(9e9)), spot = V(), spot2 = V(), down = V(), m = new THREE.Matrix4(), turn = new THREE.Quaternion(), one1 = V(1, 1, 1), size = V(), dice = Math.random, any = () => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), leant = new THREE.Quaternion(), seen = new THREE.Frustum(), aboveCamera = new THREE.PerspectiveCamera(); let fov = LENS;
-  const begin = (its = craft) => { ship?.dispose(); ship = its ? its.make() : null; if (ship) scene.add(ship.group); craft = its; state = createBattle({ seed, rules, frame: place.battle, balls: stops, sides, you: its ? { side, craft: its } : null }); seed += 1; if (state.you) look.copy(state.you.turn); over.at.copy(state.frame.at); sparks.clear(); rays?.clear(); arms?.clear(); lightning?.clear(); bursts.rows.length = 0; rings.rows.length = 0; plumes.rows.length = 0; glints = []; hulls.unscar(); shards = []; wrecks = []; struck = []; lit = []; drift?.clear(); lost = null; above = 0; shake = 0; for (const one of dust) one.setScalar(9e9); };
+  let ended = false; const begin = (its = craft) => { ship?.dispose(); ship = its ? its.make() : null; if (ship) scene.add(ship.group); craft = its; state = createBattle({ seed, rules, frame: place.battle, balls: stops, sides, you: its ? { side, craft: its } : null }); seed += 1; if (state.you) look.copy(state.you.turn); over.at.copy(state.frame.at); sparks.clear(); rays?.clear(); arms?.clear(); lightning?.clear(); bursts.rows.length = 0; rings.rows.length = 0; plumes.rows.length = 0; glints = []; hulls.unscar(); shards = []; wrecks = []; struck = []; lit = []; drift?.clear(); lost = null; above = 0; shake = 0; for (const one of dust) one.setScalar(9e9); };
 
   // --- What is seen when something happens
   const farOf = (at) => Math.max(1, at.distanceTo(camera.position) / 60);
@@ -220,8 +221,11 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
     // How finely the fire is worked out, 6 to 18 steps: less on a slow graphics card.
     fine: (steps) => bursts.steps(steps),
     size: (w, h, dots) => { width = w; height = h; ratio = dots; renderer.setPixelRatio(dots); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
-    // Every way a ship can look is made ready before the first shot, so that nothing stops for it later.
-    ready: async () => { bursts.burn({ at: state.frame.at.clone(), r: 1, lives: 0.1 }); draw(0); await renderer.compileAsync(scene, camera); bursts.rows.length = 0; },
+    // Every way a ship can look is made ready before the first shot, so that nothing stops for it later: beside the game, as he still flies meanwhile.
+    ready: async () => {
+      const gone = () => ended; await Promise.all([sky.ready?.(), ship?.shadeReady?.(renderer, gone), joinsReady(renderer, alone, sunCamera, hulls.shades, { gone }), ...[far, scene].map((one) => screenReady(renderer, one, camera, { pictures: true, gone }))]); if (ended) return;
+      bursts.burn({ at: state.frame.at.clone(), r: 1, lives: 0.1 }); draw(0); await renderer.compileAsync(scene, camera); bursts.rows.length = 0;
+    },
     // Where a place on the picture is, on the plane the battle lies in: for the view from above.
     placeAt: (x, y) => { ray.setFromCamera({ x, y }, camera); const { at, up } = state.frame, t = spot.copy(at).sub(ray.ray.origin).dot(up) / ray.ray.direction.dot(up); return t > 0 ? ray.ray.origin.clone().addScaledVector(ray.ray.direction, t) : null; },
     slide: (x, y, zoom = 1) => { over.far = clamp(over.far * zoom, 260, 2600); const { ahead, up } = state.frame, right = spot.copy(ahead).cross(up).normalize(); over.at.addScaledVector(right, x * over.far).addScaledVector(ahead, y * over.far); const off = over.at.distanceTo(state.frame.at); if (off > 1500) over.at.lerp(state.frame.at, 1 - 1500 / off); },
@@ -240,6 +244,6 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
       for (const one of state.events.splice(0)) { HEARD[one.kind]?.(one, one.ship?.you ? dt : dt * pace); const at = one.at || one.ship?.at; if (at) { spot.copy(at).applyMatrix4(camera.matrixWorldInverse); const away = spot.length(); hear(one, { side: away ? spot.x / away : 0, far: away }); } else hear(one, { side: 0, far: 0 }); }
       draw(still ? 0 : dt * pace); return told();
     },
-    dispose: () => { ship?.dispose(); for (const one of worlds) { far.remove(one.shell); one.dispose(); } sky.dispose(); beside?.dispose(); arms?.dispose(); bubble?.dispose(); lightning?.dispose(); home?.dispose(); posts?.dispose(); hulls.dispose(); sparks.dispose(); rays?.dispose(); for (const one of [bursts, rings, plumes, flames, shields, beams]) one.dispose(); target.depthTexture.dispose(); target.dispose(); flat.dispose(); none.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
+    dispose: () => { ended = true; ship?.dispose(); for (const one of worlds) { far.remove(one.shell); one.dispose(); } sky.dispose(); beside?.dispose(); arms?.dispose(); bubble?.dispose(); lightning?.dispose(); home?.dispose(); posts?.dispose(); hulls.dispose(); sparks.dispose(); rays?.dispose(); for (const one of [bursts, rings, plumes, flames, shields, beams]) one.dispose(); target.depthTexture.dispose(); target.dispose(); flat.dispose(); none.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

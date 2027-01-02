@@ -15,7 +15,7 @@ import { isTyping } from "../../GameUI/useEscape.js";
 import { goOn, holdTime } from "../../Live/clock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { lookOfRace } from "../races/looks.js";
-import { freeMouse, setMode } from "../seat/seat.js";
+import { freeMouse, givesWay, isComing, setMode } from "../seat/seat.js";
 import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { createPace, inSteps } from "../fly/pace.js";
 import { createSharpness } from "../sharpness.js";
@@ -49,10 +49,10 @@ export default function CityWalk({ place, from = null, leaving = false, onShip, 
   useEffect(() => {
     let gone = false, frame = 0, before = 0; const calm = reduceMotionEnabled(), sharp = createSharpness(window.devicePixelRatio), pace = createPace();
     const size = () => on.current?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
-    const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, by = pace(real), it = on.current; before = now; if (!it || latest.current.mode !== "in") return;
+    const gives = givesWay(); const turn = (now) => {
+      if (gone) return; frame = requestAnimationFrame(turn); if (gives(now)) return; const real = (now - before) / 1000, by = pace(real), it = on.current; before = now; if (!it || latest.current.mode !== "in") return;
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
-      if (sharp.frame(real)) size(); inSteps(by, (dt) => it.step(dt, held.current)); it.draw(); const next = it.see(), { talk: one } = latest.current; setNear((had) => (had === next ? had : next));
+      if (!isComing() && sharp.frame(real)) size(); inSteps(by, (dt) => it.step(dt, held.current)); it.draw(); const next = it.see(), { talk: one } = latest.current; setNear((had) => (had === next ? had : next));
       if (one && bubble.current) { const [x, y] = it.over(one.one), half = bubble.current.offsetWidth / 2 + 12; bubble.current.style.transform = `translate(calc(${Math.round(Math.max(half, Math.min(window.innerWidth - half, x * window.innerWidth)))}px - 50%), calc(${Math.round(Math.max(window.innerHeight * 0.24, y * window.innerHeight))}px - 100%))`; }
     };
     (async () => {

@@ -38,7 +38,7 @@ import AtlasCredits from "../../Map/atlas/host/AtlasCredits.jsx";
 import { hourExactly, letTimeGo, passTime, useDay, useTime } from "../../Live/clock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { LEAK } from "../arms/leak.js";
-import { freeMouse, setMode } from "../seat/seat.js";
+import { freeMouse, givesWay, isComing, setMode } from "../seat/seat.js";
 import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { LOOKS, lookNow } from "../lighter.js";
 import { createSharpness } from "../sharpness.js";
@@ -68,7 +68,7 @@ import { landingsOn, PORT } from "./marks.js";
 import { platesAhead } from "../stations/look.js";
 import { Meetings } from "./Met.jsx";
 import { foundReady } from "./found.js";
-import { placeToFly } from "./places.js";
+import { mapsAhead, placeToFly } from "./places.js";
 import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
 import { partOfDay } from "../../Live/liveClock.js";
@@ -140,7 +140,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     else {
       // (With no place, the way he is on already.)
       const on = roam.current?.between && roam.current.reaches(place) ? roam.current.daysTo(place, fly.current.state.at) : 0, order = (was, then) => { if (place) return on ? withOwnCourse(was, place, on, then) : withOwnTrip(was, place, then, to); const him = himOn(was, then.date); return { world: was, due: him?.state === "coming" ? him.back.due : him?.due || then.date }; };
-      const { why, set } = await passTime(order); problem = why;
+      if (place) mapsAhead(place, { home: homeWorldOf(before.world, place, before.when.date)?.look || "", settled: settledFrom(before.world, place, before.when.date) }); const { why, set } = await passTime(order); problem = why;
       if (set && place) await latest.current.said.write((was) => order(was, today().when), () => {}, { stay: true });
     }
     if (problem) setTalk(problem);
@@ -268,11 +268,11 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       if (low.current) low.current.hidden = true; if (speed.current) speed.current.textContent = told.mode === "ship" && told.stage === "air" ? `${quickSaid(told.speed)} a second · ${farSaid(told.high)} up` : "";
     };
     const names = (worlds) => { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); };
-    const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), alone = pace(real), { stage: is, mode: seat } = latest.current; before = now;
+    const gives = givesWay(); const turn = (now) => {
+      if (gone) return; frame = requestAnimationFrame(turn); if (gives(now)) return; const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), alone = pace(real), { stage: is, mode: seat } = latest.current; before = now;
       if (seat !== "in" || (is === "fight" && latest.current.fights)) { sounds.stop(); return; }
       // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly (sharpness.js). Before it is drawn: a new size empties the canvas, and the screen would go black for a moment. (What went into making the ground of a world he comes to isn't the card's fault, and doesn't count.)
-      if (is === "fly" && sharp.frame(real - ground.current.making)) size();
+      if (is === "fly" && !isComing() && sharp.frame(real - ground.current.making)) size();
       if (is === "trip" || is === "held") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); const over_ = fly.current.trip(alone) >= 1; if (over_) ground.current.makes(); if (over_ && trip.current) { const covered = trip.current; trip.current = null; covered(); } }
       else if (is === "searched") { sounds.stop(); pen.clearRect(0, 0, window.innerWidth, window.innerHeight); return; }
       else if (is === "dive") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); const its = dives.current, left = its && fly.current.diveTo(its.port.down, alone, !its.over.isReady); if (its && !its.goes && left <= 0) { its.goes = true; its.over.goes(); } }

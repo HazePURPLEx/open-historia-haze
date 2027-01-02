@@ -55,6 +55,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/seat/seat.js isComing, SpaceMap.jsx, zoom/madeReady.js
+  {
+    id: "2027-01-no-dark-screens",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Fewer loading screens in space",
+      items: [
+        "The place you are in stays on the screen and goes on until the next one is ready. Then it changes over, without a dark screen.",
+        "This goes for flying your ship, docking at a station, its lift, walking in a colony, going aboard a ship and the start of a battle.",
+        "Changed your mind? Press Stay here, or Escape, while it gets ready.",
+        "The next place also gets ready sooner, and the game stands still less often as it comes up.",
+      ],
+    }],
+  },
   // runtime/powerSpace.js, Game/Space/fly/battle/powers.js, Game/Space/made/powers
   {
     id: "2027-01-powers-in-battle",

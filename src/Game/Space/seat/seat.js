@@ -22,6 +22,9 @@ export const overtaken = (mine) => Boolean(seat && seat.mine !== mine && had.has
 // What he goes to next is made while he is still where he was: until it can be seen it has no seat, and what he comes from goes on (useSeat.js `waits`).
 export const isComing = () => coming > 0;
 export const comes = () => { let on = true; coming += 1; tell(); return () => { if (!on) return; on = false; coming -= 1; tell(); }; };
+// Where a picture takes the computer long, what goes on meanwhile isn't drawn every time: two parts of the time are for what is made. On a quick one nothing is left out. Gives `skip(now)`, asked with each picture.
+const LONG = 60;
+export const givesWay = () => { let last = 0, free = 0, drew = false; return (now) => { const took = now - last; last = now; if (drew) free = took > LONG ? now + Math.min(took, 500) * 2 : 0; drew = !(coming > 0 && now < free); return !drew; }; };
 // What a key does in a mode: the mode it goes to, or "" where it isn't one of these two.
 export const keyTo = (code, mode) => (code === "Tab" ? { in: "menus", menus: "in" }[mode] || "" : code === "KeyM" ? { in: "map", menus: "map", map: "in" }[mode] || "" : "");
 

@@ -68,10 +68,12 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
   let lair = null; const ready = size !== "lair" ? Promise.resolve() : createLair({ house, craft, beyond, folk: (many) => folk(0, many), board, base, calm }).then((made) => { if (gone) { made.dispose(); return; } lair = made; rooms.set("harbour", made.harbour); rooms.set("street 0", made.street); });
   const making = (name) => (name === "harbour" ? harbour() : street(Number(name.split(" ")[1])));
   // (All of it but the people, so that nothing stands still as he comes in: what is fetched for it, what stands in his way there, and what the graphics card needs.)
-  const readied = async (name) => {
+  const readies = async (name) => {
     let made = rooms.get(name); const { renderer } = house; if (made?.shown) return; if (!made) { made = await between(making(name)); if (gone) { made.draw.dispose(); return; } await made.draw.ready; if (gone) { made.draw.dispose(); return; } await between(made.solid.work()); }
-    if (!gone) await sceneReady(renderer, made.draw.scene, camera, { more: beyond ? [beyond.mesh] : [], gone: () => gone }); if (gone) { if (!rooms.has(name)) made.draw.dispose(); return; } made.shown = true; if (!rooms.has(name)) { rooms.set(name, made); peopled(made); }
+    if (!gone) await sceneReady(renderer, made.draw.scene, camera, { more: beyond ? [beyond.mesh] : [], gone: () => gone }); if (!gone) await house.finish.ready(); if (gone) { if (!rooms.has(name)) made.draw.dispose(); return; } made.shown = true; if (!rooms.has(name)) { rooms.set(name, made); peopled(made); }
   };
+  // (Asked for twice, it is made once.)
+  const making_ = new Map(), readied = (name) => { if (!making_.has(name)) making_.set(name, readies(name).finally(() => making_.delete(name))); return making_.get(name); };
   const into = (name, back = false) => {
     if (!rooms.has(name)) { const made = atOnce(making(name)); rooms.set(name, made); peopled(made); } room = rooms.get(name); if (room.fill) room.filled = room.fill();
     const barred = { ...room.solid, clear: (x, z, ...how) => { const to = room.solid.clear(x, z, ...how); if (walker) for (const one of [...room.people.all, ...(room.blocks || [])]) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz), wide = one.r || ROOM; if (far < wide && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * wide; to.z = one.z + (dz / far) * wide; } } return to; } };
@@ -79,7 +81,7 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
   };
   const eyeOf = () => { const { me } = walker, bob = calm || me.air ? 0 : Math.sin(me.steps * 4.4) * 0.018 * Math.min(1, Math.hypot(me.vx, me.vz)); return [me.x, me.y + EYE + bob, me.z]; };
   return {
-    /** Before he comes to the first room. */ ready, house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; }, get spots() { return room?.spots || []; },
+    /** Before he comes to the first room. */ ready, house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; }, /** Those of a room he isn't in yet. */ filledIn: (name) => rooms.get(name)?.filled, get spots() { return room?.spots || []; },
     /** Makes a room beside the game, before he comes to it. */ readied, /** He comes to a room: "harbour", or "street 0". `back`: by the lift. */ into,
     /** What he can press E at: { what, one }, the nearest of a counter (whoever keeps it stands there), the lift, his ship ("ship") or somebody ("person"); null. */
     see() {

@@ -77,6 +77,8 @@ const waiting = new WeakMap(), turns = new WeakMap(), inTurn = (scene, work) => 
 /** Settles once all of `scene`, and `more` that only comes into it as it is drawn, can be drawn into a picture of its own (walk/finish.js) without a stop: what draws it and its pictures are in the graphics card by then. Twice, for what came out of its files meanwhile. `gone()`: nobody waits for it any more. */
 export const sceneReady = async (renderer, scene, camera, { more = [], gone = () => false } = {}) => {
   await turns.get(scene); for (let again = 0; again < 2 && !gone(); again += 1) { const list = [...more, ...meshesOf(scene)]; await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); }
+  // (Its lamps are counted for it: three.js draws the shadows before it does that, and the first picture would want them made for none.)
+  if (!gone()) renderer.compile({ traverse: () => {}, traverseVisible: () => {} }, camera, scene);
 };
 /** The same for `things` that come into `scene` later, and stand in it unseen until then. `turn`: one after the other; not needed where the lamps of `scene` stay as they are, and then all of them are made at the same time. `screen`: it is drawn straight on to the screen. */
 export const joinsReady = (renderer, scene, camera, things, { gone = () => false, turn = true, screen = false } = {}) => { const work = async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone, { screen }); if (!gone()) await picturesReady(renderer, list, gone); }; return turn ? inTurn(scene, work) : work(); };

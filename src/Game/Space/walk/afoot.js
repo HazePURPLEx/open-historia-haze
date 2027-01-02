@@ -62,7 +62,7 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
   const seen = (one) => { const { me } = walker, dx = one.x - me.x, dz = one.z - me.z, far = Math.hypot(dx, dz); return far < 8 || (far < 70 && dx * Math.sin(me.turn) - dz * Math.cos(me.turn) > far * 0.35); }, sameWay = (a, b) => a.spot.at === b.spot.at || ["street", "park"].includes(a.spot.at) === ["street", "park"].includes(b.spot.at) && ["street", "park"].includes(a.spot.at); let coming = [], going = [], brings = false, waits = false;
   const change = () => {
     for (const row of going) if (row.body && row !== talks && row.body.health > 0 && !seen(row.body)) { bodies.leave(row); folk.splice(folk.indexOf(row), 1); } going = going.filter((row) => row.body && row.body.health > 0);
-    waits = false; for (const { body } of folk) if (body?.awaits) { body.awaits = seen(body); waits ||= body.awaits; }
+    waits = false; for (const body of bodies.all) if (body.awaits) { body.awaits = seen(body); waits ||= body.awaits; }
     if (brings) return; const next = coming.find((row) => !folk.some((one) => one.name === row.name)); if (!next) return; coming = coming.filter((row) => row !== next); brings = true; folk.push(next); void bodies.fill([next], () => { waits = true; }, { awaits: true }).catch((error) => { console.warn("[walk] somebody could not be fetched", error); folk.splice(folk.indexOf(next), 1); }).then(() => { brings = false; });
   };
   return {
@@ -71,10 +71,11 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
     light(now) { if (!outdoors) town.night.at(now); },
     /** Others are about now: `next` is everybodyNow's, for this hour. Those who stay do, and nobody goes or comes before his eyes. */
     about(next) { const rows = town.rows(next).filter((row) => row.suit || breathes(row.x, row.z)), stays = (one) => rows.find((row) => row.name === one.name && row.suit === one.suit && sameWay(row, one)); going = folk.filter((one) => one.body && !stays(one)); coming = rows.filter((row) => !folk.some((one) => one.name === row.name && !going.includes(one))); for (const one of folk) { const now = stays(one); if (now) one.says = now.says; } },
-    /** Those who are about, one after the other; `each(one)` as somebody comes. */
-    fill: async (each = () => {}) => {
-      await bodies.fill(folk, each); if (!guards) return; const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-6 && under(x, z); }, starts = [6, 9, 13].flatMap((far) => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ x: begins.x + Math.sin((n * Math.PI) / 4) * far, z: begins.z + Math.cos((n * Math.PI) / 4) * far }))), way = wayFor(free, starts, [0, Math.PI / 2]);
-      if (way) await bodies.fill(onBeat(GUARDS, way, 0.74)).catch((error) => console.warn("[walk] the guard robots could not be fetched", error));
+    /** Those who are about, one after the other; `each(one)` as somebody comes. `first()`: whoever he sees as he begins is there; the others come from then on, each where he doesn't look. */
+    fill: async (each = () => {}, first = null) => {
+      const near = (one) => Math.hypot(one.x - walker.me.x, one.z - walker.me.z), rows = first ? [...folk].sort((a, b) => near(a) - near(b)) : folk, sees_ = first ? rows.filter(seen) : rows, unseen = first ? { awaits: true } : {}, comes = (row, n) => { waits ||= Boolean(first); each(row, n); };
+      await bodies.fill(sees_, each); first?.(); await bodies.fill(rows.filter((row) => !sees_.includes(row) && folk.includes(row)), comes, unseen); if (!guards) return; const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-6 && under(x, z); }, starts = [6, 9, 13].flatMap((far) => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ x: begins.x + Math.sin((n * Math.PI) / 4) * far, z: begins.z + Math.cos((n * Math.PI) / 4) * far }))), way = wayFor(free, starts, [0, Math.PI / 2]);
+      if (way) await bodies.fill(onBeat(GUARDS, way, 0.74), () => { waits ||= Boolean(first); }, unseen).catch((error) => console.warn("[walk] the guard robots could not be fetched", error));
     },
     /** Whom he could talk to, who says something as he goes by, and whether he stands before doors that stay shut (`shut`). Nobody who runs for their life. */
     see() { if (talks) return { near: null, passes: null, shut: false }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes), shut: beforeDoors(city.homes, walker.me.x, walker.me.z) }; },

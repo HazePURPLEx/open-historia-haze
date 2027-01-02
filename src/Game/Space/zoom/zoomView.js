@@ -39,6 +39,7 @@ import { createOthersOn } from "./othersOn.js";
 import { createLanesOn, lanesKnown, sameStars } from "./lanesOn.js";
 import { FIRST_MAP } from "../../../runtime/space/map/lanes.js";
 import { createSeatsOn } from "./seatsOn.js";
+import { givesWay } from "../seat/seat.js";
 import { createShipsOn, roadOver, toRim } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
@@ -435,8 +436,8 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // (What the Liss built round their worlds, the very same things as in the flight: made/system/onMap.js, one world at a time. Over their giant it would be specks, so that is left out here.)
   let hung = null; const hangsAt = (one) => (one && has.homes[WORLDS.portal] === "liss" && !(one.of && !one.twin) && !one.earth && one.kind !== "giant" && hungAt(one.place) ? one.place : "");
   let shown = -1e9; const WORKING = 250, owed = createOwed(); let preparing = false, drawable = false; const ripe = () => { if (!preparing) { preparing = true; void Promise.all([galaxy.ready, sky.prepare()]).then(() => { drawable = true; }); } return drawable && globe.ready(); };
-  const draw = (time) => {
-    if (gone) return; frame = requestAnimationFrame(draw);
+  const gives = givesWay(), draw = (time) => {
+    if (gone) return; frame = requestAnimationFrame(draw); if (gives(time)) return;
     // (While days are being worked out the picture gives way to them: four a second, unless he moves it himself. How it runs meanwhile says nothing of his computer.)
     const working = isSimulationBusy(); if (working && ready && !hand && !drift && !fly.length && Math.abs(aim - now.l) < 1e-3 && SLANT === wantedLean() && time - shown < WORKING) return; shown = time;
     const real = last ? time - last : 16, gap = Math.min(STEP, real); if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, working || !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;

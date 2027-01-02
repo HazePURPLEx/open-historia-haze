@@ -38,7 +38,7 @@ export const makeAboard = function* ({ canvas, place, stood = null, inside = INS
       for (const [one, thing] of all) { await breathe(); if (gone) { thing.dispose(); continue; } scene.add(thing.group); things.push(thing); if (one.what === "vesper") this.vesper = thing; if (one.what === "console") { this.screens = createScreens(); thing.group.add(this.screens.group); } if (one.what === "arms") { const screen = await inSteps(makeBenchScreen()); if (gone) { screen.dispose(); continue; } held.push(screen); thing.group.add(screen.mesh); } }
     },
     /** Once nothing of it, nor of what its windows show, has to be made ready any more as it is drawn. */
-    async readied() { for (const it of [outside, { scene, camera }]) if (!gone) await sceneReady(renderer, it.scene, it.camera, { gone: () => gone }); },
+    async readied() { for (const it of [outside, { scene, camera }]) if (!gone) await sceneReady(renderer, it.scene, it.camera, { gone: () => gone }); if (!gone) await finish.ready(); },
     /** `alarm`: 0 to 1, red light; `dim`: how much of the ordinary light is out; `runs`: 0 to 1, how hard the hyperdrive works. */
     set(next) { alarm = next.alarm ?? alarm; dim = next.dim ?? dim; runs = next.runs ?? runs; halo.material.uniforms.much.value = 1 + 1.5 * runs; },
     render(dt = 0) {

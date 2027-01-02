@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { freeMouse, keyTo, onMouseLost, onSeat, overWorld, seatNow, setMode, takeSeat } from "./seat.js";
+import { comes, freeMouse, givesWay, isComing, keyTo, onMouseLost, onSeat, overtaken, overWorld, seatNow, setMode, takeSeat } from "./seat.js";
 
 test("M goes to the map and back, Tab to his menus and back", () => {
   assert.deepEqual(["in", "menus", "map"].map((mode) => keyTo("KeyM", mode)), ["map", "map", "in"]);
@@ -13,6 +13,16 @@ test("one seat at a time, and who left it can't change it", () => {
   let told = 0; const stop = onSeat(() => { told += 1; }); setMode("map"); assert.equal(seatNow(), null);
   const leaveShip = takeSeat({ kind: "ship" }); setMode("map"); setMode("map"); setMode("elsewhere"); assert.equal(seatNow().mode, "map"); assert.equal(told, 2);
   const leaveFoot = takeSeat({ kind: "foot" }); assert.deepEqual([seatNow().kind, seatNow().mode], ["foot", "in"]); leaveShip(); assert.equal(seatNow().kind, "foot"); leaveFoot(); assert.equal(seatNow(), null); stop();
+});
+test("what he goes to next is made while he stays where he is, and has the seat only once it stands", () => {
+  const ship = { kind: "ship" }, foot = { kind: "foot" }, leaveShip = takeSeat({ kind: "ship", mine: ship }), here = comes(), also = comes(); assert.ok(isComing()); assert.equal(seatNow().mine, ship); assert.ok(!overtaken(ship) && !overtaken(foot));
+  // (Called off, twice told: it counts once.)
+  also(); also(); assert.ok(isComing()); here(); assert.ok(!isComing());
+  const leaveFoot = takeSeat({ kind: "foot", mine: foot }); assert.ok(overtaken(ship)); leaveShip(); assert.equal(seatNow().mine, foot); leaveFoot(); assert.equal(seatNow(), null); assert.ok(!overtaken(ship));
+});
+test("where a picture takes long it gives way to what is being made, and otherwise never", () => {
+  const drawn = (each, coming) => { const skips = givesWay(), off = coming ? comes() : () => {}; let now = 1000, many = 0; skips(now); while (now < 11000) { if (skips(now)) now += 16; else { many += 1; now += each; } } off(); return many; };
+  assert.equal(drawn(16, true), drawn(16, false)); assert.equal(drawn(300, false), 34); const less = drawn(300, true); assert.ok(less >= 10 && less <= 12, String(less));
 });
 test("no key of his leaves the small menu or the maps of the Earth, and whoever keeps his place is told where he stands", () => {
   assert.deepEqual(["pause", "earth"].flatMap((mode) => [keyTo("KeyM", mode), keyTo("Tab", mode)]), ["", "", "", ""]);

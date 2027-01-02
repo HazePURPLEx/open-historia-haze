@@ -25,7 +25,7 @@ import { createPace, inSteps } from "../fly/pace.js";
 import { placeToFly } from "../fly/places.js";
 import { between } from "../ground/laidOut.js";
 import { townsOf } from "../fly/towns.js";
-import { freeMouse, setMode } from "../seat/seat.js";
+import { freeMouse, givesWay, isComing, setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
 import { createSharpness } from "../sharpness.js";
 import { facing, lookAt, towards } from "../talk/facing.js";
@@ -87,10 +87,10 @@ export default function Aboard({ ship: id, from = null, bars, onEnd }) {
       ship.outside.go(dt); const up = Math.cos(me.up); camera.fov = fov; camera.position.set(me.x, me.y + EYE, me.z); camera.lookAt(me.x + Math.sin(me.turn) * up, camera.position.y + Math.sin(me.up), me.z - Math.cos(me.turn) * up); camera.updateProjectionMatrix(); ship.render(dt);
       const next = with_ ? null : facing(me, [...about.folk.filter((one) => people.all.has(one.id)), ...(vesper ? it.current.computer : [])]); setNear((had) => (had === next ? had : next));
     };
-    const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, by = pace(real); before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return;
+    const gives = givesWay(); const turn = (now) => {
+      if (gone) return; frame = requestAnimationFrame(turn); if (gives(now)) return; const real = (now - before) / 1000, by = pace(real); before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return;
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js. Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.)
-      if (sharp.frame(real)) size();
+      if (!isComing() && sharp.frame(real)) size();
       draw(Math.min(0.05, Math.max(0, real)), by);
     };
     (async () => {

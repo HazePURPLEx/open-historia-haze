@@ -34,6 +34,7 @@ import { fleetShipsReady, NAVY, PIRATES } from "../../ships/fleetShips.js";
 import { calmReady } from "./models.js";
 import { createSharpness } from "../../sharpness.js";
 import { withBattle } from "./where.js";
+import { comes } from "../../seat/seat.js";
 import "./battle.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
@@ -68,6 +69,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   const [trigger] = useState(createTrigger), [powers] = useState(() => battlePowers(world));
   const say = useCallback((words, seconds = 3) => { called.current = seconds; setCall(words); }, []);
   useEffect(() => { holdTime(); return goOn; }, []);
+  // (The flight goes on under it till it can be seen, and gives way to the making of it: seat/seat.js.)
+  const waits = stage === "wait"; useEffect(() => (waits ? comes() : undefined), [waits]);
   // (What a found weapon does is read for a while, then it is out of the way of his flying. The card at the end has it again.)
   useEffect(() => { if (!found) return undefined; const clock = window.setTimeout(() => setFound(null), 10000); return () => window.clearTimeout(clock); }, [found]);
   useImperativeHandle(ref, () => ({ escape: () => { if (latest.current.stage === "gather") { if (!latest.current.asks) gather.current?.(); } else if (["fly", "above"].includes(latest.current.stage)) { held.current = {}; setAsks((had) => !had); } else if (latest.current.stage === "none") latest.current.onAway(); } }), []);
@@ -146,7 +149,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     (async () => {
       const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...[...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values), ...sides.flatMap(plainOf)]), madeReady(sides.map(({ party }) => party)), foundReady([his.key, ...(sides.some(({ design }) => design) ? ["design"] : [])]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); await calmReady(sides.flatMap(plainOf)); if (gone) return;
       fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party), ...madeLooks(one.party) }, rays: beamOf(one.party), design: n === 0 ? designOf(now) : null })), craft: his, calm, seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, loot: drops, hear }); size(); fly.current.state.helps = touched.current ? TOUCHED : 0; await fly.current.ready(); if (gone) return;
-      sound.mood("battle"); latest.current.onReady?.(); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
+      sound.mood("battle"); told.current = fly.current.frame(0, {}, { x: 0, y: 0 }, false); latest.current.onReady?.(); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) { latest.current.onReady?.(); setStage("none"); } });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });
     const onMove = (event) => { if (event.pointerType === "touch" && ["fly", "gather"].includes(latest.current.stage)) return; pointer.current = { x: (event.clientX / window.innerWidth) * 2 - 1, y: 1 - (event.clientY / window.innerHeight) * 2 }; if (box.current) box.current.to = spot(event); }, onOut = () => { if (!touched.current) pointer.current = { x: 0, y: 0 }; };

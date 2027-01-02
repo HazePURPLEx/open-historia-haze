@@ -135,12 +135,8 @@ import "./space.css";
 import { sized } from "../../runtime/interfaceSize.js";
 import "./spaceMap.css";
 
-const Flight = lazy(() => import("./fly/Flight.jsx"));
-const FleetFlight = lazy(() => import("./fly/FleetFlight.jsx"));
-const Walk = lazy(() => import("./walk/Walk.jsx"));
-const StationWalk = lazy(() => import("./made/join/AtStation.jsx"));
-const CityWalk = lazy(() => import("./made/join/AtCity.jsx"));
-const Aboard = lazy(() => import("./aboard/Aboard.jsx"));
+// What he may go to next from here. Its code is fetched a while after the map stands, one after the other, so that it is there when he goes.
+const NEXT = [() => import("./fly/Flight.jsx"), () => import("./fly/FleetFlight.jsx"), () => import("./walk/Walk.jsx"), () => import("./made/join/AtStation.jsx"), () => import("./made/join/AtCity.jsx"), () => import("./aboard/Aboard.jsx")], [Flight, FleetFlight, Walk, StationWalk, CityWalk, Aboard] = NEXT.map((fetched) => lazy(fetched)), SOON = 4000;
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 // (Its picture is made only for somebody who opens it.)
 const Designer = lazy(() => import("./Designer.jsx"));
@@ -255,6 +251,10 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     return () => { zoom.current = null; spaceSound().hole(0); own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave, onReady, see]);
   useLayoutEffect(() => { document.documentElement.classList.toggle("oh-space-on", !asleep); }, [asleep]);
+  useEffect(() => {
+    if (asleep) return undefined; let gone = false; const late = window.setTimeout(async () => { for (const fetched of NEXT) { if (gone) return; await fetched().catch(() => {}); await new Promise((go_) => { window.setTimeout(go_, 400); }); } }, SOON);
+    return () => { gone = true; window.clearTimeout(late); };
+  }, [asleep]);
   // (What the map draws is where time has come to, a few days on from the save while it runs; the cards go by the save's day, and what he sends by the day he sees.)
   // --- What he has picked, here or on its card, is sent by a press of the right button on the world or the star it is to go to (send/movers.js).
   const [aim, setAim] = useState(null), [acts, setActs] = useState(null), [off, setOff] = useState(null), day = useDay(date), mover = useMemo(() => (!unread && playerIsPerson(world, player) ? moverOf(world, player, { page: at.page, pick: at.pick }, { date: day, round }) : null), [unread, world, player, at.page, at.pick, day, round]), sending = mover?.keep, sees = useMemo(() => (mover && aim ? mover.sees(aim) : null), [mover, aim]), would = off?.of === mover?.key && off ? off.its : sees, turns = useMemo(() => (mover?.back && mover.sees(mover.back)?.state === "goes" ? mover.back : null), [mover]);

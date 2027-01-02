@@ -16,7 +16,8 @@
 .oh-seat[data-coming] { background: none !important; }
 .oh-seat[data-coming] > :not(nav, [role=status]) { opacity: 0 !important; }
 .oh-seat[data-coming] > :is(p[role=status], nav) { bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px)); left: 50%; margin: 0; position: absolute; right: auto; top: auto; transform: translateX(-50%); width: max-content; }
-.oh-seat[data-coming] > p[role=status] { background: rgba(15, 19, 24, .88); border-radius: 12px; bottom: calc(9.6rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; font-size: 1.05rem; max-width: calc(100vw - 2rem); padding: .6rem 1.1rem; }
+.oh-seat[data-coming] > nav button { background: #0f1318; }
+.oh-seat[data-coming] > p[role=status] { background: #0f1318; border-radius: 12px; bottom: calc(9.6rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; font-size: 1.05rem; max-width: calc(100vw - 2rem); padding: .6rem 1.1rem; }
 @media (prefers-reduced-motion: reduce) { .oh-seat, .oh-seat > canvas:first-child { transition: none; } }
 
 .oh-seat-back { align-items: center; background: #d6a54b; border: 0; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); color: #14181d; cursor: pointer; display: flex; font: 700 1rem Figtree, system-ui, sans-serif; gap: .5rem; left: calc(50% - var(--oh-right-drawer-safe-offset, 0px) / 2); min-height: 2.75rem; padding: .4rem 1.1rem; position: fixed; top: calc(1rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%); white-space: nowrap; z-index: 9991; }
