@@ -1,6 +1,6 @@
 # London: places worth visiting
 
-**2 January 2027 · "Make London worth visiting" · `claude/project-thread-l5a8dr`.** Built on `try/editor` `0ad96a1c2`. Nothing joins before the owner's yes to the prices and rules below.
+**2 January 2027 · "Make London worth visiting" · `claude/project-thread-l5a8dr`.** Built on `try/editor` `0ad96a1c2`. The owner's yes to the prices and rules below: by card, 2 January, 18:59.
 
 ## For the owner
 The places in London open the pages the game already has. A shop opens the phone's Shop on what that shop sells, a gym raises your Fitness, pubs and clubs show who you know is out that night, and nearly any place can be bought, whole or in part, as one of your businesses. Business leads back to the place on the map. There is no separate money, shop or window for the city.
@@ -63,7 +63,9 @@ Not a number on that page, but it decides something: training from the card coun
 - `window/spots.js`, `store.js`, `PoliticalMap.jsx`: a link to a place may say how near (`zoom`) and that its card opens (`spot`).
 
 ## Tests
-TESTS
+On this branch with `try/editor` `f9d1ed322` and the roleplay screen (pull request 446, `becc16919`) in it, the 1,486 test files that reach anything changed here were run. Failing: two in `rules.test.js`, `testing-mode.test.js`, `skipNights.test.js`, `roboticist67.test.js`, a language pack, and `server/appUpdate` and `server/parkedTurnStore`. All of them fail the same way without this work, or are known from before (the two rules tests, the language pack). None of them reaches this work. Left out: the 3D editor's own tests and `server-mp`, which this doesn't touch.
+
+Played in Chromium with a pretend AI: a shop (bought and ate bread), a gym, a club and a pub with somebody out, a quarter of a club bought, its Business page and back to the map, the bank. Played again after the join: the market's "Open London", and an evening at a club on the new screen.
 
 AI requests: the list of every text the code can send (`scripts/rules/build.mjs`) comes out the same, byte for byte, as on `try/editor`. What one has bought or eaten, and a business one owns, reach the AI by the lines that already tell it about things and businesses.
 
@@ -71,7 +73,6 @@ AI requests: the list of every text the code can send (`scripts/rules/build.mjs`
 Notice `2027-01-london-worth-visiting`, theme `highStreet`. Pictures in `pictures/`.
 
 ## Open
-- The bar's room is used for a club's evening: a room of its own waits for the roleplay screen.
-- The living map (pull request 442) meets this in `personOpen.js` and `PeopleScreen.jsx`: keep both sides (`find` from here; `add` with the name from there).
+- A club's evening is at the bar on the roleplay screen. Its "Dance" button is there only where that screen can draw it; otherwise one types it under Do.
 - Not checked: the built Windows client.
 - Only London, until the owner asks for more.
