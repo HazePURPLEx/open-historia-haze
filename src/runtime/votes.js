@@ -32,6 +32,7 @@ import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
 import { countryNow, homeNow, withCountriesNow } from "./countryNow.js";
 import { oneSaid } from "./countrySaid.js";
+import { spaceInVote } from "./links/inTheVote.js";
 import { pushedBy } from "./politicsDoor.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { areaNamed, CITIES } from "./turf/areas.js";
@@ -705,6 +706,8 @@ export const coloursOf = (vote, world) => {
 // [{ id, name, country, date, days, called, sides: [{ name, share, electors }], colours, moved: [{ side, points, what, secret }], won, numbers }].
 // (`at`: a country whose page is open, whose own votes to step in to are shown wherever he lives.)
 // (An election years off is not on it until it is near or he has had a hand in it; `far`: with it, where his own party stands in it.)
+// What he brings down from space in the votes to come of a country, a line each for its card: [{ name, say }] (links/inTheVote.js).
+export const spaceInVotes = (world, country, { date = "", beats = [] } = {}) => openVotes(world, { date, beats }).filter((vote) => vote.country === country && !yearsOff(vote, date)).flatMap((vote) => { const said = spaceInVote(world, vote, date, SUPPORT_A_POINT); return said ? [{ name: vote.name, say: `${sayOf(vote, said.side)} +${said.now} so far, +${said.then} by the vote` }] : []; });
 export const voteCards = (world, options = {}) => readingWorld(world, () => cardsOf(world, options));
 const cardsOf = (world, { date = "", beats = [], far = false, at = "" }) => {
   if (!isGameDate(date)) return [];
@@ -721,6 +724,8 @@ const cardsOf = (world, { date = "", beats = [], far = false, at = "" }) => {
       moved: vote.pushes.map(({ side, size, points, what, secret, mps }) => ({ side: sayOf(vote, side), points, ...(mps || vote.of ? { mps: mps || Math.round((points * vote.seats) / 100) } : {}), what, secret: secret === true, wins: size === "wins" })).reverse(),
       ...(vote.of ? { of: vote.of, ...(vote.result ? {} : { turn: mpsToTurn(vote, world) }) } : {}), ...(!vote.result && (vote.written || vote.stepIn) ? { stepIn: true } : {}), ...(Object.values(vote.told || {}).some((one) => one.means) ? { means: vote.sides.map(({ name }) => ({ side: name, text: vote.told[name].means || "" })).filter((one) => one.text) } : {}),
       numbers: feelingOf(world, vote.country),
+      // (What he brings down from space gives the government's side: links/inTheVote.js.)
+      ...(() => { const space = spaceInVote(world, vote, date, SUPPORT_A_POINT); return space ? { space: { ...space, side: sayOf(vote, space.side) } } : {}; })(),
     }));
 };
 

@@ -203,7 +203,7 @@ test("the final guard where a template is rendered", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("./gameplay.js"), /guardPromptTemplate\(taskKey, prompts\.tasks\[taskKey\], prompts\.bypassLengthLimit === true\)/);
   assert.match(read("./main.jsx"), /renderConversationTemplate\(\(lifeView \? lifeAdvisorTemplate : String\)\(guardPromptTemplate\("advisor", promptPack\.advisor, promptPack\.bypassLengthLimit === true\)/);
-  assert.match(read("./main.jsx"), /renderConversationTemplate\(guardPromptTemplate\("leader", promptPack\.leader, promptPack\.bypassLengthLimit === true\)/);
+  assert.match(read("./main.jsx"), /renderConversationTemplate\(inLife\(guardPromptTemplate\("leader", promptPack\.leader, promptPack\.bypassLengthLimit === true\)/);
 });
 
 test("the Prompts tab keeps an over-limit passage in the form, counts it, and holds Save", () => {

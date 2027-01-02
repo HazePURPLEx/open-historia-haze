@@ -32,7 +32,7 @@ export const lifeClose = (view) => view.k >= CLOSE;
 // The list as the map draws it: each thing where it is in kilometres, and the region it is in.
 export const lifeOn = (things, model) => things.map((one) => {
   const [x, y] = placeOf(one.lng, one.lat), province = provinceAt(model, x, y, 25);
-  return { x, y, kind: one.kind, look: one.look || "", id: one.id || "", venture: Boolean(one.venture), name: one.name, where: one.where, detail: one.detail, count: one.count || 1, region: province ? { id: province.id, holder: province.holder, at: province.shape.name } : null };
+  return { x, y, kind: one.kind, look: one.look || "", id: one.id || "", venture: Boolean(one.venture), name: one.name, where: one.where, detail: one.detail, count: one.count || 1, spot: one.spot !== false, region: province ? { id: province.id, holder: province.holder, at: province.shape.name } : null };
 });
 const nameOf = (name) => (name.length > LONG ? `${name.slice(0, LONG - 1).trim()}…` : name);
 

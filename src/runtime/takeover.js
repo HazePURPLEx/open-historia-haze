@@ -33,6 +33,9 @@ import { cityGround, menWithHim } from "./turf/ground.js";
 import { CITIES } from "./turf/areas.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { fleetsOver, needsFromSpace } from "./space/age/aloft.js";
+import { coloniesOf } from "./space/age/colony.js";
+import { weaponsIn } from "./space/age/weapons.js";
+import { landPeople } from "./movements.js";
 import { heldByHim, leadsOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -93,9 +96,16 @@ export const behindHim = (world, country, about = {}) => {
 // ("1 in 0" is nobody, and there are never more of them than there are.)
 const faithful = (world, country, date) => { const said = ruleNumber(world, "l-streets"), each = said > 0 ? Math.max(1, said) : Infinity; return religionsOf(world).founded.map((one) => ({ name: one.name, ...behindIt(world, { backers: { by: one.by } }, country, date) })).map((one) => ({ ...one, n: one.n / each, share: one.share / each })).filter((one) => one.n > 0); };
 const menThere = (world, country) => (ruleNumber(world, "l-men") > 0 ? CITIES.filter((city) => same(city.country, country)).reduce((sum, city) => sum + menWithHim(world, cityGround(world, city).filter((one) => one.his)), 0) : 0);
+// His colonists who stand up for him there, 1 in so many of all of them, and his superweapons that are finished. (Named in `above` alone: nothing up there is told to the AI.)
+const fromColonies = (world, country, date) => {
+  const said = ruleNumber(world, "l-colonists"), each = said > 0 ? Math.max(1, said) : Infinity, all = world?.hisSpace?.age && Number.isFinite(each) ? coloniesOf(world, date).reduce((sum, one) => sum + Math.max(0, Number(one.people) || 0), 0) : 0;
+  const n = Math.floor(all / each), people = n > 0 ? landPeople(world, country, date) : 0;
+  return { n: people ? n : 0, share: people ? n / people : 0 };
+};
+const finished = (world, date) => (world?.hisSpace?.age && ruleNumber(world, "l-weapon") > 0 ? weaponsIn(world).filter(({ on }) => on && (!date || on <= date)) : []);
 const workedOut = (world, country, { date = "", player = "", as = "", threat = "", done = "", hits = [], ahead = 0 } = {}) => {
   const character = normalizeCharacter(world?.character), grip = gripOf(world, country, { date, player, people: crowdOf(world, country, date) }), row = (key) => grip.rows.find((one) => one.key === key) || { got: 0, why: [] };
-  const crowds = movementsOf(world).map((one) => ({ name: one.name, ...behindIt(world, one, country, date) })).filter((one) => one.n > 0).concat(faithful(world, country, date)), share = crowds.reduce((sum, one) => sum + one.share, 0);
+  const crowds = movementsOf(world).map((one) => ({ name: one.name, ...behindIt(world, one, country, date) })).filter((one) => one.n > 0).concat(faithful(world, country, date)), colonists = fromColonies(world, country, date), share = crowds.reduce((sum, one) => sum + one.share, 0) + colonists.share;
   // (Those he has sent in against it are behind him as much as those at home.)
   const sent = (id) => partsOf(world).filter((one) => one.force?.id === id && same(one.against || leadsOf(list(world?.wars).find((war) => war.id === one.war))[1], country)).reduce((sum, one) => sum + one.force.count, 0);
   // (And his fleets over it, which no soldier of theirs can reach: they count as his guns there do.)
@@ -103,16 +113,18 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   const men = menThere(world, country), forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0) + (men * ruleNumber(world, "l-men")) / 1000 + ships.reduce((sum, one) => sum + one.soldiers, 0) / 1000, army = armyOf(world, country);
   const needs = [...neededFor(world?.deals, country, date, worksBetter(world, date)), ...techNeeds(world, country, date).filter((one) => !one.space)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), above = [...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date)], worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
   const { doors } = doorsBehind(world, country, { house: Boolean(world?.house) && holdOf(world, country, { date }).his });
+  // (Of a name nobody knows is his, his superweapons say nothing.)
+  const weapons = hidden ? [] : finished(world, date);
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [
-    { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },
+    { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), above: colonists.n ? [`People of your colonies, ${count(colonists.n)}`] : [], why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },
     { key: "guns", name: "Your robots and guards", got: BEHIND_MOST.guns * Math.sqrt(Math.min(1, soldiers / Math.max(0.1, army.size))), above: ships.map((one) => one.name), why: forces.map((one) => `${one.name}${one.free > 1 ? ` ×${count(one.free)}` : ""}`).concat(men > 0 ? [`Men of your boroughs ×${count(men)}`] : []) },
     { key: "inside", name: "Your people inside", got: ((row("people").got + row("hold").got) / 2) * (went("inside") ? SHUT_OUT : 1), above: [...row("people").above, ...row("hold").above], why: [...row("people").why, ...row("hold").why] },
     { key: "need", name: "What they need from you", got: hidden ? 0 : row("business").got + worth([...others, ...above]) * 1.5, above: hidden ? [] : above.map((one) => one.what), why: hidden ? [] : [...others.map((one) => one.what), ...row("business").why] },
     { key: "money", name: "What they owe you", got: hidden ? 0 : worth(loans) * 1.5, why: hidden ? [] : loans.map((one) => one.what) },
     // (They work for him without a word: a government that goes for what he has never finds them.)
     ...(doors.length ? [{ key: "doors", name: "Your women in the right places", got: doors.length * DOOR, why: doors.map((door) => DOORS[door]) }] : []),
-    { key: "fear", name: identity ? "The name they fear" : "Who you are", got: identity ? (Number(identity.fame) || 0) * 0.2 : row("known").got / 2, why: identity ? [identity.name] : [] },
+    { key: "fear", name: identity ? "The name they fear" : "Who you are", got: (identity ? (Number(identity.fame) || 0) * 0.2 : row("known").got / 2) + weapons.length * ruleNumber(world, "l-weapon"), above: weapons.map((one) => one.name), why: identity ? [identity.name] : [] },
   ].map((one) => ({ above: [], ...one, got: Math.round(bounded(one.got, BEHIND_MOST[one.key])), most: BEHIND_MOST[one.key] }));
   const got = Object.fromEntries(rows.map((one) => [one.key, one.got])), rests = { ...got, need: hidden ? 0 : Math.min(got.need, Math.round(worth([...others, ...above]) * 1.5)) };
   const can = Object.keys(THREATS).filter((key) => rests[THREATS[key].on] > 0), word = wordOf(world, { player, as, date });

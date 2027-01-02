@@ -29,7 +29,7 @@ import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
 import { hisArmies, leadsOf, liveWars, ownArmy, sideIn } from "../wars.js";
-import { coloursOf, nextElectionOf } from "../votes.js";
+import { coloursOf, nextElectionOf, spaceInVotes } from "../votes.js";
 import { ownSaid, warCards } from "../warsTold.js";
 import { warSaid } from "../withThe.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
@@ -233,7 +233,7 @@ const viewOf = (world, country, { date = "", beats = [] } = {}) => {
     { key: "people", name: "People", say: statOf("people").say(people), value: people },
     ...["out", "made"].flatMap((key) => (own && Number.isFinite(own[key]) ? [{ key, name: statOf(key).name, say: statOf(key).say(own[key]), value: own[key] }] : [])),
     // (What his power, metal and medicine do for it: space/age/aloft.js. High up, so that he sees it without asking for the rest.)
-    ...(() => { const comes = fromSpaceSaid(world, country, on); return comes ? [{ key: "space", name: "From you in space", ...comes }] : []; })(),
+    ...(() => { const comes = fromSpaceSaid(world, country, on); return comes ? [{ key: "space", name: "From you in space", ...comes, all: [...comes.all, ...spaceInVotes(world, country, { date: on, beats })] }] : []; })(),
     { key: "headOfState", name: "Head of state", say: army || samePerson(nameOf(government.headOfState), leader.name) ? "" : nameOf(government.headOfState) },
     { key: "leader", name: "Runs the government", say: army ? "" : leader.name },
     { key: "inPower", name: "In power", say: army ? "" : parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id)).map((party) => party.name).join(", ") },
