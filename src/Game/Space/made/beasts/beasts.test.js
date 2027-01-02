@@ -9,6 +9,7 @@ import { rod } from "./beasts.js";
 import { BODIES, grownOf } from "./bodies.js";
 import { createMinds } from "./minds.js";
 import { createSuit } from "./suit.js";
+import { createVoices } from "./voices.js";
 import { createBonds, fresh, sightOf } from "./bonds.js";
 import { homesOn } from "../join/beastsIn.js";
 import { siteOn } from "../../land/way.js";
@@ -139,4 +140,11 @@ test("the bodies of other worlds stand, graze, bite and fall, a jelly too, and c
     steps(60, { low: 0, speed: 0 }); const up = it.head[1]; steps(60, { low: 1 }); if (kind === "runner") { let least = 9; for (let k = 0; k < 360; k += 1) { steps(1, {}); least = Math.min(least, it.head[1]); } assert.ok(least < up - 0.5, `${up} ${least}`); } steps(30, { low: 0, jaw: 1 });
     const y = it.y, hit = it.meets([one.x, y, one.z + 20], [0, 0, -1], 100, rod); assert.ok(hit && Math.abs(hit.far - 20) < 4, kind); steps(60, { health: 0, dead: 0.01, jaw: 0 }); assert.ok(it.y < y, kind); it.dispose(); of.dispose();
   }
+});
+
+test("their voices follow the volume of sound effects in Settings, and are silent at none", (it_) => {
+  const gains = [], started = [], param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
+  const node = (kind) => { const own = new Proxy({ kind }, { get: (one, key) => (key in one ? one[key] : key === "connect" ? () => {} : key === "start" ? () => started.push(kind) : key === "stop" ? () => {} : (one[key] = param())) }); if (kind === "createGain") gains.push(own); return own; };
+  const had = globalThis.AudioContext; it_.after(() => { globalThis.AudioContext = had; }); let now = 0; globalThis.AudioContext = function Heard() { return new Proxy({}, { get: (_, key) => (key === "currentTime" ? (now += 1) : key === "sampleRate" ? 800 : key === "createBuffer" ? (many, long) => ({ getChannelData: () => new Float32Array(long) }) : key.startsWith?.("create") ? () => node(key) : () => {}) }); };
+  let set = 1; const voices = createVoices({ volume: () => set }); voices.wake(); const [all] = gains, says = () => voices.say("hurt", "walker", { far: 5, pan: 0 }); says(); const full = all.gain.value; assert.ok(full > 0 && started.length); set = 0.25; says(); assert.ok(Math.abs(all.gain.value - full / 4) < 1e-9); set = 0; started.length = 0; says(); assert.equal(started.length, 0);
 });
