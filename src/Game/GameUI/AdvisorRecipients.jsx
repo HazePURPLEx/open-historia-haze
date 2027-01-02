@@ -30,7 +30,9 @@ export default function AdvisorRecipients({
   const [groupDraft, setGroupDraft] = useState({ name: "", memberIds: [] });
   const selected = contacts.find((item) => item.id === activeId);
   const selectedGroup = groups.find((item) => item.id === activeId);
-  const groupChoices = [{ id: CHIEF_ADVISOR_THREAD, name: chiefProfile?.name || "Chief advisor", title: chiefProfile?.title || "Chief advisor" }, ...contacts.filter((item) => !item.archived && advisorRecipientType(item) === ADVISOR_RECIPIENT_TYPES.MINISTER)];
+  const groupChoices = [{ id: CHIEF_ADVISOR_THREAD, name: chiefProfile?.name || "Chief advisor", title: chiefProfile?.title || "Chief advisor" }, ...contacts.filter((item) => !item.archived && advisorRecipientType(item) === ADVISOR_RECIPIENT_TYPES.MINISTER),
+    // One who retired while in the group being edited is listed too, or nobody could take them out of it.
+    ...contacts.filter((item) => item.archived && groups.find((group) => group.id === groupEditor)?.memberIds.includes(item.id))];
   const chiefName = chiefProfile?.name || "Chief advisor";
   const chiefTitle = chiefProfile?.title || "Chief advisor";
   const baseVisible = contacts.filter((item) => !item.archived || showArchived || item.id === activeId);
@@ -227,7 +229,7 @@ export default function AdvisorRecipients({
                     onChange={(event) => setGroupDraft((old) => ({ ...old,
                       memberIds: event.target.checked ? [...old.memberIds, choice.id] : old.memberIds.filter((id) => id !== choice.id),
                     }))} />
-                  <span>{choice.name} <span style={{ opacity: 0.72 }}>· {choice.title}</span></span>
+                  <span>{choice.name} <span style={{ opacity: 0.72 }}>· {choice.title}{choice.archived ? " · Retired" : ""}</span></span>
                 </label>
               ))}
               {groupEditor !== "new" && <div style={subtle}>Membership becomes fixed after the first group message; create a new group chat to use a different roster.</div>}

@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { runsCompany } from "./nature/asked.js";
 import { keptOf, mostOf } from "./rules/numbers.js";
 import { keepLive } from "./keepLive.js";
 import { parseAmount, scoreSaid, sumPer } from "./amounts.js";
@@ -613,7 +614,9 @@ export const directorEffect = (director) => {
 };
 // What a company's directors do for what it owns: { growth, promo, costs, release, capacity } (multipliers), and
 // `roles` (the rating counted for each). `account`: whether it keeps an account to pay them from.
-export const companyBoost = (directors, { account = true } = {}) => {
+// `runs`: what whoever runs it is like does for it, by their name (nature/atWork.js runsCompany).
+export const companyBoost = (directors, { account = true, runs = null } = {}) => {
+  let ceo = null;
   const best = {};
   const custom = {};
   if (account) {
@@ -622,12 +625,15 @@ export const companyBoost = (directors, { account = true } = {}) => {
       // (An AI of his at work in the role is paid nothing and rates by its tier: ais.js aiDirectorsFor.)
       if (!job || director?.name === "him" || (!(Number(director?.salary) > 0) && director?.ai !== true)) continue;
       const held = job.part === 1 ? best : custom;
+      if (runs && job.role === "ceo" && director?.ai !== true && (!ceo || ratingOf(director.rating) > ratingOf(ceo.rating))) ceo = director;
       held[job.role] = Math.max(held[job.role] || 0, director?.ai === true ? Math.max(1, Math.min(10, Number(director.rating) || RATING_USUAL)) : ratingOf(director.rating));
     }
   }
   const part = (role, key) => DIRECTOR_ROLES[role][key] * (((best[role] || 0) + (custom[role] || 0) * CUSTOM_ROLE_PART) / RATING_USUAL);
+  const like = ceo ? runs(ceo.name) : null;
   return {
-    growth: 1 + part("ceo", "growth"),
+    growth: (1 + part("ceo", "growth")) * (like?.growth || 1),
+    ...(like && like.sells !== 1 ? { sells: like.sells } : {}),
     promo: 1 + part("cmo", "promo"),
     costs: 1 - part("cfo", "costs"),
     release: 1 + part("cto", "release"),
@@ -737,7 +743,7 @@ export const venturesOwners = (world, player = "") => {
   const accounts = keeping.map((entry) => oneLine(entry.name, 100));
   // What each company's paid directors do for what it owns (companyBoost): only one with an account pays them.
   // (With his specialist AIs that run it, as directors at their tier's rating: ais.js aiDirectorsFor.)
-  const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost([...list(entry.directors), ...aiDirectorsFor(character, entry.name)])]).filter(([, boost]) => Object.keys(boost.roles).length));
+  const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost([...list(entry.directors), ...aiDirectorsFor(character, entry.name)], { runs: (name) => runsCompany(world, name) })]).filter(([, boost]) => Object.keys(boost.roles).length));
   // And what the place he lives in does for the people of all that is his (homeRise.js).
   // (And which countries are doing well, for those that trade there: goodTimes.js.)
   const times = goodTimesOf(world);
@@ -768,7 +774,7 @@ export const boostOf = (venture, owners = null) => {
   const known = owners?.tech && ownerOf(venture, owners) !== "other" ? withTechBoost(cheaper, owners.tech, { abroad: Boolean(venture?.country) && fold(venture.country) !== fold(owners.from), online: Boolean(VENTURE_KINDS[venture?.kind]) && !VENTURE_KINDS[venture.kind].type && !["business", "other"].includes(venture.kind), kind: venture?.kind === "music" ? "music" : venture?.kind === "book" ? "books" : isClientWork(venture) ? "clients" : "" }) : cheaper;
   const his = owners?.self && ownerOf(venture, owners) !== "other" ? { ...known, growth: (known.growth || 1) * owners.self.growth, capacity: (known.capacity || 1) * owners.self.staff, costs: (known.costs || 1) * owners.self.costs } : known;
   const read = owners?.readers && ownerOf(venture, owners) !== "other" ? { ...his, readers: owners.readers } : his;
-  const sells = owners?.sells?.[venture?.id], sold = sells && ownerOf(venture, owners) !== "other" ? { ...read, sells } : read;
+  const sells = owners?.sells?.[venture?.id], sold = sells && ownerOf(venture, owners) !== "other" ? { ...read, sells: (read.sells || 1) * sells } : read;
   return more ? { ...sold, times: 1 + more } : sold;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.

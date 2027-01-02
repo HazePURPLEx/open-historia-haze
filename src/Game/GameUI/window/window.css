@@ -121,3 +121,4 @@
   .oh-win-two { gap: .7rem; }
   .oh-face[data-big] { font-size: 1.35rem; height: 4.2rem; width: 4.2rem; }
 }
+.ohc-main > section.ohc-card[aria-label="What this does elsewhere"]:last-child { margin-top: .8rem; }

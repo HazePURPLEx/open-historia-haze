@@ -375,6 +375,7 @@ import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
 import { activateNativeEvents, landNativeEvents } from "../../runtime/nativeEvents/host/session.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
+import { landLifeCards } from "../../runtime/lifeCards/deal.js";
 import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from "../../runtime/foundPeople.js";
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
@@ -11950,6 +11951,12 @@ const applySimulationResult = async ({
   } catch (error) {
     logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
   }
+  // The cards of a life without the AI (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI.
+  try {
+    if (aiOff() && nativeEventsSwitchOn() && !away) worldWithImpacts = landLifeCards(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
+  } catch (error) {
+    logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
+  }
 
   let nextWorld = worldWithImpacts;
 
@@ -23115,10 +23122,14 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   });
 
   // What a war did after an Action of his, or one that began in this skip, which the story could not know: told by the game.
-  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(merged.warUpdates).length || merged.loop.given.wars.length)) {
+  // (In a life, only what will be kept of them: a war of the story's own without an Action of his is left out as the turn is written, and was told of here all the same. BUGS.md B-599.)
+  const kept = state.life?.tally && !byTheGame(state.generation)
+    ? withLifeOrderLevers({ warUpdates: merged.warUpdates, events: builtEvents }, playerActionsFor(normalizeActions(bundle.actions), bundle.game, bundle.world).filter((action) => action.status === "planned").map((action) => action.id)).result
+    : { warUpdates: merged.warUpdates, events: builtEvents };
+  if (merged.loop && (liveWars(bundle.world).length || toldToMarch(bundle.world) || normalizeArray(kept.warUpdates).length || merged.loop.given.wars.length)) {
     const land = await warLandOf(bundle.world, bundle.game, { may: true }), days = { from: merged.loop.from, to: merged.loop.to, beats: calendarBeats(), land };
-    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
-    const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
+    const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(kept.warUpdates), events: kept.events, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
+    const { ops } = warOpsOf(bundle.world, asTold, { events: kept.events, to: days.to });
     if (ops.length || merged.loop.given.wars.length) {
       const story = (await runDaysSlowly(bundle.world, days, BESIDE)).world, passed = (await runDaysSlowly(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }, BESIDE)).world;
       builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));

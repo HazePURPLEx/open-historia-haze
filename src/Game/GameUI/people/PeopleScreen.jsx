@@ -11,7 +11,7 @@ import { dueSoon, normalizeHousehold } from "../../../runtime/household.js";
 import { ORDERS } from "../../../runtime/lust.js";
 import { lifeOnMap } from "../../../runtime/lifeOnMap.js";
 import { canEditOwnLook } from "../../../runtime/lookAlone.js";
-import { lifeOf } from "../../../runtime/personalLife.js";
+import { invitationsOpen } from "../../../runtime/personalLife.js";
 import { ADVISOR_PROMPT_EVENT, normalizeQuickCommands } from "../../../runtime/quickCommands.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { mix } from "../../PoliticalMap/paint.js";
@@ -48,7 +48,7 @@ const whole = (value) => value;
 const FIRST = 9, MANY = 12;
 const Find = ({ find, onFind }) => <label className="oh-people-find"><small>Find somebody</small><input type="search" placeholder="A name, a job or a place" autoComplete="off" value={find} onChange={(event) => onFind(event.target.value)} /></label>;
 // Where he was last, while the page is open.
-const START = Object.freeze({ tab: "circle", name: "", who: "" });
+const START = Object.freeze({ tab: "circle", name: "", who: "", toAnswer: false });
 let kept = START, keptIn = "";
 
 // How they look, on every card of somebody rated: the number here, its word on their page.
@@ -79,8 +79,8 @@ export function PeopleScreen({ onClose }) {
   const date = game?.gameDate || "", player = game?.country || "", apart = useOwnPages();
   const campaign = getLibraryState()?.activeGameId || "";
   const [first] = useState(() => (keptIn !== campaign ? START : apart && ownPageOf("people", kept.tab) ? { ...START, tab: lastPage("people") } : kept)), [at, setAt] = useState(first), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState(""), [order, setOrder] = useState(ORDERS[0][0]);
-  const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", ...next })); };
-  useEffect(() => { kept = at; keptIn = campaign; leftOn("people", at.tab); }, [at, campaign]);
+  const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", toAnswer: false, ...next })); };
+  useEffect(() => { kept = { ...at, toAnswer: false }; keptIn = campaign; leftOn("people", at.tab); }, [at, campaign]);
   // (Somebody's page asked for from the family tree isn't the tree again.)
   useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted }) => { setEditing(wanted ? SOMEBODY : null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab === "tree" ? "circle" : was.tab), name, who })); }), []);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
@@ -107,7 +107,8 @@ export function PeopleScreen({ onClose }) {
   const openName = (name) => (love ? openPersonPage(name) : go({ name }));
   const choices = narrowings(rows, household), chosen = choices.find(({ key }) => key === narrow) || null;
   const add = () => setEditing({ ...SOMEBODY, group: narrow === "works" ? "circle" : narrow === "secret" ? "secret" : "people", stage: ["talking", "dating", "girlfriend", "wife", "ex"].includes(narrow) ? narrow : narrow === "friends" ? "friend" : "met" });
-  const waiting = rows.filter((each) => each.card && lifeOf(household, each.card).projects.some((project) => !project.answer && !project.result));
+  // (Only what can still be answered, and from here: nobody missing, and nobody in a shared game.)
+  const waiting = people.locked ? [] : rows.filter((each) => !each.gone && invitationsOpen(household, each.card, date).length);
   const soon = dueSoon(household, date), typed = find.trim();
   const lists = { rows: typed ? rows.filter((each) => fits(each, typed)) : rows, open, typed }, many = rows.filter((each) => each.place === tab).length >= MANY || typed;
   return <OneWindow name={editing ? (editing.id ? editing.name : "Add somebody") : shown ? shown.name : windowName} className="oh-people-screen" tabs={tabs} tab={menu} onTab={(key) => { setNarrow(""); setFind(""); go({ tab: key }); }} page={`${menu}:${at.name}:${at.who}:${editing ? "edit" : ""}`}
@@ -120,13 +121,13 @@ export function PeopleScreen({ onClose }) {
     {people.error && <p role="alert" className="oh-people-error">{people.error}</p>}
     {people.locked && <p>In a shared game the host keeps your people.</p>}
     {editing ? <article className="ohc-card"><PersonForm key={editing.id || "new"} person={editing} busy={people.busy} gameDate={date} household={household} onSave={async (draft) => { const name = await people.save(draft); if (name) go({ name }); }} onCancel={() => setEditing(null)} /></article>
-      : one ? <PersonPage key={one.name} one={one} world={world} date={date} player={player} people={people} commands={commands} texting={texting} at={places.get(fold(one.name))} knows={way?.knows} meet={way?.meet} onEdit={() => setEditing(one.card)} onGone={() => go({ tab: menu })} />
-      : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} people={people} onGone={() => go({ tab: "new" })} />
+      : one ? <PersonPage key={one.name} one={one} world={world} date={date} player={player} people={people} commands={commands} texting={texting} at={places.get(fold(one.name))} knows={way?.knows} meet={way?.meet} toAnswer={at.toAnswer} onEdit={() => setEditing(one.card)} onGone={() => go({ tab: menu })} />
+      : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} date={date} player={player} people={people} onGone={() => go({ tab: "new" })} />
       : (at.name || at.who) && at !== first ? <p>Nobody by that name is kept any more.</p>
       : <div className="oh-people-page">
         {["circle", "know"].includes(tab) && (soon.length > 0 || waiting.length > 0) && tab === "circle" && !chosen && <article className="ohc-card" aria-label="Coming up"><small>Coming up</small>
           {soon.map((item) => <div className="oh-person-lately" key={`${item.date}${item.text}`} data-no-translate><time>{item.date}</time><span>{item.text}</span></div>)}
-          {waiting.map((each) => <button type="button" className="oh-win-row" key={each.name} onClick={() => open(each)}><span data-no-translate>{each.name}</span><em>Has asked you something</em></button>)}
+          {waiting.map((each) => <button type="button" className="oh-win-row" key={each.name} onClick={() => go({ name: each.name, toAnswer: true })}><span data-no-translate>{each.name}</span><em>Has asked you something</em></button>)}
         </article>}
         {["circle", "know"].includes(tab) && !chosen && many && <article className="ohc-card"><Find find={find} onFind={setFind} /></article>}
         {chosen && ["circle", "know"].includes(tab) ? <Tiles key={chosen.key} name={chosen.label} people={chosen.people} onOpen={open} first={60} />
@@ -140,7 +141,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "bedroom" ? <div>{!people.locked && keepsBedroom(household.bedroom) && <button type="button" className="oh-win-quiet" onClick={() => askForScene({})}>Start a scene</button>}<BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
           : tab === "scenes" ? <ScenesPage world={world} you={player} date={date} />
           : tab === "records" ? <article className="ohc-card"><small>How your records are kept</small><SettingsForm of="love" household={household} locked={people.locked} busy={people.busy} write={people.home} /></article>
-          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
+          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle", "nature"]} /></div></article></>}
       </div>}
   </OneWindow>;
 }

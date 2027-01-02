@@ -15,6 +15,7 @@
 //                      Time can still stop by itself for what needs him: `wayStops()` says what for then, "" while it goes
 //   holdTime(), goOn() time stands still while a menu, a map or a talk is open over the flight or the walk. Counted: two that hold it both have to let go
 //   pauseTime(), letTimeGo()   his own pause there, and on again
+//   keepTime()         the days on the screen are written down, and it goes on
 import { useSyncExternalStore } from "react";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { liveGoesTill, pauseLive, runLive } from "../AI/gameplayLazy.js";
@@ -42,6 +43,8 @@ export const holdTime = () => holdLive(1);
 // (On a map over the walk he may have let it go faster: back on foot it goes slowly again.)
 export const goOn = () => { holdLive(-1); if (inside && !heldNow() && liveSpeed()) void runLive("slow"); };
 export const pauseTime = () => pauseLive();
+// The days that have gone by on the screen are written into the save, and time goes on as it did.
+export const keepTime = async () => { const goes = liveSpeed(); if (!goes) return; await pauseLive(); void runLive(goes); };
 export const letTimeGo = () => runLive(inside ? "slow" : "play");
 // The presses on the date bar: whatever holds it, he wants it to go.
 export const pressTime = (speed) => { while (heldNow()) holdLive(-1); return runLive(speed); };

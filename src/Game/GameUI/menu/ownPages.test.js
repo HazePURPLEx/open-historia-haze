@@ -27,12 +27,12 @@ test("You and People open on what is theirs, whatever page of its own was open l
   assert.deepEqual([lastPage("you"), lastPage("people")], ["work", "know"]);
 });
 
-test("the bar has Fate and Love life once each, after Business and before his ships", async () => {
+test("the tiles of the main screen have Fate and Love life once each, after Business, and the whole list has his ships", async () => {
   assert.deepEqual(OWN_PAGES.map(({ name }) => name), ["Fate", "Love life"]);
-  const menu = await readFile(new URL("./Menu.jsx", import.meta.url), "utf8"), phone = await readFile(new URL("../chat.jsx", import.meta.url), "utf8");
-  const along = menu.slice(menu.indexOf("function Along("), menu.indexOf("export function Menu("));
-  assert.ok(along.indexOf("HIS.map") < along.indexOf("OWN_PAGES.map") && along.indexOf("OWN_PAGES.map") < along.indexOf('name="Ships"'));
-  assert.equal(along.match(/OWN_PAGES\.map/g).length, 1);
+  const menu = await readFile(new URL("./Menu.jsx", import.meta.url), "utf8"), tiles = await readFile(new URL("../main/Tiles.jsx", import.meta.url), "utf8"), phone = await readFile(new URL("../chat.jsx", import.meta.url), "utf8");
+  assert.ok(tiles.indexOf("PAGES.map") < tiles.lastIndexOf("OWN_PAGES.map"));
+  assert.equal(tiles.match(/OWN_PAGES\.map/g).length, 1);
+  assert.equal(menu.match(/"Ships"/g).length, 1); assert.match(menu, /\["ship", "Ships", \{ place: "fleets" \}, "fleets"\]/);
   assert.match(phone, /\["Business", "business"\]\][\s\S]{0,400}OWN_PAGES\.map[\s\S]{0,300}name="Ships"/);
 });
 

@@ -1,13 +1,16 @@
 /*! Open Historia — made worlds in the game: under which station a people's city lies that he can be beamed down to, and which towns he lands at from his ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Only in a game that is built with VITE_MADE_WORLDS=1 (which.js), or with VITE_MADE_WORLDS=liss: then the Liss have theirs, and every other world stays as it always was. A people's city lies under their own station at their home, and nowhere else. Pure; the city itself is fetched as he goes down.
+// Only in a game that is built with VITE_MADE_WORLDS=1 or VITE_MADE_WORLDS=liss (runtime/space/madeSwitch.js): then the Liss have theirs, and every other world stays as it always was. A people's city lies under their own station at their home, and nowhere else. Pure; the city itself is fetched as he goes down.
 import { GREAT_HOMES, settledFrom } from "../../../../runtime/space/age/homes.js";
 import { partyRead } from "../../../../runtime/space/age/parties.js";
 import { homesOn } from "../../../../runtime/space/age/settled.js";
 import { stationsOn } from "../../../../runtime/space/age/stations.js";
+import { lissOpen } from "../../../../runtime/space/madeSwitch.js";
 import { placeOf } from "../planet/liss.js";
 import { WORLDS } from "../system/stands.js";
 
-const ON = ["1", "liss"].includes(import.meta.env?.VITE_MADE_WORLDS);
+const ON = lissOpen();
+/** Whether the worlds of the Liss are there to go to: then their portals take him from one to another too (fly/gate). */
+export const lissThere = () => ON;
 /** `people`: whose it is. `name`: as the button and the picture say it. `from`: where he comes down, before the port that takes him up again, looking into the city. `load`: { city: its key on its planet, from which he sails to the other places (boat/Sea.jsx), crowd: its people, town(key, { file, residents }): what cityWalk.js is told besides for another place there, dressed }. */
 const CITIES = Object.freeze({ liss: Object.freeze({ people: "liss", name: "The city of the Liss", /* (Down there from space: which place it is, and where on the ball: planet/liss.js.) */ key: "capital", lies: placeOf("capital").at, from: Object.freeze({ x: 0, z: 93, turn: 0, up: 0.02 }), load: () => Promise.all([import("../doings/liss/city.js"), import("../doings/liss/folk.js"), import("../planet/list.js"), import("../doings/liss/prison.js")]).then(([{ lissCrowd }, { FOLK, townCrowd }, { fetchPlace, PRISONS }, { prisonCrowd }]) => ({
   city: "capital", crowd: lissCrowd, dressed: () => import("../crowd/peoples/liss.js").then((it) => it.default.dressed), /* (Nobody lives on the wild islands.) */ town: (key, more) => (key === PRISONS.liss ? { crowd: prisonCrowd(more) } : FOLK[key] ? { many: FOLK[key].many, crowd: async (own) => townCrowd({ city: (await fetchPlace(key)).default, ...more })(own) } : {}) })) }) });

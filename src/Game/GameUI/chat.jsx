@@ -1,4 +1,5 @@
 /*! Open Historia — portions (era diplomacy + mobile panel sizing) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { PageGuard } from "../../runtime/PageGuard.jsx";
 import React, { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, isTouchPrimary, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { EscapeCloses } from "./useEscape.js";
@@ -5875,6 +5876,7 @@ const DiplomacyDockIcon = () => (
     </svg>
 );
 
+const PANEL_NAMES = { you: "You", business: "Business", people: "People", power: "Power", plan: "Actions", science: "Science", ships: "Ships" };
 const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, advisorWaits = false, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null, clear = false }) => {
     const actorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
     const [hoveredChat, setHoveredChat]       = useState(false);
@@ -5894,14 +5896,14 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips), own = ownOpen(activePanel, useWhereHeIs()), bar = useRef(null);
     // (On a phone the bar goes sideways: the button of what is open is brought into sight.)
     useEffect(() => { if (mobile) bar.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [mobile, activePanel, own]);
-    const windows = <>
+    const windows = <PageGuard key={activePanel || ""} name={PANEL_NAMES[activePanel] || "This page"} onClose={() => onTogglePanel(activePanel)}>
         {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
         {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
         {activePanel === "plan" && <PlanScreen name={dock.bar ? "Actions" : "Plan"} onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
         {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
         {activePanel === "ships" && <Suspense fallback={null}><ShipsPanel onClose={() => onTogglePanel("ships")} /></Suspense>}
-    </>;
+    </PageGuard>;
     // Played as one person: the bar of six, with the Advisor and the phone (window/BarButton.jsx). On a phone those two stand over the map, and are out
     // of the way of an open screen, which fills the rest.
     if (dock.bar) {
@@ -5910,7 +5912,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
             {/* (All that opens from it, over the date and the map's own buttons; the bar over that.) */}
             <div style={{ position: "relative", zIndex: mobile ? 10000 : 9999 }}>
                 <Chat key={actorEpoch} onPhone hovered={false} setHovered={setHoveredChat} isOpen={false} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={false} onToggleNotifications={() => {}} notificationDockTarget={null} />
-                <Phone hovered={false} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} bar={phoneOnBar} />
+                <PageGuard name="Phone" again={activePanel === "social"} onClose={() => { if (activePanel === "social") onTogglePanel("social"); }}><Phone hovered={false} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} bar={phoneOnBar} /></PageGuard>
                 {windows}
             </div>
             {!clear && <nav className="oh-bar" aria-label="Screens" ref={bar} onWheel={mobile ? (event) => { if (!event.deltaX) event.currentTarget.scrollLeft += event.deltaY; } : undefined} data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>

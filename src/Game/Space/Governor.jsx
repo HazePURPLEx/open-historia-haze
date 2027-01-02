@@ -12,6 +12,7 @@ import { nameBy } from "../../runtime/space/age/named.js";
 import { lastLook, looked } from "./looks.js";
 import { PersonRow } from "./people/People.jsx";
 import { creditSaid, daySaid } from "./spaceView.js";
+import { natureSaid } from "../../runtime/nature/index.js";
 import "./colony.css";
 import "./governor.css";
 
@@ -41,6 +42,7 @@ export function Did({ world, post, date, waits = false }) {
 export function Governor({ world, player, post, when, said, write = said.write, onUp = null, go = null }) {
   const { date } = when, [open, setOpen] = useState(false), [all, setAll] = useState(false), can = useMemo(() => hasPost(world, post, date), [world, post, date]), people = useMemo(() => (open && can ? whoCanGovern(world, post, date) : []), [open, can, world, post, date]), held = useMemo(() => (can ? heldUp(world, player, post, date) : ""), [can, world, player, post, date]);
   if (!can) return null;
+  const like = (each) => natureSaid(world, { id: each.run || each.id, name: each.name }, date);
   const rank = rankOf(post), own = holderOfPost(world, post), named = nameBy(world, own?.run), mine = postOf(world, post), over = overIt(post), above = [over, over && overIt(over)].filter(Boolean).map((key) => holderOfPost(world, key)).find(Boolean), act = (change, done) => void write(change, done), name = postName(world, post);
   const by = own || above, rule = rank === "world" ? ruleAt(world, post) : aboveRule(world, post, Boolean(by)), sets = (part, value) => act((was) => withRule(was, post, { [part]: value }, when)), present = presentFor(world, post, date), forgotten = feelsForgotten(world, post, date), served = own && !own.ai ? diffGameDays(own.since, date) : 0;
   const pick = (id) => act((was) => withGovernor(was, post, id, when), () => setOpen(false)), shown = all ? people : people.filter((one, n) => n < FIRST_SHOWN || one.from === "local" || one.from === "robots");
@@ -50,6 +52,7 @@ export function Governor({ world, player, post, when, said, write = said.write, 
       {named && go ? <PersonRow one={named} world={world} date={date} onOpen={() => go({ page: "people", pick: named.id })} /> : <h3>{own.ai ? "An AI" : <span data-no-translate="">{own.name}</span>}</h3>}
       {own.ai ? <p>{`Steady, and never unhappy. It takes ${DIALS.aiPower}% more power, and people have ${DIALS.aiFewer}% fewer children.`}</p> : <>
         <p>{goodAtSaid(own.good)}.{own.keen ? " Wants to rise." : ""}</p>
+        {like(own) && <p data-no-translate="">{like(own)}</p>}
         <div className="oh-space-line"><span>{loyalSaid(own.loyal)}</span><b className="oh-governor-loyal" data-low={own.loyal < DIALS.unhappy ? "" : undefined} role="img" aria-label={`Loyalty ${Math.round(own.loyal)} of 100`}><i style={{ width: `${own.loyal}%` }} /></b></div>
         <div className="oh-space-line"><span>Paid</span><b>{creditSaid(DIALS.pay[rank])} a month</b></div>
         {present && <>
@@ -64,7 +67,7 @@ export function Governor({ world, player, post, when, said, write = said.write, 
     {held && <p>{held}</p>}
     <button type="button" className={own ? "oh-win-quiet" : "oh-space-go"} data-quiet={own ? undefined : ""} aria-expanded={open} onClick={() => setOpen(!open)}>{own ? "Choose somebody else" : "Choose a governor"}</button>
     {open && <div className="oh-colony-list">
-      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "local" ? "Lives there" : doesNow(world, one) || "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
+      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "local" ? "Lives there" : doesNow(world, one) || "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}{one.from !== "robots" && like(one) ? <small className="oh-governor-like" data-no-translate="">{like(one)}</small> : null}</em></button>)}
       {!all && shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
       {own && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => pick("")}>Nobody</button>}
       {rank !== "world" && !people.some(({ from }) => from === "post") && <p className="oh-space-under">Whoever has governed a world of it for a year can be promoted to it.</p>}

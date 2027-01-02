@@ -221,5 +221,6 @@ export const himPart = {
     else if (now.at === "flagship") next = withHisDays(next, day);
     return { world: next, happened };
   },
-  moved: (was, now) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? [now.him.there ? "You are there" : "You are going yourself"] : now.him ? ["Who is with you, or how long you stay"] : [was.him?.there || cameHome(was, now) ? "You are home on the Earth" : "You stay on the Earth"]),
+  // (Where to is said with it, as "Your last order" on his ship's card shows no more than this.)
+  moved: (was, now, world) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? [`You ${now.him.there ? "went" : "are going"} to ${now.him.at === "flagship" ? "the flagship" : whereSaid(world, worldOf(world, now.him.at, now.him.due))}`] : now.him ? ["Who is with you, or how long you stay"] : [was.him?.there || cameHome(was, now) ? "You are home on the Earth" : "You stay on the Earth"]),
 };

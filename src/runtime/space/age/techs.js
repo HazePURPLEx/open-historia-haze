@@ -80,7 +80,7 @@ export const FIRST = Object.freeze([
   tech("Stars", 7, "Thinking Star", ["Bending Space", "Sun Swarm"], "Machines round the Sun that do nothing but think. Everything on this tree goes three times faster.", "research", true),
   tech("Stars", 8, "First Wormhole", ["Fast Talk", "Sun Swarm"], "A hole the size of a coin between two worlds of yours: news and goods go through at once.", "trips"),
   tech("Stars", 9, "Star Gates", ["First Wormhole", "World Factories", "Warp Two"], "A ring at each end, and whole fleets step through. A ship has to carry the second ring there first.", "gates", true),
-  tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region.", "gates", true),
+  tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any free region.", "gates", true),
   tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A door to any region costs you half of what it did.", "galaxy", true),
 ]);
 export const TREE = Object.freeze([...FIRST, ...MORE]);

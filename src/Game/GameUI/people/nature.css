@@ -1,0 +1,29 @@
+/* What somebody is like (Nature.jsx): the same strip on a person's page, his own, a politician's and the family tree. */
+.oh-nature { --nature-line: var(--line, rgb(255 255 255 / 14%)); min-width: 0; text-align: left; }
+.oh-person-hero > .oh-nature { border-top: 1px solid color-mix(in srgb, var(--party) 35%, transparent); flex: 1 0 100%; padding-top: .9rem; }
+.oh-nature.oh-nature button { background: none; border: 0; border-radius: 0; color: inherit; cursor: pointer; font: inherit; min-height: 0; }
+.oh-nature.oh-nature button:disabled { cursor: default; opacity: .6; }
+.oh-nature-five { align-items: flex-end; display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+.oh-nature.oh-nature .oh-nature-five button { border-bottom: 2px solid transparent; padding: .15rem 0 .35rem; text-align: left; }
+.oh-nature.oh-nature button:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
+.oh-nature.oh-nature .oh-nature-five button:hover > span, .oh-nature.oh-nature .oh-nature-five button[aria-expanded="true"] > span { text-decoration: underline; text-underline-offset: .2em; }
+.oh-nature.oh-nature .oh-nature-five button > span { color: var(--soft, rgb(255 255 255 / 70%)); display: block; font-size: .88rem; margin-bottom: .25rem; }
+.oh-nature.oh-nature .oh-nature-five b { border: 1px solid rgb(244 241 234 / 30%); border-radius: 999px; color: #f4f1ea; display: inline-block; font-size: .95rem; font-weight: 800; padding: .12rem .7rem; white-space: nowrap; }
+.oh-nature.oh-nature .oh-nature-five b[data-step="1"] { border-color: #5fb98a; color: #8fdcb2; }
+.oh-nature.oh-nature .oh-nature-five b[data-step="2"] { background: #2c6a93; border-color: #2c6a93; color: #fff; }
+.oh-nature.oh-nature .oh-nature-five b[data-step="3"] { background: #e3b04b; border-color: #e3b04b; color: #1a1405; }
+.oh-nature.oh-nature .oh-nature-five i { font-style: normal; }
+.oh-nature-life { align-items: baseline; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-top: .7rem; }
+.oh-nature.oh-nature .oh-nature-life button { font-size: 1rem; font-weight: 700; padding: .2rem 0; }
+.oh-nature.oh-nature .oh-nature-life button:hover, .oh-nature.oh-nature .oh-nature-life button[aria-expanded="true"] { text-decoration: underline; text-underline-offset: .2em; }
+.oh-nature.oh-nature .oh-nature-life button[data-quiet] { color: var(--soft, rgb(255 255 255 / 70%)); font-size: .9rem; font-weight: 400; }
+.oh-nature-open { border-left: 2px solid var(--nature-line); margin: .7rem 0 .2rem; padding: .1rem 0 .1rem .9rem; }
+.oh-nature.oh-nature .oh-nature-open p { text-align: left; color: inherit; display: block; font-size: .96rem; margin: .15rem 0; }
+.oh-nature .oh-nature-set { color: var(--soft, rgb(255 255 255 / 70%)); font-size: .88rem; }
+.oh-nature-pick { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 .2rem; }
+.oh-nature.oh-nature .oh-nature-pick button { border: 1px solid var(--nature-line); border-radius: 6px; font-size: .92rem; min-width: 2.2rem; padding: .3rem .6rem; }
+.oh-nature.oh-nature .oh-nature-pick button:hover:not(:disabled) { border-color: currentcolor; }
+.oh-nature.oh-nature .oh-nature-pick button[aria-checked="true"], .oh-nature.oh-nature .oh-nature-pick button[aria-pressed="true"] { background: #f4f1ea; border-color: #f4f1ea; color: #16130d; font-weight: 800; }
+.oh-nature.oh-nature .oh-nature-pick button[data-back] { border-color: transparent; color: var(--soft, rgb(255 255 255 / 70%)); }
+.oh-nature-no { color: #f28b82; }
+.oh-person-press + .oh-nature, button + .oh-nature { margin-top: .9rem; }

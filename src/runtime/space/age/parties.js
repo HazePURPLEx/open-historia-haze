@@ -2,7 +2,7 @@
 // A battle has sides, a job has a giver, a station has an owner. Each of them is a party, and is kept as one text:
 //
 //   "you"               the player, whatever they are in this game
-//   "other:<id>"        a row of age.others (others.js): a power, a young people, a band, a company
+//   "other:<id>"        a row of age.others (others.js): a power, a young people, a band, a company. One with a book of its own is "other:<number>" (owners/books.js)
 //   "faction:<id>"      a row of age.factions (theirs.js)
 //   "country:<name>"    a country
 //   "person:<id>"       one person, by the id they have in the game's own lists. Their name is given by whoever asks
@@ -40,7 +40,8 @@ export const partyOf = (world, ref) => {
   const read = partyRead(ref); if (!read) return null;
   const { kind, id } = read, made = (name, colour = "") => ({ ref, kind, id, name, colour });
   if (kind === YOU) return made("You");
-  if (kind === "country") return made(withThe(id));
+  const book = world?.spaceOwners?.[ref]; if (book && kind !== "country") return made(book.name, book.colour || "");
+  if (kind === "country") return made(withThe(id), book?.colour || "");
   if (kind === "faction") { const one = factionBy(world, id); return one && made(factionName(world, one)); }
   if (kind === "person") return made(id);
   if (ref === ROAD_PIRATES && !otherBy(world, id)) return made("Pirates");
