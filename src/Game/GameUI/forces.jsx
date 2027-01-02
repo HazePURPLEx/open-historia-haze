@@ -1,5 +1,6 @@
 /*! Open Historia — Forces panel © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useCallback, useEffect, useState } from "react";
+import { flyFlat } from "../PoliticalMap/store.js";
 import { createPortal } from "react-dom";
 import {
   subscribeUnits,
@@ -321,6 +322,7 @@ export const ForcesPanel = ({ mapRef, open = false, embeddedHost = null }) => {
 
   const flyTo = useCallback(
     (unit) => {
+      if (flyFlat({ lng: unit.lng, lat: unit.lat, zoom: 5 })) return;
       const map = mapRef?.current?.getMap?.() ?? mapRef?.current;
       map?.flyTo?.({ center: [unit.lng, unit.lat], zoom: Math.max(map.getZoom?.() ?? 4, 4.5) });
     },

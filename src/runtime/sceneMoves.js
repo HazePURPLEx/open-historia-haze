@@ -15,6 +15,7 @@ import { moveAlone, soundScene, wearsNow } from "../SceneMaker/js/page/scene.js"
 import { ownSmall } from "../SceneMaker/js/small/own.js";
 import { CAST } from "../SceneMaker/js/page/cast.js";
 import { headed, newcomers, nobodyYet } from "../SceneMaker/js/people/newcomer.js";
+import { bornLook } from "./family/bornLook.js";
 import { ageNow, ageOn, childByCard } from "./ages.js";
 import { firstLook } from "./firstLook.js";
 import { realPolitician } from "./inPower/index.js";
@@ -48,7 +49,8 @@ export const madeFor = (people, name, who) => {
 const MOST = 5, rows = (value) => (Array.isArray(value) ? value : []);
 // How old somebody is in his game, from their card: a function of the name, null where it isn't known.
 // With it, `figure`: how he has described them on their card (firstLook.js), null where he has not; and `from`: the country their family is from, as its three letters, "" where no card says.
-export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageNow(one, date) : null; }, { from: (name) => countryCode(card(name)?.origin), figure: (name) => { const one = card(name), age = one ? ageOn(one.born, date) : null; return one && !childByCard(one) && !(age !== null && age < 18) ? one.figure || null : null; } }); };
+export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageNow(one, date) : null; }, { from: (name) => countryCode(card(name)?.origin), figure: (name) => { const one = card(name), age = one ? ageOn(one.born, date) : null; return one && !childByCard(one) && !(age !== null && age < 18) ? one.figure || null : null; }, born: (made, who, name) => (world ? bornLook(world, date, made, who, name) : null) }); };
+// And `born(made, who, name)`: how somebody looks whose parents the game knows (family/bornLook.js), null where only their name gives it.
 // (The parts of the United Kingdom, and two short names, aren't countries on the game's own list.)
 const ALSO = { england: "GBR", scotland: "GBR", wales: "GBR", "northern ireland": "GBR", uk: "GBR", britain: "GBR", us: "USA", america: "USA" };
 const countryCode = (value) => (clean(value, 60) ? resolveStockCountryCode(clean(value, 60)) || ALSO[fold(value)] || "" : "");
@@ -57,7 +59,7 @@ const readyFor = (name, who) => { const one = CAST.find((c) => c.who === who && 
 const inMove = (shown, name, who) => { const one = [shown?.people, ...Object.values(shown?.more || {}).map((pair) => pair?.people)].map((pair) => pair?.[who]).find((person) => isNamed(person, name)); return one ? headed(who, { shape: one.shape || {}, look: one.look || {} }, clean(name, 80)) : null; };
 // How each of these women looks: as he has made her; else as she is in this very move, if she is the one it was made with; else as she comes with the game;
 // else the look that goes with her name. These two with what he chose on her card. Never as somebody else.
-export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = newcomers("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || firstLook(readyFor(name, "her") || own[at], ageOf?.figure?.(name), "her")); };
+export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = newcomers("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || firstLook(readyFor(name, "her") || ageOf?.born?.(people, "her", name) || own[at], ageOf?.figure?.(name), "her")); };
 export const othersFor = (people, names) => looksOf(people, names);
 // Him: as he has made himself, else (`said`) as his own page says; and in what he has on in his game, wherever that is known (`ageOf`: figureMatch.js looksHere).
 export const ownLook = (people, you, ageOf = null, { said = true } = {}) => {

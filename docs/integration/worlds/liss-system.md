@@ -61,10 +61,35 @@ A portal is about 15 draws, and as many again for its shadow. The mirrors need a
 
 Counted at the maximum setting without a graphics card; pictures a second are not known.
 
+## The portal for the player (31 December, left here until Saturday)
+
+He flies his own ship into the open portal and comes out at another world of the Liss, on the same day and without a loading screen. On this branch only, built on `worlds/liss-ships-live` (5975b6dfa).
+
+**Works, tried in a built game with an old save (no graphics card):**
+- From home to Ismere, from Ismere back home, and from home to the Nacre Yard. After each the save holds the same date, him and his ship at the new world, and 25 credits less. No request went to the AI during any crossing.
+- As he comes near, a small list shows the other four worlds; the first is chosen unless he presses 1 to 4 or clicks. Through the open door he sees the world he will come out at.
+- With a price on his head it says why it stays shut and nothing is paid.
+
+**Works in tests or in the flight's test page only:** the way to the Sunflowers and the Drifting Bells; shut in a war with the Liss, in prison, while they think too little of him, or when he can't pay; turned back at the door when it stands open for freighters but not for him.
+
+**The toll is a proposal: 25 credits each time.** It is a number on the Rules & AI page (`s-portal-toll`), where it can be changed or deleted. For scale: a load of food costs 400, a rifle 2, the cheapest home 100,000. The owner has not seen it yet.
+
+**Time:** no day passes. The clock of the flight runs on as in any flight.
+
+**Where it is:** `src/runtime/space/age/warpPortals.js` (who may, toll, the save), `src/Game/Space/fly/gate/gate.js` (sums and the view through the door), `gate/useGate.jsx` (the list, making the other world ready, writing it down), `fly/scene.js` (`prepare`, `firstOf`, `fly.gate`), `made/system/stands.js` (`PORTALS`: one at each of the five worlds). Only in builds with `VITE_MADE_WORLDS`. Tests: `warpPortals.test.js`, `gate/gate.test.js`. Try it: `scripts/space-age/traffic/page.js` (`leadsTo`, `before`, `goes`).
+
+**Missing, or to look at:**
+1. A stop at the door. Without a graphics card the built game stood still for 1.1 s on the way to Ismere and, after the mend, for 2.6 s on the way to the Nacre Yard. Nearly all of it is drawing the new world for the first time; the exchange itself takes 3 to 9 ms. In the test page the mend (`firstOf`) brought that first picture from 1.4 s to 0.4 s, but the built game doesn't confirm it. Measure it on a real graphics card first.
+2. If he is at the door before the other world is ready, the portal is still shut, and a small ship fits through the hole in the middle of its closed shells: he then flies through and stays where he is, and pays nothing. The same can happen where it stays shut for him.
+3. At home he comes out looking into open space, because the ships' ways depend on that portal's direction.
+4. No film from the pilot's seat yet.
+5. Added without being asked: the true view through the door, the first world chosen by default, and that it is also shut while the Liss think too little of him to let him into a station.
+6. Not tested: a real graphics card, Windows, a phone, the full test suite.
+
 ## Next, once there is a yes
 
 1. Try Ismere in the running game: a landing on Calal IV that opens it with `createCityWalk`. Its shops can be looked into, not entered.
-2. What one can do there, and the rules for the portals.
+2. What one can do there.
 3. `plan.js` into the shared table of colonies.
 4. Thick cloaks for the people in the cold: they need `made/street/clothes.js` and the people baked anew (`scripts/space-age/made-worlds/street/bakePeople.mjs`).
 5. The colours are copied from `planet/ring/clay.js`; fetch them from there. The tips of the beams are hard.

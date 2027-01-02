@@ -144,6 +144,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "devMode",
   // Native event cards: one player's private choices and memories (runtime/nativeEvents; refused in a shared game).
   "nativeEvents",
+  // The cards of a life without the AI, his alone (runtime/lifeCards; none come in a shared game).
+  "lifeCards",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",
   "gmAudit", "gmChanges", "historyDocument", "idlePulseTick", "lastJumpSummary", "naviesRaised", "notes",
   "cancelledPublicDrafts", "pendingEventOutreach", "politicalSimulation", "seatBoards", "seatSeals", "seenFleetPostures",
@@ -157,6 +159,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "projectFinance", "projectFinanceDebt", "nationalTreasury",
   // The host's household records (runtime/household.js): private to the one who keeps them.
   "household",
+  // What everybody is like (runtime/nature/): it names his family, so it stays with the host as the household does.
+  "nature",
   // And the host's character sheet (runtime/character.js).
   "character",
   // And the host's science (runtime/science.js).
@@ -195,7 +199,7 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "privatePast",
   // And his votes and his country's numbers (runtime/votes.js, countrySums.js): one person's own game alone. With them the armies a war has
   // touched (runtime/warForces.js).
-  "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "web", "house", "leadersAbroad", "leadersKept", "religions", "plots", "ownMarkers",
+  "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "spaceOwners", "spaceShared", "spaceBook", "net", "web", "house", "leadersAbroad", "leadersKept", "religions", "plots", "ownMarkers",
   // And his start as the scenario's form set it (runtime/advisorSetup.js), the moments of today he can go back to (rewind.js), what he does on
   // his paths (pathOrders.js), and his way in his own country's politics (domesticPolitics.js, domesticFacts.js): one person's own game.
   "advisorSetup", "moments", "paths", "domesticPolitics", "domesticEligibility",

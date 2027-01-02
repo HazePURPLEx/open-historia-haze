@@ -1,0 +1,3 @@
+const say=madeOf("p:trappist-1:1"); await p.evaluate((s)=>window.begin(s,{w:1280,h:800}),say);
+const info=await p.evaluate(async(s)=>{const {x,z,turn}=s.start;const g=await load("/stone.bin");const m=new T.Mesh(g,stone());m.castShadow=m.receiveShadow=true;const f=[Math.sin(turn),-Math.cos(turn)];const X=x+f[0]*6,Z=z+f[1]*6;m.position.set(X,it.land.height(X,Z)-.02,Z);window.C=m;it.scene.add(m);const s_=it.all.toSun.value;const N=await netOf();window.NET=N;C.add(N);N.visible=false;return {x,z,turn,y:it.land.height(x,z),sun:s_.toArray(),X,Z};},say);
+return info;

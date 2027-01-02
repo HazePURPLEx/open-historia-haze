@@ -190,7 +190,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets.
   const apart = isMobile && flat;
   // (Asked for in space, it brings back the card he shut, wherever he is there.)
-  const toSpace = () => openSpace(inSpace ? {} : { ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} });
+  // (And from the Earth's maps it goes to where he is up there; only while he is on the Earth does it rise from the spot under it.)
+  const toSpace = () => { const at = waits || inSpace ? null : whereUp(getRuntimeValue("world")); openSpace(inSpace ? {} : at ? { place: at } : { ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} }); };
   // (With the one Menu button all of these are in its list, menu/Menu.jsx, and only the credit and the legend stand on the map.)
   useOffer("maps", clear ? [
     ["political", "Political", "map", isPolitical && !inSpace],

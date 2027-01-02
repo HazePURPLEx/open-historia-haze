@@ -671,7 +671,7 @@
    "Warp Three",
    "Star Harvest"
   ],
-  "gives": "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region.",
+  "gives": "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any free region.",
   "moves": "gates"
  },
  {

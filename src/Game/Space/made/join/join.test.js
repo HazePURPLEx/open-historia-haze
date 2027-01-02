@@ -107,8 +107,8 @@ test("whoever knows the Liss may land in their town on the ice, and it has its p
 test("the card of that world says who lives there; without the switch, or for whoever doesn't know them, it says what it always did", async () => {
   const ICE = "p:r165-3:4", DAY = "2016-01-01", { withKnown } = await import("../../../../runtime/space/age/others.js"), { withColonyOn } = await import("../../../../runtime/devTools.js"), { nearSaid } = await import("../../near/nearSaid.js"), world = withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
   const { card } = townOn(world, ICE, DAY, true); assert.match(card.near, /The Liss live here/); assert.ok(card.says && card.is && card.lands === "Ismere"); assert.equal(nearSaid(world, "", { place: ICE, star: "r165-3", level: 1 }, DAY).says, "Nobody lives here");
-  // (With people of his own there he flies down to them as he always did.)
-  const { world: his, problem } = withColonyOn(world, ICE, DAY); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
+  // (With people of his own there, from before their space was closed to others, he flies down to them as he always did.)
+  const { world: far, problem } = withColonyOn(world, "p:trappist-1:1", DAY), his = JSON.parse(JSON.stringify(far).replaceAll("p:trappist-1:1", ICE)); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
 });
 test("what lies about on the ground of the game finds its rows beside it, and is told all that it asks for", () => {
   const from = (lib) => ({ uniforms: {}, vertexShader: ShaderLib[lib].vertexShader, fragmentShader: ShaderLib[lib].fragmentShader }), reach = { value: { x: 0, y: 60 } };

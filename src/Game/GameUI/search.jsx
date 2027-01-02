@@ -287,6 +287,14 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "", clear = false 
   // (With the one Menu button it is opened from there, and stands over that button while it is open.)
   const find = useCallback(() => setExpanded(true), []); useOffer("search", clear ? find : undefined);
 
+  // (The writing box of the main screen lists the same places as he types there: main/WriteBox.jsx.)
+  const near = useRef(null), places = useCallback((typed) => near.current(typed), []); useOffer("places", clear ? places : undefined);
+  useEffect(() => {
+    let made = null;
+    near.current = (typed) => searchLocalPlaces(made ||= buildLocalPlaceEntries({ cities: placeIndex.cities, polities: placeIndex.polities, markers, cityRenames, polityOverrides, groups: placeIndex.groups, groupRecords: groups, units }), typed, LOCAL_RESULT_LIMIT).map(localEntry)
+      .map((entry) => ({ name: entry.primary, note: entry.region || "Place", press: () => void flyToEntry(entry) }));
+  });
+
   // On a phone, Back closes the open search rather than leaving the game.
   useBackToClose(expanded, close);
 
