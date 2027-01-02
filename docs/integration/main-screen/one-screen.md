@@ -72,3 +72,13 @@ Update notice `2027-01-one-screen`, a major one with a theme of its own.
 
 ![People in space](pictures/people-in-space.jpg)
 ![Somebody's page, with what they do in space](pictures/person-in-space.jpg)
+
+## Power in one place (2 January 2027)
+
+- Power has a page "In space", while something of one's own is up there or somebody there has to do with one: what waits for an answer, how far each country has come (with its homes, in a game with others in it), the companies with homes there, one's own people who want something of their own, and the peoples one has met (`runtime/space/age/powerUpThere.js`, `GameUI/power/UpThereTab.jsx`). A press opens the card in space, which stays the only place where something is done about it. Nothing is in it of a star that is still dark.
+- A country's own page under Power says how far it has come in space, and its card in space has "How it does on Earth".
+- "Countries", "Factions" and "Aliens" stay in the list of all pages.
+- Mended, found by the playtest: a card under Today about space (who governs a world, a fleet without a leader, a sea, a find) did nothing with the map already open. It now opens the Earth's page with that very question first (`askedOnEarth` in `Space/openSpace.js`).
+
+![Power, in space](pictures/power-in-space.jpg)
+![A card under Today opens its question](pictures/today-opens-the-choice.jpg)

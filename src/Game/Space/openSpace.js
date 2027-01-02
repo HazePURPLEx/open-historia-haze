@@ -9,6 +9,10 @@ export const wantedSpace = () => wanted;
 export const takeWantedSpace = () => { const at = wanted; wanted = null; return at; };
 export const openSpace = ({ place = "", craft = "", tree = false, others = false, factions = false, ...more } = {}) => { wanted = { place, craft, tree, others, factions, ...more }; globalThis.window?.dispatchEvent(new Event(EVENT)); };
 export const onWantedSpace = (take) => { window.addEventListener(EVENT, take); return () => window.removeEventListener(EVENT, take); };
+// One of the things he is asked up there, by its id (runtime/space/age/waits.js, owners/waits.js): all of them stand on the Earth's large page, and the one he pressed then comes first, open.
+const CHOICE = "choices:";
+export const askedOnEarth = (id) => ({ place: "orbit", form: `${CHOICE}${id}` });
+export const choiceAsked = (form) => (String(form || "").startsWith(CHOICE) ? form.slice(CHOICE.length) : "");
 // Whether it is open, for the map's buttons: with it open, Political and Atlas changed the map under it and seemed to do nothing (B-109, 2026-12-24).
 const SHUT = "oh:shut-space", SHOWN = "oh:space-shown";
 let shown = false;

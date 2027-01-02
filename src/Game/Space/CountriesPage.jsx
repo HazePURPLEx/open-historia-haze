@@ -12,6 +12,7 @@ import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
 import { saleSaid } from "./saleSaid.jsx";
 import { Backers, Backing } from "./Backing.jsx";
+import { openPower } from "../GameUI/power/openPower.js";
 import { OnePerson } from "./OnePerson.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
@@ -90,6 +91,7 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
       <p className="oh-space-says">{now.says}</p>
       <div className="oh-space-line"><span>{PROGRAMME_STEPS[now.step]}</span>{now.since && <b>since {daySaid(now.since)}</b>}</div>
       {now.step < 6 && (next || !looks) && <div className="oh-space-line"><span>{PROGRAMME_STEPS[now.step + 1]}</span><b>{next ? `about ${next.on.slice(0, 4)}` : "Not without you"}</b></div>}
+      <OnePerson {...{ world, player }}><button type="button" className="oh-win-quiet" onClick={() => openPower({ place: country, tab: "country" })}>How it does on Earth</button></OnePerson>
     </article>
     {asks.length > 0 && <article><small>What it asks you for</small>{asks.map((one) => <Ask key={one.id} {...{ one, world, player, said, when, onPick }} />)}</article>}
     {deals.length > 0 && <article>

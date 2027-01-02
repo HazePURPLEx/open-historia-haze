@@ -147,11 +147,11 @@ export function StandingAnswers({ world, when, said }) {
 const KIND = { country: Country, sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction, leader: Leader, person: Person, stands: Stands, ship: Ship, raid: Raid, rival: RivalAsk, debt: DebtAsk };
 const keyOf = (one) => (one.kind === "country" ? `country:${one.ask.kind}` : alwaysKey(one));
 // The first stands open, and the rest are a line each until he presses one: so what he needs next is never pushed off the card by what can wait.
-export function Choices({ world, player, when, said, onWorld, onFactions, onPeople, onOthers, onColony }) {
-  const [chosen, setChosen] = useState(""), [forGood, setForGood] = useState(""), open = [...rivalsWaiting(world), ...choicesOf(world).open, ...asksOf(world).map((ask) => ({ id: ask.id, kind: "country", ask }))], ended = rivalEnded(world, when.date), news = ended ? <article className="oh-lands-first oh-choice" key="ended"><small>What came of it</small><p>{`${ended}.`}</p></article> : null; if (!open.length) return news;
+export function Choices({ world, player, when, said, onWorld, onFactions, onPeople, onOthers, onColony, wanted = "" }) {
+  const [chosen, setChosen] = useState(wanted), [forGood, setForGood] = useState(""), open = [...rivalsWaiting(world), ...choicesOf(world).open, ...asksOf(world).map((ask) => ({ id: ask.id, kind: "country", ask }))], ended = rivalEnded(world, when.date), news = ended ? <article className="oh-lands-first oh-choice" key="ended"><small>What came of it</small><p>{`${ended}.`}</p></article> : null; if (!open.length) return news;
   const write = (one, how, always) => void said.write((was) => { const [once, forGood] = one.kind === "country" ? [withAskAnswered, withAskAlways] : [withChoice, withChoiceAlways]; return (always ? forGood : once)(was, player, one.id, how, when); });
-  // (What can't wait for ever comes first.)
-  const all = [...open].sort((a, b) => Number(Boolean(b.stops)) - Number(Boolean(a.stops))), shown = all.some(({ id }) => id === chosen) ? chosen : all[0].id;
+  // (The one he pressed on his way here comes first, and then what can't wait for ever.)
+  const all = [...open].sort((a, b) => Number(b.id === wanted) - Number(a.id === wanted) || Number(Boolean(b.stops)) - Number(Boolean(a.stops))), shown = all.some(({ id }) => id === chosen) ? chosen : all[0].id;
   return <>{news}{all.map((one, n) => { const Ask = KIND[one.kind], folded = one.id !== shown; return <article className="oh-lands-first oh-choice" data-folded={folded ? "" : undefined} key={one.id}>
     {n === 0 && <small>{all.length === 1 ? "For you to decide" : `${all.length} things for you to decide`}</small>}
     <Ask {...{ one, world, player, when, said, onWorld, onFactions, onPeople, onOthers, onColony }} answer={(how) => write(one, how, forGood === one.id)} always={(how) => write(one, how, true)} />
