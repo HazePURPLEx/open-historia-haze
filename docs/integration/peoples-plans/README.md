@@ -57,8 +57,9 @@ No prompt, field or reply format was changed. The AI reads the same lines about 
 - New: 11 tests in `src/runtime/schemes/schemes.test.js`.
 - The whole suite, in two halves, before the last small mends; after them the tests of what they touched. Every file that failed was run again on `try/editor` `0df7aec0` by itself: the same failures there, none added. Most of them are tests of faces, models and 3D, which need files this copy of the repository didn't have (`public/scene-maker`, `public/space-age`): run them in a full copy before joining.
 - Played in the built game on a made-up save with a pretend AI: the page under People, three cards answered and kept, time running by itself until two new cards came, the update notice wide and narrow.
-- Two skips of 45 days with a pretend AI, "Event cards" on, before and after this work (`NE_VARIANT=on NE_DAYS=45 scripts/demo/nativeEvents.sh`): one call each, the first the same to the letter, the second 306 characters longer after a family had moved in.
+- Two skips of 45 days with a pretend AI, "Event cards" on, before and after this work (`NE_VARIANT=on NE_DAYS=45 scripts/demo/nativeEvents.sh`): one call each, the first the same to the letter, the second 315 characters longer after a family had moved in.
 - Joined with `try/editor` `0ad96a1c` on this branch; the tests of what it touches: 487 pass, 2 fail, both also on `try/editor` ("no secret rules", "only the four").
+- Found in `circle.js`, not touched: somebody at the stage "known" is told to the AI as "to him: undefined" (`STAGE_TOLD` has no words for it). The heads of the families are at "met", which has them.
 - Friends aboard were tried in tests and on the trial page, not in the built game.
 
 ## Players see

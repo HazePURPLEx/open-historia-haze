@@ -65,7 +65,7 @@ export const withFamily = (world, date, player) => {
   const members = [one(0, "head", 50, 66), one(1, "child", 25, 29), one(2, "child", 30, 32), one(3, "sibling", 47, 63)], head = members[0];
   const trade = among(world, `${at}|trade`, [...TRADES, ...(ownShips(world).length || world.hisSpace?.age ? ["freight"] : [])].filter((key) => !families.some((each) => each.trade === key))), want = among(world, `${at}|want`, FAMILY_WANTS);
   const feel = ["kind", "loyal"].reduce((sum, key) => sum + (isSo(world, head.name, key) ? 10 : 0), 0) - ["ruthless", "greedy", "suspicious", "hotheaded"].reduce((sum, key) => sum + (isSo(world, head.name, key) ? 10 : 0), 0);
-  const circle = withPerson(world.circle, { name: head.name, group: "people", stage: "known", title: `Head of the ${surname} family`, role: `Runs ${WORD[trade]}`, met: "They bought the building on your corner", since: date, lastSeen: date, born: head.born, drawn: head.drawn, standing: "neutral", noWants: true });
+  const circle = withPerson(world.circle, { name: head.name, group: "people", stage: "met", title: `Head of the ${surname} family`, role: `Runs ${WORD[trade]}`, met: "They bought the building on your corner", since: date, lastSeen: date, born: head.born, drawn: head.drawn, standing: "neutral", noWants: true });
   const card = normalizeCircle(circle).people.find((each) => each.name === head.name);
   return withSchemes({ ...world, circle }, (kept) => ({ ids: kept.ids + 1, families: [...kept.families, { id, name: surname, trade, want, force: 40 + Math.floor(draws(world, `${at}|force`) * 21), feel, since: date, members: members.map((each, n) => (n || !card ? each : { ...each, card: card.id })) }] }));
 };
