@@ -26,6 +26,8 @@ const MOST = 8, SAYS = Object.freeze({
 });
 /** [{ name, born, age, drawn, keeps: a key of KEEPERS or "", who }] of a station: those at the counters first. `street`: which of its streets, with what `does` there. */
 export const folkAboard = (station, date, does, street = 0, many = MOST) => { const folk = folkOf(station.owner), all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, folk?.few ? Math.min(many, does.length ? folk.few : 1) : many), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); return [...(folk ? asFolk(folk, all) : all).map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })), ...(street ? [] : (folk?.stands || []).map((one) => ({ ...one, race: "found", stands: true, keeps: "" })))]; };
+/** A line nobody has said to him yet on this walk, so that two people he asks don't say the same. `say(times)`: what one of them says; `said`: a Set of what was said, which begins again once they have nothing new. */
+export const newLine = (say, said) => { const lines = Array.from({ length: 24 }, (_, times) => say(times)); let line = lines.find((one) => !said.has(one)); if (!line) { const last = [...said].at(-1); said.clear(); line = lines.find((one) => one !== last) || lines[0]; } said.add(line); return line; };
 /** What one of them says, another thing each time he asks. */
 export const saysAboard = (world, station, one, date, times = 0) => {
   if (one.duty || one.stands) return one.says[times % one.says.length];
