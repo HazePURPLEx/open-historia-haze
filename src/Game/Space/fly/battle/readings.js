@@ -12,7 +12,7 @@ const middleOf = ({ you, eyes = 0 }, w, h) => (eyes > 0.5 || !you?.at.front ? [w
 // Shield to the left, hull to the right, each full from the bottom up.
 const HALF = 0.62;
 export const drawGauges = (pen, told, { w, h, calm }) => {
-  const { you, dodge = 1, seconds = 0 } = told; if (!you || you.down) return; const [x, y] = middleOf(told, w, h), r = Math.max(92, Math.min(w, h) * 0.235), beat = calm ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(seconds * 5)); pen.save(); pen.lineCap = "round";
+  const { you, dodge = 1, seconds = 0 } = told; if (!you || you.down) return; const [x, y] = middleOf(told, w, h), r = Math.max(70, Math.min(w, h) * 0.17), beat = calm ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(seconds * 5)); pen.save(); pen.lineCap = "round";
   for (const [much, side, tint, low] of [[you.shield, -1, BLUE, 0.02], [you.hull, 1, hullTint(you.hull), 0.25]]) {
     const foot = side > 0 ? HALF : Math.PI - HALF, head = side > 0 ? -HALF : Math.PI + HALF, bad = much < low; arc(pen, x, y, r, foot, head, DARK, 9); pen.globalAlpha = bad ? 0.35 * beat : 0.2; arc(pen, x, y, r, foot, head, bad ? RED : tint, 5); pen.globalAlpha = bad ? beat : 0.95; if (much > 0.01) arc(pen, x, y, r, foot, foot + (head - foot) * much, tint, 5); pen.globalAlpha = 1;
   }
@@ -23,7 +23,7 @@ export const drawGauges = (pen, told, { w, h, calm }) => {
 // Where hits came from: an arc on that side, blue where his shield took it and red where his hull did, thicker for a hard one. What comes from behind is at the bottom, with a second arc outside it.
 const LASTS = 1.3;
 export const drawHits = (pen, told, { w, h }) => {
-  const [x, y] = middleOf(told, w, h), r = Math.max(112, Math.min(w, h) * 0.285); pen.save(); pen.lineCap = "butt";
+  const [x, y] = middleOf(told, w, h), r = Math.max(88, Math.min(w, h) * 0.215); pen.save(); pen.lineCap = "butt";
   for (const { to: [a, b, deep], age, hull, much } of told.hits || []) { if (age > LASTS) continue; const way = Math.atan2(b + deep * 0.75, a), wide = 0.2 + Math.min(0.22, much * 0.01); pen.globalAlpha = (1 - age / LASTS) ** 0.7; arc(pen, x, y, r, way - wide, way + wide, hull ? RED : BLUE, hull ? 8 : 6); if (deep > 0.5) arc(pen, x, y, r + 12, way - wide * 0.7, way + wide * 0.7, hull ? RED : BLUE, 3); }
   pen.restore();
 };
@@ -41,5 +41,5 @@ export const drawLead = (pen, aim, one) => {
   pen.globalAlpha = 1; pen.lineWidth = 4; pen.strokeStyle = DARK; pen.beginPath(); pen.arc(x, y, 7, 0, TURN); pen.stroke(); pen.lineWidth = 2; pen.strokeStyle = GOLD; pen.beginPath(); pen.arc(x, y, 7, 0, TURN); pen.stroke(); if (on) { pen.fillStyle = GOLD; pen.beginPath(); pen.arc(x, y, 4, 0, TURN); pen.fill(); } pen.restore();
 };
 /** "Behind you: 2", under his ship, while anybody is. */
-export const drawBehind = (pen, told, { w, h, said }) => { if (!told.behind || !said) return; const [x, y] = middleOf(told, w, h), at = y + Math.max(92, Math.min(w, h) * 0.235) * 0.56 + 25, wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 7, at - 15, wide + 14, 21, 5); pen.fill(); pen.fillStyle = RED; pen.fillText(said, x, at); };
+export const drawBehind = (pen, told, { w, h, said }) => { if (!told.behind || !said) return; const [x, y] = middleOf(told, w, h), at = y + Math.max(70, Math.min(w, h) * 0.17) * 0.56 + 25, wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 7, at - 15, wide + 14, 21, 5); pen.fill(); pen.fillStyle = RED; pen.fillText(said, x, at); };
 

@@ -1,0 +1,19 @@
+/*! Open Historia — made worlds: the molten crust, Alpha Centauri I © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One idea: a crust of black rock afloat on fire. No lake in a valley: here the sea itself is lava, and the land is what has cooled on it, islands and rafts that drift and turn their glowing edges up.
+import { mouths, settled, skyOf } from "../kinds/parts.js";
+
+export default (p) => {
+  const wind = p.span(0, 360), tones = ["#1e1716", "#2a201e", "#40302a"], wide = { shape: "rifts", wide: 260, half: 46, deep: 13, odd: 1.1, some: 0.95 }, say = {
+    name: "The molten crust", seed: p.seed, base: 4.2, skins: ["crust", "plates", "rock", "gravel"], sea: { look: "lava", at: 0, colour: "#7a2410", drink: [0, 0, 0] }, own: { look: "molten", drift: "#40302a", blows: [wind, 0.3] },
+    sky: skyOf(p, { own: true, high: [10, 13], strong: 4.6, far: 5200, deep: 420, haze: "#d8642c", top: "#3a1814", clouds: { many: 26, high: [700, 1500], wide: [900, 2800], tall: 0.24 }, shade: ["#b8583a", "#7a2c12", 1.0], dim: 0.8, seen: 0.84 }),
+    land: [wide, { shape: "cones", every: 2600, wide: [380, 760], chance: 0.8, steep: 0.5, mouth: 0.18 }, { shape: "flows", high: 3, wide: 130, many: 2 }, { shape: "rifts", wide: 58, half: 3.4, deep: 6, odd: 0.5, some: 0.55, aside: { ...wide, seed: p.seed + 101 } }, { shape: "pieces", wide: 15, rim: 0.3, edge: 0.8, odd: 0.16, slope: 2 }, { shape: "rolling", high: 0.35, wide: 6, turns: 3 }],
+    ground: [{ skin: "crust", colours: ["#1e1716", "#44342d"], wide: 50 }, { skin: "plates", colours: ["#2a201e", "#4a3932"], flat: [0.08, 0.02], patch: [150, 0.48, 0.58] }, { skin: "gravel", colours: ["#4a382f", "#7a6252"], patch: [120, 0.58, 0.68], much: 0.7 }, { skin: "crust", colours: ["#2a120c", "#4a2218"], where: [1, "runs"], own: 1, much: 0.9 }, { skin: "crust", colours: ["#3a1408", "#4a1a0a"], where: [1, "mouth"], own: 1 }, { skin: "rock", colours: ["#1e1412", "#3a2620"], steep: [0.18, 0.34], own: 0.2 }, { skin: "crust", colours: ["#1c100d", "#2a1812"], below: [1.3, 0.2], own: 0.85 }],
+    dyes: {}, grows: [
+      { net: "tall", shape: "clinker", kinds: 2, every: 21, above: [-40, -1.5], patch: [130, 0.42, 0.56], size: [1.5, 8], sink: 0.03, afloat: true, tints: tones, chance: 0.7 }, { net: "tall", shape: "crag", kinds: 3, every: 30, above: [2, 500], level: 0.7, patch: [150, 0.46, 0.60], size: [0.6, 4], sink: 0.3, tints: tones, chance: 0.55 }, { net: "tall", shape: "swell", kinds: 2, every: 40, above: [2, 60], level: 0.3, patch: [180, 0.50, 0.60], size: [1.6, 4.5], sink: 0.05, tints: tones, chance: 0.6 }, { net: "tall", shape: "vent", kinds: 2, every: 90, above: [2, 60], level: 0.35, patch: [260, 0.5, 0.6], size: [2, 6], sink: 0.02, tints: ["#352a26", "#463731"], chance: 0.6 },
+      { net: "mid", shape: "block", kinds: 3, every: 6.5, above: [1.4, 400], level: 0.9, patch: [44, 0.46, 0.60], size: [0.15, 0.7], sink: 0.3, tints: tones, chance: 0.6 }, { net: "low", shape: "pebble", kinds: 2, every: 1.3, above: [1.2, 400], patch: [14, 0.42, 0.6], size: [0.03, 0.15], sink: 0.2, tints: [...tones, "#5a463c"], chance: 0.6 },
+    ],
+    weather: { kind: "embers", colour: "#ff8a2a", wind: [wind, 1.8] },
+  };
+  say.plumes = mouths(say, 1, 6000).slice(0, 6).map((one) => ({ at: [one.x, one.z], y: one.y, high: p.span(600, 1000), wide: p.span(120, 220), lean: 0.5, up: 0.014, colour: "#3a2a26", glow: 0.9 }));
+  return settled(say, p, [{ shape: "swell0", near: [18, 34], size: [4.5, 6], level: 0.35, sink: 0.05, over: 2, tint: tones[2], plume: { high: 20, wide: 4, colour: "#6a5048", glow: 1.1, up: 0.09 } }, { shape: "vent0", near: [44, 90], size: [6, 9], level: 0.35, over: 2, tint: "#463731", part: 50, plume: { high: 26, wide: 5, colour: "#6a5a50", glow: 1.2, up: 0.09 } }, { shape: "crag1", near: [70, 160], size: [6, 10], level: 0.4, over: 1.5, sink: 0.1, tint: tones[1], part: 60 }], { water: [14, 120, 1], facing: [34, 70] });
+};

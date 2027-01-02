@@ -67,3 +67,8 @@ All nineteen stand on the Rules & AI page under "Rivals in space" (`SPACE_RIVALS
 
 ## To go back
 Revert the join. Games begun in the meantime keep their rivals in the record, and nothing reads them.
+
+## After a long skip (2 January, found by the playtest)
+"What changed" has a first part of its own, "Rivals in space" (`owners/changed.js`): what was fought over first, with its day. Before, such a line stood behind the news of other peoples and was cut off.
+
+Mended with it: the Advisor of the galaxy read the newest lines of the space record, and those of rivals were among them. They are left out now (`OF_RIVALS` in `age/whatHappened.js`), as the owner was told. The comparison of skips had not shown it, for a skip never has them. The timeline's events don't have rivals' battles: the AI reads those, so that needs the owner's yes first.

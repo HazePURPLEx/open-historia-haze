@@ -7,6 +7,7 @@ import { NOTICE_UPDATES } from "../../../GameUI/updates/notes.js";
 import { LISS_UPDATES } from "../../../GameUI/updates/notesLiss.js";
 import { travelHere } from "../../fly/traffic/here.js";
 import { hungAt, settledLook, withSettled, WORLDS } from "../system/stands.js";
+import { SPECIAL } from "../special/index.js";
 import { citiesAt, lissThere, townOn } from "./cities.js";
 import { madeOn, madeWorlds } from "./which.js";
 
@@ -20,6 +21,6 @@ test("opened, it is", () => {
   for (const place of Object.values(WORLDS)) assert.ok(hungAt(place, true)); assert.equal(settledLook(WORLDS.towns, "liss", true), "ismere"); assert.equal(withSettled(homes, true)[WORLDS.towns], "ismere"); assert.equal(townOn(world, WORLDS.towns, DAY, true).name, "Ismere");
 });
 test("closed, no planet or moon is drawn from a description, and nothing tells of it; opened, they are", () => {
-  for (const place of ["mars", "venus", "ceres", "p:trappist-1:3"]) { const bars = Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, (placeAt(place).bars?.[n] ?? 0) / 100])); assert.equal(madeOn(place, bars), null, place); assert.ok(madeOn(place, bars, true), place); }
+  for (const place of ["mars", "venus", "ceres", "p:trappist-1:3", ...Object.keys(SPECIAL)]) { const bars = Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, (placeAt(place).bars?.[n] ?? 0) / 100])); assert.equal(madeOn(place, bars), null, place); assert.ok(madeOn(place, bars, true), place); }
   for (const list of [NOTICE_UPDATES, LISS_UPDATES]) assert.ok(!list.some(({ banners }) => banners?.some(({ title }) => title === "Ground worth landing on")));
 });
