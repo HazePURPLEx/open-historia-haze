@@ -26,7 +26,7 @@ So that all of it looks and sounds as if it came from one game:
 
 **Scale:** 1 is one metre, for everything one stands beside. The eye is 1.68 m up (`EYE` in `walk/walker.js`). Battles and flying use lengths of 6.4 m: say so where you hand something from one to the other.
 
-**Loudness:** every sound follows Settings, "Sound effects" (`effectsVolume` in `runtime/vaultSounds.js`).
+**Loudness:** every sound follows Settings, "Sound effects" (`effectsVolume` in `runtime/vaultSounds.js`). Whatever is heard while walking takes `takeOutput` of `arms/output.js`, one output for all (weapons, animals, finds and water do): it follows the volume by itself, and a shot presses the rest down instead of both running over.
 
 **Light:** ask the world (`made.all.toSun`, `made.all.sunTint`); never bring a sun of your own. **Reduce motion:** every effect takes `calm`.
 
@@ -88,8 +88,6 @@ So that all of it looks and sounds as if it came from one game:
 
 ## Known to differ still
 
-- The swamp animals' voices (`made/beasts/voices.js`) and the sounds of finds (`made/finds/sound.js`) don't follow the volume in Settings. `made/water/sounds.js` shows how.
-- `arms/`, animals, finds and water each open a sound output of their own. One shared output would keep loud things from drowning each other.
 - The superweapons' explosions and strikes are not on `made/battle/` yet.
 - The colonies' new houses and roads are in their trial folder (`scripts/space-age/made-worlds/colony/`), not in `made/`.
 
