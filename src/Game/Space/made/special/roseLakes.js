@@ -10,7 +10,7 @@ export default (p) => {
     land: [{ shape: "rolling", high: 1.0, wide: 380, turns: 3 }, { shape: "mesas", high: 120, wide: 2600, from: 0.70, ledges: 3 }, { shape: "pieces", wide: 26, rim: 0.34, edge: 1.5, odd: 0.12, slope: 3 }, { shape: "pieces", wide: 6.5, rim: 0.10, edge: 0.45, odd: 0.02, slope: 1 }],
     ground: [{ skin: "salt", colours: ["#e6dfda", "#faf6f2"], wide: 80 }, { skin: "salt", colours: ["#e0b4b0", "#f2d8d0"], patch: [150, 0.48, 0.60], much: 0.8 }, { skin: "salt", colours: ["#c86c74", "#e0a8a0"], below: [0.22, -0.05], much: 0.85 }, { skin: "salt", colours: ["#f6f1ec", "#ffffff"], where: [2, "seam"], much: 0.9 }, { skin: "stone", colours: ["#a8888a", "#e0cfc8"], steep: [0.2, 0.36], strata: 6 }],
     dyes: { salt: ["#d8b4ac", "#fbf6f2"] }, grows: [
-      { net: "tall", shape: "tufa", kinds: 2, every: 44, above: [-1.1, 2], level: 0.7, patch: [300, 0.46, 0.56], size: [4, 26], tall: [1.3, 2.2], sink: 0.03, chance: 0.6 }, { net: "tall", shape: "halite", kinds: 2, every: 13, above: [-0.4, 6], level: 0.6, patch: [90, 0.52, 0.62], size: [0.3, 1.2], sink: 0.2, chance: 0.6 },
+      { net: "tall", shape: "tufa", kinds: 2, every: 44, above: [-1.1, 2], level: 0.7, patch: [300, 0.46, 0.56], size: [4, 26], stretch: [1.3, 2.2], sink: 0.03, chance: 0.6 }, { net: "tall", shape: "halite", kinds: 2, every: 13, above: [-0.4, 6], level: 0.6, patch: [90, 0.52, 0.62], size: [0.3, 1.2], sink: 0.2, chance: 0.6 },
       { net: "mid", shape: "halite", kinds: 2, every: 3.6, above: [-0.3, 6], level: 0.7, patch: [34, 0.52, 0.62], size: [0.06, 0.3], sink: 0.2, chance: 0.7 }, { net: "low", shape: "pebble", kinds: 2, every: 1.5, above: [0.05, 6], patch: [14, 0.50, 0.62], size: [0.02, 0.08], sink: 0.2, tints: ["#f6f1ec", "#e0b4b0"], chance: 0.6 },
     ],
   };

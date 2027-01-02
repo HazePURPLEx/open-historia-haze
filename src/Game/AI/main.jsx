@@ -71,7 +71,8 @@ import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
 import { ALWAYS_CHANGES, applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
-import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { PROMPT_LEADER_DEFAULT, guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
+import { lifeTemplate } from "./lifeWords.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
     ADVISOR_ACTION_COMPLETION_SYSTEM,
@@ -194,6 +195,7 @@ import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { saidUnderAge, underAges } from "../../runtime/sceneGate.js";
 import { besideHimText, highText, theirHighText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
+import { ruleHolds } from "../../runtime/rules/numbers.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
 import { needsRecordCheck, recordsAsk, withRecordsShown, withoutRecordsHead } from "./recordsLast.js";
@@ -4312,7 +4314,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
-        ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, gameData?.country || "", { date: gameData?.gameDate || "" }).worth }),
+        ? [advisorCharacterBlock(worldData?.character, { payday: ruleHolds(worldData, "pay-day"), fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, gameData?.country || "", { date: gameData?.gameDate || "" }).worth }),
             // His plots on the Atlas (runtime/plotsTold.js); never told to a scene.
             scene ? "" : plotsBlock(worldData, gameData?.gameDate || ""),
             // His places the map cannot find yet, for it to show him and his world (AI/lifePlaces.js).
@@ -4883,9 +4885,11 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
         ? await describeTerritoryForConversation(worldData, loadRegionCatalog, [speaker, playerCountry || gameData?.country || ""])
         : "";
 
+    // (One person's life is told as one: lifeWords.js.)
+    const inLife = (template) => (playerIsPerson(worldData, gameData?.country) ? lifeTemplate("leader", template, PROMPT_LEADER_DEFAULT) : template);
     // One copy each of the briefing and the rules (see buildAdvisorSystemPrompt).
     const rendered = collapseRepeatedWorldContext(
-        renderConversationTemplate(guardPromptTemplate("leader", promptPack.leader, promptPack.bypassLengthLimit === true), { ...variables, ...helperValues }),
+        renderConversationTemplate(inLife(guardPromptTemplate("leader", promptPack.leader, promptPack.bypassLengthLimit === true)), { ...variables, ...helperValues }),
         variables,
         { rules: withHisName(worldData?.simulationRules, gameData?.country) },
     );
@@ -5436,7 +5440,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
     const asked = String(question ?? "").trim();
     const blocks = [
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}`, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }), under: underAges(worldData, gameData?.gameDate || "") }) : "",
-        keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, player, { date: gameData?.gameDate || "" }).worth }) : "",
+        keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { payday: ruleHolds(worldData, "pay-day"), fortune: playerFortune, player, date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, player, { date: gameData?.gameDate || "" }).worth }) : "",
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player, onWeb: womenOf(worldData).map((one) => one.name) }), AFFAIR_GRAMMAR, webBlock(worldData, { date: gameData?.gameDate || "", about: `${asked}\n${message}` })].filter(Boolean).join("\n") : "",

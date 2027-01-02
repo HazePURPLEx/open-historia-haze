@@ -7,6 +7,9 @@ import { FIGURE_HEIGHT, matchMyFigure } from "../../../runtime/figureMatch.js";
 import { LOOKS_LABEL, withCharacterFields } from "../../../runtime/character.js";
 import { initialsOf } from "../characterScreen.jsx";
 import { OwnFaceOr } from "../people/FacePhoto.jsx";
+import { Nature } from "../people/Nature.jsx";
+import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { hasNatures } from "../../../runtime/nature/index.js";
 import { dayOf } from "../window/kit.js";
 import "./bodyAndLooks.css";
 
@@ -71,15 +74,17 @@ const Training = ({ a, off, set }) => {
 
 // `edit`: the press that opens the scene maker on him (editLook.jsx), the same as on Overview, with his face beside it. `figure`: his name, where he may have a figure (lookAlone.js canEditOwnLook), else "".
 export function BodyAndLooks({ sheet, locked, busy, write, figure = "", name = "", date = "", edit = null }) {
-  const a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
+  const world = useRuntimeState("world"), a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
   return <div className="oh-looks">
     {edit && <section className="oh-looks-you"><span className="oh-face" data-big="" aria-hidden="true" data-no-translate=""><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span><div className="oh-person-press">{edit}</div></section>}
-    <section className="oh-looks-mark">
+    {hasNatures(world) && <section className="oh-looks-nature"><h3>What you are like</h3><Nature world={world} who="you" date={date} player={name} /></section>}
+    {/* (In a game with traits it is Looks, above: one number in one place.) */}
+    {!hasNatures(world) && <section className="oh-looks-mark">
       <h3>How good-looking you are</h3>
       <p>You pick it, and it's yours: the game never changes it. Everybody who sees you goes by it.</p>
       <div role="radiogroup" aria-label="How good-looking you are">{Object.keys(LOOKS_LABEL).map((number) => <button key={number} type="button" role="radio" aria-checked={Number(number) === sheet.looks} aria-label={`${number}, ${LOOKS_LABEL[number]}`} title={LOOKS_LABEL[number]} disabled={off} data-no-translate="" onClick={() => write((c) => withCharacterFields(c, { looks: Number(number) === c.looks ? "" : number }))}>{number}</button>)}</div>
       <p className="oh-looks-said">{sheet.looks ? LOOKS_LABEL[sheet.looks] : "Not set"}</p>
-    </section>
+    </section>}
     <section><h3>Body</h3><div className="oh-looks-fields">
       <label className="oh-looks-field"><span>Height, in cm</span><input key={a.height || ""} type="number" inputMode="numeric" min={HEIGHT.min} max={HEIGHT.max} defaultValue={a.height || ""} disabled={off} onBlur={(event) => { const value = event.target.value; if (String(a.height || "") !== value) void set({ height: value }); }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>
       {["build", "defined", "skin"].map((field) => <Choice key={field} field={field} value={a[field]} off={off} onPick={set} />)}

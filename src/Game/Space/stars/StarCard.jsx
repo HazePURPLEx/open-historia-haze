@@ -8,7 +8,7 @@ import { shipsSaid } from "../../../runtime/space/age/fleets.js";
 import { starPost } from "../../../runtime/space/age/governed.js";
 import { barsOf } from "../../../runtime/space/age/green.js";
 import { isHole } from "../../../runtime/space/age/gone.js";
-import { homeWorldOf } from "../../../runtime/space/age/homes.js";
+import { homesRound, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { holderOf, fleetsSeen, warsSeen } from "../../../runtime/space/age/powers.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
@@ -18,6 +18,7 @@ import { peopleSaid } from "../colonySaid.js";
 import { LastFight } from "../Battles.jsx";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
+import { LanesHere } from "../galaxy/Dark.jsx";
 import { NextUp } from "../NextUp.jsx";
 import { PirateBase, Roads, Storm } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
@@ -57,6 +58,7 @@ function Star({ world, player, when, said, at, go, map, onTree }) {
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
       <div className="oh-space-line"><span>From the Earth</span><b>{road ? devModeOn(world) ? "At once" : roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
+      {homesRound(world, star, date).map((one) => <div className="oh-space-line" key={one.world}><span>Home of the <span data-no-translate="">{one.name}</span></span><b data-no-translate="">{one.world}</b></div>)}
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
     <WarHere {...{ world, date, star, go }} />
@@ -67,6 +69,7 @@ function Star({ world, player, when, said, at, go, map, onTree }) {
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
+    <LanesHere {...{ star, world, date, go }} />
     <WorksHere {...{ world, when, said, at }} part="can" />
     <WeaponsHere {...{ world, player, when, said, go, star, map }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />

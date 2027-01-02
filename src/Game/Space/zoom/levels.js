@@ -1,5 +1,5 @@
 /*! Open Historia — one zoom from the ground to the galaxy: the sums © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Everything lies on the galaxy map's own ground, in light years, and is looked at from its slant (galaxy/view.js). One number says how far off he is, from
+// Everything lies on the galaxy map's own ground, in light years, and is looked at from a slant he sets himself (galaxy/view.js asks here too). One number says how far off he is, from
 // the ground of a world to the whole galaxy. The stars stand as far apart as they really are; a star's own planets, and the size of each, are drawn far
 // larger than life, or nothing would ever be seen of them. Pure.
 import { regionAt, SUN, spotOf } from "../../../runtime/space/age/galaxyShape.js";
@@ -9,7 +9,11 @@ import { NOVA_STAR } from "../../../runtime/space/age/novaWorld.js";
 
 export { SQUARE as CELL, starsOfSquare };
 
-export const SLANT = (44 * Math.PI) / 180, HALF_LENS = Math.tan((16 * Math.PI) / 180), S = Math.sin(SLANT), C = Math.cos(SLANT);
+// How far the map is leant back: 0 is straight down, as it opens, and STEEPEST is as far as it goes. SLANT, S and C are always what they are now, for whoever
+// draws something to ask each time: what kept its own would slide off the rest.
+export const STEEPEST = (44 * Math.PI) / 180, HALF_LENS = Math.tan((16 * Math.PI) / 180);
+export let SLANT = 0, S = 0, C = 1;
+export const leanTo = (angle) => { SLANT = Math.min(STEEPEST, Math.max(0, Number(angle) || 0)); S = Math.sin(SLANT); C = Math.cos(SLANT); return SLANT; };
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ln = Math.log, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 // How far round a star its last planet goes, how large a star is, and how far off all of it is seen.
 export const REACH = 0.03, STAR = 0.0027, SYSTEM = 0.104, NEARBY = 34;
@@ -19,6 +23,8 @@ const PATHS = [0.387, 0.723, 1, 1.524, 2.77, 5.2, 9.54, 19.2, 30.1, 39.5];
 export const outOf = (au) => { const n = PATHS.findIndex((one) => au < one), rank = n < 0 ? 9 + Math.min(1, Math.log(au / 39.5)) : n === 0 ? au / 0.387 - 1 : n - 1 + Math.log(au / PATHS[n - 1]) / Math.log(PATHS[n] / PATHS[n - 1]); return REACH * (0.17 + 0.83 * (rank / 9)); };
 // How far off a world of size `r` is seen whole, where its ground takes over from its globe, and as near as he comes.
 export const wholeWorld = (r) => r * 7.4, landing = (r) => r * 1.22, lowest = (r) => r * 0.27;
+// As near as he comes to a world others live on, whose ground isn't shown from here: its globe is still sharp, and fills the picture.
+export const nearHome = (r) => r * 3;
 
 // The forty real ones: each as far from the Sun as it is, and in the direction it is, laid flat.
 export const THE_SUN = Object.freeze({ key: "sun", name: "The Sun", look: "yellow", kind: "our own star", bright: 1, heavy: 1, x: SUN.x, y: SUN.y, sun: true });

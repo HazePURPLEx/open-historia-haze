@@ -1,6 +1,8 @@
 # The races: one page everybody works from
 
 > 28 Dec 22:35: which find belongs to which people is OPEN AGAIN (the owner, 22:09). Stories below stay as drafts; for ships, stations, homes and weapons `WHO-HAS-WHAT.md` counts, and it is a proposal.
+>
+> 31 Dec: how the ships look is now in [ships/](ships/README.md), the owner's own designs. They win over what this page says about the look of ships.
 
 (Bodies: the last section, "17:40, the owner on the looks", wins over what the tables say.)
 28 December 2026, "Design alien races to meet". Design only: nothing of this is built, and the owner hasn't seen it yet. If your part needs something changed, tell me and I change it here.

@@ -45,6 +45,7 @@ import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { plotsKept, plotsMoved } from "./plots.js";
 import { markersKept, markersMoved } from "./ownMarkers.js";
+import { cardsBack, cardsMoved, cardsRead } from "./lifeCards/kept.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeReligions, religionsBack } from "./religions/kept.js";
 import { religionsMoved } from "./religions/religions.js";
@@ -59,7 +60,7 @@ import { normalizeWeb, webMoved } from "./theWeb.js";
 // A day as it is read on the record of changes.
 const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards", "nature", "spaceOwners", "spaceShared"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -81,6 +82,10 @@ const NORMALIZE = {
   plots: plotsKept,
   // The markers he put on the map (ownMarkers.js).
   ownMarkers: markersKept,
+  // The cards that come to him without the AI, and what he answered (lifeCards/).
+  lifeCards: cardsRead,
+  // What people are like (nature/).
+  nature: value => (value && typeof value === "object" && !Array.isArray(value) ? value : {}),
   // The Architect's web (theWeb.js).
   web: normalizeWeb,
   // And who of it sits where, and what is voted on (theHouse.js).
@@ -88,7 +93,7 @@ const NORMALIZE = {
   // Who has drunk, smoked or taken something today (taking.js).
   taken: takenKept,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
-  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace, net: normalizeNet,
+  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace, spaceOwners: (value) => value || null, spaceShared: (value) => value || null, net: normalizeNet,
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {},
@@ -165,6 +170,7 @@ const wholeList = (key, idOf) => (now, was) => {
 const RESTORE = {
   taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
   plots: wholeList("plots", (row) => row.id), ownMarkers: wholeList("ownMarkers", (row) => row.id),
+  lifeCards: cardsBack,
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, religions: religionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
@@ -479,11 +485,15 @@ const sheetNotes = (beforeRaw, afterRaw, currency) => {
     if (was.cash !== now.cash) notes.push(`${text(now.name, 60)}'s cash: ${money(now.cash - was.cash, currency)}`);
   }
   if (b.cash !== a.cash) notes.push(`Cash on you: ${money(a.cash - b.cash, currency)}`);
+  // (His month so far moves with every day: said only where nothing else did, or it would read "Records changed".)
+  const owed = [b, a].map((c) => c.debts?.reduce((sum, one) => sum + one.sum, 0) || 0);
+  if (Math.round((owed[1] - owed[0]) * 100)) notes.push(`What you owe: ${money(owed[1] - owed[0], currency)}`);
   told("Outfits", b.outfits, a.outfits);
   told("Your AIs", b.ais, a.ais, { kept: ["memory"] });
   told("Suits", b.suits, a.suits);
   told("Places", b.places, a.places);
   if (b.born !== a.born) notes.push(a.born ? `Born ${a.born}` : "Date of birth cleared");
+  if (!notes.length && !same(b.month, a.month)) notes.push("Pay and bills counted up for the 1st");
   return notes;
 };
 
@@ -678,8 +688,8 @@ const NOTES_OF = {
   plots: plotsMoved,
   web: webMoved,
   house: houseMoved,
-  taken: takenMoved, ownMarkers: markersMoved,
-  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
+  taken: takenMoved, ownMarkers: markersMoved, lifeCards: cardsMoved,
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, spaceOwners: () => ["What others have in space changed"], spaceShared: () => [], net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
     const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));
@@ -694,6 +704,7 @@ const NOTES_OF = {
       ...was.filter((name) => !among(now, name)).map((name) => `Storyline taken up again: ${name}`),
     ];
   },
+  nature: (before, after) => Object.entries(after?.people || {}).filter(([key, row]) => JSON.stringify(row?.hand) !== JSON.stringify(before?.people?.[key]?.hand)).map(([key, row]) => (key === "you" ? "What you are like was set by you" : `What ${text(row?.shown || row?.name, 80)} is like was set by you`)),
   sceneDrive: () => ["Drive and meeting history updated"], sceneKeeps: () => ["What the last night left changed"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: (b, a) => [...(phoneContactSnapshot(b, a).length ? ["Contact state changed"] : []),
     ...phoneSentSnapshot(b, a).map(({ key, sent }) => `Sent to ${text(list(a?.threads).find((thread) => phoneContactKey(thread) === key)?.author, 60)}: ${text(sent.sent || sent.gift, 120)}`)] };
 

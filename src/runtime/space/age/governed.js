@@ -12,6 +12,7 @@
 //
 // Only the record and what is read off it. Who may hold one and what they do is governors.js. Every size is dials.js GOVERNOR_DIALS. Nothing is told to the AI. Pure.
 import { isGameDate } from "../../gameDates.js";
+import { governs, wantsToRise } from "../../nature/asked.js";
 import { GOVERNOR_DIALS as DIALS } from "./dials.js";
 import { LINES } from "./lines.js";
 import { nameBy, tidyName, namesIn } from "./named.js";
@@ -88,8 +89,8 @@ export const withFreed = (world, id, date, not = "") => {
 // What somebody he knows is like up there: worked out from who they are, so the same each time, and kept nowhere.
 // (Somebody he has marked as wanting nothing for themselves, as his own Advisor's intelligence is, never wants to rise and is wholly his.)
 export const wantsNothing = (world, id) => Boolean(personOf(world, id)?.noWants);
-export const giftsOfPerson = (world, id) => { const skills = skillsOf(), named = nameBy(world, id); if (named?.governs) return { good: named.governs, keen: named.keen }; return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 && !wantsNothing(world, id) }; };
-const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(world, row.run)), loyal: !row.who && wantsNothing(world, row.run) ? 100 : row.loyal, since: row.since } : null);
+export const giftsOfPerson = (world, id) => { const skills = skillsOf(), named = nameBy(world, id); const rises = (was) => !wantsNothing(world, id) && wantsToRise(world, { id: named?.circle || id, name: named?.name || personOf(world, id)?.name }, was); if (named?.governs) return { good: named.governs, keen: rises(named.keen) }; return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: rises(pickOf(`keen ${id}`, 3) === 0) }; };
+const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: wantsToRise(world, { name: row.who.name }, row.who.keen) } : giftsOfPerson(world, row.run)), loyal: !row.who && wantsNothing(world, row.run) ? 100 : row.loyal, since: row.since } : null);
 export const holderOfPost = (world, key) => holding(world, key, postOf(world, key));
 // (Asked for every colony of every month: kept for as long as no post changes.)
 const kept = new WeakMap(), bookOf = (world) => { const { posts } = ageOf(world); if (!kept.has(posts)) kept.set(posts, new Map()); return kept.get(posts); };
@@ -115,6 +116,15 @@ export const governedIn = (age, place) => chainOf(place).some((key) => rowOf(age
 // What whoever governs a place makes of it: how much more of a line, or of money; how much more power, and how many fewer children, with an AI.
 // (Those two go by the posts alone, so they are read once for as long as no post changes.)
 const leads = new WeakMap();
+// (And by what whoever governs it is like, which can be set by hand: what of the records that is read from.)
+const likes = new WeakMap();
+/** What the sums of what a governor makes of a place go by, besides the posts: the same object for as long as nobody is another. */
+export const likeSaid = (world) => { const { nature } = world || {}; if (!nature) return null; const by = [world.circle, world.household, world.character, world.builtInRules], had = likes.get(nature); if (had && by.every((one, at) => one === had[at])) return had; likes.set(nature, by); return by; };
 const leadAt = (world, place) => { const { posts } = ageOf(world); if (!leads.has(posts)) leads.set(posts, new Map()); const book = leads.get(posts); if (!book.has(place)) { const one = governorAt(world, place); book.set(place, { ai: Boolean(one?.ai), good: one && !one.ai ? one.good : "" }); } return book.get(place); };
-export const ledBy = (world, place, what) => (what && leadAt(world, place).good === what ? 1 + DIALS.good / 100 : 1);
+export const ledBy = (world, place, what) => (what && leadAt(world, place).good === what ? 1 + DIALS.good / 100 : 1) * (world?.nature && (what === "money" || what === "mind") ? byNature(world, place, what) : 1);
+const made = new WeakMap();
+const byNature = (world, place, what) => {
+  const by = likeSaid(world), { posts } = ageOf(world); let book = made.get(by); if (!book || book.posts !== posts) made.set(by, book = { posts, of: new Map() });
+  const key = `${what} ${place}`; if (!book.of.has(key)) { const one = governorAt(world, place); book.of.set(key, one && !one.ai ? governs(world, { id: one.run, name: one.name }, what) : 1); } return book.of.get(key);
+};
 export const aiAt = (world, place) => leadAt(world, place).ai;

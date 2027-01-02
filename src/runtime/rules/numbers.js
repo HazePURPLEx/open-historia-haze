@@ -7,6 +7,7 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
@@ -146,13 +147,19 @@ export const MOSTS = Object.freeze([
   { id: "m-plans", usual: 300, text: "Your diary holds at most {n} plans." },
   { id: "m-post", usual: 280, text: "A post of yours on Rostra has at most {n} letters." },
   { id: "m-cast", usual: 6, high: 10, text: "A scene in the scene maker has at most {n} people, and never more than 10." },
-  { id: "m-parts", usual: 12, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
-  { id: "m-drawn", usual: 60, text: "Somebody in the scene maker has at most {n} drawn parts." },
-  { id: "m-moved", usual: 12, text: "Somebody in the scene maker has at most {n} copied body parts." },
+  { id: "m-parts", usual: 200, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
+  { id: "m-drawn", usual: 200, text: "Somebody in the scene maker has at most {n} drawn parts." },
+  { id: "m-moved", usual: 200, text: "Somebody in the scene maker has at most {n} copied body parts." },
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
 // Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+// His payday and what he owes (payday.js).
+export const PAYDAY = Object.freeze([
+  { id: "pay-day", usual: 1, only: true, text: "Your wages, rent and bills are paid once a month, on the 1st. Without this, they are paid as the days pass." },
+  { id: "pay-owed", usual: 1, only: true, text: "What you can't pay on the 1st stays owed, and is paid first out of the next money you have on a payday. Without this, it is forgotten." },
+  { id: "pay-living", usual: 300, none: 0, high: 99999999, text: "While you owe money, a payday leaves you {n} to live on." },
+]);
 export const PLOT_NUMBERS = Object.freeze([
   { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
   { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
@@ -238,6 +245,14 @@ export const LINKS = Object.freeze([
   part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+  part("l-weapon", 10, "When you demand a country, each finished superweapon of yours adds {n} to who you are, up to what that can count for."),
+  part("l-colonists", 100, "When you demand a country, 1 in {n} people of your colonies counts as somebody in the streets for you.", { ...never, high: 99999999 }),
+  part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
+  part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
+  part("l-fare", 10, "And taking people up costs you {n}% less."),
+  { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
+  part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
+  part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
 export const STEP_IN = Object.freeze([
@@ -663,6 +678,7 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-twin-month", 260, "A Twin wheel that is full brings its owner {n} thousand credits a month.", { high: 99999999 }),
   part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
   part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+  part("s-portal-toll", 25, "Flying your ship through a portal of the Liss costs {n} credits each time. Deleted, it costs nothing.", { none: 0, high: 99999999 }),
   part("s-credit", 1000, "One credit, the money of space, is worth £{n}. Changing costs nothing. Deleted, it is worth £1,000.", { none: 1000, high: 99999999 }),
   part("s-load-credits", 400, "In a market in space a load of food, metal or fuel costs {n} credits. Better ones, from later research, cost half as much again each time.", { high: 99999999 }),
   part("s-cheap", 75, "Where a load comes from, it costs {n}% of its usual price.", { none: 100, high: 99999999 }),
@@ -798,7 +814,26 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// What people are like (runtime/nature): the same for everybody. A number of 0, or a deleted one, does nothing.
+export const NATURE = Object.freeze([
+  part("n-changes", 15, "A child gets one of two halves of each of the five numbers from each parent. In {n} of 100 cases that half tries a step up or down on the way."),
+  part("n-7", 10, "A 7 in Mind, Looks, Body, Health or Reflexes makes what it is good for {n}% better."),
+  part("n-8", 20, "An 8 makes it {n}% better."),
+  part("n-9", 30, "A 9 or a 10 makes it {n}% better."),
+  part("n-c7", 5, "A company grows {n}% faster under somebody with Mind 7."),
+  part("n-c8", 10, "With Mind 8 it grows {n}% faster."),
+  part("n-c9", 15, "With Mind 9 or 10 it grows {n}% faster."),
+  part("n-h7", 8, "Whoever has Health 7 lives about {n} years longer."),
+  part("n-h8", 16, "With Health 8 it is about {n} years longer."),
+  part("n-h9", 25, "With Health 9 or 10 it is about {n} years longer."),
+  part("n-ambitious", 10, "What somebody Ambitious runs makes {n}% more money."),
+  part("n-ruthless", 15, "What somebody Ruthless runs makes {n}% more money."),
+  part("n-greedy", 15, "What somebody Greedy runs makes {n}% more money."),
+  part("n-keeps", 5, "Somebody Greedy keeps {n}% of what it makes."),
+  part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
+  part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

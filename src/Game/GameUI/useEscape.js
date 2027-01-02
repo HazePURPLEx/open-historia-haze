@@ -14,19 +14,21 @@ export const pressed = (event) => {
 };
 // Whether a window has Escape now: what is under it, such as the map (PoliticalMap.jsx), leaves the key to it.
 export const escapeTaken = () => open.length > 0;
-export const opened = (close) => {
+// `under`: what lies under everything else, such as the map of space (SpaceMap.jsx). It hears the key last, whenever it came.
+export const opened = (close, under = false) => {
   if (!open.length && typeof window !== "undefined") window.addEventListener("keydown", pressed);
-  open.push(close);
+  if (under) open.unshift(close); else open.push(close);
   return () => {
     const at = open.lastIndexOf(close);
     if (at >= 0) open.splice(at, 1);
     if (!open.length && typeof window !== "undefined") window.removeEventListener("keydown", pressed);
   };
 };
-export const useEscape = (onClose) => {
+// `on`: whether it has the key just now.
+export const useEscape = (onClose, on = true, under = false) => {
   const ref = useRef(onClose);
   ref.current = onClose;
-  useEffect(() => opened(() => ref.current?.()), []);
+  useEffect(() => (on ? opened(() => ref.current?.(), under) : undefined), [on, under]);
 };
 // The same, inside a window whose own code returns early before it could call a hook.
 export const EscapeCloses = ({ onClose }) => { useEscape(onClose); return null; };
@@ -60,6 +62,8 @@ export const openedBeside = (close) => {
     if (!beside.length && typeof window !== "undefined") window.removeEventListener("keydown", heard);
   };
 };
+// The same for a press that somebody else has already heard, and had nothing of its own to close: true if there was something.
+export const closeBeside = () => { if (!beside.length) return false; beside.at(-1)(); return true; };
 export const EscapeClosesBeside = ({ onClose }) => {
   const ref = useRef(onClose);
   ref.current = onClose;

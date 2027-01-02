@@ -58,6 +58,15 @@ export const withBusinessAt = (world, id, spot) => {
   return world;
 };
 
+// The world with where he works (`id`, a job on his sheet) at `spot`: one of his own pins under the name of whoever he works for, which is what the map looks his job up by (lifeOnMap.js).
+export const withWorkAt = (world, id, spot) => {
+  const c = normalizeCharacter(world?.character), job = c.jobs.find((one) => one.id === id);
+  if (!job || !finite(spot?.lng) || !finite(spot?.lat)) return world;
+  const name = normalizePlaceText(job.name), had = c.places.find((one) => normalizePlaceText(one.name) === name);
+  const pin = { ...(had?.id ? { id: had.id } : {}), name: job.name, near: "", lng: spot.lng, lat: spot.lat };
+  return { ...world, character: normalizeCharacter({ ...c, places: [...c.places.filter((one) => normalizePlaceText(one.name) !== name), pin] }) };
+};
+
 // The world with a property bought for `buy` and put at `spot` in one go: { name, category, price, upkeep, homeKind, home }
 // (`home`: he moves in; `value`: what it is worth, where that isn't what he pays). A second of one name is numbered, or the sheet would count it as two of the first.
 export const withPropertyBought = (world, buy, spot, { player = "", date = "" } = {}) => {

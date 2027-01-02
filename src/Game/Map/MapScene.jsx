@@ -26,7 +26,6 @@ import RegionPopup from "../Selection/Regions";
 import CountryInfoPanel from "../Selection/CountryPanel.jsx";
 import UnitPopup from "../Selection/Units";
 import FeaturePopup from "../Selection/Features.jsx";
-import MapRecords from "./MapRecords.jsx";
 import { useWorkerFetchableUrl } from "./useWorkerFetchableUrl.js";
 import { JSON_URLS } from "../../runtime/assets.js";
 import { useFlatMap } from "../PoliticalMap/store.js";
@@ -54,18 +53,16 @@ const MapScene = ({ isGlobe = false, atlasOwner = null }) => {
   // (Until a game's own words are here nobody knows which map it has: neither is begun, or the wrong one would read all it needs for nothing.)
   if (opened && !(world && game)) return null;
   // The flat map draws the countries, their names, the towns, the wars and what is his (PoliticalMap/): this is the ground under it, with the season
-  // and the weather on it from far off, and what that map has not: ice, ships, aircraft, transports, the war room's arrows. Strikes are only handed to
-  // it from here. A unit's own card is still opened from Search.
+  // and the weather on it from far off, and what that map has not: ice, ships, aircraft, transports, the war room's arrows. What this
+  // map knew and told, and the strikes handed to the flat one, stand beside it, in the page (MapRecords.jsx, mounted by GameUI/main.jsx). A unit's own card is still opened from Search.
   if (flat) {
     return (
       <>
-        <MapRecords />
         <SeasonLayers afar />
         <GroundIce />
         <WarRoomLayers />
         <WarRoomMarks />
         <TransportLayers />
-        <StrikeLayers />
         <SeaBattleLayers />
         <FrontWeatherLayers afar />
         <AirLayers />

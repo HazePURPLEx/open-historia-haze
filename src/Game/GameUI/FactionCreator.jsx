@@ -12,6 +12,7 @@
 //
 // mode="person" is the "Play as a person" tab: a name, a colour and who the
 // person is, which the AI reads. No flag and no area: one person holds neither.
+// `nameLater`: the name is asked on the screen that comes after (choose/ChooseYou.jsx).
 
 import ColorPicker from "../../runtime/ColorPicker.jsx";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -66,7 +67,7 @@ const PERSON_CREATOR_TEXTS = {
   descriptionPlaceholder: "Who are you? Your age, your life, where you live and what you want. The AI reads this.",
 };
 
-const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "", homeSet = false, drafts = null }) => {
+const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "", homeSet = false, nameLater = false, drafts = null }) => {
   const person = mode === "person";
   const group = mode === "group";
   // What was written so far, kept by the new-game window (`drafts`, by mode) while the difficulty step stands in this form's place.
@@ -98,7 +99,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
   };
 
   const trimmedName = name.trim();
-  const canCreate = trimmedName.length > 0 && !busy;
+  const canCreate = (nameLater || trimmedName.length > 0) && !busy;
 
   const submit = () => {
     if (!canCreate) return;
@@ -117,7 +118,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
-      <div>
+      {!nameLater && <div>
         <div style={label}>Name</div>
         {/* Not focused on a touch screen, where the keyboard would come up
             over the rest of the form before the player had seen it. */}
@@ -128,7 +129,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
           placeholder={person ? PERSON_CREATOR_TEXTS.namePlaceholder : group ? GROUP_CREATOR_TEXTS.namePlaceholder : "e.g. Free Cascadia, the Provisional Government…"}
           style={field}
         />
-      </div>
+      </div>}
 
       <div style={{ display: "flex", gap: "0.8rem", alignItems: "flex-end" }}>
         <div>
@@ -232,7 +233,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
             padding: "0.55rem",
           }}
         >
-          {busy ? "Creating…" : "Create & play"}
+          {busy ? "Creating…" : nameLater ? "Next" : "Create & play"}
         </button>
         <button type="button" className="oh-tap-row" onClick={onCancel} style={{ ...pill(false), padding: "0.55rem 1rem" }}>Cancel</button>
       </div>

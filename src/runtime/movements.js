@@ -64,6 +64,8 @@ const landOf = (world, country, date) => {
   const at = new Map(ids.map((id) => [id, people(id)]).filter(([, one]) => one?.people > 0));
   return { ids: [...at.keys()], at, people: [...at.values()].reduce((sum, one) => sum + one.people, 0) };
 };
+// How many live in a country now, none where the game has no map.
+export const landPeople = (world, country, date = "") => (mapKnown(world) ? landOf(world, country, date).people : 0);
 // How many are behind it in a country, and what part of its people that is: { n, share }.
 export const behindIt = (world, movement, country, date = "") => {
   if (!movement?.backers || !mapKnown(world)) return { n: 0, share: 0 };
@@ -123,7 +125,7 @@ const settled = (world, movement, date) => {
     for (const each of here) { const n = (GAINS[one.size] || 0) * each.people * (everybody ? each.people / everybody : 1) * reachOf(world); by = id ? added(by, id, n, each) : spread(by, n, each); }
   }
   gains = gains.filter((one) => !due(one));
-  return { ...movement, countries, backers: { began: was?.began || date, ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), given, by } };
+  return { ...movement, countries, backers: { began: was?.began || date, ...(starts.length ? { starts } : {}), ...(gains.length ? { gains } : {}), ...(was?.spoke ? { spoke: was.spoke } : {}), given, by } };
 };
 // How it stands now, by its numbers and by whether it is a party there: a word only ever goes up here.
 const stoodUp = (world, movement, date) => {
@@ -201,6 +203,11 @@ export const movementsDay = (state, { date, from }) => {
 };
 
 // --- By his word ---------------------------------------------------------------------------------------------------------------
+// So many join one of his in a country, because a channel of his spoke for it that month (links/channels.js).
+export const withJoinedMovement = (world, name, { channel, month, n, country }, date) => {
+  const land = mapKnown(world) ? landOf(world, country, date) : null; if (!land?.ids.length || !movementsOf(world).some((one) => one.name === name && one.backers)) return world;
+  return withMovements(world, movementsOf(world).map((one) => (one.name === name ? { ...one, backers: { ...one.backers, spoke: { ...one.backers.spoke, [channel]: month }, by: spread(one.backers.by, n, land) } } : one)));
+};
 // Fewer behind every one of them in a country: some stay at home (standoff.js). `spared`: how much of a province's lose nobody (policeDoor.js).
 export const withFewer = (world, country, part, spared = () => 0) => {
   const ids = new Set(provincesOf(world).filter((one) => same(one.country, country)).map((one) => one.id));
