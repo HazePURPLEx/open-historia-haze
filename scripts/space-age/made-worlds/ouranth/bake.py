@@ -6,22 +6,21 @@ import os
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "../street")]; what = sys.argv[1]; sys.argv[1] = "no"   # (what ../street/bake.py would do by itself as it is read)
 import numpy as np
-import body
-[body.taken(*one) for one in body.USED]   # (before Blender has its own picture of the street: taking a body empties it)
 import street   # (the one beside this file)
 import importlib.util as of_; spec = of_.spec_from_file_location("bounced", os.path.join(HERE, "../street/bake.py")); bake = of_.module_from_spec(spec); spec.loader.exec_module(bake)
 
 
 def sky(w, h, way=0.):
     """Their black sky gives no light. What lights the pearl is a pale light without a source, as all of theirs is: stronger from above, a little rosy from where the star hangs."""
-    v, u = np.meshgrid((np.arange(h) + .5) / h, (np.arange(w) + .5) / w, indexing="ij"); e = (v - .5) * np.pi; a = -(u - .5) * 2 * np.pi; y, z = np.cos(e) * np.sin(a), np.sin(e); up = np.clip(z, 0, 1)[..., None]; star = (np.clip(y, 0, 1) ** 3)[..., None]; c = np.array([.215, .182, .262]) * (.42 + .92 * up) + np.array([.10, .045, .02]) * star; c[z < 0] *= .25; return c
+    v, u = np.meshgrid((np.arange(h) + .5) / h, (np.arange(w) + .5) / w, indexing="ij"); e = (v - .5) * np.pi; a = -(u - .5) * 2 * np.pi; y, z = np.cos(e) * np.sin(a), np.sin(e); up = np.clip(z, 0, 1)[..., None]; star = (np.clip(y, 0, 1) ** 3)[..., None]; c = np.array([.365, .350, .405]) * (.42 + .92 * up) + np.array([.10, .045, .02]) * star; c[z < 0] *= .25; return c
 
 
 def lights(own=bake.lights):
     """Besides its lamps: the star's own light along the avenue. It comes in a little over the star, or the star would stand in its own light."""
-    import bpy; own(); d = bpy.data.lights.new("star", "SUN"); d.energy = .95; d.color = (1., .55, .28); d.angle = .12; o = bpy.data.objects.new("star", d); o.rotation_euler = (np.radians(90 - 13.5), 0, np.pi); bpy.context.collection.objects.link(o)
+    import bpy; own(); d = bpy.data.lights.new("star", "SUN"); d.energy = .80; d.color = (1., .55, .28); d.angle = .12; o = bpy.data.objects.new("star", d); o.rotation_euler = (np.radians(90 - 13.5), 0, np.pi); bpy.context.collection.objects.link(o)
 
 
+made_of = bake.material; bake.material = lambda kind: made_of(bake.clay.GLOW if kind == bake.clay.PANES else kind)   # (Its windows give their own light; the towers' panes of the other street are not theirs.)
 bake.lights = lights; bake.dusk = sky; bake.water = lambda: None
 if what == "look": bake.look(sys.argv[2])
 if what == "lay": os.makedirs(sys.argv[2], exist_ok=True); bake.lay(sys.argv[2])

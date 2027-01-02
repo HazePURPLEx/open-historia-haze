@@ -7,9 +7,9 @@ import { createWalker, EYE } from "../../../../src/Game/Space/walk/walker.js";
 
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
 /** Three places to stand, and what to look at from each. */
-const PLACES = { star: { x: -9, z: 2, turn: -0.03, up: 0.12, says: "Look up the avenue: does the star light the floor the way it does in the picture?" }, hall: { x: 21, z: -69.5, turn: 2.72, up: 0.06, says: "Look over the table: the galaxy, the wall of glass balls, and one of them awake." }, back: { x: 2, z: -88, turn: Math.PI, up: 0.1, says: "Look back down the avenue: the towers, the terraces and the train." } };
+const PLACES = { star: { x: -7.5, z: 3, turn: -0.12, up: 0.12, says: "Look up the avenue: the star, the terraces, and the train on your left." }, hall: { x: 20.6, z: -65.6, turn: 2.28, up: 0.07, says: "Look at the one who is open like a flower, the galaxy over the table and the wall of memories." }, back: { x: 2, z: -88, turn: Math.PI, up: 0.1, says: "Look back down the avenue: the towers, the terraces and the train." } };
 let it = null, walker = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0; const took = [];
-const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5));
+const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, tier === "maximum" ? 2 : 1.5));
 const look = () => { const { me } = walker, c = it.camera, level = Math.cos(me.up), y = me.y + EYE + Math.sin(me.steps * 4.4) * 0.016 * Math.min(1, Math.hypot(me.vx, me.vz)); c.position.set(me.x, y, me.z); c.lookAt(me.x + Math.sin(me.turn) * level, y + Math.sin(me.up), me.z - Math.cos(me.turn) * level); it.follow(me.x, me.z); };
 const stand = (name) => { const { says, ...at } = PLACES[name]; Object.assign(walker.me, at, { y: 0, vx: 0, vz: 0 }); $("says").textContent = says; for (const one of Object.keys(PLACES)) $(one).setAttribute("aria-pressed", String(one === name)); };
 const turn = (now) => {
@@ -17,7 +17,7 @@ const turn = (now) => {
   if (now - said > 500) { let most = 0; for (let n = 1; n < took.length; n += 1) most = Math.max(most, took[n] - took[n - 1]); $("told").textContent = `${took.length - 1} pictures a second, longest ${Math.round(most)} ms`; $("more").textContent = `${(told.triangles / 1e6).toFixed(1)} million triangles in ${told.calls} pieces`; said = now; }
 };
 const say = () => { for (const one of TIERS) $(one).setAttribute("aria-pressed", String(one === tier)); };
-const graphics = (how) => { if (!it || tier === how) return; tier = how; say(); it.graphics(tier); took.length = 0; };
+const graphics = (how) => { if (!it || tier === how) return; tier = how; say(); it.graphics(tier); size(); took.length = 0; };
 const go = async () => {
   $("go").hidden = true; $("wait").hidden = false; const from = performance.now();
   try {
