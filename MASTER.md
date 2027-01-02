@@ -180,6 +180,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **2 January**
+- 15:42 · BASE READY: `try/editor` `629b77459` (back to `ff8bc9b25`). The worlds, city and portals of the Liss are in, switched off: one word at the build, `VITE_MADE_WORLDS`, and everything asks `src/runtime/space/madeSwitch.js`. Who asks and what isn't hidden: `docs/integration/worlds/liss-switch.md`. Also in: "Create Scenario" begins on Fate's map as one person, and leaving a great people's city for another planet no longer stops the game. Only the owner's word opens the Liss.
 - 15:40 · Roads and the eleven buildings of the new colonies are finished as trial code: `claude/project-thread-gttijh`, `bd345aed8`, `docs/integration/worlds/colony-roads-and-buildings.md`. The game doesn't load them yet; they go out with the other new worlds.
 - 15:40 · The 27 kinds of empty planets, the giants' moons and the Sun's planets are connected to the game, switched off: `claude/project-thread-w0timo`, `7e2e0bc5b`. Not joined yet.
 - 15:30 · The new main screen is in `try/editor` (`ff8bc9b25`; back to `db6afbec4`) and is out as Windows 0.0.73 (`38f49435f`, pull request 432). With it, switched off: owners in space with books of their own. Whoever builds on an older base: merge `try/editor` first.
