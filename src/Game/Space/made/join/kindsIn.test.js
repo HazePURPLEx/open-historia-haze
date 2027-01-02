@@ -8,6 +8,7 @@ import { groundOfWorld } from "../../open/real.js";
 import { heightTo } from "../../world/worldMaps.js";
 import { KINDS } from "../kinds/index.js";
 import { shapesOn } from "./heights.js";
+import { seenFrom } from "./fromSpace.js";
 import { KINDS_IN, kindIn, SUNS_IN } from "./kindsIn.js";
 import { madeOn } from "./which.js";
 
@@ -28,3 +29,4 @@ test("on each of them a colony stands on level ground, above any sea, and what l
     assert.ok(Math.max(...highs) - Math.min(...highs) < 25, `${place}: ${Math.max(...highs) - Math.min(...highs)} m`);
   }
 });
+test("none of their globes is black", () => { for (const place of ONES) { const bars = barsOf(place), sea = bars.water >= 0.12 && place.startsWith("p:") ? -1900 : -9900, { grows } = seenFrom(madeOn(place, bars, true), level(sea), sea); assert.ok(Math.max(...[1, 3, 5].map((n) => parseInt(grows.dry.slice(n, n + 2), 16))) > 30, `${place}: ${grows.dry}`); } });

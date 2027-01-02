@@ -1,12 +1,24 @@
 # Empty planets as made worlds: where it stands
 
-All 27 ordinary kinds, the giants' moons in seven looks and the ten worlds of our own Sun are made (`src/Game/Space/made/kinds/`), each with a night. Nothing of it is in the game yet: all worlds change in one update.
+All 27 ordinary kinds, the giants' moons in seven looks and the ten worlds of our own Sun are made (`src/Game/Space/made/kinds/`), each with a night. All of it is joined to the game behind the switch `VITE_MADE_WORLDS=1` (see "In the game"); players get all new worlds in one update.
 
 - Look at some: `GRAPHICS=high node scripts/space-age/made-worlds/kinds.mjs <folder> start,near,right,hill p:trappist-1:1`. Page to walk on: `wildBuild.mjs`. Tests: `kinds.test.js`.
 - `kinds/parts.js` `settled`: `with` (smaller things round a mark), `over` (he looks down over a drop), `water` (he looks at a shore), `facing` (how far off the sun he looks as he arrives), `broad` and `foot` of a mark. He starts where the sun reaches the ground.
 - More of `settled`: `brink` (at the very edge, looking along it), `toward` and `free` (which way he looks, and no land higher there: moons, `underGiant`), `beside` ([[row of `land`, name], …] with `water`: he comes down at the edge of such places, as over a rift of lava).
 - `HOUR=night` photographs the night, `AT=lng,lat` another place of the planet. One globe from space: `globe.mjs <file.png> <place>`.
 - `skyOf`: `seen` is how bright the picture is; worlds of black stone need more.
+
+## In the game (2 January 2027, `claude/project-thread-w0timo`)
+Which places: `made/join/kindsIn.js`, `KINDS_IN` (kinds of planets and looks of moons) and `SUNS_IN` (the Sun's). A name taken out of a list gives that world its old look back. Left out on purpose: the homes of peoples, and every world that is one of a kind. With nothing or `liss` in the switch no planet changes.
+
+- **Every shape of land a page shows is there** (`NARROW` in `join/heights.js`; `kindsIn.test.js` finds one that is missing). Rifts, canyons, gorges, furrows, coasts, ripples, pancakes, islands and pools are new in it.
+- **Lava, acid and brine** lie level at the height the description gives them, and are ground one walks on. They hurt nobody. The glow on the ground lies where the globe's glow is.
+- **The worlds' own looks** (`made/ownLook.js`: ice one sees into, molten, layered) are drawn on the ball (`onBall` in `join/ground.js`).
+- **Seas** keep the coasts and the depth of the world's own map.
+- **From space:** the globe has the mean colour of the real land, with its slopes and mountains (`groundMean` in `join/fromSpace.js`), and no white poles where the ground knows no ice.
+- **Tools:** `agree.mjs` photographs one place from space to the ground and says how far the colours are apart and what it takes to draw; `rooms.mjs` counts where a ship finds room, today and now.
+
+Landing: every named place has room within six kilometres, on all of them. Of 100 places spread over a whole world clearly fewer have room right below the ship than today on rivers of fire (85, was 98), yellow sands (84, was 100), cratered plains (87, was 98), the furrowed moon (85, was 95) and Pluto (74, was 95); on most others there are more. Where there is none the ship takes the nearest, as it always did. Mars wasn't counted.
 
 ## What gives a bare world its mood
 1. A low sun, 7 to 15 degrees, in the picture as he arrives.
