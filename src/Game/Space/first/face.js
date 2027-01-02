@@ -1,5 +1,6 @@
 /*! Open Historia — first person: everything that is written over the picture while somebody walks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One display for everywhere he walks. It is quiet: what isn't needed just now isn't there. Every word comes from its host, but for WORDS. Plain elements, written to only when something has changed, so it costs nothing beside the picture. Its looks are first.css.
+import { createScope } from "./scope.js";
 import { iconOf } from "./icons.js";
 
 export const WORDS = Object.freeze({ north: "N", east: "E", south: "S", west: "W", bare: "Empty hands", bag: "What you carry", close: "Close", nothing: "Nothing yet", tools: "Tools", weapons: "Weapons", powers: "Powers", finds: "Found", inHand: "In your hand", take: "Take it in your hand", away: "Put it away", wheel: "Hold for what is in your hand", bagKey: "What you carry", does: "Do it" });
@@ -18,6 +19,7 @@ export const createFace = (root, { words = WORDS, onUse = () => {}, onTake = () 
   let sized = "", size = 16; const letter = () => { const now = `${innerWidth} ${innerHeight}`; if (now !== sized) { sized = now; size = parseFloat(getComputedStyle(all).fontSize) || 16; } return size; };
   // The compass: a strip of strokes that slides, and what lies there on it.
   const compass = put("compass"), strokes = put("strokes", "div", compass), needle = put("needle", "i", compass), marks = new Map(); needle.setAttribute("aria-hidden", "true"); const dashes = []; for (let n = 0; n < 24; n += 1) { const e = make("i", n % 6 ? "" : "fp-main", n % 6 ? "" : [words.north, words.east, words.south, words.west][n / 6]); strokes.append(e); dashes.push(e); }
+  const scope = createScope(); all.prepend(scope.root); let faced_ = 0, raised_ = 0;
   const goal = put("goal"), goalHead = make("b"), goalMore = make("span"); goal.append(goalHead, goalMore); const crew = put("crew", "ul");
   const cross = put("cross"); for (let n = 0; n < 4; n += 1) cross.append(make("i")); const dot = put("dot"), struck = put("struck");
   const frame = put("frame"); for (let n = 0; n < 4; n += 1) frame.append(make("i")); const offer = put("offer", "button"), offerKey = make("kbd", "", "E"), offerText = make("span"), offerName = make("b"), offerDoes = make("em"); offer.type = "button"; offerText.append(offerName, offerDoes); offer.append(offerKey, offerText); offer.addEventListener("click", () => { offer.blur(); onUse(); });
@@ -40,10 +42,11 @@ export const createFace = (root, { words = WORDS, onUse = () => {}, onTake = () 
     /** Something small that has happened: one line for a few seconds. */ tells(text, long = 5) { said(line, text); lineTill = seconds + long; }, /** Something to read. */ reads(head, body) { said(cardHead, head); said(cardBody, body); cardTill = seconds + Math.max(7, body.length * 0.065); }, /** He has read it, or goes on. */ shuts() { cardTill = 0; },
     /** What he holds has changed: its name, and what the mouse does with it, for a moment. */ holds(item) { said(handName, item?.name || words.bare); said(handHow, item?.how || ""); handTill = seconds + (item?.how ? 6 : 1.6); }, /** The keys, for a while after he has come. */ begins() { keysTill = seconds + 14; },
     /** Where the last hit came from: `a`, against where he looks, to the right. */ hit(a) { struck.style.transform = `rotate(${a}rad)`; hitLeft = 1; },
-    /** One picture: { turn, from: { x, z }, marks: [{ id, name, x, y, z }], blind, floats: whether marks are also written where they lie, target: { name, does, can, x, y, z, wide (metres; 0: nothing to point at, as in a seat) } | null, meters: [{ id, name, part, note, always }], goal: { head, more } | null, crew: [{ name, state }], cross: { gap } | null, kept, project(x, y, z) → { x, y, ahead }, quiet: nothing of it just now }. */
+    /** One picture: { turn, from: { x, z }, marks: [{ id, name, x, y, z }], blind, floats: whether marks are also written where they lie, target: { name, does, can, x, y, z, wide (metres; 0: nothing to point at, as in a seat) } | null, meters: [{ id, name, part, note, always }], goal: { head, more } | null, crew: [{ name, state }], cross: { gap } | null, kept, project(x, y, z) → { x, y, ahead }, quiet: nothing of it just now, scope: he looks through one, up: how far up he looks, kick: a shot has just gone, 0 to 1 }. */
     show(dt, s) {
       seconds += dt; if (s.quiet) { all.dataset.quiet = ""; } else delete all.dataset.quiet;
       const degrees = s.turn; for (let n = 0; n < 24; n += 1) { const a = turned((n / 24) * TAU - degrees), off = Math.abs(a) / SEES; hides(dashes[n], off > 1); if (off <= 1) { dashes[n].style.transform = `translateX(${((a / SEES) * 17).toFixed(3)}em)`; dashes[n].style.opacity = (Math.min(1, (1 - off) * 4) * 0.8).toFixed(2); } }
+      const round = turned(s.turn - faced_), up_ = (s.up || 0) - raised_; faced_ = s.turn; raised_ = s.up || 0; scope.show(dt, Boolean(s.scope), round, up_, s.kick || 0); if (s.scope) all.dataset.scope = ""; else delete all.dataset.scope;
       if (s.blind) compass.dataset.blind = ""; else delete compass.dataset.blind;
       // Only what he faces most nearly says its name; the others are marks.
       const now = new Set(), list = s.marks.map((one) => ({ one, ...onCompass(one, s.from, s.turn) })), faced = list.reduce((best, each) => (Math.abs(each.a) < (best ? Math.abs(best.a) : 0.2) ? each : best), null);

@@ -167,6 +167,23 @@ def lit(seed, on): s = 0.55 if on else 0.4; t = t_of(s); x = torch(seed, s, 96, 
 def cuts(seed): x = heavy(seed)[:, 0]; s = 0.95; out = pad(x, n_of(s)); put(out, sizzle(seed + 3, 0.9)[:, 0], 0.01, 0.55); return placed(out, 2, 0.1)
 def clang(seed): s = 1.1; x = rings(s, seed, 30, 900, 9000, 0.6, 0.3) * 0.7 + burst(s, seed + 1, 2000, 14000, 0.003) + burst(s, seed + 2, 180, 900, 0.012) * 0.6; return placed(np.tanh(x * 1.1), 3, 0.35)
 
+# ---- Lightning out of a hand ----
+def arcs(seed, s, many, loud):
+    """Snaps in clumps, as a spark finds a new way and holds it for a moment: each clump is a string of snaps that come faster and faster."""
+    r = rng(seed); out = np.zeros(n_of(s) + n_of(0.3))
+    for _ in range(many):
+        at = r.uniform(0, s); gap = r.uniform(0.004, 0.014); k = r.pareto(1.6) * 0.3 + 0.2
+        for _ in range(int(r.integers(3, 16))): m = r.uniform(0.0009, 0.0035); put(out, lightning(int(r.integers(1, 10 ** 6)), m * 8, 9000) * np.exp(-t_of(m * 8) / m) + pad(push(0.00018), n_of(m * 8)) * 0.7, at, min(k, 1.6) * r.uniform(0.4, 1)); at += gap * r.uniform(0.5, 1.6); gap *= 0.93
+    return out[:n_of(s)] * loud
+def strike(seed):
+    """A bolt close by: the air is torn, then the crack, two or three more down the same way, and the land rolls after it."""
+    s = 2.6; n = n_of(s); r = rng(seed); x = np.zeros(n); put(x, lightning(seed, 0.030, 9000), 0, 0.7); at = 0.014
+    for k in range(4):
+        m = (1.0, 0.62, 0.74, 0.34)[k]; put(x, push(0.0007), at, 1.7 * m); put(x, push(0.0038), at, 1.0 * m); put(x, burst(0.30, seed + 11 + k, 1100, 15000, 0.011 + 0.006 * k), at, 1.15 * m); put(x, burst(0.4, seed + 21 + k, 160, 1100, 0.040), at, 0.75 * m); put(x, lightning(seed + 31 + k, 0.16, 5200), at, 0.9 * m); at += r.uniform(0.038, 0.072)
+    put(x, arcs(seed + 41, 0.7, 16, 0.35) * np.exp(-t_of(0.7) / 0.28), 0.12); roll = sweep_noise(2.2, seed + 51, 70 + 900 * np.exp(-t_of(2.2) / 0.35)) * np.exp(-t_of(2.2) / 0.42) * (0.6 + 0.4 * np.clip(low(noise(2.2, seed + 52), 5) * 30, -1, 1)); put(x, roll, 0.05, 0.10)
+    dry = np.tanh(x * 1.2); out = np.stack([dry * 0.95 + fftconvolve(dry, street(5, 1.5, 1.0)[:, c])[:n] * 0.34 for c in range(2)], 1); return ends(level(squash(high(out, 30), 0.24, 4, back=0.10)), 0.4)
+def arc(seed, s): x = torch(seed, s, 100, 1.6, 0.35) * 0.07 + arcs(seed + 3, s, int(s * 11), 1.0); return np.tanh(high(x, 90) * 1.2)
+
 # ---- What bursts ----
 def bang(seed, s=3.4, big=1.0):
     """(Under it a real shotgun and a real rifle, slowed down to less than half.)"""
@@ -212,6 +229,8 @@ def everything():
     for n in range(3): yield f"crack-{n + 1}", lambda s=7000 + n * 7: ends(level(glass(s, False), 0.6)), 72; yield f"shatter-{n + 1}", lambda s=7100 + n * 7: ends(level(glass(s, True), 0.85)), 80
     for how in ("hit", "head", "died"): yield f"tick-{how}", lambda h=how: ends(level(tick(7200 + len(h), h), 0.6), 0.02), 72
     yield "sword-lit", lambda: level(lit(7300, True), 0.8), 72; yield "sword-out", lambda: level(lit(7310, False), 0.6), 64; yield "sword-hum", lambda: level(np.tanh(around(lambda q: torch(7320, q, 96, 0.35, 0.35), 3.0)), 0.5), 72; yield "charge", lambda: ends(level(winds(7400), 0.5), 0.01), 72
+    for n in range(3): yield f"strike-{n + 1}", lambda s=7600 + n * 60: strike(s), 96
+    yield "arc-hum", lambda: level(around(lambda q: arc(7800, q), 3.0), 0.6), 80
     for name, x in [("mag-out", lambda: clack(7500, 1.3, 0.6) * 0.8 + pad(slides(7501, 0.12), n_of(0.16))), ("mag-in", lambda: clack(7510, 1.7, 1.0)), ("bolt", lambda: clack(7520, 1.2, 1.1)), ("shell", lambda: clack(7530, 0.9, 0.7))]: yield name, lambda x=x: ends(level(placed(x(), 2, 0.12, 0.35), 0.6)), 72
 
 if __name__ == "__main__":

@@ -70,6 +70,11 @@ GRAPHICS=low SIZE=1280x720 node scripts/space-age/made-worlds/firstPlay.mjs <fol
 - Colonies, cities, ships and stations. The display has what they need (crew, hits, goal), but is connected to none of them.
 - The update notice and the strings in `public/lang/catalog-en.json`: they come when it goes into the game.
 
+## Sound and sights
+
+- Lightning: `strike-1..3` when it leaves the hand, `arc-hum` while it waits between the fingers (`public/audio/arms`, made by `scripts/space-age/sound/arms.py`, no recordings; `sounds.readies("lightning")`, `strikes()`, `arcs(much)` in `arms/sounds.js`).
+- Every weapon with `scope: true` shows the scope (`first/scope.js`): the tube's dark edge slides when one turns or fires, the cross stays where the shot goes.
+
 ## Trap
 
 `requestAnimationFrame` can give a time from before a long load ended. Time then ran backwards by as long as the load took; from about 17 seconds on, the brightness of the flash's lamp became no number, and everything near was black (the owner's first try, 2 January). Every page hands on `Math.max(0, ...)`, and `arms/hold.js` guards itself as well.

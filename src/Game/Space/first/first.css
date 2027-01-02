@@ -118,3 +118,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .fp-compass[data-blind] .fp-strokes { animation: none; } }
 .fp-floats > [data-bare] b, .fp-floats > [data-bare] span { visibility: hidden; }
+.fp-scope { height: 100%; inset: 0; position: absolute; width: 100%; }
+.fp[data-scope] > .fp-goal, .fp[data-scope] > .fp-keys { visibility: hidden; }
