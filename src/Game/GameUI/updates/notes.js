@@ -88,6 +88,7 @@ const NEW_UPDATES = [
         { heading: "They want your land", icon: "flag", items: [
           "A friendly rival asks to buy your land, and takes no for an answer.",
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
           "The Hurn may come for tribute once you have met them.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [

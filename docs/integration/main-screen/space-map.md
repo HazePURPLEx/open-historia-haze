@@ -46,3 +46,14 @@ Update notice `2027-01-lanes-between-the-stars`, a major one with a theme of its
 - The last day of a job in space and his own arrival were tested, but not waited for in the running game.
 - If a find is argued over by two colonies and one of them is gone, its card has a fault and the page of space closes. Seen only in a game changed by hand; older than this work.
 - Not checked: Windows itself, a shared game.
+
+## A rival's fleet on its way to him (2 January 2027)
+
+What `runtime/space/owners/quarrels.js` and `loans.js` keep is now on the map of space and in what stops time.
+
+- `runtime/space/owners/coming.js`: `comingTo(world, date)` gives the fleets that come (a nation's or company's warships from the Earth, a house of the Hurn and Ruzhan from their own homes), `lastDays(world, date)` the day before each is there, and the day before a loan is late.
+- `fleetsOfOthers` has them first, with `comes: true`. The same warships aren't drawn a second time where they came from. A great people's fleet has its people's light colour.
+- A press on such a fleet opens the usual card at the right, with `RivalCard` in it: pay, bluff or fight.
+- `dueStops.js` stops a skip and running time on those days, under the one rule `n-due`, whose words now say so. Running time and a skip in space also stop on the day somebody says that they come.
+- Not done: an ordinary skip of more than half a year can begin before a rival has said anything and end after it was there. The stop is worked out from what is known as the skip begins.
+- The Hurn and Ruzhan set out on the day they speak and are there on the day the record has, whatever their engines would take.
