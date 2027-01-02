@@ -34,7 +34,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // The cards that come to him without the AI (lifeCards/).
   "lifeCards",
   // What people are like (nature/).
-  "nature"]);
+  "nature",
+  // What people are up to (schemes/).
+  "schemes"]);
 // (In a game with others in space, what they have goes back too: owners/books.js.)
 const OTHERS = Object.freeze([...MOMENT_SECTIONS, "spaceOwners", "spaceShared"]), keptOf = (world) => (world?.spaceOwners ? OTHERS : MOMENT_SECTIONS);
 export const MOMENTS_MOST = 12;

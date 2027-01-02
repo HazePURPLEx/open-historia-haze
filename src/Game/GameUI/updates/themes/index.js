@@ -33,6 +33,7 @@ import { DOUBLE_LIFE_CHROME } from "./doubleLifeChrome.js";
 import { ENGINE_ROOM_CHROME } from "./engineRoomChrome.js";
 import { AFTER_HOURS_CHROME } from "./afterHoursChrome.js";
 import { OAK_CHROME } from "./familyOakChrome.js";
+import { STRING_CHROME } from "./redStringChrome.js";
 import { HOMES_CHROME } from "./homesChrome.js";
 import { MOSAIC_CHROME } from "./mosaicChrome.js";
 import { WONDERS_CHROME } from "./wondersChrome.js";
@@ -115,6 +116,7 @@ export const THEMES = Object.freeze({
   theCrew: { Page: lazy(() => import("./TheCrew.jsx")), chrome: THE_CREW_CHROME },
   bornWith: { Page: lazy(() => import("./BornWith.jsx")), chrome: BORN_CHROME },
   mosaic: { Page: lazy(() => import("./Mosaic.jsx")), chrome: MOSAIC_CHROME },
+  redString: { Page: lazy(() => import("./RedString.jsx")), chrome: STRING_CHROME },
   familyOak: { Page: lazy(() => import("./FamilyOak.jsx")), chrome: OAK_CHROME },
   homes: { Page: lazy(() => import("./Homes.jsx")), chrome: HOMES_CHROME },
   doubleLife: { Page: lazy(() => import("./DoubleLife.jsx")), chrome: DOUBLE_LIFE_CHROME },

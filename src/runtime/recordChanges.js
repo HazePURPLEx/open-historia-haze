@@ -46,6 +46,7 @@ import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { plotsKept, plotsMoved } from "./plots.js";
 import { markersKept, markersMoved } from "./ownMarkers.js";
 import { cardsBack, cardsMoved, cardsRead } from "./lifeCards/kept.js";
+import { schemesBack, schemesMoved, schemesRead } from "./schemes/kept.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeReligions, religionsBack } from "./religions/kept.js";
 import { religionsMoved } from "./religions/religions.js";
@@ -60,7 +61,7 @@ import { normalizeWeb, webMoved } from "./theWeb.js";
 // A day as it is read on the record of changes.
 const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards", "nature", "spaceOwners", "spaceShared"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards", "schemes", "nature", "spaceOwners", "spaceShared"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -84,6 +85,8 @@ const NORMALIZE = {
   ownMarkers: markersKept,
   // The cards that come to him without the AI, and what he answered (lifeCards/).
   lifeCards: cardsRead,
+  // What people are up to (schemes/).
+  schemes: schemesRead,
   // What people are like (nature/).
   nature: value => (value && typeof value === "object" && !Array.isArray(value) ? value : {}),
   // The Architect's web (theWeb.js).
@@ -170,7 +173,7 @@ const wholeList = (key, idOf) => (now, was) => {
 const RESTORE = {
   taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
   plots: wholeList("plots", (row) => row.id), ownMarkers: wholeList("ownMarkers", (row) => row.id),
-  lifeCards: cardsBack,
+  lifeCards: cardsBack, schemes: schemesBack,
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, religions: religionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
@@ -191,6 +194,7 @@ const keptOf = (key, before, after) => {
   if (key === "phone") return [...phoneContactSnapshot(before, after), ...phoneSentSnapshot(before, after)];
   if (key === "offices") return officesMoved(before, after);
   if (key === "regions") return regionsMoved(before, after);
+  if (key === "schemes") return { was: schemesRead(before), now: schemesRead(after) };
   if (key === "religions") return { was: NORMALIZE.religions(before), now: NORMALIZE.religions(after) };
   const was = NORMALIZE[key](before);
   if (RESTORE[key]) return was;
@@ -688,7 +692,7 @@ const NOTES_OF = {
   plots: plotsMoved,
   web: webMoved,
   house: houseMoved,
-  taken: takenMoved, ownMarkers: markersMoved, lifeCards: cardsMoved,
+  taken: takenMoved, ownMarkers: markersMoved, lifeCards: cardsMoved, schemes: schemesMoved,
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, spaceOwners: () => ["What others have in space changed"], spaceShared: () => [], net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";

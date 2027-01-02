@@ -833,7 +833,23 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// People with plans of their own (runtime/schemes): friends, rivals and two families, for and against the player. A number of 0, or a deleted one, does nothing.
+export const SCHEMES = Object.freeze([
+  { id: "sc-against", usual: 1, only: true, text: "Somebody who doesn't like you can have a plan against you: to talk you down, to get at your money, to win over a friend of yours or to hire away your crew. Deleted, nobody does." },
+  part("sc-families", 2, "{n} families of the game's own come into your life, the first after about a month. They can become friends or rivals.", { high: 2 }),
+  part("sc-start", 30, "Each week somebody begins a plan of their own in {n} of 100 cases."),
+  part("sc-most", 3, "Other people have at most {n} plans under way that concern you.", { high: 12 }),
+  part("sc-step", 3, "A plan of theirs has four steps, and each takes {n} weeks.", { none: 3, high: 52 }),
+  part("sc-notice", 30, "At each step of a plan against you, you hear of it in {n} of 100 cases."),
+  part("sc-friends", 20, "Each friend who is Loyal or Suspicious, up to two, adds {n} to that."),
+  part("sc-money", 5, "A plan that gets at your money takes {n}% of what you have."),
+  part("sc-yours", 2, "You can have {n} plans of your own under way at once.", { ...never, high: 12 }),
+  part("sc-weeks", 6, "A plan of yours takes {n} weeks, one less for each friend who helps, and never under two.", { none: 2, high: 52 }),
+  part("sc-apart", 10, "There are at least {n} days between two cards about people's plans, unless one says how something ended or what you have found out.", { high: 365 }),
+  part("sc-memory", 5, "What you did to somebody is forgotten little by little, over {n} years.", { high: 100 }),
+  part("sc-crew", 20, "What you do about trouble aboard moves what one of your crew thinks of you by up to {n} of 100."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...SCHEMES, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

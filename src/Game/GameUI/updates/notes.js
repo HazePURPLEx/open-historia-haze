@@ -55,6 +55,33 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/schemes/, GameUI/people/PlansPage.jsx
+  {
+    id: "2027-01-people-with-plans",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "redString",
+      title: "People with plans of their own",
+      lead: "Your friends want things. So do the people who can’t stand you, and so do two families who are about to move in round the corner.",
+      sections: [
+        { icon: "people", heading: "What people want", items: [
+          "A friend may open a café, go after a better job, or ask to come along on your ship. Help them, or don’t: they remember either.",
+          "Somebody who can’t stand you may be after your name, your money, a friend or your crew. You often hear of it first, and can do something about it.",
+        ] },
+        { icon: "flag", heading: "Two families", items: [
+          "Each has a head, grown-up children, a trade and something it wants. Be their friend, their rival, or play one against the other.",
+        ] },
+        { icon: "chess", heading: "Plans of your own", items: [
+          "Win somebody over, dig up what they hide, turn one of a family to your side, or break a family’s hold. Take a friend along for better odds.",
+          "Everything is under People, in “What people are up to”.",
+        ] },
+        { icon: "ship", heading: "Friends aboard", items: [
+          "Ask a friend to work on your ship. They come for half the pay, and bring their quarrels with them.",
+        ] },
+      ],
+    }],
+  },
   // Space/zoom/ (lanesOn.js, othersOn.js, lean.js, goodsShown.js), Space/send/, Space/galaxy/Dark.jsx, runtime/space/map/, runtime/dueStops.js
   {
     id: "2027-01-lanes-between-the-stars",
