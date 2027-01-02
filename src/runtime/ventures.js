@@ -136,8 +136,10 @@ export const FADE_A_MONTH = 0.05;
 export const LAUNCH_CROWD_FROM = 90;
 export const launchCrowd = (venture) => (Number(venture?.quality) >= LAUNCH_CROWD_FROM && !isPlace(venture) && !isClientWork(venture)
   ? Math.min(reachOf(venture) > 0 ? reachOf(venture) : Infinity, Math.round(1000 * 1.25 ** (Number(venture.quality) - 70))) : 0);
+// How much of the usual trade the street of one he bought on the map has (streetTrade.js): 1 where nobody has said. Its room, and the people it needs for it, go by that.
+export const streetOf = (venture) => (Number(venture?.street) > 0 ? Number(venture.street) : 1);
 // How many a place's locations hold in all.
-export const roomIn = (venture) => Math.round(Math.max(1, Number(venture?.sites) || 1) * (VENTURE_KINDS[venture?.kind]?.holds || 0) * crowdBy(venture));
+export const roomIn = (venture) => Math.round(Math.max(1, Number(venture?.sites) || 1) * (VENTURE_KINDS[venture?.kind]?.holds || 0) * streetOf(venture) * crowdBy(venture));
 export const reachOf = (venture) => {
   const kind = VENTURE_KINDS[venture?.kind], crowd = crowdBy(venture);
   const room = isPlace(venture) ? roomIn(venture) : isClientWork(venture) ? Math.min(Math.round(kind.reach * crowd), clientRoom(venture)) : 0;
@@ -208,7 +210,7 @@ export const staffNeeded = (venture, boost = NO_BOOST) => {
   if (venture?.aiRun && !isPlace(venture)) return 0;
   const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0, able = (boost?.capacity || 1) * workBy(venture);
   // A place's locations each need their own; a client firm's clients, all it has but what he does himself.
-  if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff) / able) : 0;
+  if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff * streetOf(venture)) / able) : 0;
   if (isClientWork(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.max(0, Math.ceil((Number(venture.audience) || 0) / (per * able * crowdBy(venture))) - 1) : 0;
   if (!per || venture?.orders > 0 || !GROWING_STAGES.includes(venture?.stage)) return 0;
   return Math.min(Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * able)), staffItCanPay(venture));
@@ -503,6 +505,7 @@ const tradeOf = (raw, kind = "business") => {
     ...(VENTURE_KINDS[kind]?.type === "place" ? {
       sites: Math.min(VENTURE_KINDS[kind].most, Math.max(1, whole(raw.sites))),
       siteRent: cents(Math.max(0, number(raw.siteRent, VENTURE_KINDS[kind].siteRent))),
+      ...(Number(raw.street) > 0 ? { street: Math.round(Math.min(10, Number(raw.street)) * 1000) / 1000 } : {}),
       ...(whole(raw.opening) ? { opening: Math.min(50, whole(raw.opening)) } : {}),
       ...(dateOf(raw.openedOn) ? { openedOn: dateOf(raw.openedOn) } : {}),
     } : {}),
@@ -1475,7 +1478,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       delete next.owed;
     }
     // A place opening more locations: those he asked for, or its manager's when it is nearly full, each with its staff;
-    // none past what its payer can pay. One he asked for and cannot pay waits.
+    // none past what its payer can pay. (One he bought on the map is that very place: another opens only when he asks.) One he asked for and cannot pay waits.
     let openCost = 0;
     if (isPlace(next) && GROWING_STAGES.includes(next.stage)) {
       const kind = VENTURE_KINDS[next.kind];
@@ -1484,11 +1487,11 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       const last = next.openedOn || next.started || "";
       const due = !isGameDate(last) || diffGameDays(last, to) >= SITE_EVERY_DAYS;
       const asked = next.opening || 0;
-      const wants = asked || (next.auto && !control.staff && due && monthlyIncome(next, boost) > next.costs && next.audience >= roomIn(next) * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
+      const wants = asked || (next.auto && !next.street && !control.staff && due && monthlyIncome(next, boost) > next.costs && next.audience >= roomIn(next) * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
       const opens = Math.min(wants, kind.most - next.sites, has === Infinity ? wants : Math.floor((has * (asked ? 1 : SITE_FUNDS)) / kind.siteCost));
       if (opens > 0) {
         next.sites += opens;
-        if (!control.staff) next.staff = (Number(next.staff) || 0) + opens * kind.siteStaff;
+        if (!control.staff) next.staff = (Number(next.staff) || 0) + Math.ceil(opens * kind.siteStaff * streetOf(next));
         next.openedOn = to;
         openCost = opens * kind.siteCost;
         notes.push(`${venture.name}: opened ${opens} more location${opens === 1 ? "" : "s"} for ${money(openCost)}, ${next.sites} in all`);
@@ -1780,7 +1783,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
     beforeLaunch(venture) ? `${venture.stage}: NOT OUT YET, ${launchText(venture)}. Nobody but him and those he shows it to has it` : `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${place ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its locations hold` : isClientWork(venture) ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its people can handle` : venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
-    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${Math.round(roomIn(venture) / venture.sites).toLocaleString("en-GB")}, ${typed.siteStaff} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
+    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${Math.round(roomIn(venture) / venture.sites).toLocaleString("en-GB")}, ${Math.ceil(typed.siteStaff * streetOf(venture))} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
     isClientWork(venture) && venture.audience >= reachOf(venture) ? "its people are full: it takes on no more clients until it hires" : "",
     priceOver(venture) > 1.05 ? "charges more than people think it worth: it wins fewer and loses more" : "",
     `quality ${venture.quality}/100; momentum ${venture.momentum}`,

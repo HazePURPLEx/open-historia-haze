@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DRUGS, canOffer, drugById, hisDrugs, highText, offerText, onNow, saidYes, takeOne, theirHighText, tookIt, withoutTakes } from "./drugs.js";
-import { ARMOURY, BLACK_MARKET, SHOP, buyFrom, goodsById } from "./shop.js";
+import { ARMOURY, BLACK_MARKET, SHELVES, SHOP, buyFrom, goodsById } from "./shop.js";
 import { ARMS, armsWithHim } from "./carriedArms.js";
 import { withArm } from "./bodyScreen.js";
 import { beginBuild } from "./workshopRecords.js";
@@ -116,4 +116,15 @@ test("a weapon he builds is one among his things, never a robot; and he can say 
   assert.deepEqual([item.name, item.arm, item.category, item.quantity, item.slot], ["Sunbeam", "beam", "Weapons", 2, "right-hand"]); assert.equal(isWorker(c.builds[0]), false);
   assert.equal(beginBuild([], { name: "Beam rifle", size: "gadget" }, day).build.arm, undefined, "not by its name");
   const marked = normalizeCharacter(withArm(c, item.id, "coil")); assert.equal(marked.possessions[0].arm, "coil"); assert.equal(normalizeCharacter(withArm(marked, item.id, "")).possessions[0].arm, undefined);
+});
+test("food is a thing of his that is eaten, and nobody is any different for it", () => {
+  const bought = buyFrom(world(), "United Kingdom", { id: "loaf-of-bread", date: day, at: "Corner Shop, London" }), loaf = things(bought.world)[0];
+  assert.equal(loaf.takes, "food"); assert.equal(loaf.per, 8); assert.match(JSON.stringify(normalizeCharacter(bought.world.character).ledger), /Bought at Corner Shop, London: Loaf of bread/);
+  const ate = takeOne(bought.world, loaf.id, day);
+  assert.equal(things(ate.world)[0].left, 7); assert.deepEqual(ate.world.taken || [], []); assert.deepEqual(onNow(ate.world, "", day), []);
+});
+test("every shelf has something on it, and every thing a shelf", () => {
+  const shelves = SHELVES.map(([key]) => key).filter((key) => key !== "gifts");
+  for (const key of shelves) assert.ok(SHOP.some((one) => one.shelf === key), key);
+  for (const one of SHOP) assert.ok(shelves.includes(one.shelf), one.name);
 });

@@ -7,8 +7,9 @@ import { normalizeCharacter, purseOf, withMoneyOut } from "./character.js";
 import { isGameDate } from "./gameDates.js";
 import { earthNow, GONE, withHimGoing } from "./goOnEarth.js";
 import { ruleNumber } from "./rules/numbers.js";
-import { normalizeSchedule, withPlan } from "./schedule.js";
+import { normalizeSchedule, withoutScheduleEntry, withPlan, withScheduleEntry } from "./schedule.js";
 import { amountOf, withTaken } from "./taking.js";
+import { counted } from "./yourStats.js";
 
 const text = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const same = (a, b) => text(a, 200).toLowerCase() === text(b, 200).toLowerCase();
@@ -30,7 +31,7 @@ export const withHimAt = (world, place, { town = "", stay = 1 } = {}, { date }) 
   return { ...gone, world: { ...gone.world, character: normalizeCharacter({ ...character, places: [pin, ...character.places.filter((one) => one.id !== PIN && !same(one.name, where))] }) } };
 };
 
-const DRINK = "there-drink-";
+const DRINK = "there-drink-", TRAINED = "there-trained-";
 export const drinkCosts = (world) => ruleNumber(world, "n-drink");
 export const drinksToday = (world, date) => amountOf(world, "", "drink", date);
 /** A drink at the bar: paid out of his bank, or in cash where that has too little, and drunk. { world, paid } or { world, problem }. */
@@ -45,8 +46,23 @@ export const withDrink = (world, player, where, { date }) => {
   // (Done, and not a plan: nobody is asked to play it out again.)
   return { world: { ...drunk, schedule: withPlan(drunk.schedule, { id, date, what: many > 1 ? `${many} drinks` : "A drink", kind: "social", where, status: "done" }) }, paid: out.paid };
 };
-/** Whether he has a session at the gym in his week that day already. */
-export const trainsToday = (world, where, date) => normalizeSchedule(world?.schedule).plans.some((one) => one.date === date && one.kind === "training" && same(one.where, where));
+export const trainedToday = (world, date) => normalizeSchedule(world?.schedule).plans.some((one) => one.date === date && one.id === `${TRAINED}${date}`);
+/** A session at the gym, done there and then: what any session of training is (yourStats.js `training`), once a day, kept in his week as done, so that no skip counts it again. { world } or { world, problem }. */
+export const withTraining = (world, where, { date }) => {
+  if (trainedToday(world, date)) return { world, problem: "You have trained today." };
+  const schedule = withPlan(world?.schedule, { id: `${TRAINED}${date}`, date, what: "Training", kind: "training", where, status: "done" });
+  return { world: counted({ ...world, schedule }, { what: "training", date, why: "Training" }).world };
+};
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** His weekly training there, if he has any: the routine he made (schedule.js). */
+export const weeklyAt = (world, where) => normalizeSchedule(world?.schedule).entries.find((one) => one.kind === "routine" && one.active && one.trains === "training" && same(one.where, where)) || null;
+/** Training there on those days of every week (`days`: how many), as his own routines are. */
+export const withWeekly = (world, where, { days = 3, date }) => {
+  const had = weeklyAt(world, where), every = ({ 1: [0], 2: [0, 3], 3: [0, 2, 4], 5: [0, 1, 2, 3, 4], 7: WEEK.map((_, n) => n) }[days] || [0, 2, 4]).map((n) => WEEK[n]), before = normalizeSchedule(world?.schedule).entries.length;
+  const schedule = withScheduleEntry(world?.schedule, { ...(had || { kind: "routine", what: "Training", where, from: date, trains: "training" }), every: days === 7 ? "daily" : every.join(", ") });
+  return had || schedule.entries.length > before ? { world: { ...world, schedule } } : { world, problem: "Your schedule is full." };
+};
+export const withoutWeekly = (world, where) => { const had = weeklyAt(world, where); return had ? { world: { ...world, schedule: withoutScheduleEntry(world.schedule, had.id) } } : { world }; };
 /** Something he will do at a place. `what`, `day`, `part`, `who`: as he wrote it. { world } or { world, problem }. */
 export const withPlanThere = (world, where, { kind = "other", what = "", day = "", part = "", who = "" } = {}) => {
   if (!text(what, 120)) return { world, problem: "Say what you will do." };

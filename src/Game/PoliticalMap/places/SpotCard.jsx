@@ -9,15 +9,18 @@ import { earthNow, onEarthBy, withHimBack } from "../../../runtime/goOnEarth.js"
 import { payInCash, reachablePeople, takeOutCash } from "../../../runtime/phoneLife.js";
 import { drunkNow } from "../../../runtime/taking.js";
 import { closeness, mayMeet } from "../../../runtime/talk/evening.js";
-import { drinkCosts, drinksToday, isThere, placeSaid, trainsToday, withDrink, withHimAt, withPlanThere } from "../../../runtime/townPlaces.js";
+import { drinkCosts, drinksToday, isThere, placeSaid, trainedToday, weeklyAt, withDrink, withHimAt, withoutWeekly, withPlanThere, withTraining, withWeekly } from "../../../runtime/townPlaces.js";
 import { GetRow, STAYS, Stay } from "../../Getting/GetRow.jsx";
 import { DateInput } from "../../GameUI/dateInput.jsx";
 import { askForEvening } from "../../GameUI/evening/eveningOpen.js";
 import { useMoney } from "../../GameUI/power/AreaPart.jsx";
 import { useSaid } from "../../GameUI/power/useSaid.js";
 import { goTo } from "../../GameUI/window/trail.js";
+import { barValue, hasYourStats } from "../../../runtime/yourStats.js";
+import { outTonight } from "../../../runtime/whoIsOut.js";
 import { farSaid } from "./inTown.js";
 import { DO_LOOKS } from "./looks.js";
+import { ownLines } from "./OwnPlace.jsx";
 import { Close, Line } from "./PlaceParts.jsx";
 
 const NIGHTS = STAYS.filter(([key]) => key !== "lives"), PARTS = [["", "Any time"], ["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["night", "Night"]];
@@ -53,6 +56,16 @@ export function Company({ people, onPick }) {
   </form>;
 }
 
+const WEEKLY = [[1, "Once a week"], [2, "Twice a week"], [3, "Three days a week"], [5, "Five days a week"], [7, "Every day"]];
+function Weekly({ has, said, onSave, onStop }) {
+  const [days, setDays] = useState(3);
+  return <form className="oh-spot-form" onSubmit={(event) => { event.preventDefault(); onSave(days); }}>
+    <label><span>How often</span><select value={days} onChange={(event) => setDays(Number(event.target.value))}>{WEEKLY.map(([many, label]) => <option key={many} value={many}>{label}</option>)}</select></label>
+    <button type="submit" disabled={said.busy}>{has ? "Change it" : "Put it in your schedule"}</button>
+    {has && <button type="button" disabled={said.busy} onClick={onStop}>Stop training here</button>}
+  </form>;
+}
+
 /** At the top of a place's card: when he would be there, or that he is, and the press that takes him. `back`: he can be taken from here by "Go home". `stays`: he is asked how many nights. `home`: it is where he lives, and the press says so. */
 export function GoThere({ here, world, date, said, onGo, onBack, back = here, stays = false, home = false }) {
   const [open, setOpen] = useState(false), [stay, setStay] = useState("7"), now = earthNow(world, date), by = here ? null : onEarthBy(world, date);
@@ -64,20 +77,31 @@ export function GoThere({ here, world, date, said, onGo, onBack, back = here, st
   </GetRow>;
 }
 
-// `spot`: a place of the town he is in (inTown.js); `onMarker(spot)`: a marker of his own there; `onBack`: to the list, where he came from it.
-export function SpotCard({ spot, town, world, date, player, round, onMarker, onClose, onBack = null }) {
+// `spot`: a place of the town he is in (inTown.js); `onMarker(spot)`: a marker of his own there; `onBack`: to the list, where he came from it; `how`: { country, place, near }, the country and the province it is in, and how many others stand near it.
+export function SpotCard({ spot, town, world, date, player, round, how = {}, onMarker, onClose, onBack = null }) {
   const said = useSaid({ player, date, round, source: "You (The map)" }), fmt = useMoney(world), [open, setOpen] = useState(""), [done, setDone] = useState("");
   const where = placeSaid(spot, town), here = isThere(world, spot, town, date), purse = purseOf(world, player), people = useMemo(() => whoMayCome(world, date), [world, date]), hotel = spot.kind === "hotel";
   const turn = (key) => { setDone(""); said.setError(""); setOpen((was) => (was === key ? "" : key)); }, finish = (key) => () => { setOpen(""); setDone(key); };
-  const drinks = drinksToday(world, date), felt = drunkNow(world, "", date), cost = drinkCosts(world), trains = trainsToday(world, where, date);
+  const drinks = drinksToday(world, date), felt = drunkNow(world, "", date), cost = drinkCosts(world), club = spot.one === "Nightclub", night = spot.kind === "bar" || club;
+  const trained = trainedToday(world, date), weekly = spot.kind === "gym" ? weeklyAt(world, where) : null, out = useMemo(() => (here && night ? outTonight(world, spot, { town, date }) : []), [here, night, world, spot, town, date]);
+  // (What a session does for him, his powers and all: by the very sum the press makes.)
+  const gains = spot.kind === "gym" && !trained && hasYourStats(world) ? Math.round((barValue(withTraining(world, where, { date }).world, "fitness") - barValue(world, "fitness")) * 10) / 10 : 0;
+  const shop = (sells) => goTo({ screen: "phone", app: "shop", at: { name: where, sells } });
   // (Only what he does there himself needs him there: `needs`.)
   const does = [
-    spot.kind === "bar" && { key: "drink", needs: true, kind: "bar", title: "Have a drink", sub: drinks ? <><span data-no-translate="">{drinks}</span> <span>{felt ? "today, and people can tell" : "today. After three, people can tell"}</span></> : "After three, people can tell", right: fmt(cost, { pence: true }), press: () => void said.write((was) => withDrink(was, player, where, { date })) },
-    ["bar", "food"].includes(spot.kind) && { key: "evening", needs: true, paths: DO_LOOKS.people, title: "Spend the evening with someone", sub: "Pick who comes", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: "bar", place: where })} /> },
+    night && { key: "drink", needs: true, kind: "bar", title: "Have a drink", sub: drinks ? <><span data-no-translate="">{drinks}</span> <span>{felt ? "today, and people can tell" : "today. After three, people can tell"}</span></> : "After three, people can tell", right: fmt(cost, { pence: true }), press: () => void said.write((was) => withDrink(was, player, where, { date })) },
+    ...out.map(({ name }) => ({ key: `out-${name}`, needs: true, paths: DO_LOOKS.people, title: name, own: true, sub: club ? "Is here tonight. Spend the evening and dance" : "Is here tonight. Spend the evening together", press: () => askForEvening({ with: name, at: "bar", place: where }) })),
+    (spot.kind === "food" || night) && { key: "evening", needs: true, paths: DO_LOOKS.people, title: club ? "Go dancing with someone" : "Spend the evening with someone", sub: "Pick who comes", form: <Company people={people} onPick={(who) => askForEvening({ with: who, at: "bar", place: where })} /> },
+    night && { key: "new", needs: true, paths: DO_LOOKS.people, title: "Meet somebody new", sub: "Opens People. Say who you hope to meet", press: () => goTo({ screen: "people", tab: "new", find: `Somebody I meet at ${where}` }) },
+    spot.kind === "food" && { key: "takeaway", needs: true, kind: "shop", title: "Get food to take with you", sub: "Opens the Shop, and it goes with your things", press: () => shop(["food"]) },
     spot.kind === "bank" && { key: "take", needs: true, kind: "bank", title: "Take out cash", sub: done === "take" ? "It's in your pocket" : "From your bank to your pocket", form: <Cash purse={purse} fmt={fmt} said={said} onDone={finish("take")} change={(amount) => (was) => takeOutCash(was, player, { amount, date })} /> },
     spot.kind === "bank" && { key: "pay", needs: true, paths: DO_LOOKS.pay, title: "Pay in cash", sub: done === "pay" ? "It's in your bank" : "From your pocket to your bank", form: <Cash back purse={purse} fmt={fmt} said={said} onDone={finish("pay")} change={(amount) => (was) => payInCash(was, player, { amount, date })} /> },
-    spot.kind === "shop" && { key: "shop", needs: true, kind: "shop", title: "Buy something", sub: "Opens the Shop on your phone", press: () => goTo({ screen: "phone", app: "shop" }) },
-    spot.kind === "gym" && { key: "train", needs: true, kind: "gym", title: "Train here today", sub: trains ? "In your week for today" : "It goes in your week, and counts with the next time skip", ...(trains ? {} : { press: () => void said.write((was) => withPlanThere(was, where, { kind: "training", what: FIRST.gym, day: date })) }) },
+    spot.kind === "shop" && { key: "shop", needs: true, kind: "shop", title: "Buy something", sub: "Opens the Shop, and it goes with your things", press: () => shop(spot.sells || null) },
+    spot.kind === "bank" && { key: "account", kind: "bank", title: "Your money", sub: "Opens your bank: statement, loans and what you owe", press: () => goTo({ screen: "phone", app: "bank" }) },
+    spot.kind === "bank" && { key: "shares", paths: DO_LOOKS.shares, title: "Buy shares", sub: "Opens the market", press: () => goTo({ screen: "business", tab: "market" }) },
+    spot.kind === "gym" && { key: "train", needs: true, kind: "gym", title: "Train now", sub: <><span>{trained ? "You have trained today." : "Once a day."}</span>{hasYourStats(world) && <> <span>Your Fitness is</span> <span data-no-translate="">{Math.floor(barValue(world, "fitness"))}</span></>}</>, right: gains > 0 ? `+${gains}` : null, ...(trained ? {} : { press: () => void said.write((was) => withTraining(was, where, { date })) }) },
+    spot.kind === "gym" && { key: "weekly", paths: DO_LOOKS.plan, title: weekly ? "You train here every week" : "Train here every week", sub: weekly ? <span data-no-translate="">{weekly.every}</span> : "It goes in your schedule and counts by itself", form: <Weekly has={Boolean(weekly)} said={said} onSave={(days) => void said.write((was) => withWeekly(was, where, { days, date }), finish("weekly"))} onStop={() => void said.write((was) => withoutWeekly(was, where), finish("weekly"))} /> },
+    ...ownLines({ spot, how: { ...how, town }, world, date, player, fmt, said, onDone: finish("own") }),
     { key: "plan", paths: DO_LOOKS.plan, title: spot.kind === "out" ? (here ? "Plan a night here" : "Plan a night there") : here ? "Plan something here" : "Plan something there", sub: done === "plan" ? "It's in your week" : "Pick a day and who with. It goes in your week", form: <PlanIt kind={spot.kind} date={date} people={people} said={said} where={where} onDone={finish("plan")} /> },
     { key: "marker", paths: DO_LOOKS.marker, title: here ? "Put a marker here" : "Put a marker there", sub: "So you find it again", press: () => onMarker(spot) },
   ].filter(Boolean);

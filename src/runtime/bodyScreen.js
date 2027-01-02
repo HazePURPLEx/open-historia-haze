@@ -80,6 +80,7 @@ export const leftText = (item) => (takesOf(item) && ((item.per || 1) > 1 || item
 export const takeWord = (item) => {
   const takes = takesOf(item);
   if (takes === "drink") return !item.unit || item.unit === "glasses" ? "Have a glass" : "Have one";
+  if (takes === "food") return (item.per || 1) > 1 ? "Eat one" : "Eat it";
   return takes === "smoke" || takes === "weed" ? "Smoke one" : takes ? "Take one" : "";
 };
 // How he is now, in a word or two for the top of the page.
@@ -90,8 +91,8 @@ export const howHeIs = (world, date) => {
 };
 
 // --- What he says of a thing -----------------------------------------------------------------------------------------------------------
-const UNIT = { drink: "glasses", smoke: "smokes" };
-// Something to drink or to smoke, how many are in a full one; or neither. (The drugs are known by their id, and stay what they are.)
+const UNIT = { drink: "glasses", smoke: "smokes", food: "portions" };
+// Something to drink, to smoke or to eat, how many are in a full one; or neither. (The drugs are known by their id, and stay what they are.)
 export const withTakes = (character, id, takes, per = 1) => ({ ...character, possessions: character.possessions.map((item) => {
   if (item.id !== id || drugOfItem(item)) return item;
   const { takes: _takes, per: _per, left: _left, unit, ...rest } = item, word = takesWord(takes);
