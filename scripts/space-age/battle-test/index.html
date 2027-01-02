@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Space battle test</title>
-<meta name="claude:search" content="A space battle to fly in the browser: pick one of six ships and a fight, from a duel with one strong pilot to a fleet battle, near Saturn, with mouse and keyboard. Realistic 3D ships, shields, explosions, a view from above for orders, and a summary at the end. A test page for a game.">
+<title>Fate powers in a space battle</title>
+<meta name="claude:search" content="Fate powers in a space battle to fly in the browser (Shield, Lightning, Slow Time): pick one of six ships and a fight, from a duel with one strong pilot to a fleet battle, near Saturn, with mouse and keyboard. Realistic 3D ships, shields, explosions, a view from above for orders, and a summary at the end. A test page for a game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /*! Open Historia — the test page for battles in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
@@ -54,7 +54,15 @@ p { margin: 0; }
 #power { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
 #power div { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 14px; color: var(--soft); text-align: center; }
 #power div.on { border-color: var(--gold); color: var(--ink); background: #2b2517; }
-#power b, #orders b { color: var(--gold); font-weight: 700; }
+#powers { display: grid; gap: 6px; margin-top: 10px; }
+#powers div { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 15px; display: flex; gap: 8px; }
+#powers div::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--much, 1) * 100%); background: var(--blue); }
+#powers div.on { border-color: var(--blue); background: #17303f; }
+#powers div.rests { color: var(--soft); }
+#powers div.rests::after { background: #5b6874; }
+#powers span { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.slowed #space { filter: saturate(0.3) contrast(1.06); }
+#power b, #powers b, #orders b { color: var(--gold); font-weight: 700; }
 #fleet { bottom: 16px; right: 16px; width: 270px; }
 #orders { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
 #orders li { padding: 1px 8px; border-radius: 6px; border: 1px solid transparent; }
@@ -76,12 +84,12 @@ p { margin: 0; }
 <canvas id="space" aria-label="The battle"></canvas>
 <canvas id="over" aria-hidden="true"></canvas>
 <div id="pick" hidden>
-  <div class="panel" style="align-self: flex-start"><h1>Space battle</h1><p class="said">Begin with a duel. Each pilot has a habit, and a moment when you can get them. Gold points on a ship are parts you can shoot out once its shield is down. A fleet carrier launches fighters as others fall: shoot out its hangar bays, or bring it down with them still aboard. This is a test page, not part of the game yet.</p></div>
+  <div class="panel" style="align-self: flex-start"><h1>Fate powers in a space battle</h1><p class="said">Three of your powers work in your ship here. Shield: nothing can hurt your ship for 10 seconds, then it rests 60. Lightning: it leaps through up to 5 enemy ships in front of you, then rests 20 seconds. Slow Time: everything but you goes 5 times slower for 10 seconds, then it rests 30. This is a test page, not part of the game.</p></div>
   <div class="low">
+    <div class="go panel"><button id="fly" class="gold" type="button">Into battle</button>
+      <ul class="keys"><li><b>Mouse</b> turn and aim</li><li><b>W A S D</b> fly</li><li><b>Shift</b> with W: faster</li><li><b>Left button</b> shoot</li><li><b>Z</b> Shield</li><li><b>X</b> Lightning</li><li><b>V</b> Slow Time</li><li><b>Q E R</b> power to guns, shield or engine</li><li><b>C</b> dodge, to the side you hold</li><li><b>T</b> next target</li><li><b>1 to 4</b> orders to your fleet</li><li><b>Space</b> freeze and see it from above</li></ul></div>
     <div class="row" id="ships" role="group" aria-label="Your ship"></div>
     <div class="row" id="sizes" role="group" aria-label="How large a battle"></div>
-    <div class="go panel"><button id="fly" class="gold" type="button">Into battle</button>
-      <ul class="keys"><li><b>Mouse</b> turn and aim</li><li><b>W A S D</b> fly</li><li><b>Shift</b> with W: faster</li><li><b>Left button</b> shoot</li><li><b>Q E R</b> power to guns, shield or engine</li><li><b>C</b> dodge, to the side you hold</li><li><b>T</b> next target</li><li><b>1 to 4</b> orders to your fleet</li><li><b>Space</b> freeze and see it from above</li></ul></div>
   </div>
 </div>
 <div id="flight" hidden>
@@ -89,7 +97,8 @@ p { margin: 0; }
   <div id="right"><button id="leave" type="button" hidden>Leave it to the fleet</button><button id="back" type="button">Stop</button><button id="sound" type="button" aria-pressed="true">Sound on</button><span id="quick" class="panel" hidden></span></div>
   <div id="yours" class="panel"><h2 id="ship"></h2>
     <div class="bar"><span>Shield</span><i id="shield" style="--tint: var(--blue)"></i></div><div class="bar"><span>Hull</span><i id="hull" style="--tint: #dde3e8"></i></div>
-    <div id="power"><div data-to="guns"><b>Q</b> Guns</div><div data-to="shield"><b>E</b> Shield</div><div data-to="engine"><b>R</b> Engine</div></div></div>
+    <div id="power"><div data-to="guns"><b>Q</b> Guns</div><div data-to="shield"><b>E</b> Shield</div><div data-to="engine"><b>R</b> Engine</div></div>
+    <div id="powers"><div data-does="bubble"><b>Z</b> Shield<span></span></div><div data-does="leaps"><b>X</b> Lightning<span></span></div><div data-does="slows"><b>V</b> Slow Time<span></span></div></div></div>
   <div id="fleet" class="panel"><h2 id="mine"></h2><ul id="orders"><li data-do="attack"><b>1</b>Attack what I aim at</li><li data-do="guard"><b>2</b>Protect me</li><li data-do="hold"><b>3</b>Hold here</li><li data-do="back"><b>4</b>Fall back</li></ul></div>
   <p id="call" class="panel" hidden></p>
   <p id="plan" class="panel" hidden>Everything stands still. Drag a box round ships of yours, then click an enemy to attack it, or a place to go there. With none picked, the order is for all. <b>W A S D</b> move the view, the wheel zooms, <b>Space</b> goes on.</p>
