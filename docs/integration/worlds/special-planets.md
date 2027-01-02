@@ -1,6 +1,6 @@
 # Worlds: the 18 special planets are connected to the game
 
-**2 January 2027 · thread "Design the 18 special planets" · branch `claude/project-thread-dqzh7u`.** Built on `claude/project-thread-w0timo` `94c205b27` (the empty planets), which holds `try/editor` `629b77459`. Row 2.6 of `SATURDAY.md`.
+**2 January 2027 · thread "Design the 18 special planets" · branch `claude/project-thread-dqzh7u`.** Lies on `try/editor` `0df7aec03`, which holds the empty planets. Row 2.6 of `SATURDAY.md`.
 
 ## For the owner
 The five one-of-a-kind planets and the 13 with a theme have their new ground in the game, as in the pictures you said yes to on 2 January (15:49). Players see nothing of it yet: it is switched off with the other new worlds, and all of them come in one update.
@@ -14,10 +14,12 @@ Not asked for, so it stands first: the large things of the pictures (ice blocks,
 - Shared files, each with a small change that only a special planet sees: `made/join/afield.js`, `airs.js` (black sky where there is no air), `blown.js` (standing steam and smoke), `things.js`, `open/real.js`, `land/scene.js`, `life/wild/scene.js` (there only its animals, not its old plants), `fly/planet.js` and `fly/oddWorld.js` (the brown glow goes on the way down where the sky is black). `made/spread.js`: a row may say `stretch`, how much taller than wide; no other world uses it.
 
 ## Tests
-- All tests under `src/Game/Space` and `src/runtime/space`: 2,212 pass. `updateNotices`, `noGradients`, `i18nCatalog` pass. FULLSUITE
+- All tests under `src/Game/Space` and `src/runtime/space`: pass, on top of `try/editor` as well. One in `doings.test.js` has a time limit that it missed on the busy machine; alone it passes. `updateNotices`, `noGradients`, `i18nCatalog` pass.
+- All tests under `src/runtime`: the 22 language packs and the institution translations fail, as known. Three more fail, and they fail on `try/editor` `0df7aec03` without this work too: two in `runtime/rules/rules.test.js` (what the AI is told isn't all on the list, and the always-on four) and one in `runtime/skipNights.test.js`.
+- The full `npm test` was stopped before its end, in the slow tests of the heads: 9,843 had passed and none failed.
 - Switched off: `madeOn` gives nothing for any of the 18 and no notice tells of them (`join/closed.test.js`, `special/special.test.js`).
 - All 18 landed on in the game's own drawing and photographed from 1.5 km and in four directions on the ground.
-- Landing: at each of the 220 or so named places of the 18 a ship finds room there or nearby, nowhere farther than about five kilometres.
+- Landing: at each of the 195 named places of the 18 a ship finds room there or nearby, nowhere farther than about five kilometres.
 - Weight on the ground: 0.3 to 2.1 million triangles, 135 to 568 pieces, 43 to 55 kinds of shaders (the empty planets: up to 1.45 million and 507).
 - AI requests: nothing in this work writes to the AI. No request was captured.
 
@@ -25,7 +27,7 @@ Not asked for, so it stands first: the large things of the pictures (ice blocks,
 Nothing yet. Opened (`madeOpen`): a part of the page "Ground worth landing on" in the notice `2027-01-the-liss` (`notesLiss.js`), "Eighteen worlds of their own". Pictures: `/mnt/project-files/special-planets/`.
 
 ## For whoever joins it
-Join `claude/project-thread-w0timo` first; this branch lies on top of it. "Bring life to the great swamp" (`claude/project-thread-sovxla`) hangs its animals on `special/greatSwamp.js` from outside and needs nothing changed here.
+Everything here is new files and small changes; nothing of it waits for anything else. "Bring life to the great swamp" (`claude/project-thread-sovxla`) hangs its animals on `special/greatSwamp.js` from outside and needs nothing changed here.
 
 ## Decided without asking
 - The sister worlds over the sea of lilies stand lower and half as wide again. The blue twin over the dry one is 9.5 degrees to each side; the red twin over the basalt coast too. The violet giant over the sulphur moon is 21 degrees.
