@@ -1,12 +1,14 @@
 /*! Open Historia — asks for a colony's ground to be worked out © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The numbers of a ground (numbers.js) from a worker, so that nothing he sees stops for them; where there is no worker, or it fails, from here, a few
 // thousandths of a second at a time between two pictures.
+import { breathe, piece } from "../../../runtime/quiet.js";
 import { workOf } from "./numbers.js";
 
-export const breathe = () => new Promise((done) => { setTimeout(done); });
+// (As short as can be; and where it is made while he plays, a little with each picture: runtime/quiet.js.)
+export { breathe };
 /** What such a work gives, all of it in one go. */
 export const atOnce = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
-export const between = async (work, ms = 8) => { let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > ms) { await breathe(); last = performance.now(); } } };
+export const between = async (work, ms = 8) => { let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > piece(ms)) { await breathe(); last = performance.now(); } } };
 
 let worker, asked = 0, last = Promise.resolve(); const waiting = new Map();
 const giveUp = () => { worker?.terminate(); worker = null; for (const [id, { fail }] of [...waiting]) { waiting.delete(id); fail(); } };
