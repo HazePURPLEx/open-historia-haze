@@ -19,7 +19,8 @@ import { payFor } from "./turf/ground.js";
 export const PLOT_USES = Object.freeze({ homes: Object.freeze({ name: "Homes" }), offices: Object.freeze({ name: "Offices" }) });
 // (Where nobody has counted what people make, in the province or its country: about what the world makes, in pounds.)
 const MADE_ANYWHERE = 7600;
-const PEOPLE_A_HOME = 2.3, MONTH = 365.25 / 12, EARTH = 6371, FLOORS_MOST = 1e8;
+export const PEOPLE_A_HOME = 2.3;
+const MONTH = 365.25 / 12, EARTH = 6371, FLOORS_MOST = 1e8;
 // How far a city goes from its middle: 25 km for nine million people, by the root of how many they are.
 const REACH = 1 / Math.sqrt(9e6), BIG = 1e6;
 
