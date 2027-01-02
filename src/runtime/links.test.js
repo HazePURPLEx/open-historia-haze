@@ -10,7 +10,7 @@ import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { provinceTable, provincesOf } from "./regions/provinces.js";
 import { peopleOf, sharesIn, withReligion } from "./religions/religions.js";
 import { LINKS } from "./rules/numbers.js";
-import { behindHim } from "./takeover.js";
+import { behindHim, behindText } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
 import { runDays } from "./countryDays.js";
 import { openVotes, splitVoteLines, streetsBehind, weighed, withPush } from "./votes.js";
@@ -110,7 +110,17 @@ test("space, his people and his money say what they do on Earth, by the sums the
   assert.equal(rows[1]?.does, `${behindHim(up, GB, about).sum - behindHim(game(), GB, about).sum} points behind you`);
   const one = castOf(GB, DAY)[0], his = game({ circle: { people: [{ id: "p1", name: one.name, group: "circle", status: "active" }] } }), theirs = elsewhereOf(his, "people", about); assert.ok(theirs.some((each) => each.does === `${row(his, "inside").got} points behind you`), JSON.stringify(theirs));
 });
+test("superweapons that are finished and 1 in 100 colonists stand behind a demand, by his rules, and none of it is told", () => {
+  const aloft = (people, weapons = []) => ({ hisSpace: { on: DAY, age: { on: DAY, colonies: [{ id: "colony-1", name: "Ares", place: "mars", site: "", spot: { lng: 0, lat: 0 }, since: "2015-01-01", people, got: 1, plots: [], next: [] }], weapons } } });
+  const arm = (n, on = "2016-01-01") => ({ id: `weapon-${n}`, kind: "sunderer", name: `The Sunderer ${n}`, at: "sun", since: "2012-01-01", price: 1, months: 1, paid: 1, ...(on ? { on } : {}) });
+  const bare = game(), one = game(aloft(1e8, [arm(1)])), fear = (world, more) => row(world, "fear", more).got;
+  assert.equal(fear(one), fear(bare) + 10); assert.equal(fear(game(aloft(0, [arm(1), arm(2)]))), 20, "never past what the row can count for"); assert.equal(fear(game(aloft(0, [arm(1, "")]))), fear(bare), "not before it is finished"); assert.equal(fear(game(aloft(0, [arm(1, "2030-01-01")]))), fear(bare));
+  assert.equal(row(one, "people").got, 13); assert.equal(row(game(aloft(1e9)), "people").got, 40); assert.equal(row(game(aloft(5000)), "people").got, 0);
+  assert.deepEqual(row(one, "fear").above, ["The Sunderer 1"]); assert.match(row(one, "people").above.join(), /^People of your colonies, 1\.0 million$/); assert.doesNotMatch(behindText(behindHim(one, GB, at)), /colon|Sunderer/);
+  const off = { ...one, ...ruled({ "l-weapon": "", "l-colonists": "" }) }; assert.equal(fear(off), fear(bare)); assert.equal(row(off, "people").got, 0);
+  const masked = (world) => ({ ...world, character: { ...world.character, identities: [{ id: "i1", name: "The Emperor", fame: 50, status: "active" }] } }); assert.equal(fear(masked(one), { as: "The Emperor" }), fear(masked(bare), { as: "The Emperor" }), "a name nobody knows is his");
+});
 test("what builds Fame is told by this scenario's own numbers, and a deleted one isn't", () => {
   assert.equal(waysTo("publicProfile", {}).length, 6); assert.equal(waysTo("publicProfile", {})[0].by, "+20");
-  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 11);
+  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 14);
 });

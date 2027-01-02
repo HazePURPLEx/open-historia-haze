@@ -238,6 +238,9 @@ export const LINKS = Object.freeze([
   part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+  part("l-weapon", 10, "When you demand a country, each finished superweapon of yours adds {n} to who you are, up to what that can count for."),
+  part("l-colonists", 100, "When you demand a country, 1 in {n} people of your colonies counts as somebody in the streets for you.", { ...never, high: 99999999 }),
+  part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
 export const STEP_IN = Object.freeze([
