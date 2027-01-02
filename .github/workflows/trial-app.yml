@@ -16,7 +16,8 @@ concurrency:
 env:
   TAG: fate-worlds-trial-4
   NAME: Fate Worlds Trial 4
-  ZIP: Fate-Worlds-Trial-4.zip
+  FILE: Fate-Worlds-Trial-4.zip
+  # (Not called ZIP: the program zip reads its own options from a variable of that name.)
   ELECTRON: 44.1.1
 
 jobs:
@@ -49,16 +50,16 @@ jobs:
           tar xJf "$GITHUB_WORKSPACE/scripts/space-age/trial-app/first-game.tar.xz"
           node "$GITHUB_WORKSPACE/scripts/space-age/trial-app/build.mjs" game electron "app/$NAME" first
           cd app
-          zip -q -r -n .bin:.webp:.jpg:.png:.mp3:.ogg:.gz:.br:.avif:.woff2 "../$ZIP" "$NAME"
+          zip -q -r -n .bin:.webp:.jpg:.png:.mp3:.ogg:.gz:.br:.avif:.woff2 "../$FILE" "$NAME"
           cd ..
-          unzip -tq "$ZIP"
-          test "$(stat -c %s "$ZIP")" -lt 2147483648
-          unzip -l "$ZIP" | tail -1
-          sha256sum "$ZIP"
+          unzip -tq "$FILE"
+          test "$(stat -c %s "$FILE")" -lt 2147483648
+          unzip -l "$FILE" | tail -1
+          sha256sum "$FILE"
       - name: Publish it
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" "$RUNNER_TEMP/$ZIP" --prerelease --latest=false --target "$GITHUB_SHA" --title "$NAME (Windows, for trying out)" --notes "A trial of the new worlds, for Windows. It is an app of its own, not an update: it doesn't touch an installed game, and no installed game takes it for an update.
+          gh release create "$TAG" "$RUNNER_TEMP/$FILE" --prerelease --latest=false --target "$GITHUB_SHA" --title "$NAME (Windows, for trying out)" --notes "A trial of the new worlds, for Windows. It is an app of its own, not an update: it doesn't touch an installed game, and no installed game takes it for an update.
 
           Unpack the zip, then start \`$NAME.exe\`. Two games are ready in it: at the home of the Liss, and at the Moon."
