@@ -80,7 +80,7 @@ It comes together with the new worlds, because it needs their ground.
 - Without air: great domes over whole neighbourhoods. With air: open streets with trees.
 - A huge colony is more towns beside the first, not one giant city: 20 million are about forty towns.
 - From space at night it is a web of lights, drawn larger than life: 5,000 people are a clear point, 20 million a web seen from orbit. By day a soft trace of town from 500,000 up.
-- The towers have had four shapes with gardens on top since 2 January 2027 ([towers, lights, buggy](colony-towers-lights-buggy.md)). Houses, towers and streets were made anew for a red world the same day, with roads from town to town ([how](colony-mars-cities.md)), and drawn as their world turns green ([how](colony-green-stages.md)). Later: 20 million seen from 2 km up show little of their size.
+- The towers have had four shapes with gardens on top since 2 January 2027 ([towers, lights, buggy](colony-towers-lights-buggy.md)). Houses, towers and streets were made anew for a red world the same day, with roads from town to town ([how](colony-mars-cities.md)), and drawn as their world turns green ([how](colony-green-stages.md)). The same kind of houses stand in the town one walks in ([how](colony-round-town.md)). Later: 20 million seen from 2 km up show little of their size.
 - **The buildings of today are reused and improved** (the owner's wish): the designs are there. They are brought onto the Fate Engine with its light, wear and people. Rooms painted into glass go: real rooms, or closed walls.
 - Code: `colony/grow/`. `node grow.mjs <folder> <air,near,open,open-near,ball,night,day> <people,…>` draws it; `today.js` turns today's shapes into the engine's.
 

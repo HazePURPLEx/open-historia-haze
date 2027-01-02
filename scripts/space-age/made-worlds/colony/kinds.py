@@ -92,26 +92,6 @@ def greens(n, x0, x1, y0, y1, z, many, size=.3):
 
 
 # --- The eleven ---------------------------------------------------------------------------------------------------------------------------------------------
-def homes(n):
-    """Stepped houses of earth, round at their corners: lit windows everywhere, gardens under glass on every step."""
-    a = [("f", x, 1.05, .9, 1.0) for x in (-4.5, -2.7, 2.7, 4.5)] + [(s, y, 1.05, .9, 1.0) for s in "rl" for y in (-4.6, -1.8, 1.0, 4.4)] + [("b", x, 1.05, .9, 1.0) for x in (-4., 0., 4.)]
-    low = body(n, -6.6, 6.6, -7., 7., 3.35, .05, [door_hole(0.)] + a, r=1.5, lid=None, mended=(("f", 4.2, .5, .9, .6),)); panes(n, low, a); way_in(n, low, 0., BLUE, 1.15)
-    n.zone = 3; cap(n, -6.3, 6.3, -6.7, 6.7, 3.18, ROOF, PLASTER, 30, 32)
-    b = [("f", x, 4.35, .9, 1.0) for x in (-3.9, -1.9, 2.5)] + [(s, y, 4.35, .9, 1.0) for s in "rl" for y in (.8, 4.4)] + [("b", x, 4.35, .9, 1.) for x in (-3.4, 0., 3.4)]
-    mid = body(n, -6.0, 5.2, -2.3, 6.5, 6.3, .05, b, 3.1, 1.3, lid=None, dusty=0, dye=RED * 1.06); panes(n, mid, b); n.zone = 3; cap(n, -5.8, 5., -2.1, 6.3, 6.13, ROOF, PLASTER, 30, 26)
-    c = [("f", -3.2, 7.25, .9, 1.0), ("f", -1.2, 7.25, .9, 1.0), ("l", 3.6, 7.25, .9, 1.), ("r", 3.6, 7.25, .9, 1.), ("b", -2., 7.25, .9, 1.)]; top = body(n, -5.0, .6, 1.3, 5.9, 9.0, .05, c, 6.0, 1.1, dusty=0, dye=RED * .96); panes(n, top, c)
-    glazed(n, -5.6, 5.6, -6.2, -2.7, 3.35, 1.9, 4); greens(n, -5.1, -1.0, -5.8, -3.1, 3.42, 16); greens(n, 1.0, 5.1, -5.8, -3.1, 3.42, 16)
-    glazed(n, 1.1, 4.6, -1.5, 5.6, 6.3, 1.9, 4); greens(n, 1.5, 4.2, -1.1, 5.2, 6.37, 20); n.zone = 4
-    for x0, x1, y0, y1, z in ((-5.1, -1.0, -5.8, -3.1, 3.3), (1.0, 5.1, -5.8, -3.1, 3.3), (1.5, 4.2, -1.1, 5.2, 6.25)): [n.box(((x0 + x1) / 2, y, z + .08), (x1 - x0 + .1, .08, .22), .02, LIME, PLASTER, 1, .7, even=.5) for y in (y0, y1)]; [n.box((x, (y0 + y1) / 2, z + .08), (.08, y1 - y0, .22), .02, LIME, PLASTER, 1, .7, even=.5) for x in (x0, x1)]
-    for x, z in ((-2., 4.9), (2., 4.9)): light(n, x, -4.4, z - .1, 26., .09)
-    light(n, 2.85, 2., 7.9, 30., .09); rail(n, [(-5.7, -2.0, 6.3), (-5.7, .9, 6.3), (-5.5, 1.1, 6.3)], .9, OCHRE); rail(n, [(-5.6, -2.05, 6.3), (.8, -2.05, 6.3)], .9, OCHRE)
-    with at(n, -3.6, 3.6, 8.75): n.lathe([(.2, 0), (.2, .85), (.3, .95), (1.5, .95), (1.75, .7), (1.85, 0)], 30, HULLED, HULL, rough=.4, evened=16); band(n, 0, 0, .95, .9, .16, OCHRE, PAINT)
-    vent(n, -1.2, 4.6, 9.0, .17, .9); vent(n, -.7, 2.6, 9.0, .13, .7); n.tube([[-4.6, 5.2, 9.], [-4.6, 5.2, 11.4]], .025, 6, FRAME, PAINT); red_lamp(n, -4.6, 5.2, 11.45, .06)
-    for s, m, z in (("r", 2.6, 0.), ("l", -3.2, 0.)):
-        with at_wall(n, low, s, m, z): pipe(n, [(0, -.14, -.2), (0, -.14, 2.9), (0, .1, 3.3)], .06, HULLED, 1.4); pipe(n, [(.22, -.14, -.2), (.22, -.14, 2.5), (.22, .3, 2.6)], .045, SEA, 1.2)
-    with at_wall(n, low, "b", 2.0, .5): radiator(n, 2.0, 1.1, GREY)
-
-
 def water(n):
     """Two great tanks, the height of the water to be read on them; before them the house of the pumps, its pipes as thick as a man."""
     n.zone = 4
@@ -364,7 +344,9 @@ def air(n):
 
 
 GREENS_ = lin("#5b6b3c")
-KINDS = {"homes": homes, "water": water, "power": power, "mine": mine, "works": works, "lab": lab, "shipyard": shipyard, "port": port_, "garrison": garrison, "park": park, "air": air}
+sys.modules.setdefault("kinds", sys.modules[__name__]); import dwellings as D   # (It builds with what stands above.)
+TOWNS_OWN = {"small": D.small, "round": D.round_, "tall": D.tall, "long": D.long_, "ring": D.ring_}   # (The houses of the people who live there: one meets them, and builds only `homes`.)
+KINDS = {"homes": D.homes, "water": water, "power": power, "mine": mine, "works": works, "lab": lab, "shipyard": shipyard, "port": port_, "garrison": garrison, "park": park, "air": air, **TOWNS_OWN}
 
 
 def alone(what):

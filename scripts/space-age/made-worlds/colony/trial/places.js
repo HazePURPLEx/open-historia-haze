@@ -31,10 +31,10 @@ export const createPlaces = ({ free, high = level, ways = () => [] }) => {
   const clear = (box, more = 0) => { const a0 = box.wide / 2 + more, b0 = box.long / 2 + more, na = Math.ceil(a0 / 0.45), nb = Math.ceil(b0 / 0.45); for (let a = -na; a <= na; a += 1) for (let b = -nb; b <= nb; b += 1) { const on = placed(box, (a * a0) / na, (b * b0) / nb); if (!free(on.x, on.z, 0.3)) return false; } return true; };
   /** Why it can't stand there, or "". `sites`: those that stand, each with its `name` and `stands`, "glasshouse" and "stands". */
   const why = (site, sites, him) => {
-    if (gap(site, TOWN) < 1) return "The town stands here."; const on = sites.find((one) => gap(site, one) < NEXT); if (on) return `Your ${on.name} ${on.stands} here.`;
+    if (gap(site, TOWN) < 1) return "The town stands here."; const on = sites.find((one) => gap(site, one) < NEXT); if (on) return on.town ? "A house stands here." : `Your ${on.name} ${on.stands} here.`;
     if (away(site, PAD.x, PAD.z) < 9) return "Ships land here."; if (gap(site, TOWN) > FURTHEST) return "This is too far from the town."; if (him && covers(site, him.x, him.z, 0.8)) return "You stand in the way. Step back.";
     if (ROADS.some(([half, line]) => awayFrom(site, line) < half)) return "A road runs here."; const drawn = ways().find(({ kind, line }) => awayFrom(site, line) < HALF[kind]); if (drawn) return `Your ${drawn.kind} runs here.`; if (awayFrom(site, LANE) < 1.2) return "People walk here, from the door to the ships."; if (gap(site, FRONT) < 0.1) return "It would stand before the town's door.";
-    const shut = sites.find((one) => gap(site, before(one)) < 0.1); if (shut) return `It would stand before the door of your ${shut.name}.`; if (slope(site, high) > STEEP) return "The ground is too steep here."; if (!clear(site)) return "Something large stands here.";
+    const shut = sites.find((one) => gap(site, before(one)) < 0.1); if (shut) return `It would stand before the door of ${shut.town ? "a" : "your"} ${shut.name}.`; if (slope(site, high) > STEEP) return "The ground is too steep here."; if (!clear(site)) return "Something large stands here.";
     const door = before(site); if (gap(door, TOWN) < 0.1 || sites.some((one) => gap(door, one) < 0.1) || !clear(door)) return "Its door needs room. Turn it.";
     const to = walks([...sites, site]), doors = [site, ...sites].map((one) => placed(one, 0, one.long / 2 + 2)); return doors.every(({ x, z }) => to(x, z)) && to(0, LOCK + 3) ? "" : "It would shut off the way for people.";
   };

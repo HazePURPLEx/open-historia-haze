@@ -1,12 +1,12 @@
 /*! Open Historia — the trial of a colony one walks in: the other eleven buildings, while they are built and after © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Not part of the game. ../kinds.py shaped them, turned.js turns each and gives it its light. A kind is fetched when he picks it for the first time; as many of it can stand as he builds. The glasshouse, which one can go into, has a file of its own (glasshouse.js).
+// Not part of the game. ../kinds.py and ../dwellings.py shaped them, turned.js turns each and gives it its light. A kind is fetched when he picks it for the first time; as many of it can stand as he builds. The glasshouse, which one can go into, has a file of its own (glasshouse.js).
 import { EARTHEN } from "../../../../../src/Game/Space/made/street/earthen.js";
 import { createStreet } from "../../../../../src/Game/Space/made/street/street.js";
 import { placed } from "../plan/boxes.js";
 import { under } from "./outlines.js";
 import { copied, createShade, loose, readTurns, some, turned } from "./turned.js";
 
-export const KINDS = ["homes", "water", "power", "mine", "works", "lab", "shipyard", "port", "garrison", "park", "air"];
+export const KINDS = ["homes", "water", "power", "mine", "works", "lab", "shipyard", "port", "garrison", "park", "air", "small", "round", "tall", "long", "ring"];   // (The last five: quarter.js.)
 const WALLS = 3, STEEL = 4, GLASS = 5, GREEN = 6, LEAST = 0.3, LOW = ["port", "shipyard", "park", "garrison"], smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 export const createHouses = ({ made, base = "" }) => {

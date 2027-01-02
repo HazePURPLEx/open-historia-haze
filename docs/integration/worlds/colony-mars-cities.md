@@ -4,7 +4,7 @@
 
 ## For the owner
 
-The blocks of flats and lawns are gone. People live in round houses cast from the red earth, in long vaults half sunk in the ground, in rings dug like small craters with a garden inside, and in towers that widen into the ground like needles of rock. Streets run through every town and roads from town to town, round the hills and on bridges over the valleys. There is a road map of all six towns. All of it is pictures so far; the small trial town one walks in is as it was.
+The blocks of flats and lawns are gone. People live in round houses cast from the red earth, in long vaults half sunk in the ground, in rings dug like small craters with a garden inside, and in towers that widen into the ground like needles of rock. Streets run through every town and roads from town to town, round the hills and on bridges over the valleys. There is a road map of all six towns. All of it is pictures so far; the small trial town one walks in has the same kind of houses since the same evening ([how](colony-round-town.md)).
 
 ## What changed (all in `scripts/space-age/made-worlds/colony/grow/`)
 
@@ -30,4 +30,4 @@ Nothing yet.
 - 20 million people are up to 111 million triangles whole: far shapes first (`new-colonies.md`, "Next", 7).
 - The highest bridge is about 78 metres over its valley.
 - Works, water, port and the like still have today's shapes.
-- The trial town (5,000 people) keeps its own houses until the new ones have jj's yes; they would need their light laid.
+- The trial town (5,000 people) has houses of this kind too: [how](colony-round-town.md).
