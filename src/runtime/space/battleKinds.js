@@ -137,7 +137,7 @@ export const ACES = Object.freeze({
   // The one that hunts: stays so far behind him, and comes up at most so fast. After `stays` seconds on his tail it shoots past, and is before his guns for `past`.
   hunter: { name: "Hunter", back: 75, most: 210, stays: 4.5, past: 4 },
   // The one that keeps its distance: one heavy shell from far off, for which it must hold still.
-  marksman: { name: "Marksman", near: 230, far: 430, aims: 1.7, moves: 2, gun: { kind: "slug", at: [[0, -0.1, -1.6, 0]], every: 0.6, harm: 46, quick: 820, reach: 560, wild: 0.004 } },
+  marksman: { name: "Marksman", holds: 1.15, near: 230, far: 430, aims: 1.7, moves: 2, gun: { kind: "slug", at: [[0, -0.1, -1.6, 0]], every: 0.6, harm: 42, quick: 820, reach: 560, wild: 0.004 } },
   // The one that comes out of nowhere: one pass, very fast, then away out of sight, and round him before it comes again.
   ambusher: { name: "Ambusher", holds: 0.38, most: 205, away: 3.5, off: 480, round: 3, gun: { kind: "bolt", at: [[0.62, -0.16, -1.5, 0], [-0.5, -0.2, -1.35, 0]], every: 0.14, harm: 15, quick: 700, reach: 280, wild: 0.012 } },
 });

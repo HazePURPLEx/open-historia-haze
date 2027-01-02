@@ -1,4 +1,5 @@
 /*! Open Historia — the fights of the test page for battles in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { SHIPS } from "../../../src/Game/Space/made/ships/index.js";
 import { NAVY, PIRATES } from "../../../src/Game/Space/ships/fleetShips.js";
 
 const duel = (name, pilot, says) => ({ name, says, ours: {}, theirs: { ace: 1 }, lead: "ace", pilots: [pilot] });
@@ -19,3 +20,5 @@ export const FIGHTS = {
 export const sidesOf = ({ ours, theirs, lead, led = "", pilots, ages = [1, 1], stands = false, them = {} }) => [{ party: "you", age: ages[0], name: "First Fleet", ships: ours, lead: led, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: "other:band", name: "Pirates", ships: theirs, lead, pilots, age: ages[1], stands, looks: { battleship: "battleship-worn", carrier: "carrier-worn" }, fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03], ...them }];
 /** The files its ships come out of. */
 export const filesOf = () => [...Object.values(NAVY), ...Object.values(PIRATES)];
+/** Those of its ships that are shaped in the engine, and their guns. */
+export const madeOf = (fight) => [...new Set(sidesOf(fight).flatMap(({ looks }) => Object.values(looks)).filter((key) => SHIPS[key]).flatMap((key) => [key, ...Object.values(SHIPS[key].arms || {})]))];

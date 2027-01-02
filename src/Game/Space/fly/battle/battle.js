@@ -66,7 +66,7 @@ const lineUp = (state, side) => {
 /** `rules`: what of FIGHT is another here. `frame`: { at: the middle of it, up, ahead: the way the first side faces }; `balls`: as in flight.js; `sides`: see above; `you`: { side, craft: { key, row, mend (his shield comes back so many times as fast: his engineers) } } or null. */
 export const createBattle = ({ seed = 7, frame, balls, sides, you = null, rules = null }) => {
   const up = V(...frame.up).normalize(), ahead = V(...frame.ahead); ahead.addScaledVector(up, -ahead.dot(up)).normalize();
-  const state = { seed, rules: { ...FIGHT, ...rules }, posts: postsBy(rules?.posts), dice: sameDice(seed), last: 0, seconds: 0, balls, frame: { at: V(...frame.at), up, ahead }, ships: [], byId: new Map(), shots: [], spare: [], beams: [], events: [], you: null, flight: null, power: "even", aimed: null, chosen: 0, behind: 0, order: { do: "free", on: 0 }, down: { ships: [{}, {}], his: 0 }, hit: { bridge: 0, guns: 0, engines: 0, middle: 0 }, over: null, ends: 0, sides: [] };
+  const state = { seed, rules: { ...FIGHT, ...rules }, posts: postsBy(rules?.posts), dice: sameDice(seed), last: 0, seconds: 0, balls, frame: { at: V(...frame.at), up, ahead }, ships: [], byId: new Map(), shots: [], spare: [], beams: [], events: [], you: null, flight: null, power: "even", aimed: null, chosen: 0, behind: 0, order: { do: "free", on: 0 }, down: { ships: [{}, {}], his: 0 }, hit: { bridge: 0, guns: 0, engines: 0, middle: 0 }, over: null, ends: 0, sides: [] }; state.round = state.dice() < 0.5 ? 0 : 1;
   state.sides = sides.map((one, n) => ({ party: one.party, name: one.name || "", ships: { ...one.ships }, looks: one.looks || {}, lead: one.lead || "", pilots: one.pilots || null, age: one.age || 1, stands: Boolean(one.stands), posts: one.posts || [], mends: Boolean(one.mends), guns: one.guns || 1, shield: one.shield || 1, against: one.against || sides.map((_, k) => k).filter((k) => k !== n), face: ahead.clone().multiplyScalar(n % 2 ? -1 : 1), routed: 0 }));
   state.down.ships = state.sides.map(() => ({})); const line = state.sides.some(({ ships }) => Object.entries(ships).some(([kind, many]) => many && KINDS[kind].big && !KINDS[kind].post)); if (line) { const both = state.sides.filter(({ ships }) => Object.entries(ships).some(([kind, many]) => many && KINDS[kind].big && !KINDS[kind].post)).length > 1; state.rules.apart = both ? Math.max(rules?.apart || 0, LINE.apart) : rules?.apart || FIGHT.apartLarge; }
   state.sides.forEach((_, n) => state.ships.push(...lineUp(state, n), ...setPosts(state, n))); wait(state);
@@ -190,8 +190,9 @@ const flySmall = (state, one, dt) => {
 };
 // How the large ones go: each sails a long oval round its own station in the line, all of a fleet side by side, and while one fleet is on the near side of its oval the other is on the far side of theirs. So they never stand still,
 // keep the same distance, and never cross one another's way. The stations themselves move slowly (line.js keepLine): to have somebody in reach, to a place he sends them to, or round the others' side.
+// (One side is half a round behind the other, and it is worse off for it: which of them, is chance.)
 const oval = (state, one, into, way) => {
-  const { frame, sides } = state, side = sides[one.side], across = d.copy(side.face).cross(frame.up), { straight, round, goes } = LINE, all = 2 * straight + 2 * Math.PI * round; let at = (state.seconds * goes + (one.side % 2 ? all / 2 : 0)) % all, x = 0, z = 0, wx = 0, wz = 0;
+  const { frame, sides } = state, side = sides[one.side], across = d.copy(side.face).cross(frame.up), { straight, round, goes } = LINE, all = 2 * straight + 2 * Math.PI * round; let at = (state.seconds * goes + ((one.side + state.round) % 2 ? all / 2 : 0)) % all, x = 0, z = 0, wx = 0, wz = 0;
   if (at < straight) { x = at - straight / 2; z = round; wx = 1; } else if ((at -= straight) < Math.PI * round) { const t = at / round; x = straight / 2 + Math.sin(t) * round; z = Math.cos(t) * round; wx = Math.cos(t); wz = -Math.sin(t); } else if ((at -= Math.PI * round) < straight) { x = straight / 2 - at; z = -round; wx = -1; } else { const t = (at - straight) / round; x = -straight / 2 - Math.sin(t) * round; z = -Math.cos(t) * round; wx = -Math.cos(t); wz = Math.sin(t); }
   into.copy(one.station).addScaledVector(across, x).addScaledVector(side.face, z); way.copy(across).multiplyScalar(wx).addScaledVector(side.face, wz); return into;
 };
@@ -344,7 +345,7 @@ export const stepBattle = (state, input, dt) => {
   }
   // (They shoot once all of them have moved: whoever shot before the others moved would aim at where they were, and his own fighters, who come first, always missed by that much.)
   state.inbound = state.shots.filter((one) => one.kind === "missile" && !one.his);
-  if (now > state.rules.waits) for (const one of ships) if (!one.you && !one.k.still && there(one) && now >= one.comes && !(one.leaves && now > one.leaves) && !isStalled(state, one)) fire(state, one, dt);
+  if (now > state.rules.waits) for (let at = 0; at < ships.length; at += 1) { const one = ships[turn ? at : ships.length - 1 - at]; if (!one.you && !one.k.still && there(one) && now >= one.comes && !(one.leaves && now > one.leaves) && !isStalled(state, one)) fire(state, one, dt); }
   flyShots(state, dt);
   // It is over when nobody is left to fight, or he has been beaten.
   if (!state.over) { const left = state.sides.map((_, n) => ships.some((one) => one.side === n && there(one) && counts(state, one))); const lost = Boolean(state.you?.down), done = lost || !state.sides.some((side, n) => left[n] && side.against.some((k) => left[k])); if (done && !state.ends) state.ends = now + (lost ? 3.4 : 2.2); if (state.ends && now >= state.ends) state.over = battleOf(state); }

@@ -6,17 +6,18 @@ import { createBattleScene } from "../../../src/Game/Space/fly/battle/scene.js";
 import { withBattle } from "../../../src/Game/Space/fly/battle/where.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf } from "../../../src/Game/Space/fly/scene.js";
+import { shipsReady } from "../../../src/Game/Space/made/ships/index.js";
 import { fleetShipsReady } from "../../../src/Game/Space/ships/fleetShips.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
-import { FIGHTS, filesOf, sidesOf } from "./fights.js";
+import { FIGHTS, filesOf, madeOf, sidesOf } from "./fights.js";
 
 const canvas = document.getElementById("c"); let renderer = null, place = null, fly = null, had = "";
 const STEP = 1 / 30, V = (...a) => new THREE.Vector3(...a);
 window.shoot = async ({ fight = "mid", seconds = 20, on = null, from = [1.2, 0.5, 1.4], ship = "kestrel", w = 1280, h = 720, seed = 7, many = 1 }) => {
   if (!renderer) { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }); place = withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); }
   const key = JSON.stringify([fight, ship, seed]); let made = 0;
-  if (key !== had || fly.state.seconds > seconds) { fly?.dispose(); await fleetShipsReady(filesOf(FIGHTS[fight])); const t = performance.now(); fly = createBattleScene(canvas, { place, sides: sidesOf(FIGHTS[fight]), craft: craftOf(ship), calm: true, seed, on: renderer }); had = key; made = Math.round(performance.now() - t); }
+  if (key !== had || fly.state.seconds > seconds) { fly?.dispose(); await fleetShipsReady(filesOf(FIGHTS[fight])); await shipsReady(madeOf(FIGHTS[fight])); const t = performance.now(); fly = createBattleScene(canvas, { place, sides: sidesOf(FIGHTS[fight]), craft: craftOf(ship), calm: true, seed, on: renderer }); had = key; made = Math.round(performance.now() - t); }
   const { state } = fly, { you } = state; fly.size(32, 18, 1); const safe = () => { you.hull = you.k.hull; you.shield = you.full; };
   const t0 = performance.now(); let steps = 0; while (state.seconds < seconds - 1.6 && !state.over) { stepBattle(state, { aim: { from: you.at.clone(), way: V(0, 0, -1).applyQuaternion(you.turn) }, x: 0, y: 0, muzzles: fly.ship.muzzles }, STEP); state.events.length = 0; safe(); steps += 1; } const sums = (performance.now() - t0) / Math.max(1, steps);
   // He is put beside whom he looks at, and looks at it: the camera follows within a second and a half.

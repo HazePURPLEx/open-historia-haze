@@ -1,5 +1,6 @@
 /*! Open Historia — the test page for battles in space: keys, pointer and what is written over the picture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game: build.mjs makes one small page of it, to try a battle. The battle itself is src/Game/Space/fly/battle.
+import { shipsReady } from "../../../src/Game/Space/made/ships/index.js";
 import { fleetShipsReady } from "../../../src/Game/Space/ships/fleetShips.js";
 import { chooseNext, dodge, giveOrder, playOut, pushPower, there } from "../../../src/Game/Space/fly/battle/battle.js";
 import { clearMarks, markAbove, markFlying } from "../../../src/Game/Space/fly/battle/marks.js";
@@ -12,7 +13,7 @@ import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf } from "../../../src/Game/Space/fly/scene.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
-import { FIGHTS as SIZES, filesOf, sidesOf } from "./fights.js";
+import { FIGHTS as SIZES, filesOf, madeOf, sidesOf } from "./fights.js";
 import { spaceSound } from "../../../src/runtime/spaceSound.js";
 
 const $ = (id) => document.getElementById(id), space = $("space"), over = $("over"), pen = over.getContext("2d");
@@ -30,7 +31,7 @@ const setMode = (to) => { mode = to; letGo(); box = null; const on = mode === "f
 
 // What a fleet sets out to do, said once at the start.
 const PLANNED = { hold: "hold their line", flank: "send ships round your side", focus: "shoot at one ship after another", screen: "keep fighters round their carrier" }, OURS = { hold: "holds its line", flank: "sends ships round their side", focus: "shoots at one ship after another", screen: "keeps fighters round its carrier" };
-const planned = ({ plans }) => { const said = [plans[0] && `Your fleet ${OURS[plans[0]]}`, plans[1] && `The pirates ${PLANNED[plans[1]]}`].filter(Boolean).join(". "); if (said) call(said, 6); };
+const planned = ({ plans }) => { const said = [plans[0] && `Your fleet ${OURS[plans[0]]}`, plans[1] && `${fly.state.sides[1].name} ${PLANNED[plans[1]]}`].filter(Boolean).join(". "); if (said) call(said, 6); };
 // What is heard. (Many shoot at once: only so many of the others' shots a second, the nearest things first.)
 const hear = (one, where) => {
   if (!loud || !sounds || mode === "pick") return; const near = where.far, own = Boolean(one.his || one.ship?.you);
@@ -40,17 +41,17 @@ const start = () => {
   fly?.dispose(); fly = null; all = [0, 0]; worst = 0; const old = $("space"), fresh = old.cloneNode(false); old.replaceWith(fresh); watchCanvas(fresh);
   fly = createBattleScene(fresh, { place, sides: sidesOf(SIZES[size]), craft: craftOf(ship), calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches, seed: 1 + Math.floor(Math.random() * 1e6), hear }); fit();
 };
-const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { await fleetShipsReady(filesOf(SIZES[size])); start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name}, near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
+const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { await Promise.all([fleetShipsReady(filesOf(SIZES[size])), shipsReady(madeOf(SIZES[size]))]); start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name}, near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
 
 const left = (n) => { const ships = {}; for (const one of fly.state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 const write = () => {
-  const { you, power, order } = told, ours = left(0), theirs = left(1); $("ours").textContent = `Yours: ${listed(ours) || "only you"}`; $("theirs").textContent = `Pirates: ${listed(theirs) || "none left"}`; $("theirs").textContent += told.over ? "" : ` · ${Math.round(100 * lost(fly.state, 1))}% lost, ${fly.state.sides[1].stands ? "they won't run" : `they give up at ${Math.round(100 * WILL.gives)}%`}`; if (SIZES[size].ages) for (const [id, n] of [["ours", 0], ["theirs", 1]]) $(id).textContent += ` · age ${SIZES[size].ages[n]}`; for (const [id, n] of [["ours", 0], ["theirs", 1]]) { const many = waiting(fly.state, n); if (many && !told.over) $(id).textContent += ` · ${many} waiting to launch`; } $("fleet").hidden = !sum(fly.state.sides[0].ships); $("leave").hidden = $("fleet").hidden; $("mine").textContent = `First Fleet, ${sum(ours)} ${sum(ours) === 1 ? "ship" : "ships"}`;
+  const { you, power, order } = told, ours = left(0), theirs = left(1); $("ours").textContent = `Yours: ${listed(ours) || "only you"}`; $("theirs").textContent = `${fly.state.sides[1].name}: ${listed(theirs) || "none left"}`; $("theirs").textContent += told.over ? "" : ` · ${Math.round(100 * lost(fly.state, 1))}% lost, ${fly.state.sides[1].stands ? "they won't run" : `they give up at ${Math.round(100 * WILL.gives)}%`}`; if (SIZES[size].ages) for (const [id, n] of [["ours", 0], ["theirs", 1]]) $(id).textContent += ` · age ${SIZES[size].ages[n]}`; for (const [id, n] of [["ours", 0], ["theirs", 1]]) { const many = waiting(fly.state, n); if (many && !told.over) $(id).textContent += ` · ${many} waiting to launch`; } $("fleet").hidden = !sum(fly.state.sides[0].ships); $("leave").hidden = $("fleet").hidden; $("mine").textContent = `First Fleet, ${sum(ours)} ${sum(ours) === 1 ? "ship" : "ships"}`;
   $("shield").style.setProperty("--much", you?.shield ?? 0); $("hull").style.setProperty("--much", you?.hull ?? 0); for (const one of $("power").children) one.classList.toggle("on", one.dataset.to === power); for (const one of $("orders").children) one.classList.toggle("on", one.dataset.do === order.do);
 };
 const ended = (it = told.over) => {
   const won = it.won === "you", [ours, theirs] = it.sides, row = (name, value) => { const line = document.createElement("tr"), a = document.createElement("th"), b = document.createElement("td"); a.textContent = name; b.textContent = value; line.append(a, b); return line; };
   $("how").textContent = won ? "You won" : it.how === "beaten" ? "You were beaten" : "The battle is over"; $("told").textContent = it.how === "beaten" ? "In the game you would wake at the nearest place that lets you in, with your ship mended. Only what you carried on this trip would be gone." : won ? "In the game what they left behind would be yours." : "";
-  const lost = (one) => listed(one.downed) || "none"; $("sums").replaceChildren(row("Pirates destroyed", lost(theirs)), row("Pirates that ran", String(theirs.fled)), row("You brought down yourself", String(it.his)), row("Your ships that dropped out", lost(ours)), row("It took", `${Math.floor(it.seconds / 60)} min ${it.seconds % 60} s`), row("Your PC drew", all[0] ? `${Math.round(all[1] / all[0])} pictures a second, at ${Math.round((ratio / Math.min(window.devicePixelRatio || 1, 1.5)) * 100)}% sharpness` : ""), row("Its slowest two seconds", worst ? `${Math.round(worst)} pictures a second` : "")); setMode("end"); $("again").focus();
+  const lost = (one) => listed(one.downed) || "none"; $("sums").replaceChildren(row(`${theirs.name} destroyed`, lost(theirs)), row(`${theirs.name} that ran`, String(theirs.fled)), row("You brought down yourself", String(it.his)), row("Your ships that dropped out", lost(ours)), row("It took", `${Math.floor(it.seconds / 60)} min ${it.seconds % 60} s`), row("Your PC drew", all[0] ? `${Math.round(all[1] / all[0])} pictures a second, at ${Math.round((ratio / Math.min(window.devicePixelRatio || 1, 1.5)) * 100)}% sharpness` : ""), row("Its slowest two seconds", worst ? `${Math.round(worst)} pictures a second` : "")); setMode("end"); $("again").focus();
 };
 
 const turn = (now) => {
@@ -79,7 +80,7 @@ const begin = async () => {
   try { start(); await fly.ready(); fly.frame(0.016, {}, pointer); } catch (error) { failed(NO_PICTURE, error); return; }
   if (ready) { $("wait").hidden = true; setMode("pick"); return; } ready = true;
   const button = (id, key, lines, on) => { const one = document.createElement("button"); one.type = "button"; one.dataset.key = key; lines.forEach((said, n) => { const line = document.createElement(n ? "span" : "b"); line.textContent = said; one.append(line); }); one.addEventListener("click", on); $(id).append(one); };
-  for (const [key, one] of Object.entries(SHIPS)) button("ships", key, [one.name, one.what, one.gun], () => { ship = key; press("ships", key); }); for (const [key, one] of Object.entries(SIZES)) button("sizes", key, one.says ? [one.name, one.says] : [one.name, `Yours: ${listed(one.ours)}`, `Pirates: ${listed(one.theirs)}`], () => { size = key; press("sizes", key); }); press("ships", ship); press("sizes", size);
+  for (const [key, one] of Object.entries(SHIPS)) button("ships", key, [one.name, one.what, one.gun], () => { ship = key; press("ships", key); }); for (const [key, one] of Object.entries(SIZES)) button("sizes", key, one.says ? [one.name, one.says] : [one.name, `Yours: ${listed(one.ours)}`, `${one.them?.name || "Pirates"}: ${listed(one.theirs)}`], () => { size = key; press("sizes", key); }); press("ships", ship); press("sizes", size);
   $("wait").hidden = true; setMode("pick"); $("fly").focus(); $("fly").addEventListener("click", go); $("again").addEventListener("click", go); const away = () => { sound.music(false); setMode("pick"); }; $("other").addEventListener("click", away); $("leave").addEventListener("click", () => { if (mode !== "fly" && mode !== "above") return; const by = fly.state.down.his, it = playOut(fly.state); ended({ ...it, his: by }); $("how").textContent = it.won === "you" ? "You left, and your fleet won" : "You left, and your fleet was beaten"; }); $("back").addEventListener("click", away);
   $("sound").addEventListener("click", () => { loud = !loud; $("sound").textContent = loud ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", String(loud)); sound.music(loud); if (!loud) sounds?.stop(); $("sound").blur(); });
   window.addEventListener("resize", fit); window.addEventListener("blur", letGo);
