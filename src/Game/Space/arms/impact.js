@@ -39,7 +39,7 @@ export const createImpact = ({ scene, world = scene, camera, ground, sparks, sou
       const { rays, reach, crater, soot, chips, atom } = feel.blast, out = at.map((v, k) => v + n[k] * 0.45), floor = [at[0] + n[0] * 0.6, ground(at[0] + n[0] * 0.6, at[2] + n[2] * 0.6), at[2] + n[2] * 0.6];
       if (!open) { marks.put(MARK.soot, at, n, soot, { stays }); marks.put(MARK.crater, at, n, crater, { stays }); } if (atom) marks.put(MARK.melt, at, n, crater * 0.9, { stays }); if (n[1] < 0.6 && at[1] - floor[1] < 3) marks.put(MARK.soot, floor, [0, 1, 0], soot);
       if (atom) for (let ring = 0; ring < 14; ring += 1) { const a = (ring * 2.39996) % 6.2832, r = ring < 5 ? 2.6 : 5.6, x = at[0] + Math.cos(a) * r, z = at[2] + Math.sin(a) * r; marks.put(MARK.soot, [x, ground(x, z), z], [0, 1, 0], soot * (ring < 5 ? 1 : 0.8), { after: 0.05 + ring * 0.02, much: ring < 5 ? 1 : 0.75 }); }
-      for (const [size, share] of [[0.24, 0.3], [0.10, 0.7]]) debris.throws(at, n, Math.round(chips * share), { size, speed: atom ? 13 : 8, tint: [0.34, 0.32, 0.30], spread: crater * 0.8 }); sounds.crumbles(2);
+      if (!open) for (const [size, share] of [[0.24, 0.3], [0.10, 0.7]]) debris.throws(at, n, Math.round(chips * share), { size, speed: atom ? 13 : 8, tint: [0.34, 0.32, 0.30], spread: crater * 0.8 }); sounds.crumbles(2);
       for (let k = 0; k < rays; k += 1) { const y = 1 - (2 * (k + 0.5)) / rays, r = Math.sqrt(1 - y * y), a = k * 2.39996 + dice() * 0.3; if (y < -0.35) continue; probes.push({ out, way: [Math.cos(a) * r, y * 0.75, Math.sin(a) * r], far: wide * reach, wide, atom, pane: feel.wall.pane }); } if (probes.length > 400) probes.splice(0, probes.length - 400);
     },
     /** All that is left of somebody. */

@@ -4,6 +4,7 @@ import { Cache, DefaultLoadingManager } from "three";
 import { createFirst, FOV } from "../../../src/Game/Space/first/onMade.js";
 import { inSteps } from "../../../src/Game/Space/fly/pace.js";
 import { createBreaks } from "../../../src/Game/Space/made/breaks/breaks.js";
+import { KINDS } from "../../../src/Game/Space/made/breaks/kinds.js";
 import { createMade } from "../../../src/Game/Space/made/scene.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
 
@@ -22,7 +23,7 @@ const lock = () => { Promise.resolve($("play").requestPointerLock?.()).then(() =
 const begin = async () => {
   $("first").hidden = true; $("wait").hidden = false; await new Promise((ok) => { setTimeout(ok, 40); }); const say = { ...window.SAY, finds: [...(window.SAY.finds || []), ...YARD], bare: [...(window.SAY.bare || []), [-257, 169, 23]] }; it = createMade({ canvas: $("c"), say, worker, skins }); it.graphics(graphics); $("play").hidden = false; size();
   const { x, z, turn: to } = START; walker = createWalker({ x, z, turn: to, solid: it.solid(), ground: it.ground, sea: it.sea, boost: 4, gravity: say.pull }); it.camera.fov = FOV; it.camera.updateProjectionMatrix(); it.camera.position.set(x, it.ground(x, z) + EYE, z); await it.ready(); walker.me.y = it.ground(x, z);
-  breaks = createBreaks({ made: it }); first = createFirst({ made: it, walker, root: $("face"), items: ITEMS, world, breaks, first: breaks.first, dust: say.sky.haze || "#c9855c", calm, onBag: (open) => { for (const k of Object.keys(held)) held[k] = false; if (open) document.exitPointerLock?.(); else lock(); } }); breaks.dresses(first.gun);
+  breaks = createBreaks({ made: it, /* (The wreck stands for what is rare: back after five minutes.) */ kinds: { wreck: { ...KINDS.wreck, back: 300 } } }); first = createFirst({ made: it, walker, root: $("face"), items: ITEMS, world, breaks, first: breaks.first, dust: say.sky.haze || "#c9855c", calm, onBag: (open) => { for (const k of Object.keys(held)) held[k] = false; if (open) document.exitPointerLock?.(); else lock(); } }); breaks.dresses(first.gun);
   await Promise.all([first.ready(), breaks.ready(x, z)]); first.wake(); look(0.01); first.warm(() => it.render()); breaks.warm(() => it.render()); look(0.01); it.render(); first.kept.take("launcher"); first.face.begins(); $("wait").hidden = true; playing = true; before = performance.now(); frame = requestAnimationFrame(turn);
 };
 const failed = (error) => { console.error(error); $("first").hidden = true; $("wait").hidden = false; $("wait").innerHTML = ""; const say = document.createElement("p"), again = document.createElement("button"); say.textContent = `It didn't start: ${error?.message || error}`; again.className = "big"; again.textContent = "Try again"; again.onclick = () => window.location.reload(); $("wait").append(say, again); };
