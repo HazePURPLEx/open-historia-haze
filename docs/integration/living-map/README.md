@@ -1,27 +1,32 @@
-# A living flat map
+# A living flat map: his people, what he owns and what happens, on a map that moves
 
-Asked for by the owner on 2 January 2027: make Earth's flat map fun, with his life on it and a map that moves while time runs. **A trial only: nothing in the game uses it yet.** It waits for his yes.
+**2 January 2027 · thread "Make Earth's flat map fun" · branch `claude/project-thread-372h3c`.** Built on `try/editor` `0df7aec03`.
 
-## The trial
-- `scripts/alive-map/`: the page. `node scripts/alive-map/build.mjs <folder>`, then serve the folder. `shoot.mjs <built folder> <folder>` takes its pictures.
-- It is the game's own flat map (`createFlatMap`, its war scene and its film of a war) with a canvas over it. The life, the events and the war in it are made up (`life.js`).
-- New parts, in `src/Game/PoliticalMap/alive/`: `standing.js` (who stands where, and who is put together), `moving.js` (ways, the night), `paintAlive.js` (drawing). Tests: `standing.test.js`.
+## For the owner
+Everybody in your life who has a town stands on Earth's flat map as a small face. What you own stands there too, from the whole world down: businesses, homes, plots, buildings, launch sites and vehicles. Press anything to open it. "On the map" lists it all and hides each kind. While time runs there are planes, ships, moving fronts and night with lit cities, and what happens near you or yours pops up in its place.
 
-## What the game has already
-- Where he is, his homes, work, businesses and people: `runtime/lifeOnMap.js`, from `schedule`, `character` and `circle`. People are shown as plain icons, and only down in a city (`lifeMarks.js`, `CITY`).
-- Ringing, texting, planning and somebody's page: `GameUI/personOpen.js`. Going somewhere: `runtime/goOnEarth.js`. Faces: `runtime/personPhotos.js`.
-- Live time: `Game/Live/clock.js`. Armies and the front: `PoliticalMap/warScene.js`. Events with their places: `runtime/eventPlaces.js`.
+## Not asked for, chosen here
+- **Nobody is guessed onto the map.** Somebody with no place on their card is listed under "Not on the map"; a press leads to where it is typed. An enemy shows only if they have a card with a place.
+- **Only what is near shows.** An event pops up if it has a place on its record and that is within 60 km of him, his people or his things, or in the same region. It stays 30 days, six at most; after a week only its sign is left. An event with only a country for a place stays in Events. A war pops up where somebody or something of his is in a country that fights it, if the war is fought day by day on the map.
+- **Time waits while a card is open** and goes on when it is closed.
+- **The night goes round once in 40 seconds,** slower than the days, or the map would flicker. No planes before 1950 and no city lights before 1920. Planes and ships are only to look at; with Reduce motion they are left out.
+- **"Get involved" and "Cause trouble"** open the Actions page with the first words written. Nothing happens until he finishes the sentence and adds it.
+- The faces are on the Political map and the Atlas, not on the Globe, the Net or London from above.
 
-## What it doesn't know, and the proposal
-- **A person without a place.** A card's `where` is free text and may be empty. Proposal: nobody is ever guessed onto the map. They are listed under "Not on the map", and he can type their town on their card.
-- **Enemies.** A rival (`character.rivals`) has no place at all. Proposal: a place on the rival's record, empty until he finds out or types it. A rival who also has a card in the circle uses that card's.
-- **Journeys.** The game keeps where somebody is, not that they are on the way. Proposal: when a card's place changes, the face travels there on the map. Only to look at; nothing is saved.
-- **Which events show.** Proposal: those whose place is where he, one of his people or something of his is, and a war in such a country. The rest stay in Events.
+Nothing new is told to the AI, and nothing is saved in the game but which kinds are hidden (a setting of the map).
 
-None of it needs a new word to the AI. Showing where enemies are and which events pop up are new rules, so the owner says yes first.
+## What changed
+- `src/Game/PoliticalMap/alive/`: `people.js` (who is where), `happens.js` (what pops up), `kinds.js` (the kinds one hides), `standing.js`, `moving.js`, `ways.js`, `paintAlive.js`, `layer.js` (the canvas over the map), `Alive.jsx` (the cards and "On the map").
+- `PoliticalMap.jsx`, `flatMap.js`, `lifeMarks.js`: his things show from afar, gathered into labels, businesses first, and stay there while a country is open; the map asks the layer first when something is pressed.
+- `LifeHere.jsx`: a small box never lies under the new bottom bar (it looked for the old one).
+- `PeopleScreen.jsx`, `personOpen.js`: the form for somebody new can open with a name filled in.
+- `scripts/alive-map/`: the trial page that came first.
 
-## Chosen without asking, in the trial
-- Three switches (faces, traffic and night, what happens). The night goes round slower than the days, or it would flicker. Planes and ships are only to look at. Time waits while a card is open. An event's words shrink to its sign after a week.
+## Players see
+Notice `2027-01-living-map`, with a look of its own. Pictures: `pictures/`.
 
-## Not done
-- Joined to the game, to its real people and events, the Atlas and the Globe. Not tried on a real graphics card; without one, a picture of the moving layer took about 16 ms at 1600 by 900.
+## Open
+- **In live time few events pop up,** because the calendar's real events have no place on their record. Events of a skip have one. Giving the calendar's events their towns would fill the map; it needs no word to the AI.
+- People have no picture of their own unless he gave them one: then the face is two letters.
+- A project without a building isn't on the map, and a journey isn't shown as a flight.
+- Not checked: a real graphics card, the built Windows client.

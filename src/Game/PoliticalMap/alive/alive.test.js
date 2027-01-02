@@ -54,3 +54,8 @@ test("from the whole world what he owns is one label for what is near each other
   const marks = lifeAt(view, { life: own, far: true });
   assert.deepEqual(marks.map((one) => one.rows.map(({ name }) => name)), [["Bell Robotics", "Flat"], ["Lisbon office"]]);
 });
+test("what he owns stays on the map while another country is open", () => {
+  const view = { x: 0, y: placeOf(0, 48)[1], k: 0.04, width: 1400, height: 800 }, life = [on("business", "b1", "Shop", -0.1, 51.5, LONDON)];
+  assert.equal(lifeAt(view, { life, land: "Spain", far: true }).length, 1);
+  assert.equal(lifeAt(view, { life, land: "Spain" }).length, 0);
+});

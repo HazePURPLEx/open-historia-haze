@@ -11,18 +11,18 @@ export { openLife };
 const Icon = ({ look }) => <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{LIFE_ICONS[look].paths.map((path) => <path key={path} d={path} />)}</svg>;
 
 // A small box by a place on the map, `at` on the screen: under it, or over it where there is no room, and never off the edge
-// (nor, on a phone, on the bar at the bottom).
-export function HereBox({ at: [x, y], label, className = "", onClose, children }) {
+// (nor, on a phone, on the bar at the bottom). `tall`: how high what it belongs to stands over `at`.
+export function HereBox({ at: [x, y, tall = 0], label, className = "", onClose, children }) {
   const box = useRef(null), [spot, setSpot] = useState({ left: x, top: y, visibility: "hidden" });
   useLayoutEffect(() => {
-    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18, bar = document.querySelector(".oh-bar, .oh-main-row")?.getBoundingClientRect().top || window.innerHeight, low = Math.min(bar, window.innerHeight - (window.innerWidth <= 760 ? 64 : 0)) - 8; setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high < low ? under : Math.max(8, Math.min(y - 18 - high, low - high)) }); };
+    const own = box.current, settle = () => { const { offsetWidth: wide, offsetHeight: high } = own, under = y + 18, bar = document.querySelector(".oh-bar, .oh-main-row")?.getBoundingClientRect().top || window.innerHeight, low = Math.min(bar, window.innerHeight - (window.innerWidth <= 760 ? 64 : 0)) - 8; setSpot({ left: Math.max(8, Math.min(window.innerWidth - wide - 8, x - wide / 2)), top: under + high < low ? under : Math.max(8, Math.min(y - 18 - tall - high, low - high)) }); };
     settle();
     own.querySelector("button")?.focus({ preventScroll: true });
     // (What is in it can grow: a price asked about before it is paid.)
     const watch = new ResizeObserver(settle);
     watch.observe(own);
     return () => watch.disconnect();
-  }, [x, y]);
+  }, [x, y, tall]);
   // (Escape closes this alone, and not the country behind it.)
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } };

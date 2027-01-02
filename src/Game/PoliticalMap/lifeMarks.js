@@ -36,11 +36,11 @@ export const lifeOn = (things, model) => things.map((one) => {
 });
 const nameOf = (name) => (name.length > LONG ? `${name.slice(0, LONG - 1).trim()}…` : name);
 
-// `far`: what he owns is there from the whole world too, those near each other as one label (the living map, alive/).
+// `far`: what he owns is there from the whole world too, those near each other as one label, and stays there while a country is open (the living map, alive/).
 // `life`: what `lifeOn` gives. `off`: boxes on the screen to keep clear of. Gives [{ x, y, w, h, rows, name, kinds }], on the screen, the middle of each: `rows` who and what it is; `name`
 // written under it, where it is one alone and nothing else is there; `kinds` on a region's label only: [[look, how many], …].
-export const lifeAt = (view, { life = [], land = null, him = null, off = [], far = false } = {}) => {
-  const afar = !land && view.k <= PROVINCE_LINES;
+export const lifeAt = (view, { life = [], land: open = null, him = null, off = [], far = false } = {}) => {
+  const land = far ? null : open, afar = !land && view.k <= PROVINCE_LINES;
   if (afar && !far) return [];
   const put = (x, y) => putOn(view, x, y);
   const full = [...(view.named || []).map(({ x, y, half, size, up = 0 }) => { const [px, py] = put(x, y); return [px - half, py - up - size / 2, px + half, py - up + size / 2]; }), ...off];

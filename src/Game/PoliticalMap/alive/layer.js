@@ -89,7 +89,7 @@ export const createAlive = (canvas, { view: viewNow, photo, still }) => {
     // Whether time goes.
     run: (on) => { if (runs === on) return; runs = on; last = performance.now(); draw(); },
     // What is there: { tag: id, at }, { rows, at }, or null.
-    under: (at, finger = false) => { const tag = tagAt(at); if (tag) return { tag: tag.id, at: [tag.x, tag.y] }; const mark = faceUnder(marks, at, finger ? 9 : 3); return mark ? { rows: mark.rows, at: [mark.x, mark.y + mark.r] } : null; },
+    under: (at, finger = false) => { const tag = tagAt(at); if (tag) return { tag: tag.id, at: [tag.x, tag.y] }; const mark = faceUnder(marks, at, finger ? 9 : 3); return mark ? { rows: mark.rows, at: [mark.x, mark.y + mark.r, mark.r * 2] } : null; },
     // The pointer is there, or nowhere (null): whether it is on something.
     point: (at) => { const tag = at && tagAt(at), mark = at && !tag ? faceUnder(marks, at) : null, next = tag?.id || mark?.rows[0].id || ""; if (next !== over) { over = next; draw(); } return Boolean(next); },
     destroy: () => { gone = true; cancelAnimationFrame(frame); },
