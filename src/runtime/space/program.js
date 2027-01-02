@@ -309,8 +309,10 @@ const famous = (world, from, to, id = "") => {
 const named = (world, row, first) => Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + lustGain(state, stat.key, withTechOnStat(state, stat, up), { date: row.date })).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, world);
 // He came to a world himself, for the first time, in a ship of his own, and stood on it (`stands`) or only flew there: worth to his name what a crew's landing is (age/him.js).
 export const firstSteps = (world, place, date, stands = true) => named(world, { kind: "crew", place, people: 1, date, name: stands ? `You stood on ${placeSaid(place)}` : `You reached ${placeSaid(place)} yourself` }, true);
+// What his Bank calls it: one line for the whole of a skip (links/trips.js says whose).
+export const SHIPS_FOUND = "What your ships found";
 // (What those who go somewhere find is worth something to those who study it: paid the day it is told of.)
-const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 * (1 + (row.rest?.length || 0)) : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
+export const findWorth = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 * (1 + (row.rest?.length || 0)) : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
 
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
 const daysSaid = (days) => (days === 1 ? "1 day" : `${count(days)} days`);
@@ -329,8 +331,8 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   // (Others with a book of their own have their months, whether or not he has anything up there that is worked out by the day.)
   if (world?.spaceOwners && !world.spaceBook && going > 0 && !world.hisSpace?.age && !normalizeSpace(world.hisSpace).bases.length) world = withOwnersTo(world, to).world;
   if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, credits: { in: 0, out: 0, research: 0 }, research: 0, unpaid: 0 };
-  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), { home, space } = wallet, held = home.has, given = stopped ? 0 : dayOf(start, player);
-  const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
+  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + findWorth(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), { home, space } = wallet, held = home.has, given = stopped ? 0 : dayOf(start, player);
+  const found = rows.reduce((all, row) => { const worth = findWorth(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
   let last = "", age = null;
   const walk = ageDays(start, player, from, to, until && ((day, now) => { if (last || !until(day, now)) return ""; last = day; if (rows.some((row) => row.date > day)) return ""; to = day; return "stop"; }), wallet, (now, day) => { const near = nearDay(now, day); return { ...near, in: near.in + (found[day] || 0), given }; });
   // (One that is to end sooner ends there. Only where something he sent up was still to come after it, which was counted already, is it asked for again, to that day.)
@@ -340,7 +342,7 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   let next = spaceNow(holdingNow(age.world, player, held), player, wallet);
   const both = space === home, income = pennies(home.in / 100 - finds), out = pennies(home.out / 100), research = pennies(home.waited / 100);
   if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${daysSaid(days)}`, date: to, taxable: true }).world;
-  if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
+  if (finds) next = withMoneyIn(next, player, { amount: finds, text: SHIPS_FOUND, date: to, taxable: true }).world;
   // (A country's own money for space, put by as its days went.)
   if (home.given) next = holdingNow(next, player, holdingOf(next, player) + home.given);
   if (home.spent) next = holdingNow(next, player, holdingOf(next, player) - home.spent);
