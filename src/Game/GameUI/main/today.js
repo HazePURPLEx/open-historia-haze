@@ -10,10 +10,11 @@ import { rivalsWaiting } from "../../../runtime/space/owners/waits.js";
 import { dueToday } from "../../../runtime/dueStops.js";
 import { stillTrades } from "../business/model.js";
 
-/** [{ key, icon, title, note, go }], what stopped the clock before everything else, whatever it is: Today shows only the first few. `cards`: the cards of daily life that wait (runtime/lifeCards/deal.js lifeCardsShown); `offered`: an event he may play himself; `date`: today, for what falls due on it (runtime/dueStops.js). */
-export const decisionsOf = (world, { cards = [], offered = null, date = "" } = {}) => {
+/** [{ key, icon, title, note, go }], what stopped the clock before everything else, whatever it is: Today shows only the first few. `cards`: the cards of daily life that wait (runtime/lifeCards/deal.js lifeCardsShown); `offered`: an event he may play himself; `date`: today, for what falls due on it (runtime/dueStops.js); `died`: the day he died of old age, until somebody carries on (runtime/heirs/end.js). */
+export const decisionsOf = (world, { cards = [], offered = null, date = "", died = "" } = {}) => {
   const open = world?.hisSpace?.age ? choicesOf(world).open : [], later = (one) => (one.stops ? 0 : 1);
   return [
+    ...(died ? [{ key: "died", icon: "you", title: "Who carries on for you?", stops: true, go: { heir: true } }] : []),
     ...dueToday(world, date).map((one) => ({ key: one.id, icon: one.go.space ? "ship" : one.go.tab === "deals" ? "business" : "you", title: one.name, stops: true, go: one.go })),
     ...cards.filter((one) => one.status === "pending").map((one) => ({ key: `life:${one.occurrenceId}`, icon: "you", title: one.title, note: "", go: { events: true } })),
     ...rivalsWaiting(world).map((one) => ({ key: `rival:${one.id}`, icon: "ship", title: one.says, stops: one.stops, go: { space: askedOnEarth(one.id) } })),

@@ -1,0 +1,45 @@
+// What the trial page of the Liss plays with: the game's own sums, and two beginnings, with the Liss open. Build: npx esbuild docs/integration/space-owners/trial/liss/engine.js --bundle --format=iife --global-name=Trial --define:import.meta.env.VITE_MADE_WORLDS='"liss"' --outfile=<folder>/engine.js
+import { withRule } from "../../../../../src/runtime/rules/builtIn.js";
+import { settleSpace } from "../../../../../src/runtime/space/program.js";
+import { fortuneOf } from "../../../../../src/runtime/space/purse.js";
+import { wholeSaid } from "../../../../../src/runtime/space/coins.js";
+import { councilOn } from "../../../../../src/runtime/space/age/councilLiss.js";
+import { goodsOfTrade, LISS, lissOn, withLissPresent, withLissTrade } from "../../../../../src/runtime/space/age/liss.js";
+import { monthsOn, withKnown, withMark } from "../../../../../src/runtime/space/age/others.js";
+import { peoples, youngId } from "../../../../../src/runtime/space/age/peoples.js";
+import { withDeal, youngOn } from "../../../../../src/runtime/space/age/young.js";
+import { ageOf } from "../../../../../src/runtime/space/age/record.js";
+import { fleetsOf } from "../../../../../src/runtime/space/age/aloft.js";
+import { closeBook, openBook, withOwners } from "../../../../../src/runtime/space/owners/books.js";
+import { ANSWERS, bluffWorks, quarrelOpen, quarrelSaid, sidesOf, whySaid, withQuarrelAnswer } from "../../../../../src/runtime/space/owners/quarrels.js";
+import { lissBeside } from "../../../../../src/runtime/space/owners/seat.js";
+import { askSaid, askWhy, tableOn, votesToday, wishOpen, withWishAnswer } from "../../../../../src/runtime/space/owners/wants.js";
+
+const NAME = "You", DATE = "2040-01-10", found = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Domes", "Orbital Dock"].map((name) => ({ name, on: "2029-01-02" })), site = { name: "Kourou", lng: -52.77, lat: 5.24, own: true };
+const YOUNG = peoples().filter(({ from }) => from > 0)[0] || peoples()[0], colony = (id, name, land, spot, people) => ({ id, name, place: "moon", land, good: "ice", site: site.name, spot, since: "2032-01-01", people, plots: [], next: [], calling: "" }), fleet = (id, name, many) => [{ id, name, ships: { cruiser: many }, at: "earth", since: DATE }];
+const book = (colonies, fleets, purse) => ({ on: DATE, site, craft: [], bases: [], ...(purse ? { purse } : {}), age: { on: DATE, tree: { found }, colonies, fleets } });
+export const start = ({ kind, liked, yours, seed }) => {
+  const his = { person: { home: "Ireland", name: NAME, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e9 } }, character: { settings: { fortuneStat: "fortune" } }, relations: [{ a: NAME, b: "China", score: -40 }], hisSpace: book([colony("colony-1", "Halley", "shackleton", { lng: 69.9, lat: -80.6 }, 900)], fleet("fleet-1", "First Fleet", yours)) };
+  let world = withOwners(his, { refs: kind === "war" ? ["country:China"] : [], player: NAME, date: DATE, seed, rivals: true });
+  if (kind === "war") world = closeBook(world, "country:China", { ...openBook(world, "country:China"), hisSpace: book([colony("colony-1-cn", "Yutu", "peary", { lng: -158.1, lat: 78.4 }, 1200)], fleet("fleet-1-cn", "Yutu Fleet", 8), 2e8) });
+  world = withKnown(world, LISS, "met", "2037-01-10"); if (liked) world = withMark(world, LISS, "gift", liked, "2039-12-01", 240);
+  if (kind === "young") world = withDeal(withKnown(world, youngId(YOUNG), "met", "2038-01-10", "young"), youngId(YOUNG), "help", { date: DATE }).world;
+  return { world, date: DATE };
+};
+export const on = (world, from, to) => settleSpace(world, NAME, from, to).world;
+export const money = (world) => wholeSaid(Math.max(0, Math.round(fortuneOf(world, NAME) || 0)));
+export const cruisers = (world) => fleetsOf(world).reduce((sum, { ships }) => sum + (ships.cruiser || 0), 0);
+export const told = (world) => ageOf(world).told.filter(({ what }) => what === "owner").slice(-30).reverse();
+export const wish = (world, date) => { const one = wishOpen(world); return one && { ...one, says: askSaid(world, one, date), why: askWhy(one) }; };
+export const wishAnswer = (world, what, date) => withWishAnswer(world, NAME, wishOpen(world).id, what, { date });
+export const quarrel = (world, date) => { const one = quarrelOpen(world); return one && { ...one, says: quarrelSaid(one), whyIs: whySaid(one), answers: ANSWERS[one.how], costs: wholeSaid(one.price), bluffs: one.how === "asks" ? 0 : bluffWorks(world, one, date), sides: one.how === "asks" ? null : sidesOf(world, one, date) }; };
+export const quarrelAnswer = (world, what, date) => withQuarrelAnswer(world, NAME, quarrelOpen(world).id, what, { date });
+export const seven = (world, date) => councilOn(world, date).voices.map(({ id, name, lean }) => ({ name, lean, short: `${id[0].toUpperCase()}${id.slice(1)}` }));
+export const table = (world, date) => ({ ...votesToday(world, date), mood: lissOn(world, date).mood, trade: lissOn(world, date).tradeFrom, gift: lissOn(world, date).giftFrom, shut: lissOn(world, date).shut, beside: lissBeside(world, date), ...(tableOn(world, date) || {}) });
+export const young = (world, date) => { const one = youngOn(world, youngId(YOUNG), date); return one && { name: YOUNG.name, deal: one.deal }; };
+export const deal = (world, what, date) => withDeal(world, youngId(YOUNG), what, { date });
+export const present = (world, date) => withLissPresent(world, NAME, { date });
+export const trade = (world, date) => { const [want, give] = goodsOfTrade(world, date); return withLissTrade(world, NAME, { want: want.key, give: give.key }, { date }); };
+export const withNumber = (world, id, value) => ({ ...world, builtInRules: withRule(world, id, value) });
+export { SPACE_LISS as NUMBERS } from "../../../../../src/runtime/rules/numbers.js";
+export { monthsOn };

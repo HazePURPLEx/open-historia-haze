@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fate: a living map</title>
+<meta name="claude:search" content="A playable trial of a living world map for a life simulation game. Small faces show where you, your family, friends and enemies are; time runs, night sweeps over, planes and ships move, a war front advances and events pop up that you can press and act on. Dark strategy game look.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<canvas id="men"></canvas><canvas id="map" tabindex="0" aria-label="Map of the world. Arrow keys move it, plus and minus zoom. The list of your people does the same as pressing a face."></canvas><canvas id="alive" aria-hidden="true"></canvas>
+<p id="wait" role="status">Opening the map…</p>
+<header>
+  <div class="time" role="group" aria-label="Time">
+    <b id="date">1 March 2016</b>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <button id="play" aria-label="Play, a day a second"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+  </div>
+  <button id="people" aria-expanded="false">Your people</button>
+  <div class="show" role="group" aria-label="Show on the map"><button id="t-faces" aria-pressed="true">Faces</button><button id="t-moves" aria-pressed="true">Traffic and night</button><button id="t-events" aria-pressed="true">What happens</button></div>
+</header>
+<aside id="list" hidden aria-label="Your people"></aside>
+<aside id="card" hidden aria-live="polite"></aside>
+<p id="said" role="status" hidden></p>
+<div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="whole">Whole world</button><button id="again">Start again</button></div>
+<p class="note">A trial with made-up people and a made-up war.</p>
+<script type="module" src="page.js"></script>
+</body>
+</html>

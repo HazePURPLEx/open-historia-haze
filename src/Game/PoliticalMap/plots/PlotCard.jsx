@@ -8,7 +8,9 @@ import { addGameDays, formatGameDateReadable } from "../../../runtime/gameDates.
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { buildOn, buyPlot, landPrice, plotHolder, PLOT_USES, plotPlan, plotRent, plotSize as sizeOf, plotWorth, pounds as poundsOf, ratesAt, saleOf, sellPlot } from "../../../runtime/plots.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
+import { tableProvince } from "../../../runtime/regions/provinces.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
+import { Elsewhere } from "../../GameUI/window/Elsewhere.jsx";
 
 // By the two streets it has the most of; land with no named street, by where it is. One he has keeps the name it was bought under.
 export const plotName = ({ streets = [], name }, place) => name || (streets.length > 1 ? `${streets[0]} and ${streets[1]}` : streets[0] || (place ? `Land in ${place}` : "Land with no name"));
@@ -90,6 +92,7 @@ function Own({ plot, world, date, player, round, onOwn }) {
       holder && ["Owner", holder],
       ["Land bought for", poundsOf(plot.paid)],
     ]} />
+    {use && !build && !open && <div className="oh-flat-spend"><Elsewhere bare world={world} part={use} country={tableProvince(plot.place)?.from || ""} date={date} player={player} /></div>}
     {open && !build && <div className="oh-flat-spend">
       <div role="group" aria-label="What to build">{Object.entries(PLOT_USES).map(([key, { name }]) => <button type="button" key={key} aria-pressed={wanted === key} onClick={() => setWanted(key)}>{name}</button>)}</div>
       <label className="oh-plot-many"><span>Floors</span><input type="number" min="1" step="1" value={high} onChange={(event) => setHigh(event.target.value)} /></label>

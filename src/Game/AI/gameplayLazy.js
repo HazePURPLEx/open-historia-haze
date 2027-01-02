@@ -111,6 +111,8 @@ export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).st
 export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
 // Somebody of his family goes on in his place (carryOn.js).
 export const carryOnAs = hostOnly(async (...args) => (await import("./carryOn.js")).carryOnAs(...args));
+// The years until the oldest child of somebody who has died is 18, and that child from there (carryOn.js).
+export const runOnFor = hostOnly(async (...args) => (await import("./carryOn.js")).runOnFor(...args));
 // Time that runs by itself on Earth (liveTime.js).
 const liveTime = () => import("./liveTime.js");
 export const runLive = hostOnly(async (...args) => (await liveTime()).runLive(...args));

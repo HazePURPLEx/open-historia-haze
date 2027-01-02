@@ -9,6 +9,7 @@ import { useOffers } from "../menu/offers.js";
 import { Strip } from "./Strip.jsx";
 import { useHomeFirst } from "./useHomeFirst.js";
 import { Today } from "./Today.jsx";
+import { WhoCarriesOn } from "./WhoCarriesOn.jsx";
 import { WriteBox } from "./WriteBox.jsx";
 import { Yours } from "./Yours.jsx";
 import "./main.css";
@@ -32,6 +33,7 @@ export function MainScreen({ activePanel, onTogglePanel, advisorOpen, onToggleAd
       <div className="oh-main-row"><Menu {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, sign }} />
         <PageGuard name="The writing box"><WriteBox {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, onAdvisor, advisorWaits }} /></PageGuard></div>
     </div>
+    <PageGuard name="Who carries on"><WhoCarriesOn /></PageGuard>
     <PageGuard name="Map views"><Strip {...{ activePanel, onTogglePanel, settingsOpen, onSettings }} /></PageGuard>
   </div>;
 }

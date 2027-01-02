@@ -11,6 +11,7 @@ import { JSON_URLS, readJson } from "../../runtime/assets.js";
 import { mutatePlayerAdvisorState, mutateWorldState, readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
 import { useTouchPrimary } from "../../runtime/mobileUi.js";
+import { useIsMobile } from "../../runtime/useIsMobile.js";
 import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { playerWriteOptions } from "../../runtime/playerControlActions.js";
 import { undoPlanFor, undoRecordChange, withRecordChange } from "../../runtime/recordChanges.js";
@@ -21,6 +22,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { askGalaxyAdvisor } from "../AI/galaxyAdvisor.js";
 import { assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import AdvisorMic from "../GameUI/AdvisorMic.jsx";
+import { AdvisorTurn, LongWords, Newest, readScroll, toNewest } from "../GameUI/AdvisorWindow.jsx";
 import Markdown from "../GameUI/markdown.jsx";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { landsFor } from "./OverCountry.jsx";
@@ -49,8 +51,8 @@ const CameOf = ({ msg, changes, wait }) => {
 };
 
 export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
-  const [messages, setMessages] = useState([]), [ready, setReady] = useState(false), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [input, setInput] = useState(""), [shown, setShown] = useState(FIRST), [clearing, setClearing] = useState(false), [typed, setTyped] = useState(false);
-  const live = useRef(messages), epoch = useRef(0), asking = useRef(null), end = useRef(null), field = useRef(null), follow = useRef(true), touch = useTouchPrimary(), unread = useUnseenEventIds().size > 0, changes = useRuntimeState("world", selectChanges);
+  const phone = useIsMobile(), [away, setAway] = useState(false), [messages, setMessages] = useState([]), [ready, setReady] = useState(false), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [input, setInput] = useState(""), [shown, setShown] = useState(FIRST), [clearing, setClearing] = useState(false), [typed, setTyped] = useState(false);
+  const live = useRef(messages), epoch = useRef(0), asking = useRef(null), list = useRef(null), lastTop = useRef(0), field = useRef(null), follow = useRef(true), touch = useTouchPrimary(), unread = useUnseenEventIds().size > 0, changes = useRuntimeState("world", selectChanges);
   const speaker = useRuntimeState("world", (world) => advisorNamed(world, called)) || "Advisor";
   const put = useCallback((next) => { live.current = next; setMessages(next); return next; }, []);
 
@@ -63,7 +65,7 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
     const changed = (event) => { if (event?.detail?.url === JSON_URLS.advisor && !asking.current) put(advisorMessagesFor(event.detail.value, GALAXY_THREAD)); };
     window.addEventListener("oh:runtime-json-updated", changed); return () => window.removeEventListener("oh:runtime-json-updated", changed);
   }, [put]);
-  useEffect(() => { if (!hidden && follow.current) end.current?.scrollIntoView({ block: "end" }); }, [messages, busy, hidden]);
+  useEffect(() => { if (!hidden && follow.current) toNewest(list.current); }, [messages, busy, hidden]);
   useEffect(() => { if (!clearing) return undefined; const timer = setTimeout(() => setClearing(false), 4000); return () => clearTimeout(timer); }, [clearing]);
   useEffect(() => { const box = field.current; if (box && !hidden) { box.style.height = "0"; box.style.height = `${Math.min(box.scrollHeight, sized(220))}px`; } }, [input, hidden]);
 
@@ -108,16 +110,17 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
       <header className="oh-ga-head">
         <h2 data-no-translate="">{speaker}</h2>
         {messages.length > 0 && <button type="button" className="oh-tap" disabled={busy} onClick={clear}>{clearing ? "Press again to clear" : "Clear chat"}</button>}
+        {!phone && <AdvisorTurn />}
         {onClose && <button type="button" className="oh-tap oh-ga-shut" onClick={onClose} aria-label="Close advisor" title="Close advisor">✕</button>}
       </header>
-      <div className="oh-advisor-messages" onScroll={(event) => { const box = event.currentTarget; follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}>
+      <div className="oh-advisor-messages" ref={list} onScroll={(event) => { const read = readScroll(event.currentTarget, lastTop.current, follow.current); lastTop.current = read.top; follow.current = read.following; setAway(read.away && !read.following); }}>
         {ready && !messages.length && <p className="oh-ga-none">This chat is for what you have among the stars. Ask how it stands, or say what you want done, and it is done as you say it. Your life on Earth stays in the other chat.</p>}
         {hiddenAbove > 0 && <button type="button" className="oh-tap-row oh-advisor-message-history" onClick={() => { follow.current = false; setShown(shown + MORE); }}>Show earlier messages</button>}
         {messages.slice(hiddenAbove).map((msg, at) => (
           <div className="oh-advisor-message-row" data-role={msg.role} key={msg.id || `now-${at}`}>
             {msg.role !== "user" && <span className="oh-advisor-speaker" data-no-translate={msg.role === "error" ? undefined : ""}>{msg.role === "error" ? "That didn't work" : speaker}</span>}
             <div className="oh-advisor-message-body" data-role={msg.role} data-no-translate={msg.role === "user" ? "" : undefined}>
-              {msg.role === "advisor" ? <Markdown className="advisor-markdown" written>{msg.text}</Markdown> : msg.text}
+              {msg.role === "advisor" ? <Markdown className="advisor-markdown" written>{msg.text}</Markdown> : msg.role === "user" ? <LongWords text={msg.text} /> : msg.text}
               {msg.orders?.length > 0 && <CameOf msg={msg} changes={changes} wait={busy || unread} />}
               {msg.role === "error" && msg === last && <p className="oh-ga-again"><button type="button" disabled={shut} onClick={() => void send(messages.findLast((one) => one.role === "user")?.text, { again: true })}>Try again</button></p>}
             </div>
@@ -125,8 +128,8 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
           </div>
         ))}
         {busy && !last?.streaming && <div className="oh-advisor-message-row" role="status"><span className="oh-advisor-speaker" data-no-translate="">{speaker}</span><div className="oh-advisor-message-body" data-role="advisor">Thinking…</div></div>}
-        <div ref={end} />
       </div>
+      <Newest shown={away} onPress={() => { follow.current = true; setAway(false); toNewest(list.current, true); }} />
       {problem && <p className="oh-ga-problem" role="alert">{problem}{!ready && <button type="button" onClick={() => void load()}>Try again</button>}</p>}
       {unread && <p className="oh-ga-problem">Finish reading the latest events first.</p>}
       <div className="oh-advisor-composer">
