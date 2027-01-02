@@ -1,6 +1,6 @@
 /*! Open Historia — what a superweapon he steers can do from where it points, in words, and the order for it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For fly/FleetFlight.jsx. The same as the cards of the map say and do (Weapons.jsx, AtWork.jsx), at the same price and with the same limits: runtime/space/age/weapons.js decides. Nothing of it is only here. Pure.
-// `it`: what its bow points to, from fly/scene.js `targeted`: { place, on, lng, lat } or { star: true, on }; `lands`: the countries at war on the Earth and where they lie, [{ country, told, lng, lat }].
+// `it`: what its bow points to, from fly/scene.js `targeted`: { place, on, lng, lat, name: of the moon he is at, where the place is a giant } or { star: true, on }; `lands`: the countries at war on the Earth and where they lie, [{ country, told, lng, lat }].
 import { devModeOn } from "../../../runtime/devMode.js";
 import { polityDisplayName } from "../../../runtime/polityNames.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
@@ -35,7 +35,7 @@ const does = {
     const place = it?.place || one.aim?.place; if (!place) return null; const no = spared(world, place, date), { says, price, poor, holds } = fireSaid(world, player, place, date);
     if (one.aim?.place === place) return { place, may: false, says: [`It destroys ${placeSaid(place)} on ${daySaid(one.aim.fires)}. Take it to another world, and it leaves ${placeSaid(place)} alone.`] };
     if (no) return it.on ? { place, may: false, says: [no] } : null;
-    return it.on ? { place, may: !poor, says: [`Hold the left button to ${price > 0 ? `aim it at ${placeSaid(place)}, ${creditSaid(price)}` : `destroy ${placeSaid(place)}`}`, ...says, ...(poor ? [`You have ${creditSaid(holds)}.`] : [])] } : { place, may: false, says: [`Point its bow at ${placeSaid(place)} to fire.`] };
+    return it.on ? { place, may: !poor, says: [`Hold the left button to ${price > 0 ? `aim it at ${placeSaid(place)}, ${creditSaid(price)}` : `destroy ${placeSaid(place)}`}`, ...says, ...(poor ? [`You have ${creditSaid(holds)}.`] : [])] } : { place, may: false, says: [`Point its bow at ${it.name || placeSaid(place)} to fire.`] };
   },
   winter: (world, player, one, it, date) => over(it, unshaded(world, it?.place, date), () => [`Hold the left button to freeze ${placeSaid(it.place)}`, "It opens its sails between that world and its star, today, and stays there until you take it away on its card."]),
   comets: (world, player, one, it, date) => over(it, busy(one, it) || untouched(world, "comets", it?.place, date), () => [`Hold the left button to bring comets down on ${placeSaid(it.place)}`, `${ends(world, "comets", date, "Comets fall at once. Then it is full", (day) => `Comets fall until ${day}. By then it is full`)} of water, with air and warmth enough for rain.`, people(world, it.place, date, (said) => `The ${said} here stay, and nothing happens to them.`)]),
@@ -53,7 +53,7 @@ const does = {
   seed: (world, player, one, it) => atStar(one, it, unfolded(world, one.at), (star) => [`Hold the left button to make ${star} a black hole`, `It becomes one today, for good. Its worlds stay, everybody on them lives on, and none of yours there is ever short of power again. ${one.name} is used up.`]),
   dark: (world, player, one, it, date) => ({ place: "", may: false, says: raidsSaid(world, date) }),
 };
-const over = (it, no, says) => { if (!it?.place) return null; if (no) return it.on ? { place: it.place, may: false, says: [no] } : null; const all = it.on ? says() : null; return all ? { place: it.place, may: true, says: all.filter(Boolean) } : { place: it.place, may: false, says: [`Point its bow at ${placeSaid(it.place)}.`] }; };
+const over = (it, no, says) => { if (!it?.place) return null; if (no) return it.on ? { place: it.place, may: false, says: [no] } : null; const all = it.on ? says() : null; return all ? { place: it.place, may: true, says: all.filter(Boolean) } : { place: it.place, may: false, says: [`Point its bow at ${it.name || placeSaid(it.place)}.`] }; };
 const busy = (one, it) => (!one.work ? "" : one.work.place !== it?.place ? "It is at work on another world." : one.kind === "comets" ? `Comets come down here until ${daySaid(one.work.ends)}.` : one.kind === "thief" ? `It has the heart of ${placeSaid(one.work.place)} on ${daySaid(one.work.ends)}.` : `It strikes ${landSaid(landAt(one.work.place, one.work.land))} on ${daySaid(one.work.ends)}.`);
 const ends = (world, kind, date, now, later) => (devModeOn(world) ? now : later(daySaid(endsOn(world, kind, date))));
 const people = (world, place, date, says) => { const all = coloniesOf(world, date).filter((one) => one.place === place).reduce((sum, one) => sum + one.people, 0); return all > 0 && says(peopleSaid(all)); };
