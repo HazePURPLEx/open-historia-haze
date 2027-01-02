@@ -57,8 +57,8 @@ export const Card = ({ title, at = 9, children }) => <section className="ohc-car
 export const Row = ({ label, children }) => (children ? <div className="pol-line"><span>{label}</span><b data-no-translate>{children}</b></div> : null);
 // A longer thing said of them: its name, then the words, the width of the card.
 export const Said = ({ label, children }) => (children ? <div className="oh-said"><span>{label}</span><p data-no-translate>{children}</p></div> : null);
-// A line that opens when pressed. `gist`: a few words of what is in it, seen while it is shut.
-const Fold = ({ title, gist = "", children }) => { const [open, setOpen] = useState(false); return <details className="oh-person-line" open={open} onToggle={(event) => { if (event.target === event.currentTarget) setOpen(event.currentTarget.open); }}><summary><b>{title}</b>{gist && !open && <span data-no-translate>{gist}</span>}</summary>{open && <div>{children}</div>}</details>; };
+// A line that opens when pressed. `gist`: a few words of what is in it, seen while it is shut. `start`: open from the first.
+const Fold = ({ title, gist = "", start = false, children }) => { const [open, setOpen] = useState(start); return <details className="oh-person-line" open={open} onToggle={(event) => { if (event.target === event.currentTarget) setOpen(event.currentTarget.open); }}><summary><b>{title}</b>{gist && !open && <span data-no-translate>{gist}</span>}</summary>{open && <div>{children}</div>}</details>; };
 // Which line each thing they lead to (model.js leadsTo) stands in: what isn't named here is about who they are.
 const WORK = ["In power in", "Party", "Works at", "A deal with you"], FAMILY = ["With", "Children with you"], YOURS = ["Seeing them", "Her own page", "On your Blood Roll"];
 
@@ -97,7 +97,7 @@ export function FollowButton({ world, name, country = "", busy, write }) {
   return <button type="button" aria-pressed={on} disabled={busy} onClick={() => write((read) => ({ ...read, rostra: withFollow(read?.rostra, { author: name, country }, !on) }))}>{on ? "Following" : "Follow them"}</button>;
 }
 
-export function PersonPage({ one, world, date, player, people, commands, texting, at, knows = [], meet = "", onEdit, onGone }) {
+export function PersonPage({ one, world, date, player, people, commands, texting, at, knows = [], meet = "", toAnswer = false, onEdit, onGone }) {
   const [sure, setSure] = useState(false), [naming, setNaming] = useState(false), [more, setMore] = useState(false);
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
@@ -204,7 +204,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         <Leads rows={familyRows} />
         {expecting && <Expecting mother={name} />}
       </Fold>}
-      <Fold title="Between you" gist={[stage ? STAGE_LABEL[stage] : "", since ? `since ${day(since)}` : ""].filter(Boolean).join(" ")}>
+      <Fold title="Between you" start={toAnswer} gist={[stage ? STAGE_LABEL[stage] : "", since ? `since ${day(since)}` : ""].filter(Boolean).join(" ")}>
         {card && <div className="pol-line"><label htmlFor="oh-what-they-are">What they are to you</label>
           <select id="oh-what-they-are" disabled={locked || busy} value={card.stage || ""} onChange={(event) => people.stage(card, event.target.value)} style={{ ...field, width: "auto" }}>
             <option value="">{unstaged(card)}</option>
@@ -233,7 +233,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         </Card>}
         {alive && !young && keepsPerson(world) && <OnYourWeb name={card?.name || name} />}
         {affair.length > 0 && <Card title="The affair" at={8}><AffairsTab household={household} only={name} date={date} locked={locked} busy={busy} write={home} /></Card>}
-        {card && alive && !locked && card.status === "active" && <Fold title={`You and ${name}: invitations, what you know, your marks`}><PersonalLife only={card} world={world} circle={people.circle} household={household} date={date} busy={busy} styles={{ field, card: cardLook, pill }} act={people.personal} /></Fold>}
+        {card && alive && !locked && card.status === "active" && <Fold title={`You and ${name}: invitations, what you know, your marks`} start={toAnswer}><PersonalLife toAnswer={toAnswer} only={card} world={world} circle={people.circle} household={household} date={date} busy={busy} styles={{ field, card: cardLook, pill }} act={people.personal} /></Fold>}
         {lines.length > 0 && <Fold title={`What ${name} knows of you two, in their own chat`}>{lines.map((each) => <p key={each} data-no-translate>{each}</p>)}<p>Nobody sees anyone else's.</p></Fold>}
       </Fold>
       {past.length > 0 && <Fold title="What's happened" gist={past[0].date ? day(past[0].date) : ""}><PastRows rows={past} /></Fold>}
