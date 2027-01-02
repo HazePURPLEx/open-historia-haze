@@ -10,6 +10,7 @@
 // isFeatureEnabled (client: isActiveFeatureEnabled in src/runtime/gameFeatures.js).
 
 import { scriptedImpactFields } from "./scriptedImpacts.js";
+import { scriptedPlaceFields } from "./scriptedPlaces.js";
 import { scriptedVoteFields, votedOutcomeFields } from "./scriptedVotes.js";
 import { nameId } from "./nameId.js";
 import { firstSentence, withoutFinalTerminal } from "./sentences.js";
@@ -539,6 +540,7 @@ export const normalizeScriptedEvents = (value) => {
       ...voted,
       ...(outcomes.length ? { outcomes } : {}),
       ...scriptedImpactFields(entry),
+      ...scriptedPlaceFields(entry),
     });
   }
   return events.sort((left, right) => scriptedEventDateKey(left.date) - scriptedEventDateKey(right.date));
