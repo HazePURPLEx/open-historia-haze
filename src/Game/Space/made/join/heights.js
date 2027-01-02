@@ -8,9 +8,10 @@ import { clamp, step } from "../noise.js";
 import { glowOf } from "../onGlobe.js";
 import { wildIn } from "../spread.js";
 import { chartsOf } from "./charts.js";
+import { groundMean } from "./fromSpace.js";
 
 // The world's own land is asked for as if its points lay so far apart, in metres, which leaves out all it has of its own that is smaller; a shape of a description counts if it is no wider than WIDEST; and round what is paved none of it lies.
-const COARSE = 100, WIDEST = 120, PAINTED = 90, SAMPLES = 500;
+const COARSE = 100, WIDEST = 120, PAINTED = 90;
 /** From how far off what is paved to how far its small shapes rise, in metres. */
 export const CLEAR = [30, 260];
 const across = (one) => one.wide, largest = (one) => one.wide[1];
@@ -22,7 +23,7 @@ export const shapesOn = (say) => say.land.flatMap((one, n) => { const wide = NAR
 
 /** `under`: createHeights'; `say`: which.js; `towns`: as createHeights takes them; `cuts`: how often the finest pieces of its ground are cut. */
 export const madeOver = (under, say, { towns = [], cuts }) => {
-  const { radius } = under, charts = chartsOf(radius), shapes = shapesOn(say), widest = Math.max(0, ...shapes.map(([, , , wide]) => wide)) * 0.6, coarse = say.whole ? WHOLE : COARSE, has = new Set(say.land.flatMap((one, n) => ((NARROW[one.shape]?.(one) ?? Infinity) <= most(say) ? [n] : []))), ground = say.ground.filter((one) => one.within === undefined && (!one.rays || has.has(one.rays[0])) && (!one.where || has.has(one.where[0]))), told = say.whole && ground.some((one) => one.above || one.below), land = createLand({ ...say, base: 0, ground, finds: [], towns: undefined, sea: undefined }), tone = [0, 0, 0], zero = under.sea > -8000 ? under.sea : null, low = Boolean(say.whole && say.sea && zero !== null), DEG = Math.PI / 180;
+  const { radius } = under, charts = chartsOf(radius), shapes = shapesOn(say), widest = Math.max(0, ...shapes.map(([, , , wide]) => wide)) * 0.6, coarse = say.whole ? WHOLE : COARSE, has = new Set(say.land.flatMap((one, n) => ((NARROW[one.shape]?.(one) ?? Infinity) <= most(say) ? [n] : []))), ground = say.ground.filter((one) => one.within === undefined && (!one.rays || has.has(one.rays[0])) && (!one.where || has.has(one.where[0]))), told = say.whole && ground.some((one) => one.above || one.below), land = createLand({ ...say, base: 0, ground, finds: [], towns: undefined, sea: undefined }), zero = under.sea > -8000 ? under.sea : null, low = Boolean(say.whole && say.sea && zero !== null), DEG = Math.PI / 180;
   // (What a description has in its hollows, lava, acid or brine, on a world whose map has no sea: it stands still and level there, so far under the land, and has the colours the description gives such ground.)
   const still = say.whole && say.sea && zero === null ? -say.base : null, tell = { sea: still ?? (low ? -say.base : -1e4) }, glow = say.glows ? glowOf(say.glows) : null, heat = (x, y, z) => glow(Math.atan2(x, z) / DEG, Math.asin(clamp(y, -1, 1)) / DEG);
   // (Its lakes lie where the map has them, and each chart is somewhere else on that map.)
@@ -36,13 +37,13 @@ export const madeOver = (under, say, { towns = [], cuts }) => {
   const at = (x, y, z, fine = 0, hue = false, plain = false) => { const it = under.at(x, y, z, Math.max(fine, coarse), hue, plain), over = low ? it.high - zero : 0; /* (Its sea is as deep as the map has it, and there is water in all of it.) */ if (low) it.water = zero; if (!plain) { const much = calm(x, y, z) * (low ? step(-160, -20, over) : 1); if (much > 0) it.high += rises(x, y, z, fine, hills, towers) * much; } return it; };
   const dye = [0, 0, 0], laid = [0, 0, 0, 0, 0], all = [0, 0, 0], skins = [0, 0, 0, 0], byte = (v) => Math.round(clamp(v) * 255);
   // (What colour its level ground has on the whole.)
-  let owned = 0; const highs = low ? [14, 45, 90, 170, 300] : [told ? say.base : 0]; for (let n = 0; n < SAMPLES; n += 1) { land.paint(n * 137.3, n * 211.9, highs[n % highs.length], 1, dye, 0, laid); owned += laid[4] / SAMPLES; for (let k = 0; k < 3; k += 1) tone[k] += dye[k] / SAMPLES; }
+  const { tone, laid: lies } = groundMean(say, { wet: low || !say.whole, highs: low ? undefined : [0], rows: ground }), lain = say.whole ? lies : [1, 0, 0, 0, lies[4]];
   // The ground's colour and what it is laid with, into `dyes` and `skin` from `to`, four numbers each; the fourth of `dyes` is how much of it is what its description's `own` says: ice one sees into, or molten (made/ownLook.js). `up`: how level it lies there, 1 flat. (From where its points lie far apart it is one colour, that of the picture from space.)
   const paint = (x, y, z, fine, high, up, dyes, skin, to) => {
-    const afar = say.whole ? step(PAINTED * 0.4, PAINTED * 4, fine) : 0; if (fine > (say.whole ? PAINTED * 4 : PAINTED)) { for (let n = 0; n < 3; n += 1) dyes[to + n] = byte(Math.sqrt(tone[n])); dyes[to + 3] = byte(glow ? heat(x, y, z) : owned); skin[to] = 255; return; }
+    const afar = say.whole ? step(PAINTED * 0.4, PAINTED * 4, fine) : 0; if (fine > (say.whole ? PAINTED * 4 : PAINTED)) { for (let n = 0; n < 3; n += 1) dyes[to + n] = byte(Math.sqrt(tone[n])); dyes[to + 3] = byte(glow ? heat(x, y, z) : lain[4]); for (let k = 0; k < 4; k += 1) skin[to + k] = byte(lain[k]); return; }
     let tall = 0, own = 0; if (told && zero === null) { const much = calm(x, y, z); tall = say.base + (much > 0 ? rises(x, y, z, fine, hills, towers) * much : 0); } const it = charts.at(x, y, z); all.fill(0); skins.fill(0); for (let n = 0; n < it.many; n += 1) { land.paint(it.x[n], it.z[n], zero !== null ? high - zero : told ? tall : say.whole ? high : 0, up, dye, 0, laid); for (let k = 0; k < 3; k += 1) all[k] += dye[k] * it.much[n]; for (let k = 0; k < 4; k += 1) skins[k] += laid[k] * it.much[n]; own += laid[4] * it.much[n]; }
     if (glow && !pooled) own = Math.max(own, 0.85 * heat(x, y, z));
-    /* (Further off its patches go over into that one colour, so that no edge of finer ground is seen from above.) */ for (let n = 0; n < 3; n += 1) dyes[to + n] = byte(Math.sqrt(all[n] + (tone[n] - all[n]) * afar)); dyes[to + 3] = byte(own); for (let k = 0; k < 4; k += 1) skin[to + k] = byte(skins[k]);
+    /* (Further off its patches go over into that one colour, so that no edge of finer ground is seen from above.) */ for (let n = 0; n < 3; n += 1) dyes[to + n] = byte(Math.sqrt(all[n] + (tone[n] - all[n]) * afar)); dyes[to + 3] = byte(own); for (let k = 0; k < 4; k += 1) skin[to + k] = byte(skins[k] + (lain[k] - skins[k]) * afar);
   };
   // What lies in one square of the flat land: its things as spread.js puts them, but counted along the globe's axes from the square's own middle, on the very triangles that are drawn.
   const nets = {}; say.grows.forEach((one, id) => { (nets[one.net] ||= []).push({ ...one, id }); }); let net = null; const p = [0, 0, 0], m = [0, 0, 0];
