@@ -13,7 +13,8 @@ import { coloursOf } from "../../src/Game/PoliticalMap/warScene.js";
 import { along, arcOf, seaWay, sunOf } from "../../src/Game/PoliticalMap/alive/moving.js";
 import { createNight, lampsOf, paintFaces, paintTags, paintTraffic, paintWay } from "../../src/Game/PoliticalMap/alive/paintAlive.js";
 import { faceSize, faceUnder, standing, STEM } from "../../src/Game/PoliticalMap/alive/standing.js";
-import { FLIGHTS, HAPPENS, KINDS, NOWHERE, PEOPLE, PLACES, SEAWAYS, START } from "./life.js";
+import { FLIGHTS, SEAWAYS } from "../../src/Game/PoliticalMap/alive/ways.js";
+import { HAPPENS, KINDS, NOWHERE, PEOPLE, PLACES, START } from "./life.js";
 
 const $ = (id) => document.getElementById(id), still = () => matchMedia("(prefers-reduced-motion: reduce)").matches, phone = () => innerWidth <= 760;
 const WAR_DAYS = 46, WAR_FROM = 8, DAY_MS = 1000, TRIP_DAYS = 4, NIGHT_MS = 40000, FLY_MS = 34000, SAIL_MS = 420000, SAID_MS = 5200, CELL = 192, TAG_DAYS = 7;

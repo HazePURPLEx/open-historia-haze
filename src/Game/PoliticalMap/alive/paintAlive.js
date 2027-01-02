@@ -71,7 +71,8 @@ export const paintWay = (g, view, way, t, colour) => {
   g.stroke(); g.restore();
 };
 
-// Faces. `marks`: what standing() gives; `picture(row)`: [image, x, y, size] to cut their face out of, or null for their first letter; `colours` by kind; `over`: the one pointed at or open.
+const lettersOf = (name) => String(name).trim().split(/\s+/).map((word) => [...word][0] || "").filter((_, at, all) => !at || at === all.length - 1).join("").toUpperCase();
+// Faces. `marks`: what standing() gives; `picture(row)`: [image, x, y, size] to cut their face out of, or null for their letters; `colours` by kind; `over`: the one pointed at or open.
 export const paintFaces = (g, marks, { picture, colours, over = null, names = false }) => {
   g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
   for (const one of marks) {
@@ -84,7 +85,7 @@ export const paintFaces = (g, marks, { picture, colours, over = null, names = fa
     g.beginPath(); g.arc(x, y, r + 1.5, 0, 6.3); g.fillStyle = INK; g.fill();
     const face = picture(first);
     g.save(); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.clip();
-    if (face) g.drawImage(face[0], face[1], face[2], face[3], face[3], x - r, y - r, r * 2, r * 2); else { g.fillStyle = "#39434c"; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = "#fff"; g.font = `700 ${Math.round(r)}px ${FONT}`; g.fillText(first.name[0], x, y + 1); }
+    if (face) g.drawImage(face[0], face[1], face[2], face[3], face[3], x - r, y - r, r * 2, r * 2); else { g.fillStyle = "#39434c"; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = "#fff"; g.font = `700 ${Math.round(r * 0.9)}px ${FONT}`; g.fillText(lettersOf(first.name), x, y + 1); }
     g.restore();
     g.beginPath(); g.arc(x, y, r, 0, 6.3); g.strokeStyle = lit ? "#fff" : colour; g.lineWidth = first.kind === "you" ? 3.5 : 2.8; g.stroke();
     // (An enemy is told by a mark as well as by the colour.)
@@ -98,7 +99,7 @@ export const paintFaces = (g, marks, { picture, colours, over = null, names = fa
 
 // What happens somewhere: a square tag, so that it is never taken for a face.
 export const HAPPENS = Object.freeze({
-  crowd: ["#f2b33d", "M7 21V4h11l-2.5 4L18 12H7"], war: ["#ff6b57", "M5 4l14 14M19 4L5 18M4 15l5 5M20 15l-5 5"], enemy: ["#ff6b57", "M12 4v9M12 18v.4"], friend: ["#7cb8f0", "M5 12l5 5L20 7"], storm: ["#8fd0e6", "M6 14a4 4 0 0 1 1-7.9A5.5 5.5 0 0 1 17.6 8 3.6 3.6 0 0 1 18 14M12 12l-3 5h5l-3 5"],
+  news: ["#f2b33d", "M12 5v8.5M12 18v.4"], crowd: ["#f2b33d", "M7 21V4h11l-2.5 4L18 12H7"], war: ["#ff6b57", "M5 4l14 14M19 4L5 18M4 15l5 5M20 15l-5 5"], enemy: ["#ff6b57", "M12 4v9M12 18v.4"], friend: ["#7cb8f0", "M5 12l5 5L20 7"], storm: ["#8fd0e6", "M6 14a4 4 0 0 1 1-7.9A5.5 5.5 0 0 1 17.6 8 3.6 3.6 0 0 1 18 14M12 12l-3 5h5l-3 5"],
 });
 // `tags`: [{ x, y, w, h, mark, title, age }]. `age`: how many seconds it has been there, for the ring that calls him to it.
 export const paintTags = (g, tags, { over = null, still = false } = {}) => {

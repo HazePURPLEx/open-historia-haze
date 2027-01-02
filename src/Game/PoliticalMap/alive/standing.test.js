@@ -38,3 +38,7 @@ test("it is dark at midnight and light at noon, and the far north has no night i
   assert.equal(darkAt(noon, 180, 0), 1);
   assert.equal(darkAt(sunOf("2016-06-21", 0), 0, 80), 0);
 });
+test("a face with something of his at its foot stands higher, so that both are seen", () => {
+  const [plain] = standing(view(1), [people[1]]), [over] = standing(view(1), [people[1]], { things: [{ x: people[1].x, y: people[1].y }] }), [away] = standing(view(1), [people[1]], { things: [{ x: people[1].x + 200, y: people[1].y }] });
+  assert.ok(over.y < plain.y); assert.equal(over.x, plain.x); assert.equal(away.y, plain.y);
+});

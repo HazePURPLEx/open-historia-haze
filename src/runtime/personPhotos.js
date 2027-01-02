@@ -40,6 +40,8 @@ const watch = (tell) => {
 };
 export const faceIn = ({ all, faces }, name) => all.get(fold(name)) ?? faces.get(fold(name)) ?? "";
 const photoNow = (name) => faceIn(known, name);
+// The same outside a component, for a canvas (Game/PoliticalMap/alive): `watchPhotos` tells when one has changed.
+export const photoOf = photoNow, ownFaceOf = (name) => photoNow(name) || known.faces.get(fold(name)) || "", watchPhotos = (tell) => watch(tell);
 export const usePhoto = (name) => React.useSyncExternalStore(watch, () => photoNow(name), () => "");
 // Himself, on his own page: a photo of his if there is one, else how he saved himself in the scene maker, else "" (and his letters are shown).
 export const useOwnFace = (name) => React.useSyncExternalStore(watch, () => photoNow(name) || known.faces.get(fold(name)) || "", () => "");

@@ -35,8 +35,9 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 // whether things should jump and not glide (Reduce motion). `start`: where he left it, { x, y, k }, or null for the whole world. `onDraw(ms)`: how long a picture took, for whoever measures it.
 // `onSpot(place, [x, y])`: a bar, a bank or a shop of the town he is in (places/placeMarks.js); `onSpots(places)`: there are others on the tiles than before; `onMarker(marker, [x, y])`: one of his own
 // markers; `onPut([x, y])`: where on the map he pressed while `shown.placing`, in kilometres: then a press does nothing else.
+// `first([x, y], finger)`: whether a press is on something that lies over this map (alive/), which then has it; `over([x, y] or null)`: the same of the pointer.
 // `ball(redraw)`: makes the world drawn as a ball under this canvas (Globe/ball.js), or gives null where that can't be: asked the first time the Globe is on. `onNoBall()`: there is none.
-export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoBall = () => {}, room = () => [0, 0, 0, 0], off = () => [], bars = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, onPlot = () => {}, onSpot = () => {}, onSpots = () => {}, onMarker = () => {}, onPut = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoBall = () => {}, room = () => [0, 0, 0, 0], off = () => [], bars = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, onPlot = () => {}, onSpot = () => {}, onSpots = () => {}, onMarker = () => {}, onPut = () => {}, first = () => false, over: overFirst = () => false, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
   const g = canvas.getContext("2d"), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1, ball: false };
   const scene = createWarScene({ still });
@@ -113,7 +114,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (plotsOn() && shown.spots) spots.paint(g, view, shown.spots, spotted); else spots.clear();
     // (Each of his things and squads knows which turn it is on: he points at one of them, and not at the same one a world away.)
     const each = (list) => turns.flatMap((one) => list(one).map((mark) => ({ ...mark, turn: one.turn })));
-    lives = shown.life?.length ? each((one) => lifeAt(one, { life: shown.life, land: shown.land, him: shown.him, off: off() })) : [];
+    lives = shown.life?.length ? each((one) => lifeAt(one, { life: shown.life, land: shown.land, him: shown.him, off: off(), far: shown.far })) : [];
     squads = shown.robots?.size && lifeClose(view) ? each((one) => squadsAt(model, one, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] })) : [];
     if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.turn === squadOn.turn && one.label === squadOn.label && one.rows[0].name === squadOn.name));
     if (lives.length) paintLife(g, lives, view, lifeOn && lives.find((one) => one.turn === lifeOn.turn && one.rows.length === lifeOn.many && one.rows[0].name === lifeOn.name));
@@ -245,6 +246,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     hoverWait = 0;
     if (shown.net) { canvas.style.cursor = hoverAt && onWires(...hoverAt)?.holder ? "pointer" : "grab"; return; }
     if (shown.placing) { canvas.style.cursor = "crosshair"; if (hover || plotOn) { hover = plotOn = null; draw(); } return; }
+    if (overFirst(hoverAt)) { canvas.style.cursor = "pointer"; if (hover || plotOn || lifeOn || squadOn || spotted || pinOn || streetOn) { hover = plotOn = lifeOn = squadOn = null; spotted = pinOn = streetOn = ""; draw(); } return; }
     const own = hoverAt && !shown.net ? markerUnder(pins, hoverAt)?.id || "" : "", place = hoverAt && !own && !lifeUnder(lives, hoverAt) ? spots.under(hoverAt) : null;
     if (own !== pinOn || (place?.id || "") !== spotted) { pinOn = own; spotted = place?.id || ""; draw(); }
     const area = hoverAt && !own && !place ? street(...hoverAt) : "";
@@ -289,7 +291,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (moved >= CLICK_PX) onView(view);
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), turns, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
-    if (moved < CLICK_PX) { const [x, y] = at(event), finger = event.pointerType !== "mouse"; if (shown.placing) { const spot = spotOn(view, x, y); if (Math.abs(spot[1]) < 1e8) onPut(spot); return; } const own = markerUnder(pins, [x, y], finger ? 8 : 2); if (own) { onMarker(own, [x, y]); return; } const mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const place = spots.under([x, y], finger ? 9 : 2); if (place) { onSpot(place, [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot({ ...plot, at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, viewAt(view, ...spotOn(view, x, y))), at: spotOn(view, x, y) }); return; }
+    if (moved < CLICK_PX) { const [x, y] = at(event), finger = event.pointerType !== "mouse"; if (shown.placing) { const spot = spotOn(view, x, y); if (Math.abs(spot[1]) < 1e8) onPut(spot); return; } if (first([x, y], finger)) return; const own = markerUnder(pins, [x, y], finger ? 8 : 2); if (own) { onMarker(own, [x, y]); return; } const mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const place = spots.under([x, y], finger ? 9 : 2); if (place) { onSpot(place, [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot({ ...plot, at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, viewAt(view, ...spotOn(view, x, y))), at: spotOn(view, x, y) }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;
@@ -298,7 +300,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, turns)) drawMen(); if (hover || squadOn || lifeOn || streetOn || plotOn || spotted || pinOn) { spotted = pinOn = ""; streetOn = ""; plotOn = null; hover = squadOn = lifeOn = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; overFirst(null); lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, turns)) drawMen(); if (hover || squadOn || lifeOn || streetOn || plotOn || spotted || pinOn) { spotted = pinOn = ""; streetOn = ""; plotOn = null; hover = squadOn = lifeOn = null; draw(); } };
   // (Turned further out than the whole world, a few times over: he goes on up, into space.)
   // (Come down out of space by the wheel, the same turn of it takes him no nearer: a new one does.)
   let outward = 0, lastOut = 0, landed = 0, carried = 0;

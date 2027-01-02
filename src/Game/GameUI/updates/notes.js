@@ -57,6 +57,32 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // PoliticalMap/alive/
+  {
+    id: "2027-01-living-map",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "livingMap",
+      title: "The map is alive",
+      lead: "Everybody in your life and everything you own now stands on the flat map of the Earth, and the map moves while time runs.",
+      sections: [
+        { icon: "people", heading: "Your people", items: [
+          "You, your family, your friends, the people who work for you and your enemies stand in their cities as small faces.",
+          "Press a face to ring them, text them, go there or open their page. Press an enemy and you can cause trouble.",
+          "Anybody who has no town yet is listed under On the map, at Not on the map.",
+        ] },
+        { icon: "star", heading: "What is yours", items: [
+          "Your businesses, homes, plots, buildings, launch sites and vehicles show from the whole world down. Press one to open it.",
+          "On the map lists them all. Press a name to fly there, or take the tick off a kind to hide it.",
+        ] },
+        { icon: "plane", heading: "It moves", items: [
+          "While time runs, planes and ships are on their way, fronts move, night goes over the Earth and the cities light up.",
+          "When something happens near you, your people or what you own, it pops up in that place. Press it to get involved, or leave it.",
+        ] },
+      ],
+    }],
+  },
   // Game/AI/lifeWords.js
   {
     id: "2027-01-one-life",
