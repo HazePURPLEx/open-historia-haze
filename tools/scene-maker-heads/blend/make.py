@@ -63,11 +63,11 @@ def make(lb,L_,r,key):
     me=G(own)['meta']; mk=lambda f:(lambda v0:[round(float(v),3) for v in v0])
     ids=b.meta['marks']; at={}
     for n,v in ids.items(): at[n]=P_[v]
-    fr=lambda x0,y0,wx=.25:next(float(v.max()) for e in(1,1.5,2,3,5) if len(v:=P_[(abs(P_[:,0]-x0)<wx*e)&(abs(P_[:,1]-y0)<.1*e)&(P_[:,2]>0),2])); f_=np.where((abs(P_[:,0])<.3)&(P_[:,1]<0)&(P_[:,1]>-2))[0]; tip=P_[f_[P_[f_,2].argmax()]]; mL,mR=P_[lb.at['mL']],P_[lb.at['mR']]; cx=(mL[0]-mR[0])/2; cy=(mL[1]+mR[1])/2; ly=float(P_[lb.at['lipMid']][1]); chin=float(P_[lb.at['chin']][1])+.25; rd=lambda *v:[round(float(q),3) for q in v]
+    fr=lambda x0,y0,wx=.25:next(float(v.max()) for e in(1,1.5,2,3,5) if len(v:=P_[(abs(P_[:,0]-x0)<wx*e)&(abs(P_[:,1]-y0)<.1*e)&(P_[:,2]>0),2])); f_=np.where((abs(P_[:,0])<.3)&(P_[:,1]<0)&(P_[:,1]>P_[lb.at['lipMid']][1]+.6))[0]; tip=P_[f_[P_[f_,2].argmax()]]; mL,mR=P_[lb.at['mL']],P_[lb.at['mR']]; cx=(mL[0]-mR[0])/2; cy=(mL[1]+mR[1])/2; ly=float(P_[lb.at['lipMid']][1]); chin=float(P_[lb.at['chin']][1])+.25; rd=lambda *v:[round(float(q),3) for q in v]
     k=Pack(); k.meta=dict(key=key,who=b.who,size=round(sum(a*G(h)['meta']['size'] for h,a in base.items())*r.get('size',1),3),bald=True,skin=bodyTone(r['tone']),corner=rd(cx,ly),low=me['low'],at=dict(lips=rd(0,ly,fr(0,ly)),chin=rd(0,chin,fr(0,chin)),nose=rd(*tip),forehead=rd(0,1.25,fr(0,1.25)),crown=rd(0,P_[:,1].max(),0),lobe=rd(*at['lobe']),eye=rd(1,0,fr(1,0))),slopes=b.meta['slopes'],lashes=1,iris=[*[round((iris[0][i]+iris[1][i])/2,3) for i in range(3)],round(float(np.median(lum(srgb(r['iris'])))) if r.get('iris') else q['meta']['iris'][3],4)],eyes=r.get('iris',q['meta'].get('eyes')),sides=.15)
     p3=P_[b.w]; k.add('dark',b.dark); k.add('pos',p3,'q16',4e-4); k.add('nor',np.round(N[b.w]*127).astype(np.int8)); k.add('uv',b.uv16); k.add('I',b.I,'tri'); k.add('lie',lids_lie(p3,b.uv,b.I,img)); k.add('shut',shut_eyes(p3,b.uv,b.I,img)); k.add('ring',ring(p3,b.uv,b.I,img,k.meta['low']-(.4 if b.who=='him' else 0))); n=k.save(P+key+'.head.bin')
     was=SI.irisOf; SI.irisOf=lambda *v:(lambda g:g if g[1][1]<=.106 else was(*v[:-1],(v[-1][0],.055,v[-1][2])))(was(*v))   # (no higher than the irises of the other heads are looked for)
-    RI.hintOf=lambda q:r.get('lipsAt'); RI.add(key); SI.add(key); SI.irisOf=was; nostrils.finished(key)
+    RI.hintOf=lambda q,*_:r.get('lipsAt'); RI.add(key); SI.add(key); SI.irisOf=was; nostrils.finished(key)
     # as it is mixed with others: it lies on the shared mesh already
     s=lb.shared=getattr(lb,'shared',None) or shared.Shared(b.who); was=shared.rebuilt; shared.rebuilt=lambda *_:dict(X=P_,nor=N[b.w],C=img,S=sl); s.head(key); shared.rebuilt=was; print(key,n,'bytes, the head')
 def eared(b,X,size=1,out=0,turn=0,lobe=0):

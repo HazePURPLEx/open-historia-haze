@@ -55,6 +55,37 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/heirs/, GameUI/people/Heirs.jsx
+  {
+    id: "2027-01-family-carries-on",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your family can carry on for you",
+      items: [
+        "Open Love life, press Family tree, and press Carry on as them beside a grown child of yours, or somebody else of your blood. From then on you play them.",
+        "You choose whether you hand over and live on, or die that day. Either way you stay on the family tree.",
+        "Your money, what you owe, homes, companies, everything in space, your projects, your enemies and the people who work for you go on with them.",
+        "Your body, powers, secret names, job, offices, love life, chats and plans stay yours alone.",
+        "Nobody under 18 can carry on. The list says from which day a child can. Undo takes all of it back.",
+      ],
+    }],
+  },
+  {
+    id: "2027-01-eighteen-more-faces",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Eighteen more faces, and coats without holes",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Cleo, Gulnara, Ingeborg, Ivalu, Mahin, Marli and Soledad.",
+        "Eleven more men, from 30 to 66: Amaru, Dariush, Deng, Eirik, Guoliang, Julian, Kathir, Kwabena, Moussa, Rustam and Takeshi.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+        "A long coat or a dressing gown no longer has a hole in the back when somebody lies on their side, and a blazer's hem is clean over a dress.",
+        "People who sit near you in a crowd blink each in their own time, not together.",
+      ],
+    }],
+  },
   // Game/Space/fly/battle (line.js, parts.js, shields.js, will.js), runtime/space/battleKinds.js, weapons.js
   {
     id: "2027-01-fleets-in-lines",
@@ -165,22 +196,6 @@ const NEW_UPDATES = [
   },
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
-  // runtime/heirs/, GameUI/people/Heirs.jsx
-  {
-    id: "2027-01-family-carries-on",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "Your family can carry on for you",
-      items: [
-        "Open Love life, press Family tree, and press Carry on as them beside a grown child of yours, or somebody else of your blood. From then on you play them.",
-        "You choose whether you hand over and live on, or die that day. Either way you stay on the family tree.",
-        "Your money, what you owe, homes, companies, everything in space, your projects, your enemies and the people who work for you go on with them.",
-        "Your body, powers, secret names, job, offices, love life, chats and plans stay yours alone.",
-        "Nobody under 18 can carry on. The list says from which day a child can. Undo takes all of it back.",
-      ],
-    }],
-  },
   // runtime/links/, runtime/takeover.js, runtime/stepIn.js
   {
     id: "2027-01-works-together",
