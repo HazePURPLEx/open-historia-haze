@@ -663,6 +663,7 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-twin-month", 260, "A Twin wheel that is full brings its owner {n} thousand credits a month.", { high: 99999999 }),
   part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
   part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+  part("s-portal-toll", 25, "Flying your ship through a portal of the Liss costs {n} credits each time. Deleted, it costs nothing.", { none: 0, high: 99999999 }),
   part("s-credit", 1000, "One credit, the money of space, is worth £{n}. Changing costs nothing. Deleted, it is worth £1,000.", { none: 1000, high: 99999999 }),
   part("s-load-credits", 400, "In a market in space a load of food, metal or fuel costs {n} credits. Better ones, from later research, cost half as much again each time.", { high: 99999999 }),
   part("s-cheap", 75, "Where a load comes from, it costs {n}% of its usual price.", { none: 100, high: 99999999 }),

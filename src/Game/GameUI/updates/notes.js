@@ -77,6 +77,7 @@ const NEW_UPDATES = [
             "Their great ring, a portal, mirrors and a shipyard hang between their worlds, all solid: you fly round them and through what is open.",
             "Fleets cruise round the ring, freighters come out of the portal and dock, and patrols circle.",
             "Land in Ismere, a town of theirs under glass on the ice of Calal IV.",
+            "Fly your ship into the portal and come out at another of their worlds at once, for a small toll. It stays shut while you are at war with them or have a price on your head.",
             "The ground of a moon or a planet is ready sooner as you fly there, and a look at the map no longer begins it anew.",
           ] },
         ],
