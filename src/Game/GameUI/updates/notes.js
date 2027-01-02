@@ -55,6 +55,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/workAndStudy.js, runtime/lifeCards/firstDay.js, runtime/freight.js, GameUI/you/WorkAndStudy.jsx
+  {
+    id: "2027-01-from-nothing",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Starting from nothing",
+      items: [
+        "A job now has a first day. You choose how it goes, and you can meet somebody there who becomes one of your people.",
+        "In the second week work asks something of you: money tonight, or something that lasts longer.",
+        "Jobs lead on to better ones. Months in one job open the next, without the points it asks of others, and a better job may be offered to you.",
+        "New under You, Work and study: work where rockets and satellites are made, from packing parts to directing launches.",
+        "There you may have to get a part to a launch in time. If it's late, the rocket flies without your satellite.",
+        "Without work, look out for the card in the newsagent's window.",
+      ],
+    }],
+  },
   // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
   {
     id: "2027-01-payday",

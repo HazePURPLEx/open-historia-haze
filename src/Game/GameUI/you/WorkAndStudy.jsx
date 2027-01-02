@@ -54,9 +54,10 @@ export function WorkAndStudy({ game, sheet, fmt, locked, busy, writeWorld, List,
   const order = async (act, words) => {
     let done = null;
     const wrote = await writeWorld((was) => { done = act(was); return done.problem ? was : done.world; });
-    if (wrote && done) setSaid(done.problem ? { wrong: done.problem } : words);
+    if (wrote && done) setSaid(done.problem ? { wrong: done.problem } : typeof words === "function" ? words(done) : words);
   };
-  const take = (one) => void order((was) => withJobTaken(was, one.key, date, cardsNow()), { at: "work", who: one.employer, text: "You start today. Your wages come on the 1st of each month." });
+  const FIRST = "You start today. Your first day waits for you in Today, and your wages come on the 1st of each month.", PLAIN = "You start today. Your wages come on the 1st of each month.";
+  const take = (one) => void order((was) => withJobTaken(was, one.key, date, cardsNow()), (done) => ({ at: "work", who: one.employer, text: done.firstDay ? FIRST : PLAIN }));
   const start = (one) => void order((was) => withCourseStarted(was, player, one.key, date), { at: "study", who: one.subject, text: "You have your place, and the fee is paid." });
   const told = (at) => said && (said.wrong ? at === "work" && <p role="alert" className="oh-going-said" data-wrong="">{said.wrong}</p> : said.at === at && <p role="status" className="oh-going-said"><b data-no-translate>{said.who}</b> <span>{said.text}</span></p>);
   const group = (part, space) => jobs.filter((one) => one.part === part && one.space === space);

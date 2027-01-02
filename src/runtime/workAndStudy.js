@@ -142,7 +142,8 @@ export const withJobBegun = (world, one, date, { cards = false, seed = "", by = 
   character = withCharacterRecord(character, "jobs", { id: `${JOB_ID}${key}-${date}`, name: one.employer, role: one.role, pay: one.pay, hours: one.hours, started: date, status: "working" });
   if (character.jobs.length <= before && !character.jobs.some((record) => record.id === `${JOB_ID}${key}-${date}`)) return { world, problem: "Your list of jobs is full." };
   const begun = { ...world, character };
-  return { world: cards ? withFirstDay(begun, one, `${JOB_ID}${key}-${date}`, date, { seed, by }) : begun, left: one.leaves?.name || "" };
+  const id = `${JOB_ID}${key}-${date}`, next = cards ? withFirstDay(begun, one, id, date, { seed, by }) : begun;
+  return { world: next, left: one.leaves?.name || "", firstDay: next !== begun && next.lifeCards.open.some((open) => open.facts.job === id) };
 };
 export const withJobLeft = (world, id, date = "") => ({ world: { ...world, character: withCharacterRecord(world.character, "jobs", { id, status: "left", ...(isGameDate(date) ? { ended: date } : {}) }) } });
 
