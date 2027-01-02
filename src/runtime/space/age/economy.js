@@ -16,6 +16,7 @@ import { lessBy, moreBy } from "./gains.js";
 import { auroraFor, buildsFor, drawsMore, exoticSaid, fillsUp, makesMore } from "./exoticGifts.js";
 import { asKept, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
+import { leaving } from "../../links/leaving.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
 import { raidOn, waitsOn, withTaken } from "./raids.js";
@@ -244,13 +245,13 @@ export const heldBy = (world, colony, date) => {
 // Children, in thousandths of a person a month.
 export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * PEOPLE_DIALS.slower[sizeOf(colony)] * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
-export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date) * drawsMore(world, colony.place); };
+export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date) * drawsMore(world, colony.place) * leaving(world).more; };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from
 // his own cities and worlds; the smallest places are filled first. `left(colony)`: how many it still has room for.
 const CITY = STAGES.findIndex(({ key }) => key === "city"), TOWN = CITY - 1;
 export const movesOn = (world, date, left = () => Infinity) => {
   // (Those who have left send nobody, and nobody of his goes to them.)
-  const all = coloniesOf(world, date).filter((one) => !leftWith(world, one.id)), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 * moreBy(world, "come", date) : 0, moves = new Map();
+  const all = coloniesOf(world, date).filter((one) => !leftWith(world, one.id)), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 * moreBy(world, "come", date) * leaving(world).more : 0, moves = new Map();
   // (Whether his people can come to another star goes by his engines, and is the same for all of them.)
   let pool = own + earth, far = null; const reaches = (place) => starAt(place) === SUN || (far ??= Boolean(roadOn(world, "earth", place, date)));
   for (const one of [...all].sort((a, b) => a.people - b.people)) {

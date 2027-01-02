@@ -7,15 +7,16 @@ import { dayWord } from "../../../runtime/phoneLife.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { useVoteDays } from "../useVoteDays.js";
 import { Link } from "../window/Link.jsx";
+import { SeeJourney } from "../../Space/FromHere.jsx";
 import { PlanName } from "./PlanName.jsx";
 
 const FEW = 20;
-export const Said = ({ row }) => {
+export const Said = ({ row, today = "" }) => {
   const name = row.to ? <Link to={row.to}>{row.what}</Link> : <b data-no-translate>{row.what}</b>, more = row.more ? <span data-no-translate>{`, ${row.more}`}</span> : null;
   switch (row.kind) {
     case "vote": return <>{name}{row.more ? <> <span>in</span> <span data-no-translate>{row.more}</span></> : null} {row.won ? <><span>was counted today:</span> <b data-no-translate>{row.won}</b></> : <span>{row.stands ? "is voted on. You're standing." : "is voted on."}</span>}</>;
     case "plan": return <><PlanName what={row.what} who={row.with} />{more}</>;
-    case "away": return <><span>Away:</span> {name}{row.until ? <> <span>until</span> <span data-no-translate>{formatGameDateReadable(row.until, "D MMM")}</span></> : null}</>;
+    case "away": return <><span>Away:</span> {name}{row.until ? <> <span>until</span> <span data-no-translate>{formatGameDateReadable(row.until, "D MMM")}</span></> : null}{row.up && today ? <> <SeeJourney date={today} /></> : null}</>;
     case "birthday": return <>{name} <span>{row.more ? `turns ${row.more}.` : "has a birthday."}</span></>;
     case "own-birthday": return <span>{`You turn ${row.what}.`}</span>;
     case "baby": return <>{name}<span>'s baby is due.</span></>;
@@ -38,7 +39,7 @@ export function ComingUp({ game }) {
       const days = diffGameDays(today, row.date);
       return <div key={`${row.kind}${row.date}${row.what}${at}`} data-coming={row.kind}>
         <time>{dayWord(row.date, today) && days < 2 ? <b>{dayWord(row.date, today)}</b> : <b data-no-translate>{formatGameDateReadable(row.date, row.date.slice(0, -6) === today.slice(0, -6) ? "D MMM" : "D MMM YYYY")}</b>}{days > 1 && <em>{days < 60 ? `in ${days} days` : `in ${Math.round(days / 30.4)} months`}</em>}</time>
-        <p><Said row={row} /></p>
+        <p><Said row={row} today={today} /></p>
       </div>;
     })}
     {rows.length > FEW && <button type="button" className="oh-win-quiet" onClick={() => setAll((was) => !was)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>}

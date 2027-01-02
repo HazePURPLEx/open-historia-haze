@@ -34,7 +34,7 @@ test("buying one: a tenth down out of the bank, the rest a mortgage, and the hom
 
 test("what is said to be left over is what a month then leaves", () => {
   const w = world(20000), one = homesNear(w, P, D).find(({ key }) => key === "one"), next = withHomeTaken(w, P, "one", D).world;
-  const after = settleCharacterPeriod(next, P, D, "2016-06-04").world;
+  const after = settleCharacterPeriod(next, P, "2016-05-02", "2016-06-01").world;
   assert.ok(one.left < 0 && Math.abs(fortuneOf(after, P) - 20000 - (one.left * 12 * 30) / 365) < 1, `${fortuneOf(after, P)} ${one.left}`);
 });
 

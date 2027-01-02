@@ -30,6 +30,7 @@ import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { docksAt, fillsUp } from "./exoticGifts.js";
 import { lessBy, moreBy } from "./gains.js";
 import { fieldsLeft, isGone } from "./gone.js";
+import { leaving } from "../../links/leaving.js";
 import { livedOn } from "./homes.js";
 import { regionOfStar } from "./stars.js";
 import { heldBy, noColony } from "./theirSpace.js";
@@ -139,7 +140,7 @@ const roundOf = (world, fleet, home, leaves) => {
 // to go since it was last there. { people, id, took }: `id` the colony they leave.
 const boards = (world, fleet, day) => {
   const room = Math.floor((fleet.ships.ark || 0) * settlersEach(world, day) * leadsBy(world, fleet, "people")), place = placeOf(world, fleet.order.from), from = place === "earth" ? null : colonyAt(world, fleet.order.from);
-  if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
+  if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * leaving(world).more * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
   return { people: Math.min(room, Math.floor((from.people * PEOPLE_DIALS.aboard) / 100)), id: from.id };
 };
 // How short a road is, in days, for an Ark to wait for a month's people before it goes again.
