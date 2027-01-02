@@ -21,6 +21,7 @@ import { HurnCard } from "./HurnCard.jsx";
 import { LissTalk } from "./LissTalk.jsx";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { Aim } from "./Aim.jsx";
 import { PowerLife } from "./PowerLife.jsx";
 import { LissTable } from "../rivals/LissWant.jsx";
 import "../factions.css";
@@ -79,6 +80,7 @@ function LissCard({ world, player, when, said, go, onLife }) {
       <FaceToFace id={LISS} now={first} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. Seven women decide for them, and {first.nth ? first.name.replace(/^The /, "the ") : "Ilvane"} speaks. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
+      <Aim id={LISS} />
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
       {homeWorldOf(world, home, date) && <button type="button" className="oh-win-row" onClick={() => go({ place: home, level: 1 })}><span>They live on <span data-no-translate="">{placeName(home)}</span></span><em>Go there</em></button>}
     </article>

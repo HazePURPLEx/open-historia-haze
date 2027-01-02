@@ -70,6 +70,7 @@ const NEW_UPDATES = [
           "After a skip, What changed begins with what rivals did: land or ships you lost, or the battle you won.",
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
           "The Hurn may come for tribute once you have met them.",
+          "The page of each people you meet says what they want.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [
           "Borrow from them on their own page in space, once you have met them.",
