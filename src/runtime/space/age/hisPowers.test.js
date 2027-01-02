@@ -139,7 +139,7 @@ test("one skip is as many short ones, and Undo gives everything back", () => {
 });
 test("the game's own scenario says what its powers do up there", () => {
   const find = (one) => (!one || typeof one !== "object" ? null : Array.isArray(one.powers) && one.powers[0]?.does ? one.powers : Object.values(one).reduce((had, each) => had || find(each), null)), read = (name) => new Map(find(JSON.parse(fs.readFileSync(new URL(`../../../../server/seed/bundled/${name}/scenario.json`, import.meta.url), "utf8"))).map((one) => [one.name, powerInSpace(one)]));
-  const his = read("rise-to-power"); assert.deepEqual(["Teleportation", "Mend", "New Face", "Kinetic Engine", "Master Roboticist", "Past Lives", "Fortune Thread", "Magnetism"].map((name) => his.get(name)), ["go", "heal", "face", "fly", "mend", "lead", "luck", "liked"]); assert.deepEqual(["Shield", "Lightning", "Slow Time"].map((name) => his.get(name)), ["bubble", "leaps", "slows"]); assert.equal([...his.values()].filter((kind) => kind !== "none").length, 11);
+  const his = read("rise-to-power"); assert.deepEqual(["Teleportation", "Mend", "New Face", "Kinetic Engine", "Master Roboticist", "Past Lives", "Fortune Thread", "Magnetism"].map((name) => his.get(name)), ["go", "heal", "face", "fly", "mend", "lead", "luck", "liked"]); assert.deepEqual(["Shield", "Lightning", "Slow Time", "Null-Gravity Aura"].map((name) => his.get(name)), ["bubble", "leaps", "slows", "floats"]); assert.equal([...his.values()].filter((kind) => kind !== "none").length, 12);
 });
 
 test("the change says where he is: home after a power took him there from his way out, and still on the Earth where a journey was only planned", () => {
