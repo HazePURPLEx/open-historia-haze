@@ -1,6 +1,6 @@
 # Payday: what one can't pay stays owed, and money comes once a month
 
-**2 January 2027 · thread "Add debts and a monthly payday" · `claude/project-thread-9fme6q`.** Built on `try/editor` `db6afbec4`. The owner's yes: 1 January 2027, 15:40, "Yes to all 4".
+**2 January 2027 · thread "Add debts and a monthly payday" · `claude/project-thread-9fme6q`.** Built on `try/editor` `629b77459`. The owner's yes: 1 January 2027, 15:40, "Yes to all 4".
 
 **It waits for one thing: the owner's yes to the exact words of the three new lines on the Rules & AI page (below).**
 
@@ -35,3 +35,17 @@ The three new lines, under "Payday and what you owe", each of which can be chang
 - Research in space that goes on by itself (`space/program.js`) doesn't hold back for bills: those files belong to the rivals' thread.
 - **The AI is still told that the game pays "every time skip"** (`characterSheetText`, `skipCharacterBlock`). New words to it need the owner's yes, so they were left. Nor is it told of debts.
 
+## Tests
+- New: 14 tests of the payday (`src/runtime/payday.test.js`) and 4 of the cards with the AI on. Older money tests were moved to paydays, because money no longer moves between them.
+- The whole suite, in parts, before today's newest test version was joined: only the 23 known failures and three older ones that are not from here: "no secret rules …" and "only the four that are always on are fixed" (both fail on the clean base too; they come from the owner's own changes to the rules), and "the skip is told the line only where there is someone it could be for" (`skipNights.test.js`, a file this work doesn't touch; not run on the clean base).
+- With `629b77459` joined: PENDING
+- AI requests: the same game and the same two skips of 7 days on `try/editor` and here, full text compared. Only the amount in the bank differs, no new words.
+- Played in the built game with a pretend AI: a skip of a month; running time over several paydays; a card that stops time with the AI on; no card with "Event cards" off. Playing found one crash ("Your week" after days in which no money moved), mended.
+
+## Players see
+Notice `2027-01-payday` (small). Pictures: [the next payday](pictures/next-payday.jpg), [a card with the AI on](pictures/a-card-with-the-ai-on.jpg), [the three rules](pictures/the-three-rules.jpg), [the notice](pictures/update-notice.jpg).
+
+## Open
+- The owner's yes to the three lines above.
+- The owner's yes to telling the AI that money comes on the 1st (no words written yet).
+- Not checked: a shared game, a country with a Treasury (it has no payday: only a person with a Fortune has).
