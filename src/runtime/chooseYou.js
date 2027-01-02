@@ -52,7 +52,7 @@ const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerC
 export const hisCards = (made, name) => (Array.isArray(made) ? made : []).map((one) => ({ id: one.id, name: one.name, picture: one.picture || "", at: Number(one.at) || 0, what: read(one) })).filter((one) => one.what?.who === "him" && fold(one.what.npc) && fold(one.what.npc) === fold(name)).sort((a, b) => b.at - a.at);
 /**
  * What the Editor's people are asked to keep: [{ id, value }], his card first. A man of an earlier game with the same name isn't lost: he stays among
- * the Editor's people, under "<name>, before", and is no longer the one this name shows. `ids`: cards made since this screen was opened, which are this very man.
+ * the Editor's people, under "<name>, before", and is no longer the one this name shows. The game he belongs to still finds him (runtime/madeThen.js). `ids`: cards made since this screen was opened, which are this very man.
  */
 export const keptFor = ({ made = [], name = "", figure, ids = [], at = 0 }) => {
   const cards = hisCards(made, name), own = cards.find((one) => ids.includes(one.id)), called = String(name).replace(/\s+/g, " ").trim();
@@ -61,6 +61,6 @@ export const keptFor = ({ made = [], name = "", figure, ids = [], at = 0 }) => {
   const same = Boolean(own) && JSON.stringify([own.what.shape, own.what.look]) === JSON.stringify([figure.shape, figure.look]); if (!same) delete what.face;
   return [
     { id: own?.id || `p${at.toString(36)}`, value: { name: called.slice(0, 60), at, picture: same ? own.picture : "", what: JSON.stringify(what) } },
-    ...cards.filter((one) => one !== own).map((one) => { const before = `${String(one.name || called).slice(0, 50)}, before`; return { id: one.id, value: { name: before, at: one.at, picture: one.picture, what: JSON.stringify({ ...one.what, name: before, npc: "" }) } }; }),
+    ...cards.filter((one) => one !== own).map((one) => { const before = `${String(one.name || called).slice(0, 50)}, before`; return { id: one.id, value: { name: before, at: one.at, picture: one.picture, what: JSON.stringify({ ...one.what, name: before, npc: "", was: one.what.npc, until: at }) } }; }),
   ];
 };

@@ -73,6 +73,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/madeThen.js, runtime/space/age/stationFolk.js
+  {
+    id: "2027-01-mends-after-london",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "A new game under a name you have played before no longer changes your face in the older game.",
+        "People you ask in the peoples' cities don't give you the same answer twice while they have something new to say.",
+      ],
+    }],
+  },
   // PoliticalMap/city/, PoliticalMap/places/HisCard.jsx
   {
     id: "2027-01-london-from-above",

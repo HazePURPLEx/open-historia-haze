@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useBackToClose } from "../../../runtime/backToClose.js";
 import { COLOURS, dressedAs, FACES, figureChosen, FIRST, HAIRS, hisCards, keptFor, withFace } from "../../../runtime/chooseYou.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
-import { madeLists } from "../../../runtime/makerKeep.js";
+import { madeLists, whileChoosing } from "../../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { MAKER_BASE, sceneOpened } from "../makerReady.js";
 import { roomsReady } from "../sceneRooms.js";
@@ -51,6 +51,7 @@ export default function ChooseYou({ life, drafts, onBack, onBegin }) {
   const [tab, setTab] = React.useState("face"), [editing, setEditing] = React.useState(null), [busy, setBusy] = React.useState(false), [problem, setProblem] = React.useState("");
   const street = React.useRef(null), field = React.useRef(null), called = name.replace(/\s+/g, " ").trim(), still = reduceMotionEnabled();
   React.useEffect(() => { drafts.set("you", { pick, his, face, name, made, ids }); }, [drafts, pick, his, face, name, made, ids]);
+  React.useEffect(() => whileChoosing(), []);
   const back = () => { if (!busy) onBack(); };
   useEscape(back); useBackToClose(true, () => { if (busy) return false; onBack(); return undefined; });
   const figure = figureChosen(pick, { sheet: life.sheet, made }), dressed = dressedAs(figure, life.sheet, made?.worn);
