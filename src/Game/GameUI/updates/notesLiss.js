@@ -1,5 +1,7 @@
 /*! Open Historia — the notices of what waits with the Liss until they are opened © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Told only in a game in which the Liss can be visited (runtime/space/madeSwitch.js). On the day they open for everybody, move these to the top of notes.js with new dates, and with new ids if other notices have gone out meanwhile: whoever has seen a newer one is shown none below it.
+import { madeOpen } from "../../../runtime/space/madeSwitch.js";
+
 export const LISS_UPDATES = [
   // Game/Space/made/; Game/Space/boat/; runtime/space/age/crimes.js, prison.js, cityGoods.js, cityHomes.js
   {
@@ -30,6 +32,26 @@ export const LISS_UPDATES = [
           ] },
         ],
       },
+      // Game/Space/made/join/kindsIn.js
+      ...(madeOpen() ? [{
+        theme: "planets",
+        scene: "journeys",
+        title: "Ground worth landing on",
+        lead: "Mars, Mercury, Venus, Ceres, Pluto, the moons of the giants and the empty planets of other stars have new land. Each kind has a look of its own, and it looks the same from space as it does under your feet.",
+        sections: [
+          { heading: "Round our Sun", icon: "sun", items: [
+            "Banded canyons on Mars, white peaks on Venus under an orange sky, bright craters on the moons of Jupiter and Saturn.",
+            "Your colonies stand where they stood, on level ground.",
+          ] },
+          { heading: "At other stars", icon: "star", items: [
+            "Rivers of fire, salt flats, copper hills, sulphur, blue glaciers, warm seas with islands and many more: 27 kinds of planets.",
+            "Moons come in amber, scorched, struck, furrowed and dyed stone, with their giant over the horizon.",
+          ] },
+          { heading: "Good to know", icon: "eye", items: [
+            "Lava, acid and brine are ground you can walk on. They don't hurt you.",
+          ] },
+        ],
+      }] : []),
       {
         theme: "theLiss",
         scene: "city",
