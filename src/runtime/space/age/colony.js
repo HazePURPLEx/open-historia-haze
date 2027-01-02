@@ -20,6 +20,7 @@ import { knows, lift, makes, priceOf, two, VISITORS, VISITORS_FAR, waysTo, WORKS
 import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { backedPrice } from "./backing.js";
 import { payCredits, spaceHolds } from "./credits.js";
+import { builtFor, payBuilders } from "../../links/firmsBuild.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { byColonies, keptBy } from "./kept.js";
 import { GOVERNOR_DIALS, PEOPLE_DIALS, PLOT_DIALS } from "./dials.js";
@@ -118,7 +119,7 @@ export const metalOfDistrict = (world, colony, what, date) => metalFor(world, st
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, what, date).price);
 const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * buildsFor(world, colony.place) * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
+  return builtFor(world) * ((PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * buildsFor(world, colony.place) * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0));
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.
@@ -139,7 +140,7 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
   if (!isPlot(at) || at >= plotsOf(carried.world, colony, when.date)) return { world, problem: "There is no plot there yet." };
   if (old?.on > when.date) return { world, problem: `${districtOf(old.what).name} is being ${old.lost ? "mended" : "built"} there.` };
   if (old?.what === what) return { world, problem: "It stands there already." };
-  const cost = priceOfDistrict(carried.world, colony, what, when.date), paid = payCredits(carried.world, player, cost, `${colony.name}: ${districtOf(what).name.toLowerCase()}`, when.date);
+  const cost = priceOfDistrict(carried.world, colony, what, when.date), paid = payBuilders(carried.world, player, cost, `${colony.name}: ${districtOf(what).name.toLowerCase()}`, when.date);
   if (paid.problem && !wait) return { world, problem: paid.problem };
   if (paid.problem) return { world: withRow(carried.world, colony.id, ({ next }) => ({ next: [...next.filter((one) => one.at !== at), { at, what }] }), when.date), id: colony.id, waits: true };
   const on = readyOn(carried.world, colony, when.date);
@@ -242,7 +243,7 @@ const purseOf = (world, player) => { const holds = spaceHolds(world, player); re
 // (`did`: what governors did, for their cards: did.js.)
 const building = (world, id, day, player, spent, purse, did) => {
   let next = world;
-  const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? payCredits(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, one.what, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
+  const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? payBuilders(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, one.what, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
   for (const one of colonyBy(next, id).next) if (!begin(one)) break;
   const now = colonyBy(next, id);
   // (Whoever governs there builds one a month in a camp and more as it grows, each no dearer than their switch allows and all of them within the limit he set: governed.js.)
@@ -287,7 +288,7 @@ export const COLONIES = Object.freeze({
       // (Since when it has been a town: whoever comes from there does so from the next five years on, officers.js.)
       if (first && !was.town && mayChoose(colonyBy(next, id))) next = withRow(next, id, () => ({ town: day }));
     }
-    if (purse.bill) next = payCredits(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
+    if (purse.bill) next = payBuilders(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
     for (const [key, sum] of spent) next = withCostSpent(next, key, sum, day);
     next = withDid(next, did, day, world, from);
     return { world: next, happened };

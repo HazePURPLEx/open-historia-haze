@@ -6,6 +6,7 @@
 //   it doesn't          it sends its warships, and says so months ahead: which land, why, what it takes to be left alone, and the day they are there
 //       pay             they turn round that day
 //       bluff           he says he has more than they can see. Believed, they turn round; if not, they come all the same. Once for each time they come
+//       win             with a power that makes peoples like him: they turn round, and whoever wanted land offers to buy it instead
 //       fight           his own warships at the Sun meet them on that day. Whoever wins has the land from then on, and those who live there live on under them
 //                       (no answer by then is this one)
 //
@@ -14,11 +15,12 @@
 // Bluffed, the same as above. Fought, his warships at that star meet them: beaten, they think the better of him, and if he loses they take twice the price. No world is taken, and nobody who lives there is harmed. None of it ever happens round the Sun.
 //
 //       house     which of the five houses; `place` the star's world he holds there          ships     its warships that come          leaves, due     the day they leave the Earth, and the day they are there          called   the bluff that wasn't believed
-//       over      the day it ended          end   "sold" | "kept" | "paid" | "believed" | "held" | "taken" | "robbed"          lost   { you, they }: the warships each side is without until they are mended
+//       over      the day it ended          end   "sold" | "kept" | "paid" | "believed" | "won" | "held" | "taken" | "robbed"          lost   { you, they }: the warships each side is without until they are mended
 //
 // Only in a game that began with rivals (begin.js). Every number is on the Rules & AI page, in the words the owner of the game approved (rules/numbers.js SPACE_RIVALS). Nothing here is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
+import { spacePower } from "../../powerSpace.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { normalizeSpace } from "../atWork.js";
 import { wholeSaid } from "../coins.js";
@@ -43,6 +45,7 @@ import { HOUSES } from "../age/throneHurn.js";
 import { emptied } from "../age/weapons.js";
 import { closeBook, openBook, ownersOf } from "./books.js";
 import { ownerRow } from "./rows.js";
+import { lissBeside, withLissLost } from "./seat.js";
 
 const n = ruleNumber;
 /** The first of the month so many months on, of a number that may have a part of one. */
@@ -67,16 +70,21 @@ const readyIn = (world, date, star = "sun") => fleetsOf(world).filter((one) => !
 const sum = (fleets) => fleets.reduce((all, { ships }) => { for (const [kind, many] of Object.entries(warshipsIn(ships))) all[kind] = (all[kind] || 0) + many; return all; }, {});
 /** Somebody's warships at a star, as a side of a battle. */
 export const sideAt = (open, party, name, date, star) => { const fleets = readyIn(open, date, star), force = forceOf(open, fleets, date); return { party, name, ids: fleets.map(({ id }) => id), mends: true, lead: sum(fleets).flagship ? "flagship" : "cruiser", ...force, worth: worthOf(force) }; };
+// (With a seat at their table, ships of the Liss stand beside his: seat.js.)
+const withLiss = (world, side, date) => { const beside = lissBeside(world, date); if (!beside) return side; const both = { ...side, beside, ships: { ...side.ships, cruiser: (side.ships.cruiser || 0) + beside } }; return { ...both, worth: worthOf(both) }; };
 /** The two sides as they stand on a day: { yours, theirs }, each { party, name, ids, ships, worth, … } as battles.js has a side. */
 export const sidesOf = (world, one, date) => {
   const star = starAt(one.place || "earth");
-  if (one.how === "tribute") { const force = { ships: one.ships, guns: 1, shield: 1 }; return { yours: sideAt(world, YOU, "You", date, star), theirs: { party: one.by, name: houseName(one), ids: [], mends: false, lead: "cruiser", ...force, worth: worthOf(force) } }; }
-  return { yours: sideAt(world, YOU, "You", date, star), theirs: sideAt(openBook(world, one.by), one.by, ownerRow(one.by).name, date, star) };
+  if (one.how === "tribute") { const force = { ships: one.ships, guns: 1, shield: 1 }; return { yours: withLiss(world, sideAt(world, YOU, "You", date, star), date), theirs: { party: one.by, name: houseName(one), ids: [], mends: false, lead: "cruiser", ...force, worth: worthOf(force) } }; }
+  return { yours: withLiss(world, sideAt(world, YOU, "You", date, star), date), theirs: sideAt(openBook(world, one.by), one.by, ownerRow(one.by).name, date, star) };
 };
 /** What the Kessari have lent, to whom (loans.js). */
 export const loansOf = (world) => world?.spaceShared?.loans || [];
-/** How often of a hundred he would be believed: never while he is late with the Kessari. */
-export const bluffWorks = (world, one, date) => { if (loansOf(world).some(({ of, over, comes }) => of === YOU && !over && comes)) return 0; const { yours, theirs } = sidesOf(world, one, date), share = theirs.worth ? yours.worth / theirs.worth : 2; return Math.max(5, Math.min(90, Math.round(n(world, "q-bluff") * (0.5 + share / 2)))); };
+/** The power of his that makes a bluff believed, and the one that wins them over, each or null. */
+export const luckyBluff = (world) => (ruleHolds(world, "h-bluff") ? spacePower(world, "luck") : null);
+export const winsOver = (world, one) => (one.how !== "asks" && ruleHolds(world, "h-wins") ? spacePower(world, "liked") : null);
+/** How often of a hundred he would be believed: always with that power, and otherwise never while he is late with the Kessari. */
+export const bluffWorks = (world, one, date) => { if (luckyBluff(world)) return 100; if (loansOf(world).some(({ of, over, comes }) => of === YOU && !over && comes)) return 0; const { yours, theirs } = sidesOf(world, one, date), share = theirs.worth ? yours.worth / theirs.worth : 2; return Math.max(5, Math.min(90, Math.round(n(world, "q-bluff") * (0.5 + share / 2)))); };
 
 // --- It begins ------------------------------------------------------------------------------------------------------------------------------------------------------
 // What the land brings in so many years, and never less than two bases there.
@@ -147,7 +155,7 @@ export const withLandTo = (world, { place, land, by }, date) => {
 const withHeld = (world, { place, land, by }, date) => shared(world, { lands: { ...world.spaceShared.lands, [claimKey(place, land)]: { by, on: date } } });
 
 // --- What he answers ------------------------------------------------------------------------------------------------------------------------------------------------------
-export const ANSWERS = Object.freeze({ asks: ["sell", "no"], comes: ["pay", "bluff", "fight"], tribute: ["pay", "bluff", "fight"] });
+export const ANSWERS = Object.freeze({ asks: ["sell", "no"], comes: ["pay", "bluff", "win", "fight"], tribute: ["pay", "bluff", "win", "fight"] });
 const paidTo = (world, ref, amount, text, date) => { const open = openBook(world, ref); return closeBook(world, ref, withMoneyIn(open, ownerRow(ref).name, { amount, text, date }).world); };
 /** { world, says } or { world, problem }. */
 export const withQuarrelAnswer = (world, player, id, answer, { date }) => {
@@ -157,6 +165,13 @@ export const withQuarrelAnswer = (world, player, id, answer, { date }) => {
   if (answer === "no") return ends(world, "kept", `You keep ${land}, and ${name} lets it rest`);
   if (answer === "sell") { const sold = withLandTo(world, one, date); return ends(withMoneyIn(sold, player, { amount: one.price, text: `${land}, to ${ownerRow(one.by).name}`, date, taxable: true }).world, "sold", `${name} has ${land} now, and paid you ${wholeSaid(one.price)}`); }
   if (answer === "pay") { const paid = pay(world, player, one.price, `${houseName(one) || ownerRow(one.by).name}, to leave ${land} alone`, date); return paid.problem ? { world, problem: paid.problem } : ends(tribute ? paid.world : paidTo(paid.world, one.by, one.price, `For leaving ${land} alone`, date), "paid", `You paid ${wholeSaid(one.price)}, and ${name} turned its ships round`); }
+  if (answer === "win") {
+    if (!winsOver(world, one)) return { world, problem: "You have no power that wins them over, or it is switched off." };
+    if (tribute) return ends(world, "won", `You won ${name} over, and they leave you alone`);
+    // (From then on it is as if they had liked him to begin with.)
+    const { ships: _ships, leaves: _leaves, answer: _answer, called: _called, ...rest } = one, says = `You won ${name} over. Their ships turn round, and they offer you ${wholeSaid(one.price)} for ${land}`, next = shared(world, { quarrels: quarrelsOf(world).map((each) => (each.id === id ? { ...rest, how: "asks" } : each)) });
+    return { world: withAgeOn(line(next, date, id, says), date, () => ({})), says };
+  }
   if (answer === "bluff") {
     if (one.called) return { world, problem: "They didn't believe you the first time." };
     if (throwOf(world.spaceShared.seed, "bluff", id) * 100 < bluffWorks(world, one, date)) return ends(world, "believed", `${name} believed you, and turned its ships round`);
@@ -164,21 +179,22 @@ export const withQuarrelAnswer = (world, player, id, answer, { date }) => {
   }
   return { world: withAgeOn(put(world, id, { answer: "fight" }), date, () => ({})), says: `You meet them on ${dayIn(one.due)}` };
 };
+const lissLost = ({ liss }) => (liss ? `, and the Liss ${forceSaid({ cruiser: liss })} beside you` : "");
 // Over a price: whoever lost a ship is without it, and nothing else changes hands but money.
 const withPriceFought = (start, player, one, { yours }, result, date) => {
-  const won = result.won === YOU, name = houseName(one), lost = { you: warshipsIn(result.sides[0].downed), they: warshipsIn(result.sides[1].downed) }, cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing");
-  let world = withDropped(start, yours.ids, result.sides[0].downed, date), takes = 0; if (lost.they.cruiser) world = withPartShips(world, "hurn", one.house, -lost.they.cruiser, date);
+  const won = result.won === YOU, name = houseName(one), shared = withLissLost(start, yours, result.sides[0].downed, date), lost = { you: warshipsIn(shared.his), they: warshipsIn(result.sides[1].downed) }, cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing");
+  let world = withDropped(shared.world, yours.ids, shared.his, date), takes = 0; if (lost.they.cruiser) world = withPartShips(world, "hurn", one.house, -lost.they.cruiser, date);
   if (won) world = withMark(world, "hurn", "beat", n(world, "q-hurn-won"), date, 120); else { takes = Math.min(2 * one.price, Math.max(0, Math.floor(fortuneOf(world, player) ?? 2 * one.price))); if (takes) world = pay(world, player, takes, `${name}, after the battle at ${one.name}`, date).world; }
-  const says = won ? `You beat ${name} at ${one.name}, and they think the better of you. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}` : `${name} won at ${one.name}${yours.worth ? "" : ", where no warship of yours was"}, and took ${wholeSaid(takes)}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}`;
+  const says = won ? `You beat ${name} at ${one.name}, and they think the better of you. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : `${name} won at ${one.name}${yours.worth ? "" : ", where no warship of yours was"}, and took ${wholeSaid(takes)}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}`;
   const row = { on: date, what: "owner", id: one.id, place: one.place, says }; return { world: withAge(put(world, one.id, { over: date, end: won ? "held" : "robbed", won: won ? YOU : one.by, lost, ...(takes ? { took: takes } : {}) }), (age) => told(age, row)), happened: [row] };
 };
 /** Two sides met over a land: what came of it in both their books. `result`: as battles.js bySum gives it, `sides` ours first. For whoever works the battle out (flown by hand, or by the sum). */
 export const withFought = (start, player, one, { yours, theirs }, result, date) => {
   if (one.how === "tribute") return withPriceFought(start, player, one, { yours }, result, date);
-  const won = result.won === YOU, land = landAt(one.place, one.land)?.name, name = nameOf(one.by), lost = { you: warshipsIn(result.sides[0].downed), they: warshipsIn(result.sides[1].downed) };
-  let world = withDropped(start, yours.ids, result.sides[0].downed, date); world = closeBook(world, one.by, withDropped(openBook(world, one.by), theirs.ids, result.sides[1].downed, date));
+  const won = result.won === YOU, land = landAt(one.place, one.land)?.name, name = nameOf(one.by), shared = withLissLost(start, yours, result.sides[0].downed, date), lost = { you: warshipsIn(shared.his), they: warshipsIn(result.sides[1].downed) };
+  let world = withDropped(shared.world, yours.ids, shared.his, date); world = closeBook(world, one.by, withDropped(openBook(world, one.by), theirs.ids, result.sides[1].downed, date));
   world = won ? withHeld(world, { ...one, by: YOU }, date) : withLandTo(world, one, date);
-  const cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing"), says = won ? `You held ${land} against ${name}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}` : yours.worth ? `${name} won the battle for ${land}, and has it now. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}` : `${name} took ${land}: no warship of yours was there`;
+  const cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing"), says = won ? `You held ${land} against ${name}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : yours.worth ? `${name} won the battle for ${land}, and has it now. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : `${name} took ${land}: no warship of yours was there`;
   const row = { on: date, what: "owner", id: one.id, place: one.place, says }; return { world: withAge(put(world, one.id, { over: date, end: won ? "held" : "taken", won: won ? YOU : one.by, lost }), (age) => told(age, row)), happened: [row] };
 };
 /** What is due on a first of the month: { world, happened }. */

@@ -69,6 +69,77 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // port/people.js, land/scene.js
+  {
+    id: "2027-01-ports-without-stops",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Space ports without the stops",
+      items: [
+        "At the Earth's space ports the game no longer stops for a moment when you come near the people there, or when the port comes into sight.",
+      ],
+    }],
+  },
+  // runtime/schemes/, GameUI/people/PlansPage.jsx
+  {
+    id: "2027-01-people-with-plans",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "redString",
+      title: "People with plans of their own",
+      lead: "Your friends want things. So do the people who can’t stand you, and so do two families who are about to move in round the corner.",
+      sections: [
+        { icon: "people", heading: "What people want", items: [
+          "A friend may open a café, go after a better job, or ask to come along on your ship. Help them, or don’t: they remember either.",
+          "Somebody who can’t stand you may be after your name, your money, a friend or your crew. You often hear of it first, and can do something about it.",
+        ] },
+        { icon: "flag", heading: "Two families", items: [
+          "Each has a head, grown-up children, a trade and something it wants. Be their friend, their rival, or play one against the other.",
+        ] },
+        { icon: "chess", heading: "Plans of your own", items: [
+          "Win somebody over, dig up what they hide, turn one of a family to your side, or break a family’s hold. Take a friend along for better odds.",
+          "Everything is under People, in “Plans”.",
+        ] },
+        { icon: "ship", heading: "Friends aboard", items: [
+          "Ask a friend to work on your ship. They come for half the pay, and bring their quarrels with them.",
+        ] },
+      ],
+    }],
+  },
+  // GameUI/science/WorkingOn.jsx, Space/ResearchPage.jsx, runtime/space/owners/demandAhead.js
+  {
+    id: "2027-01-research-in-one-place",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Research in one place, and no demand missed",
+      items: [
+        "Research now shows what is under way in space and on Earth together, with how long each takes.",
+        "Press In space there for the whole space tree, and On Earth on the tree to come back.",
+        "A long skip now also ends on the day somebody in space makes a demand on you, so you have the full time to pay, bluff or get ready.",
+        "On the map of space no name is hidden under a button or sticks out from behind a page.",
+      ],
+    }],
+  },
+  // runtime/space/owners/quarrels.js, runtime/powerSpace.js
+  {
+    id: "2027-01-powers-against-rivals",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your powers against rivals",
+      items: [
+        "When a rival sends ships for your land, a power that makes peoples like you can win them over. In Rise to Power that is Magnetism.",
+        "They turn round, and offer to buy the land instead. You can still say no.",
+        "A house of the Hurn that names a price leaves you alone.",
+        "With a power that brings luck, such as Fortune Thread, a bluff is always believed.",
+      ],
+    }],
+  },
   // PoliticalMap/alive/
   {
     id: "2027-01-living-map",
@@ -92,6 +163,88 @@ const NEW_UPDATES = [
           "While time runs, planes and ships are on their way, fronts move and night goes over the Earth.",
           "When something happens near you, your people or what you own, it pops up in that place. Press it to get involved, or leave it.",
         ] },
+      ],
+    }],
+  },
+  // runtime/powerSpace.js, Game/Space/fly/battle/powers.js, Game/Space/made/powers
+  {
+    id: "2027-01-powers-in-battle",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your powers in space battles",
+      items: [
+        "Three kinds of power now work in a battle you fly yourself. In Rise to Power they are Shield, Lightning and Slow Time.",
+        "Press Z and nothing can hurt your ship for 10 seconds.",
+        "Press G and lightning leaps through up to 5 enemy ships in front of you.",
+        "Press B and everything but you goes 5 times slower for 10 seconds.",
+        "Any power can do one of these: pick it on the power's own page, under what it does in space.",
+        "Every number of them is on the Rules & AI page, where you can change or delete it.",
+      ],
+    }],
+  },
+  // runtime/links/firmsBuild.js, runtime/links/land.js
+  {
+    id: "2027-01-built-by-yours",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your companies build it, your land counts",
+      items: [
+        "Your construction, software, aerospace, robotics, energy and semiconductor companies make everything you build and send up in space 10% cheaper each, 25% at most.",
+        "They are paid for that work: 10% of what you pay goes to each of them.",
+        "Finished offices of yours hold the staff of your companies that work for clients. No rent is paid for them, and the offices still bring theirs.",
+        "People who live in your homes make life in that country better, and your grip on it grows with them.",
+        "Your companies, the Earth in space and the card of your plot each show what they do elsewhere. Every number is on the Rules & AI page.",
+      ],
+    }],
+  },
+  // runtime/heirs/, GameUI/people/Heirs.jsx
+  {
+    id: "2027-01-old-age-and-will",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Old age, and your will",
+      items: [
+        "Some day between 80 and 100 you die of old age. The game stops and asks who carries on. Somebody who has stopped ageing doesn't die of it, and with no family left you live on.",
+        "On the family tree you can name somebody in your will. If you named nobody, you pick when it happens.",
+        "If nobody of your family is 18 yet, time runs on to the day your oldest child turns 18, and they carry on from there.",
+        "One heir gets everything, and there is no tax on what you leave.",
+        "Old age has a switch of its own on the Rules & AI page.",
+      ],
+    }],
+  },
+  // GameUI/advisorPlace.js, GameUI/AdvisorWindow.jsx
+  {
+    id: "2027-01-advisor-window",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A panel you can move, and long messages you can read",
+      items: [
+        "Drag the Advisor by its heading and it comes off the side: put it anywhere on the screen, and pull its edges and corners to make it larger or smaller.",
+        "As a window it takes no room from the map. The game remembers where you left it and how large it was.",
+        "Drag it to the right edge, or press the button beside Close, and it stands at the side again.",
+        "Your own long messages are folded after a few lines. Press Show all of it to read the rest.",
+        "The chat keeps up with a long answer while it is being written, and stays where you are once you scroll up. Newest takes you back down.",
+      ],
+    }],
+  },
+  // runtime/workAndStudy.js, runtime/lifeCards/firstDay.js, runtime/freight.js, GameUI/you/WorkAndStudy.jsx
+  {
+    id: "2027-01-from-nothing",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Starting from nothing",
+      items: [
+        "A job now has a first day. You choose how it goes, and you can meet somebody there who becomes one of your people.",
+        "In the second week work asks something of you: money tonight, or something that lasts longer.",
+        "Jobs lead on to better ones. Months in one job open the next, without the points it asks of others, and a better job may be offered to you.",
+        "New under You, Work and study: work where rockets and satellites are made, from packing parts to directing launches.",
+        "There you may have to get a part to a launch in time. If it's late, the rocket flies without your satellite.",
+        "Without work, look out for the card in the newsagent's window.",
       ],
     }],
   },
@@ -251,8 +404,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // runtime/links/, runtime/takeover.js, runtime/stepIn.js
   {
     id: "2027-01-works-together",
