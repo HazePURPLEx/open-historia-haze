@@ -4,8 +4,8 @@
 export const HALF = [0, 3.2, 6, 11];
 const AROUND = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
 
-/** A net over `box` [x0, z0, x1, z1], looked at every `cell` metres. `high(x, z)`: the ground. */
-export const makeNet = ({ box: [x0, z0, x1, z1], cell = 40, high }) => {
+/** A net over `box` [x0, z0, x1, z1], looked at every `cell` metres. `high(x, z)`: the ground; `sea`: how high water stands, which only a road that has to be built crosses. */
+export const makeNet = ({ box: [x0, z0, x1, z1], cell = 40, high, sea = -Infinity }) => {
   const W = Math.ceil((x1 - x0) / cell) + 1, H = Math.ceil((z1 - z0) / cell) + 1, many = W * H, ground = new Float32Array(many), shut = new Uint8Array(many), on = new Uint8Array(many), edges = new Map(), cost = new Float64Array(many), from = new Int32Array(many), seen = new Int32Array(many); let turn = 0;
   const X = (i) => x0 + (i % W) * cell, Z = (i) => z0 + Math.floor(i / W) * cell, at = (x, z) => Math.min(W - 1, Math.max(0, Math.round((x - x0) / cell))) + W * Math.min(H - 1, Math.max(0, Math.round((z - z0) / cell))), key = (a, b) => (a < b ? a * many + b : b * many + a);
   for (let i = 0; i < many; i += 1) ground[i] = high(X(i), Z(i));
@@ -18,19 +18,19 @@ export const makeNet = ({ box: [x0, z0, x1, z1], cell = 40, high }) => {
     for (const i of starts) { seen[i] = turn; cost[i] = 0; from[i] = -1; push(i, 0); }
     while (heap.length) { const [c, i] = pop(); if (c > cost[i]) continue; if (done(i)) { const out = []; for (let k = i; k >= 0; k = from[k]) out.push(k); return out.reverse(); } const x = i % W, z = Math.floor(i / W);
       for (const [dx, dz] of AROUND) { const u = x + dx, v = z + dz; if (u < 0 || v < 0 || u >= W || v >= H) continue; const j = v * W + u; if (shut[j]) continue; /* (Two roads never cross between the cells.) */ if (dx && dz && edges.has(key(z * W + u, v * W + x))) continue;
-        const d = cell * Math.hypot(dx, dz), steep = Math.abs(ground[j] - ground[i]) / d + 0.5 * lean(j), have = edges.has(key(i, j)); if (Math.abs(ground[j] - ground[i]) / d > most) continue; let step = d * (1 + (steep / 0.1) ** 3); if (have) step *= 0.3; else if (on[j] && on[i]) step *= 3; else if (!on[j] && AROUND.some(([a, b]) => { const p = u + a, q = v + b; return p >= 0 && q >= 0 && p < W && q < H && on[q * W + p] && q * W + p !== i; })) step *= 1.5;
+        const d = cell * Math.hypot(dx, dz), steep = Math.abs(ground[j] - ground[i]) / d + 0.5 * lean(j), have = edges.has(key(i, j)); const wet = ground[j] < sea + 1.5; if ((Math.abs(ground[j] - ground[i]) / d > most && !wet) || (wet && most < 0.3)) continue; let step = wet ? d * 7 : d * (1 + (steep / 0.1) ** 3); if (have) step *= 0.3; else if (on[j] && on[i]) step *= 3; else if (!on[j] && AROUND.some(([a, b]) => { const p = u + a, q = v + b; return p >= 0 && q >= 0 && p < W && q < H && on[q * W + p] && q * W + p !== i; })) step *= 1.5;
         if (seen[j] !== turn || c + step < cost[j]) { seen[j] = turn; cost[j] = c + step; from[j] = i; push(j, c + step); } } } return [];
   };
   const lay = (cells, kind) => { for (let n = 1; n < cells.length; n += 1) { const k = key(cells[n - 1], cells[n]); edges.set(k, Math.max(kind, edges.get(k) || 0)); } if (cells.length > 1) for (const i of cells) on[i] = 1; return cells.length > 1; };
   /** The flattest open cell near a point. */
-  const good = (x, z, r = cell * 2.2) => { let best = -1, least = Infinity; near(x, z, r, (i, d) => { if (shut[i]) return; const v = lean(i) * 400 + d * 0.25; if (v < least) { least = v; best = i; } }); return best; };
+  const good = (x, z, r = cell * 2.2) => { let best = -1, least = Infinity; near(x, z, r, (i, d) => { if (shut[i] || ground[i] < sea + 1.5) return; const v = lean(i) * 400 + d * 0.25; if (v < least) { least = v; best = i; } }); return best; };
   const net = {
     /** Nothing may run through here. */
     shut(x, z, r) { near(x, z, r, (i) => { shut[i] = 1; }); },
     /** A road past these points, [[x, z], …]. Where the gentlest way between two of them is more than `round` times as long as the straight one, there is none. `must`: it is built however steep the land, over bridges if need be. */
     road(points, kind, loose, { round = Infinity, must = false } = {}) { const cells = points.map(([x, z]) => good(x, z, loose)).filter((i) => i >= 0); for (let n = 1; n < cells.length; n += 1) if (cells[n] !== cells[n - 1]) { const to = (i) => i === cells[n], [a, b] = [cells[n - 1], cells[n]], far = Math.hypot(X(a) - X(b), Z(a) - Z(b)); let line = way([a], to); if (must) for (const most of [0.45, 9]) if (!line.length) line = way([a], to, most); if (line.length * cell * 1.1 <= far * round + cell * 3) lay(line, kind); } },
     /** Joins a place to the net: from open ground between `r` and a little more round it. True when it is joined. With `far`: over steep land too if need be, but by no longer road than that. */
-    join(x, z, r, kind, { far = Infinity } = {}) { const starts = []; near(x, z, r + cell * 1.5, (i, d) => { if (d >= r && !shut[i]) starts.push(i); }); if (starts.some((i) => on[i])) return true; let line = starts.length ? way(starts, (i) => on[i]) : []; if (far < Infinity && (!line.length || line.length * cell > far)) line = way(starts, (i) => on[i], 0.5); return line.length * cell <= far ? lay(line, kind) : false; },
+    join(x, z, r, kind, { far = Infinity } = {}) { const starts = []; near(x, z, r + cell * 1.5, (i, d) => { if (d >= r && !shut[i] && ground[i] > sea + 1.5) starts.push(i); }); if (starts.some((i) => on[i])) return true; let line = starts.length ? way(starts, (i) => on[i]) : []; if (far < Infinity && (!line.length || line.length * cell > far)) line = way(starts, (i) => on[i], 0.5); return line.length * cell <= far ? lay(line, kind) : false; },
     /** Joins every loose piece to the net that (x, z) belongs to. A piece nothing leads to, or only a much longer way than it is worth, is taken away. */
     whole(x, z) {
       const to = new Map(); for (const k of edges.keys()) { const a = Math.floor(k / many), b = k % many; for (const [p, q] of [[a, b], [b, a]]) { if (!to.has(p)) to.set(p, []); to.get(p).push(q); } } const part = new Map(), parts = []; for (const a of to.keys()) { if (part.has(a)) continue; const own = [a]; part.set(a, parts.length); for (const i of own) for (const j of to.get(i)) if (!part.has(j)) { part.set(j, parts.length); own.push(j); } parts.push(own); }

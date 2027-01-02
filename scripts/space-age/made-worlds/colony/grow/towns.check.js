@@ -5,7 +5,10 @@ import test from "node:test";
 import { heightsOf } from "./earthworks.js";
 import { WIDE } from "./homes.js";
 import { HALF, nearRoads } from "./roads.js";
+import { landAt, SEA, stageOf } from "./stages.js";
 import { planOf, shownAs } from "./towns.js";
+import { woodsOn } from "./woods.js";
+import { createLand } from "../../../../../src/Game/Space/made/land.js";
 
 const GLASS = 46 / 56, TOWER = 25;   // (How high a dome is for each metre of its radius, and how far a tower reaches from its middle.)
 /** Land with long hills, and some steep ones between the towns. */
@@ -22,3 +25,10 @@ test("the lights of every colony can be found from far off, a larger one more ea
   const far = [1000, 5000, 500000, 20e6].map((people) => shownAs(people, 21)); for (const one of far) assert.ok(one.point >= 0.8 && one.bright >= 0.45); for (let n = 1; n < far.length; n += 1) assert.ok(far[n].point >= far[n - 1].point && far[n].bright >= far[n - 1].bright && far[n].times >= far[n - 1].times);
   assert.deepEqual([shownAs(20e6, 0.3).times, shownAs(5000, 0.3).point], [1, 0], "close by everything is as large as it is");
 });
+
+// (On the land of the pictures itself, with the sea in its valleys.)
+const real = createLand(landAt("rain")), ground = (x, z) => real.height(x, z), domed = planOf(5e5, false, ground, { sea: SEA }), freed = planOf(5e5, false, ground, { sea: SEA, filled: true });
+test("the land is the same at every stage, only what covers it changes", () => { for (const name of ["dead", "green", "earth"]) { const other = createLand(landAt(name)); for (let n = 0; n < 300; n += 1) { const x = Math.cos(n * 2.4) * n * 9, z = Math.sin(n * 2.4) * n * 9; assert.equal(other.height(x, z), ground(x, z), `${name} at ${Math.round(x)}, ${Math.round(z)}`); } } });
+test("nothing that is built stands in the sea", () => { for (const plan of [domed, freed]) for (const list of ["houses", "domes", "needles", "yards", "quarters", "seats"]) for (const one of plan[list]) assert.ok(ground(one.x, one.z) > SEA, `${list} at ${Math.round(one.x)}, ${Math.round(one.z)}`); });
+test("when the glass comes down, what stood under it stays where it was", () => { assert.deepEqual(freed.domes.map(({ x, z, r }) => [x, z, r]), domed.domes.map(({ x, z, r }) => [x, z, r])); const under = ({ houses, needles }) => [...houses, ...needles].filter((one) => one.y !== undefined); assert.ok(under(domed).length > 100); assert.deepEqual(under(freed), under(domed)); });
+test("trees stand clear of roads, houses and water, thicker the greener the world", () => { const look = { high: ground, sea: SEA, eye: [-250, 400, 1050], to: [120, 0, -300] }, [none, some, most] = ["rain", "green", "earth"].map((name) => woodsOn({ ...look, plan: domed, thick: stageOf(name).woods })); assert.equal(none.length, 0); assert.ok(some.length > 1000 && most.length > some.length * 1.5); const trees = woodsOn({ ...look, plan: freed, thick: 1 }), near = nearRoads(freed.net); for (const one of trees) { assert.ok(one.y > SEA + 2 && near(one.x, one.z).off >= 10); for (const home of freed.houses) assert.ok(Math.abs(home.x - one.x) > WIDE[home.what] || Math.hypot(home.x - one.x, home.z - one.z) > WIDE[home.what]); } });
