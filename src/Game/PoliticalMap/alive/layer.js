@@ -12,7 +12,7 @@ import { NEW_DAYS } from "./happens.js";
 import { FLIGHTS, PLANES_FROM, SEAWAYS } from "./ways.js";
 
 // (A night takes longer than a day of Play, or the whole map would blink.)
-const STEP_MS = 33, NIGHT_MS = 40000, FLY_MS = 34000, SAIL_MS = 420000, NAMES_FROM = 0.2, MORE_FROM = 0.09, HOUR = 11, TAG = 28, LONG = 38, CALLS_MS = 4000;
+const STEP_MS = 33, NIGHT_MS = 40000, FLY_MS = 34000, SAIL_MS = 420000, NAMES_FROM = 0.2, MORE_FROM = 0.09, HOUR = 11, TAG = 18, LONG = 32, CALLS_MS = 1300, SAYS_MS = 6000;
 // (Kept while he looks at another map, so that the night goes on from where it was.)
 let moved = 0;
 const short = (title) => (title.length > LONG ? `${title.slice(0, LONG - 1).trim()}…` : title);
@@ -20,7 +20,7 @@ const short = (title) => (title.length > LONG ? `${title.slice(0, LONG - 1).trim
 // `view()`: the map's own, or undefined. `photo(name, kind)`: an address of their picture, or "". `still()`: Reduce motion.
 export const createAlive = (canvas, { view: viewNow, photo, still }) => {
   const g = canvas.getContext("2d"), night = createNight(canvas.ownerDocument), planes = FLIGHTS.map(([a, b]) => arcOf(a, b)), ships = SEAWAYS.map((stops) => seaWay(stops)), pictures = new Map(), born = new Map();
-  let shown = { on: false, faces: [], things: [], tags: [], moves: false, lit: "", date: "" }, marks = [], tags = [], over = "", runs = false, frame = 0, last = 0, gone = false;
+  let shown = { on: false, faces: [], things: [], tags: [], moves: false, lit: "", date: "" }, marks = [], tags = [], over = "", runs = false, frame = 0, last = 0, gone = false, hush = 0;
   const pictureOf = (one) => {
     const url = photo(one.name, one.kind);
     if (!url) return null;
@@ -31,13 +31,13 @@ export const createAlive = (canvas, { view: viewNow, photo, still }) => {
     return [kept, (wide - size) / 2, (high - size) * 0.2, size];
   };
   const placeTags = (view) => {
-    g.font = "700 14px Figtree, system-ui, sans-serif";
+    g.font = "600 12px Figtree, system-ui, sans-serif";
     const r = faceSize(view.k), now = performance.now(), out = [];
     for (const one of shown.tags) {
       const [px, py] = putOn(view, nearTo(one.x, view.x), one.y);
       if (px < -40 || px > view.width + 40 || py < 0 || py > view.height + 40) continue;
-      // (Its words only while it is new, or he points at it.)
-      const said = one.days < NEW_DAYS || over === one.id || shown.lit === one.id, title = short(one.title), wide = said && title ? TAG + 20 + g.measureText(title).width : TAG, tag = { id: one.id, mark: one.mark, title, h: TAG, wide, x: px + r + 22, y: py - r - STEM, age: (now - (born.get(one.id) ?? 0)) / 1000 };
+      // (Its words for a few seconds as it comes, and when he points at it: after that only its sign.)
+      const age = now - (born.get(one.id) ?? 0), said = (one.days < NEW_DAYS && age < SAYS_MS) || over === one.id || shown.lit === one.id, title = short(one.title), wide = said && title ? TAG + 14 + g.measureText(title).width : TAG, tag = { id: one.id, mark: one.mark, title, h: TAG, wide, x: px + r + 15, y: py - r - STEM, age: age / 1000 };
       if (tag.x - TAG / 2 + wide > view.width - 8) tag.x = Math.max(TAG, px - r - 14 - wide + TAG / 2);
       while (out.some((other) => Math.abs(other.y - tag.y) < TAG + 4 && tag.x < other.x + other.wide && other.x < tag.x + tag.wide)) tag.y += TAG + 5;
       out.push(tag);
@@ -82,13 +82,13 @@ export const createAlive = (canvas, { view: viewNow, photo, still }) => {
   const tagAt = ([x, y]) => tags.find((one) => x >= one.x - one.h / 2 - 3 && x <= one.x - one.h / 2 + one.wide + 3 && Math.abs(y - one.y) <= one.h / 2 + 4) || null;
   return {
     draw,
-    show: (next) => { const now = performance.now(), had = new Set(shown.tags.map(({ id }) => id)); shown = { ...shown, ...next }; for (const { id } of shown.tags) if (!had.has(id)) born.set(id, now); draw(); },
+    show: (next) => { const now = performance.now(), had = new Set(shown.tags.map(({ id }) => id)); shown = { ...shown, ...next }; for (const { id } of shown.tags) if (!had.has(id)) born.set(id, now); if (shown.tags.some(({ id }) => !had.has(id))) { clearTimeout(hush); hush = setTimeout(draw, SAYS_MS + 50); } draw(); },
     // Whether time goes.
     run: (on) => { if (runs === on) return; runs = on; last = performance.now(); draw(); },
     // What is there: { tag: id, at }, { rows, at }, or null.
     under: (at, finger = false) => { const tag = tagAt(at); if (tag) return { tag: tag.id, at: [tag.x, tag.y] }; const mark = faceUnder(marks, at, finger ? 9 : 3); return mark ? { rows: mark.rows, at: [mark.x, mark.y + mark.r, mark.r * 2] } : null; },
     // The pointer is there, or nowhere (null): whether it is on something.
     point: (at) => { const tag = at && tagAt(at), mark = at && !tag ? faceUnder(marks, at) : null, next = tag?.id || mark?.rows[0].id || ""; if (next !== over) { over = next; draw(); } return Boolean(next); },
-    destroy: () => { gone = true; cancelAnimationFrame(frame); },
+    destroy: () => { gone = true; clearTimeout(hush); cancelAnimationFrame(frame); },
   };
 };
