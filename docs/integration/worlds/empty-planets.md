@@ -67,3 +67,7 @@ Traps: a new row in `land` shifts the numbers in `where` and `rays`, so put it l
 
 Tests: all 170 of `kinds.test.js` pass. In `made.test.js` eight fail (`liss-doings`, `liss-venues`), from the city's branch.
 Not tested: a phone, Windows' compiler, long walks, the full `npm test`.
+
+## The ground at one's feet
+
+`join/underfoot.js`, for every world with `whole: true`. Each of its four `skins` has a photograph of its own within about 45 m, in the world's own colours; where the description has pebbles, loose stones and bare rock (or ice) show through in patches, and the pebbles lie in two sizes. A description can choose what shows through: `underfoot: { scree, ledge }`, with a name of `GROUNDS` or `""` for nothing. Grass, bark and cloth have no photograph and look as before, and so does all of it until the pictures have come. Cost, measured only with software drawing (Blue glaciers, one view each): a picture takes 20 to 31% longer than before; not yet measured on a graphics card.
