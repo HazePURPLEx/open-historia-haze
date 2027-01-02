@@ -6,6 +6,7 @@
 //   heal   mends one of the crew (space/age/crewed.js)                mend   an engineer aboard, the same way
 //   face   let in as somebody else (stations.js, police.js)           lead   leads whatever fights beside the player (battles.js)
 //   bubble nothing hurts the ship he flies for a while (Game/Space/fly/battle/powers.js), and there too:   leaps   strikes one enemy ship after another   slows   all but he goes slower
+//   The same three work on foot, and there alone   floats   he flies (Game/Space/made/powers/walkPowers.js)
 //   luck   chance never goes against the player (battles.js, police.js)   liked  thought better of by whoever the player meets in person (him.js)
 //
 // What holds each of them back is on the Rules & AI page (rules/numbers.js SPACE_POWERS). Nothing here is told to the AI. Pure.
@@ -21,9 +22,10 @@ export const POWER_SPACE = Object.freeze({
   mend: Object.freeze({ name: "Mends your ship", says: "The ship you fly mends as if the best engineer were aboard, beside your crew." }),
   lead: Object.freeze({ name: "Leads your fleets", says: "Fleets that fight beside you fight as if a good admiral led them." }),
   luck: Object.freeze({ name: "Brings you luck", says: "In a battle your fleets fight without you, chance never goes against you. Police look through your ship less often." }),
-  bubble: Object.freeze({ name: "Shields your ship", says: "In a battle you fly yourself, press Z and nothing can hurt your ship for a while." }),
-  leaps: Object.freeze({ name: "Strikes ships in a row", says: "In a battle you fly yourself, press G and it leaps from one enemy ship in front of you to the next." }),
-  slows: Object.freeze({ name: "Slows time in a battle", says: "In a battle you fly yourself, press B and everything but you slows down for a while." }),
+  bubble: Object.freeze({ name: "Shields your ship", says: "In a battle you fly yourself, press Z and nothing can hurt your ship for a while. On foot, Z keeps everything off you." }),
+  leaps: Object.freeze({ name: "Strikes ships in a row", says: "In a battle you fly yourself, press G and it leaps from one enemy ship in front of you to the next. On foot, G strikes whoever you look at and leaps on." }),
+  slows: Object.freeze({ name: "Slows time in a battle", says: "In a battle you fly yourself, press B and everything but you slows down for a while. On foot, hold B." }),
+  floats: Object.freeze({ name: "Lets you fly", says: "On foot in a city on another world, hold Space and you fly." }),
   liked: Object.freeze({ name: "Makes peoples like you", says: "A people thinks better of you once you come to its star yourself." }),
 });
 const BY_ACT = Object.freeze({ go: "go", heal: "heal", face: "face", build: "mend" });
@@ -36,5 +38,8 @@ const isOff = (power) => settings(power).length > 0 && String(power.setting ?? "
 export const spacePower = (world, kind) => list(world?.character?.powers).find((power) => power?.name && powerInSpace(power) === kind && !isOff(power)) || null;
 /** Whether one is set as high as it goes: the last of its settings, or it has none. */
 export const isFull = (power) => { const all = settings(power); return !all.length || String(power.setting ?? "").trim().toLowerCase() === all.at(-1); };
+const ofHis = (world, all) => all.flatMap((does) => { const power = spacePower(world, does); return power ? [{ does, name: power.name }] : []; });
 /** What his powers do in a battle he flies himself: [{ does, name }], those of battle/powers.js, each once. */
-export const battlePowers = (world) => ["bubble", "leaps", "slows"].flatMap((does) => { const power = spacePower(world, does); return power ? [{ does, name: power.name }] : []; });
+export const battlePowers = (world) => ofHis(world, ["bubble", "leaps", "slows"]);
+/** What they do where he walks: [{ does, name }], those of made/powers/walkPowers.js, each once. */
+export const footPowers = (world) => ofHis(world, ["leaps", "bubble", "slows", "floats"]);

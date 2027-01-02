@@ -876,6 +876,16 @@ export const SPACE_POWERS = Object.freeze([
   part("h-slows", 5, "With a power that slows time in a battle, everything but you goes {n} times slower. Deleted, it all but stands still.", { none: 1000, high: 1000 }),
   part("h-slows-lasts", 10, "It lasts {n} seconds. Deleted, the whole battle.", { none: 99999, high: 99999 }),
   part("h-slows-rests", 30, "Then that power rests for {n} seconds.", { high: 9999 }),
+  // On foot (Game/Space/made/powers/onFoot.js): the owner's yes of 2 January 2027, 18:59.
+  part("h-foot-leaps", 5, "On foot, a power that strikes in a row strikes whoever you look at, and leaps on through up to {n} people or drones. Deleted, through all it reaches.", { none: 9999, high: 9999 }),
+  part("h-foot-reach", 80, "It reaches {n} m to the first. Deleted, as far as you can see.", { none: 9999, high: 9999 }),
+  part("h-foot-next", 12, "Each of the others has to be within {n} m of the last. Deleted, they can be anywhere you can see them from there.", { none: 9999, high: 9999 }),
+  part("h-foot-harm", 250, "It does {n} harm to each, which fells any guard or drone. Deleted, it fells anybody.", { none: 99999, high: 99999 }),
+  { id: "h-foot-angry", usual: 1, only: true, text: "If the first one is after you, it only leaps to others who are. If not, it leaps to anybody. Deleted, it always leaps to anybody." },
+  part("h-foot-slows", 5, "On foot, a power that slows time makes everybody but you go {n} times slower while you hold B. Deleted, they all but stand still.", { none: 1000, high: 1000 }),
+  part("h-foot-flies", 9, "With a power that lets you fly, you fly {n} metres a second. Deleted, always as fast as with Shift.", { none: 9999, high: 9999 }),
+  part("h-foot-fast", 32, "With Shift, {n} metres a second. Deleted, 100.", { none: 100, high: 300 }),
+  part("h-foot-high", 420, "You fly up to {n} metres high. Deleted, as high as you like.", { none: 99999, high: 99999 }),
 ]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 // His own end (runtime/heirs/end.js): a rule without a number.
