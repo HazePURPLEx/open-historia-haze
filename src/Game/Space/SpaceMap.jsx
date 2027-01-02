@@ -149,7 +149,7 @@ const LEVELS = ["Ground", "Planet", "Its star", "Near stars", "Galaxy"], PAGES =
 const pageFor = (key, { person, runs }) => person || (runs && key !== "people") || TO_LOOK.has(key);
 const NOTHING = () => {};
 // The bars of the game that lie over the map too (GameUI/menu/Menu.jsx, time.jsx): no name is written under them.
-const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons"].map((one) => `.${one}`).join();
+const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons", "oh-main-quiet", "oh-seat-back"].map((one) => `.${one}`).join();
 // A way of his own of more days than this goes by a month a second, and a shorter one a day a second.
 const AT_ONCE = 30;
 const NOWHERE = Object.freeze({ level: 1, region: 0, star: "sun", place: "orbit", spot: "", colony: "", page: "", pick: "", form: "", stay: false, among: null });
@@ -197,7 +197,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { left.set(game, at); keepFor(game, { at: { level: at.level, star: at.star, place: at.place, region: at.region, spot: at.spot, colony: at.colony } }); });
 
   // --- Clear view (near/): one small card beside what he pressed, and the pages behind the menu (GameUI/menu/).
-  const clear = useClear() && playerIsPerson(world, player), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", onStation = !at.page && at.level < 2 && at.place && !at.spot && !at.colony && at.pick ? stationBy(world, at.pick) : null, nearShip = clear && at.page === "fleets" && at.pick === OWN_SHIP && Boolean(flownShip(world)), rival = clear && at.page === "fleets" && at.pick && !nearFleet && !nearShip ? fleetsOfOthers(world, date).find(({ id }) => id === at.pick) || null : null, pressed = nearFleet || rival?.id || (nearShip ? OWN_SHIP : at.among?.[0] || ""), about = [at.page, pressed, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region, onStation?.id || ""].join("|");
+  const clear = useClear(), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", onStation = !at.page && at.level < 2 && at.place && !at.spot && !at.colony && at.pick ? stationBy(world, at.pick) : null, nearShip = clear && at.page === "fleets" && at.pick === OWN_SHIP && Boolean(flownShip(world)), rival = clear && at.page === "fleets" && at.pick && !nearFleet && !nearShip ? fleetsOfOthers(world, date).find(({ id }) => id === at.pick) || null : null, pressed = nearFleet || rival?.id || (nearShip ? OWN_SHIP : at.among?.[0] || ""), about = [at.page, pressed, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region, onStation?.id || ""].join("|");
   const [wide, setWide] = useState(false), [shut, setShut] = useState(""), [opened, setOpened] = useState({ about: "", more: false }),
     // (All there is to do at the Earth has a large page of its own, whatever of it he pressed: earth/EarthPanel.jsx. While that is open the small card is away.)
     atEarth = clear && !unread && !at.page && !pressed && at.level < 2 && at.place === "orbit" && !at.spot && !at.colony, whole = atEarth ? "earth" : about, more = opened.about === whole && opened.more, large = atEarth && more, hidden = clear && !at.page && (shut === about || large), setMore = useCallback((on) => setOpened({ about: whole, more: on }), [whole]);
