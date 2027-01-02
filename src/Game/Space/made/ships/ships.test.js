@@ -4,7 +4,8 @@ import test from "node:test";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
 import { METRES } from "../../../../runtime/space/shipSizes.js";
 import { shipKind } from "../battle/kinds.js";
-import { isShip, SHIPS, shipNow } from "./index.js";
+import { isClay, isShip, SHIPS, shipNow } from "./index.js";
+import { SCRAPS } from "./wreck.js";
 
 test("every ship is as long as it says, lighter the farther it is, and has nothing that is no number", () => {
   for (const [key, { long, half, arms }] of Object.entries(SHIPS)) {
@@ -14,4 +15,8 @@ test("every ship is as long as it says, lighter the farther it is, and has nothi
 });
 test("as a kind of ship of a battle it keeps the strength of the kind and takes its own size", () => {
   const great = shipKind("warship", "hurn/great"); assert.equal(great.hull, KINDS.warship.hull); assert.equal(great.long, 420 / METRES); assert.ok(great.guns.every((g) => g.at.length)); assert.equal(shipKind("raider", "hurn/police").guns[0].at.length, 2);
+});
+
+test("what flies off a ship is shaped from the same clay, each piece as long as it says and plainer from far", () => {
+  for (const key of new Set([...SCRAPS, "rocket"])) { assert.ok(isClay(key) && !isShip(key), key); const { long, nets } = shipNow(key), at = nets[0].attributes.position.array, most = Math.max(...at.map(Math.abs)); assert.ok(at.every(Number.isFinite), key); assert.ok(most < long * 0.6 && most > long * 0.35, `${key}: ${most}`); assert.ok(nets[2].index.count <= nets[0].index.count, key); }
 });

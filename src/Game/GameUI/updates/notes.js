@@ -415,7 +415,7 @@ const NEW_UPDATES = [
       },
     ],
   },
-  // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
+  // Game/Space/made/battle/rays.js; Game/Space/guns/looks.js beamOf
   {
     id: "2027-01-liss-beams",
     kind: "minor",
