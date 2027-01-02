@@ -28,6 +28,7 @@ Only new files, nothing that exists was touched:
 `node --test src/Game/Space/made/special/special.test.js`: 20 of 20. Each planet is the same every time, names only shapes that exist, one can stand where one arrives, and the game doesn't show it yet.
 
 ## Not done, not tried
-- Too heavy for the limit of 2.5 million triangles: the coral land, living light and, from the hill, the hot springs (3.0 to 3.5 million), the broken world close by.
+- A little over the limits of 2.5 million triangles and 330 pieces: the hot springs from the hill (2.7 million, 332 pieces) and the broken world from the hill and close by (2.7 to 2.9 million, up to 353 pieces). Fewer and simpler stones and terraces changed almost nothing, so it is probably the land itself.
+- On `sd66se` the OLD ground of the hot springs isn't drawn: `walk/air.js` and `walk/springs.js` both name something `hung`. Told "Get the Liss city playable", which holds those files.
 - The named places (shores, mountains) are not tied to the new ground yet, and the view from space hasn't been compared with it place by place.
 - Nobody has walked on one. Not tried: the built game, a real graphics card, Windows' own shaders. Of the nights only the one of Eta Cassiopeiae IV was looked at.
