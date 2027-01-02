@@ -5,7 +5,7 @@
 ## For the owner
 Friends, people who can't stand you and two new families want things of their own, and go after them whether you look or not. You hear of it on cards with choices, and everything is under People, in "Plans". You can make plans of your own there, and ask friends to work on your ship. It runs by the game itself, in any scenario where one plays a person, on Earth and in space.
 
-NOT JOINED: it waits for the owner's yes, also to the rules below.
+**The owner said yes, with all 13 rules, on 2 January 2027, 18:20** (after seeing the lines below word for word).
 
 **Tells the AI:** no new instruction and no new sentence of ours. What happens lands in records the AI already reads (see "The AI").
 **Blocks or limits:** the thirteen lines below, and who can't have a plan: anybody under 18 or of unknown age, real politicians, and people you haven't met.
@@ -57,7 +57,9 @@ No prompt, field or reply format was changed. The AI reads the same lines about 
 - New: 11 tests in `src/runtime/schemes/schemes.test.js`.
 - The whole suite, in two halves, before the last small mends; after them the tests of what they touched. Every file that failed was run again on `try/editor` `0df7aec0` by itself: the same failures there, none added. Most of them are tests of faces, models and 3D, which need files this copy of the repository didn't have (`public/scene-maker`, `public/space-age`): run them in a full copy before joining.
 - Played in the built game on a made-up save with a pretend AI: the page under People, three cards answered and kept, time running by itself until two new cards came, the update notice wide and narrow.
-- Not checked: a skip with the AI on inside the built game, and what the AI is sent before and after. Friends aboard were tried in tests and on the trial page, not in the built game.
+- Two skips of 45 days with a pretend AI, "Event cards" on, before and after this work (`NE_VARIANT=on NE_DAYS=45 scripts/demo/nativeEvents.sh`): one call each, the first the same to the letter, the second 306 characters longer after a family had moved in.
+- Joined with `try/editor` `0ad96a1c` on this branch; the tests of what it touches: 487 pass, 2 fail, both also on `try/editor` ("no secret rules", "only the four").
+- Friends aboard were tried in tests and on the trial page, not in the built game.
 
 ## Players see
 Update notice `2027-01-people-with-plans`. Pictures: `/mnt/project-files/peoples-plans/` in the project.

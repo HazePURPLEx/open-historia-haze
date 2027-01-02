@@ -82,6 +82,33 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/space/owners, Space/rivals
+  {
+    id: "2027-01-rivals-in-space",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "rivalFlags",
+      title: "You aren't alone up there",
+      lead: "In a new game, other countries and companies go to space as well. They save up, build, settle and choose for themselves. The Moon fills up, and some of them will want what is yours.",
+      sections: [
+        { heading: "They want your land", icon: "flag", items: [
+          "A friendly rival asks to buy your land, and takes no for an answer.",
+          "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "The Hurn may come for tribute once you have met them.",
+        ] },
+        { heading: "The Kessari lend", icon: "coins", items: [
+          "Borrow from them on their own page in space, once you have met them.",
+          "Pay back late, and Ruzhan comes to collect. Pay him, ask for more time, or fight him.",
+        ] },
+        { heading: "You set the numbers", icon: "gear", items: [
+          "All nineteen rules are on the Rules & AI page, under Rivals in space.",
+          "Change any number there, or take a rule out.",
+        ] },
+      ],
+      button: "To the Moon",
+    }],
+  },
   // Space/zoom/ (lanesOn.js, othersOn.js, lean.js, goodsShown.js), Space/send/, Space/galaxy/Dark.jsx, runtime/space/map/, runtime/dueStops.js
   {
     id: "2027-01-lanes-between-the-stars",
