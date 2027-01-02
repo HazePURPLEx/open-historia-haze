@@ -32,6 +32,18 @@ The first run on a real PC (RTX 3070, 1920 x 1009, 31 December 2026): 59 seconds
 
 A stopwatch page (nothing drawn, shaders ready after as long as Windows' own compiler took for them, four at once, four slow cores) says 50 seconds before and 25 now. By that the PC above should be at 10 to 15 seconds. **That is a guess until it is measured there**, and so is whether the longest stop is gone. The trial app takes the time of every picture (`scripts/space-age/trial-app/meter.js`, only in that app, the game knows nothing of it): ten seconds after the landing it shows the numbers and writes them into "The way down.txt" beside the program.
 
+### Trial 4 on a real PC, and what changed after it (2 January)
+jj, trial 4, RTX 3070, 1920 x 1009: dive and clouds 123 pictures a second, but 13 stops over 100 ms (longest 785 ms) and **35.7 seconds inside the clouds**; landing 97 and standing 92 pictures a second, no stop over 49 ms. And the shadows on the ship were blurred.
+
+- **The city is made before he dives** (`made/join/cityAhead.js`): 2.5 seconds after he has come near their world, on a canvas nobody sees, all of it: shapes, insides, people, and the way to the graphics card. Once the clouds have closed it goes on at full speed, and `CityWalk.jsx` takes it over with its canvas, finished or not. If he flies on, all of it is let go of. Not on weak devices (`isConstrainedDevice`): there it is made in the clouds as before. If his weapons, his ship or the rules there have changed meanwhile, it is made anew.
+- **Quietly** (`src/runtime/quiet.js`): while `quietly()` is on, whatever is made in breaths does about 4 ms with each picture. Whoever makes something long there should use `breathe`, `piece` and `inBreaths`. What can't be cut is worked out one piece at a time beforehand (`early`, `taken`; `earlyIn` in `made/scene.js`).
+- **The ring's shapes are made in a worker** (`made/planet/ring/shapes.js`): about six seconds of work in pieces of up to 0.6 seconds were done in the page while he flew.
+- **The ship's shadow on itself** is its own (`made/travel/ownShade.js`), 2048 points for the ship alone, thrown with every picture. Before, it came from the city's picture of the sun: 6 cm a point, smoothed over 13 cm, and only thrown anew now and then, so that on a moving ship it lay where the ship had been. The shadow it throws on the ground is thrown again and again in pieces as long as it comes (`throws` in `made/scene.js`).
+
+Measured here (four slow cores, nothing drawn, shaders ready after Windows' own time): the whole city takes 49 seconds beside the flight. The flight's pictures stay at their pace, with about 35 single ones over 100 ms instead of half a minute at a standstill. **How it is on a real card is a guess until measured**; the trial app's numbers now have a line for the flight before the dive.
+
+Only this way down had these causes. Landing on the ground of other worlds throws the shadow with every picture, and is not in the clouds.
+
 ## The ground of every other world
 "The ground is being made ready" (`land/`) is the same wait for whoever flies down to a moon or a planet himself.
 - It could last for ever: whatever went wrong while the ground was made, he hung over it. Now it is begun once more, and if that fails too his ship is back in its flight (`land/inGame.js` `work`). A worker that fails is replaced (`open/crew.js`).
