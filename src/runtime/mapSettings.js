@@ -39,6 +39,9 @@ export const MAP_SETTING_KEYS = {
     // browser, like the default basemap.
     scenarioTerrain: "map_scenario_terrain",
     hideCountryLabels: "map_hide_country_labels",
+    // What of his he has hidden on the flat map, "robots,vehicles"; unset shows
+    // everything (Game/PoliticalMap/alive/kinds.js).
+    hiddenOnMap: "map_hidden_kinds",
     disableIdleRotation: "map_disable_idle_rotation",
     disableEventCamera: "map_disable_event_camera",
     // The lighter picture of space: "on", "off", or unset for by itself where it

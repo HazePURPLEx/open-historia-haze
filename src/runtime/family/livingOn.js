@@ -66,12 +66,17 @@ const livedOn = (world, from, to, { player = "", of = () => true } = {}) => {
   const sexOf = (one) => one.row.sex || one.row.life?.sex || "";
   // Nothing is said of one he keeps out of the life of, nor of theirs; nor of anybody further from him than a great-grandchild.
   const parentOf = (one) => (one.child ? null : one.row.parents.map(named).find(Boolean) || null);
-  const farFrom = (one) => { let far = 1, at = one; for (; at && !at.child; at = parentOf(at)) far += 1; return at?.row.life?.stance === "letgo" ? Infinity : far; };
+  const farFrom = (one) => { let far = 1, at = one; for (; at && !at.child; at = parentOf(at)) far += 1; return at ? (at.row.life?.stance === "letgo" ? Infinity : far) : besideFar(one); };
+  // (Somebody of his family who doesn't come after him: 1 a brother or a sister, 2 a child of theirs; nobody further is spoken of. heirs/succession.js puts them here.)
+  const topOf = (one) => { let at = one; for (let next = parentOf(at); next && next !== at; next = parentOf(at)) at = next; return at; };
+  const isBeside = (one) => !topOf(one).child, ofHisParents = (one) => one.row.parents.some((name) => parentsHis().some((his) => same(his, name)));
+  const besideFar = (one) => { if (!ofHisParents(topOf(one))) return Infinity; let far = 1; for (let at = one; at !== topOf(one); at = parentOf(at)) far += 1; return far; };
+  let hisParents = null; const parentsHis = () => (hisParents ||= [...cards.values()].filter((card) => /^His (?:mother|father|parent)$/.test(card.relationship || "")).map((card) => card.name));
   const say = (date, own, text) => lines.push({ id: "", date, text, own });
 
   const surname = (one) => {
     if (/\s/.test(String(one.row.name || "").trim())) return String(one.row.name).trim().split(/\s+/).at(-1);
-    if (!one.child) { const parent = parentOf(one); return parent && parent !== one ? surname(parent) : ""; }
+    if (!one.child) { const parent = parentOf(one); return parent && parent !== one ? surname(parent) : surnameOf(one.row.parents[0]); }
     return surnameOf(one.row.secret ? one.row.raisedBy || one.row.mother : player || one.row.mother);
   };
   const newName = (seed, sex, last, near) => {
@@ -104,7 +109,7 @@ const livedOn = (world, from, to, { player = "", of = () => true } = {}) => {
     if (!story) baby.row.name = nameFor(baby);
     people.push(baby);
     if (story) put(gameDateDayNumber(date) + NAME_BY, { one: baby, name: true }); else nextDay(baby, gameDateDayNumber(date));
-    const far = farFrom(baby), kin = saidKin(far, sex);
+    const far = farFrom(baby), kin = isBeside(baby) ? (far === 2 ? (sex === "boy" ? "nephew" : "niece") : "") : saidKin(far, sex);
     if (kin) say(date, "news", `You have a ${kin}${baby.row.name ? `: ${baby.row.name}` : ""}, born to ${one.row.name}${now ? ` and ${now.name}` : ""}.`);
   };
   const find = (one, age, date, years) => {

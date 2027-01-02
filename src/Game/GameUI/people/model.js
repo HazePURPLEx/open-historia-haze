@@ -22,7 +22,7 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 // (As the household and his cards know a name: "Zoë Brandt" and "Zoe Brandt" are one person.)
 export const fold = foldName;
 
-export const TABS = Object.freeze([["circle", "Your circle"], ["know", "People you know"], ["new", "Haven't met"], ["home", "Home and family"], ["followers", "Your followers"], ["memories", "Memories"], ["log", "Lust"], ["bedroom", "The bedroom"], ["scenes", "Make a scene"], ["settings", "Settings"]]);
+export const TABS = Object.freeze([["circle", "Your circle"], ["know", "People you know"], ["new", "Haven't met"], ["home", "Home and family"], ["plans", "Plans"], ["followers", "Your followers"], ["memories", "Memories"], ["log", "Lust"], ["bedroom", "The bedroom"], ["scenes", "Make a scene"], ["settings", "Settings"]]);
 export const GROUPS = Object.freeze([["close", "Close to you"], ["power", "In power"], ["work", "At work, and against you"]]);
 const SEEING = new Set(["dating", "girlfriend", "wife"]);
 
@@ -52,7 +52,7 @@ export const tieOf = (card, { lover = false } = {}) => {
   if (!card) return "";
   if (card.status === "dead") return "Passed away";
   const stage = card.stage === "girlfriend" && card.hush ? "Secret girlfriend" : STAGE_SAID[card.stage] || "";
-  const own = card.relationship && !saysStage(card) ? card.relationship : "";
+  const own = card.relationship && !saysStage(card) ? card.relationship.replace(/^His\b/, "Your") : "";
   const works = card.group === "secret" ? "Secret agent" : worksForHim(card) ? "Works for you" : "";
   const against = card.standing === "hostile" ? "Against you" : "";
   const away = AWAY_SAID[card.status] || (card.quiet && atWork(card) ? "No word" : "");

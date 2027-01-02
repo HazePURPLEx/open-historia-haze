@@ -63,7 +63,19 @@ All nineteen stand on the Rules & AI page under "Rivals in space" (`SPACE_RIVALS
 - By about 2038 to 2045 the Moon is full, and after 2061 the countries find no new ground. They save up a lot of money late.
 - A land the player has only a base on is priced low (about £130 million).
 - Why the Hurn think better of somebody who beat them (`beat`) has no words of its own on any screen yet.
-- The battle is worked out by `bySum`. Combat's `settle` (`claude/project-thread-1slwja`, `aa983e052`) takes its place once both are joined; it has to be passed in, as it sits under `src/Game`.
+- The battle is worked out by `bySum`, as the Rules & AI page says (the stronger side wins, with up to 10% luck), and that stays. Combat's `settle` gives the same shape, but it would be a changed rule and takes 0.2 to 1.7 seconds a fight: only with jj's yes.
 
 ## To go back
 Revert the join. Games begun in the meantime keep their rivals in the record, and nothing reads them.
+
+## What the Liss want of you (the owner's yes of 2 January 2027, 18:04)
+Only where the Liss are open (`lissOpen()`), and only in a game with rivals. `owners/wants.js` (what they ask, his answer, the vote, a broken word), `owners/seat.js` (his seat, their shut door, their ships beside his), thirteen rules in `SPACE_LISS` (`rules/numbers.js`), cards in `Game/Space/rivals/LissWant.jsx`. It hangs at the end of a month in `owners/months.js`. Their state is `age.others.liss.wants`.
+
+- Nothing new is told to the AI: the chat with the Liss leaves out the three new reasons (`LISS_WISHES`), and still gives how much they like him, as before.
+- The trial page is `trial/liss/` (the build line is at the top of its `engine.js`).
+- Tests: `owners/wants.test.js`. They call `withLissMonth(…, true)`, for tests run with the Liss closed.
+
+## After a long skip (2 January, found by the playtest)
+"What changed" has a first part of its own, "Rivals in space" (`owners/changed.js`): what was fought over first, with its day. Before, such a line stood behind the news of other peoples and was cut off.
+
+Mended with it: the Advisor of the galaxy read the newest lines of the space record, and those of rivals were among them. They are left out now (`OF_RIVALS` in `age/whatHappened.js`), as the owner was told. The comparison of skips had not shown it, for a skip never has them. The timeline's events don't have rivals' battles: the AI reads those, so that needs the owner's yes first.

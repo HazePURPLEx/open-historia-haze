@@ -6,6 +6,8 @@ import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { AGE_ENGINE_KEYS, AGE_ENGINES, daysAcross, journeyOf, LIGHT_YEAR_KM, steadyDays, straightDays } from "../orbits.js";
 import { placeAt, placeSaid } from "../places.js";
+import { ruleHolds } from "../../rules/numbers.js";
+import { routeOf } from "../map/lanes.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
 import { lightYears, starOf } from "./stars.js";
@@ -36,11 +38,15 @@ export const engineByHand = (world, date) => inside(fleetEngines(world, date)).a
 export const takesNoTime = (world, date) => devModeOn(world) || knows(world, "The Far Door", date);
 const NEAR_DAYS = Object.freeze({ rocket: 259, nuclear: 166, fusion: 30 });
 const leg = (leaves, days, engine) => ({ leaves, arrives: addGameDays(leaves, days), engine });
-// The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole).
+/** Whether fleets go from star to star along the lanes (rules/numbers.js, "n-lanes"). */
+export const byLanes = (world) => ruleHolds(world, "n-lanes");
+// From one star to another, in light years: along the lanes, or straight there for whoever is free of them.
+const farBetween = (world, a, b, free) => { const straight = lightYears(a, b); return straight === null || free || !byLanes(world) ? straight : routeOf(a, b)?.ly ?? straight; };
+// The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole). `free`: his own ship, which flies straight to any star.
 // (In Dev mode every road takes no time: devMode.js.)
 // (At the Sun the Errant Moon stands among the asteroids.)
 const BELT = "m:sun", spot = (place) => (place === BELT ? "ceres" : place);
-export const roadOn = (world, one, other, date, { goods = false } = {}) => {
+export const roadOn = (world, one, other, date, { goods = false, free = false } = {}) => {
   const from = spot(one), to = spot(other); if (from && from === to && one !== other) return leg(date, 1, bestEngine(world, date));
   if (!from || !to || from === to || [from, to].some((one) => one !== "earth" && !placeAt(one))) return null;
   if (takesNoTime(world, date) || (goods && knows(world, "First Wormhole", date))) return leg(date, 0, bestEngine(world, date));
@@ -48,7 +54,7 @@ export const roadOn = (world, one, other, date, { goods = false } = {}) => {
   if (star[0] || star[1]) {
     const { stars } = ageOf(world), gate = (one) => { const on = stars[one || "sun"]?.gate; return on && on <= date; };
     if (star[0] !== star[1] && gate(star[0]) && gate(star[1])) return leg(date, 0, engines.at(-1));
-    const far = star[0] === star[1] ? 0 : lightYears(star[0], star[1]);
+    const far = star[0] === star[1] ? 0 : farBetween(world, star[0], star[1], free);
     // (Within one star's own planets it is as from here to Mars: days by a Torch, months by what came before it.)
     if (far === 0) { const engine = inside(engines).at(-1); return leg(date, AGE_ENGINES[engine] ? Math.round(daysAcross(engine, 2.25e8)) : NEAR_DAYS[engine], engine); }
     const engine = engines.filter((key) => AGE_ENGINES[key]).at(-1);

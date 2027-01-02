@@ -15,7 +15,8 @@ import { ageSaid } from "../sceneGate.js";
 import { ageOn } from "../ages.js";
 import { EARNING_STAGES, normalizeVentures } from "../ventures.js";
 import { votesOf } from "../votes.js";
-import { countryOf, jobOf, placeOf } from "../workAndStudy.js";
+import { orderOf, settleFreight } from "../freight.js";
+import { countryOf, jobAt, jobOf, placeOf } from "../workAndStudy.js";
 import { barValue } from "../yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -76,7 +77,12 @@ export const lifeOf = (world, player = "", beats = []) => {
     const loves = his !== null && his >= 18, partners = loves ? alive.filter((one) => TOGETHER.includes(one.stage) && adult(one)) : [];
     const plansWith = (person, status) => schedule.plans.filter((one) => withName(one, person) && (!status || one.status === status));
     const winter = SOUTH.has(fixed.country) ? [6, 7, 8] : [12, 1, 2];
-    return { ...fixed, date, day, month, weekday, since, within, jobs, loves, partners, adult, jobKey: (keys, words) => jobs.find((one) => keys.includes(jobOf(one)?.key) || (!jobOf(one) && words.test(one.role))) || null,
+    // The job a card is about, as long as he has it; what that one leads on to (the better paid, where there are two), at a place of its own trade and never
+    // where he works already; and how the delivery a card is about stands that day.
+    const working = (id) => jobs.find((one) => one.id === id) || null, next = (record) => list(jobOf(record)?.leads).map((key) => jobAt(world, key, date)).filter((one) => one && one.pay > (record.pay || 0) && !jobs.some((each) => jobOf(each)?.key === one.key)).sort((a, b) => b.pay - a.pay)
+      .map((one) => ({ next: one.key, role: one.role, at: one.at.includes(record.name) ? record.name : one.at[0] }))[0] || null;
+    const order = (id) => orderOf(settleFreight(world, date), id);
+    return { ...fixed, working, next, order, date, day, month, weekday, since, within, jobs, loves, partners, adult, jobKey: (keys, words) => jobs.find((one) => keys.includes(jobOf(one)?.key) || (!jobOf(one) && words.test(one.role))) || null,
       // At home and about his own city that day: nowhere else, on Earth or off it.
       about: !plan.away && !plan.there && !upThere(world, date), evening: !late.length && !plan.nights.length, cold: COLD.has(fixed.country) && winter.includes(month), weekend: weekday >= 5,
       single: loves && !alive.some((one) => TOGETHER.includes(one.stage)),

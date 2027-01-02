@@ -9,6 +9,15 @@
 .oh-city-keys { background: rgba(15, 19, 24, .7); border-radius: 12px; color: #d3d8dc; font-size: .9rem; left: 1rem; padding: .45rem .9rem; position: absolute; top: 1rem; }
 .oh-city-keys kbd { margin-right: .15rem; }
 .oh-city-keys kbd:not(:nth-child(-n + 4)) { margin-left: .6rem; }
+/* (His powers, under the keys: powers/walkPowers.js.) */
+.oh-city-powers { display: grid; gap: .3rem; left: 1rem; list-style: none; margin: 0; padding: 0; position: absolute; top: 3.9rem; width: 15rem; }
+.oh-city-powers li { align-items: center; background: rgba(15, 19, 24, .7); border: 1px solid transparent; border-radius: 10px; color: #d3d8dc; display: flex; font-size: .9rem; gap: .5rem; min-height: 2.1rem; padding: .15rem .7rem; }
+.oh-city-powers li[data-on] { background: #17303f; border-color: #7fb2dd; color: #f4f1ea; }
+.oh-city-powers span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-city-powers em { flex: none; font-style: normal; margin-inline-start: auto; }
+.oh-city-over[data-open] .oh-city-powers { display: none; }
+.oh-city-aim { background: rgba(244, 241, 234, .8); border-radius: 50%; box-shadow: 0 0 3px #04060a; height: 5px; left: 50%; pointer-events: none; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 5px; }
+.oh-city[data-slowed] > canvas:first-of-type { filter: saturate(.3) contrast(1.06); }
 .oh-city-where { animation: oh-city-where 3.4s both; font-size: 1.9rem; font-weight: 700; left: 50%; position: absolute; text-shadow: 0 2px 14px #04060a, 0 0 3px #04060a; top: 14%; transform: translateX(-50%); }
 @keyframes oh-city-where { 0%, 100% { opacity: 0; } 14%, 76% { opacity: 1; } }
 .oh-city .oh-city-hint { align-items: center; background: var(--back); border-radius: 12px; bottom: 5.5rem; display: flex; gap: .55rem; left: 50%; max-width: min(90vw, 44rem); padding: .6rem 1.1rem; position: absolute; transform: translateX(-50%); width: max-content; }

@@ -36,15 +36,18 @@ export const lifeOn = (things, model) => things.map((one) => {
 });
 const nameOf = (name) => (name.length > LONG ? `${name.slice(0, LONG - 1).trim()}…` : name);
 
+// `far`: what he owns is there from the whole world too, those near each other as one label, and stays there while a country is open (the living map, alive/).
 // `life`: what `lifeOn` gives. `off`: boxes on the screen to keep clear of. Gives [{ x, y, w, h, rows, name, kinds }], on the screen, the middle of each: `rows` who and what it is; `name`
 // written under it, where it is one alone and nothing else is there; `kinds` on a region's label only: [[look, how many], …].
-export const lifeAt = (view, { life = [], land = null, him = null, off = [] } = {}) => {
-  if (!land && view.k <= PROVINCE_LINES) return [];
+export const lifeAt = (view, { life = [], land: open = null, him = null, off = [], far = false } = {}) => {
+  const land = far ? null : open, afar = !land && view.k <= PROVINCE_LINES;
+  if (afar && !far) return [];
   const put = (x, y) => putOn(view, x, y);
   const full = [...(view.named || []).map(({ x, y, half, size, up = 0 }) => { const [px, py] = put(x, y); return [px - half, py - up - size / 2, px + half, py - up + size / 2]; }), ...off];
   if (him) { const [x, y] = put(him.x, him.y); full.push([x - 8, y - 8, x + 8, y + 8]); }
   const clear = (left, top, right, bottom) => full.every((one) => one[2] <= left || one[0] >= right || one[3] <= top || one[1] >= bottom);
   const here = land ? life.filter((one) => one.region?.holder === land) : life;
+  if (afar) return labels(together(here, put), { view, put, full, clear, low: STANDS, first: true });
   if (!lifeClose(view)) return labels(here, { view, put, full, clear });
 
   // Close by. (His robots have their badge.)
@@ -70,24 +73,37 @@ export const lifeAt = (view, { life = [], land = null, him = null, off = [] } = 
 // A region's label: under its name, or as near it as is clear. Where there is no room by its own name it goes into the label next to it, so that they never lie on each other.
 const ICON = 14, HIGH = 20, PART = 5;
 const wideOf = (kinds) => 12 + kinds.reduce((sum, [, many]) => sum + ICON + (many > 1 ? 3 + String(many).length * 7 : 0), PART * (kinds.length - 1));
-const kindsOf = (rows) => {
+// `first`: his businesses are never among the ones left out.
+const kindsOf = (rows, first = false) => {
   const by = new Map();
   for (const row of rows) by.set(lookOf(row), (by.get(lookOf(row)) || 0) + (row.count || 1));
-  return [...by].sort((a, b) => b[1] - a[1]).slice(0, KINDS);
+  const business = new Set(rows.filter((row) => first && row.kind === "business").map(lookOf));
+  return [...by].sort((a, b) => business.has(b[0]) - business.has(a[0]) || b[1] - a[1]).slice(0, KINDS);
 };
-const labels = (life, { view, put, full, clear }) => {
+// (Under the foot of a face that stands there.)
+const STANDS = 15, GATHER = 46;
+// From far off: what is within so many pixels of each other counts as in one place, that of the first of them.
+const together = (life, put) => {
+  const places = [];
+  return life.filter((one) => !NOT_HIS.has(one.kind) || isSupplier(one)).map((one) => {
+    const [x, y] = put(one.x, one.y); let place = places.find((at) => Math.hypot(at.x - x, at.y - y) < GATHER);
+    if (!place) { place = { x, y, region: { id: `far:${places.length}`, holder: "", at: [one.x, one.y] } }; places.push(place); }
+    return { ...one, region: place.region };
+  });
+};
+const labels = (life, { view, put, full, clear, low = 0, first = false }) => {
   const by = new Map(), out = [];
   // (A boat out at sea is in no region: it has a label where it is.)
   for (const one of life) if (!NOT_HIS.has(one.kind) || isSupplier(one)) { const { id, at, holder } = one.region || { id: `${one.x},${one.y}`, at: [one.x, one.y], holder: "" }; by.set(id, { at, holder, rows: [...(by.get(id)?.rows || []), one] }); }
   for (const { at, holder, rows } of [...by.values()].sort((a, b) => manyIn(b.rows) - manyIn(a.rows))) {
     const [x, y] = put(...at);
     if (x < -40 || x > view.width + 40 || y < -40 || y > view.height + 40) continue;
-    const kinds = kindsOf(rows), w = wideOf(kinds), h = HIGH, name = (view.named || []).find((one) => one.x === at[0] && one.y === at[1]), down = name ? name.size / 2 + h / 2 + 2 : 0;
+    const kinds = kindsOf(rows, first), w = wideOf(kinds), h = HIGH, name = (view.named || []).find((one) => one.x === at[0] && one.y === at[1]), down = name ? name.size / 2 + h / 2 + 2 : low;
     const spot = [[0, down], [-12, down], [12, down], [0, down + 10], [-24, down], [24, down], [0, -(down || h + 2)], [w / 2 + (name?.half || 0) + 4, 0], [-w / 2 - (name?.half || 0) - 4, 0], [0, down + h + 2]].find(([a, b]) => clear(x + a - w / 2, y + b - h / 2, x + a + w / 2, y + b + h / 2));
     const next = spot ? null : out.filter((one) => one.holder === holder).map((one) => [Math.hypot(one.x - x, one.y - y), one]).sort((a, b) => a[0] - b[0])[0];
     if (next && next[0] < 90) {
       const [, one] = next;
-      one.rows = [...one.rows, ...rows]; one.kinds = kindsOf(one.rows); one.w = wideOf(one.kinds);
+      one.rows = [...one.rows, ...rows]; one.kinds = kindsOf(one.rows, first); one.w = wideOf(one.kinds);
       one.box.splice(0, 4, one.x - one.w / 2 - 1, one.y - h / 2 - 1, one.x + one.w / 2 + 1, one.y + h / 2 + 1);
       continue;
     }

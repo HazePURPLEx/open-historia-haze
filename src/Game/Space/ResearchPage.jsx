@@ -14,6 +14,7 @@ import { GiveTech } from "./CountriesPage.jsx";
 import { creditSaid, daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
 import { Crystals } from "./Wares.jsx";
 import { WorthNow } from "./WorthNow.jsx";
+import { openScience } from "../GameUI/science/openScience.js";
 import { BackToWorld } from "./FromHere.jsx";
 import { LAYERS, leadsTo, PAGES, pageWith } from "./treeSpots.js";
 import "./research.css";
@@ -55,7 +56,7 @@ export function ResearchTree({ world, pick, onPick, of = "" }) {
   const way = useMemo(() => new Set(after ? wayTo(world, after).map((one) => one.name) : []), [world, after]), near = useMemo(() => new Set(pick ? [pick, ...leadsTo(pick)] : []), [pick]), has = useMemo(() => new Set(all.filter((one) => one.status === "found").map((one) => one.name)), [all]);
   const sideways = useSideways(pick);
   return <div className="oh-tree" {...sideways} data-page={page} data-picked={pick ? "" : undefined}>
-    {!of && <div className="oh-tree-pages" role="group" aria-label="Which part of the tree">{CALLED.map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => { setSeen(key); if (pick) onPick(""); }}>{name}</button>)}</div>}
+    {!of && <div className="oh-tree-pages" role="group" aria-label="Which part of the tree">{CALLED.map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => { setSeen(key); if (pick) onPick(""); }}>{name}</button>)}<button type="button" onClick={() => openScience()}>On Earth</button></div>}
     <div className="oh-tree-layers" aria-hidden="true">{of ? Array.from({ length: levels }, (_, at) => <div key={at}><b>{at + 1}</b></div>) : LAYERS.map(([name, says, from, to]) => <div key={name} style={{ gridColumn: `${from} / ${to + 1}` }}><b>{name}</b><span>{says}</span></div>)}</div>
     <div className="oh-tree-lines" aria-hidden="true">{LINES.map((line) => <b key={line}>{line}</b>)}</div>
     <div className="oh-tree-map">

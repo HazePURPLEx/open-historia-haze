@@ -45,6 +45,7 @@ import { HOUSES } from "../age/throneHurn.js";
 import { emptied } from "../age/weapons.js";
 import { closeBook, openBook, ownersOf } from "./books.js";
 import { ownerRow } from "./rows.js";
+import { lissBeside, withLissLost } from "./seat.js";
 
 const n = ruleNumber;
 /** The first of the month so many months on, of a number that may have a part of one. */
@@ -69,11 +70,13 @@ const readyIn = (world, date, star = "sun") => fleetsOf(world).filter((one) => !
 const sum = (fleets) => fleets.reduce((all, { ships }) => { for (const [kind, many] of Object.entries(warshipsIn(ships))) all[kind] = (all[kind] || 0) + many; return all; }, {});
 /** Somebody's warships at a star, as a side of a battle. */
 export const sideAt = (open, party, name, date, star) => { const fleets = readyIn(open, date, star), force = forceOf(open, fleets, date); return { party, name, ids: fleets.map(({ id }) => id), mends: true, lead: sum(fleets).flagship ? "flagship" : "cruiser", ...force, worth: worthOf(force) }; };
+// (With a seat at their table, ships of the Liss stand beside his: seat.js.)
+const withLiss = (world, side, date) => { const beside = lissBeside(world, date); if (!beside) return side; const both = { ...side, beside, ships: { ...side.ships, cruiser: (side.ships.cruiser || 0) + beside } }; return { ...both, worth: worthOf(both) }; };
 /** The two sides as they stand on a day: { yours, theirs }, each { party, name, ids, ships, worth, … } as battles.js has a side. */
 export const sidesOf = (world, one, date) => {
   const star = starAt(one.place || "earth");
-  if (one.how === "tribute") { const force = { ships: one.ships, guns: 1, shield: 1 }; return { yours: sideAt(world, YOU, "You", date, star), theirs: { party: one.by, name: houseName(one), ids: [], mends: false, lead: "cruiser", ...force, worth: worthOf(force) } }; }
-  return { yours: sideAt(world, YOU, "You", date, star), theirs: sideAt(openBook(world, one.by), one.by, ownerRow(one.by).name, date, star) };
+  if (one.how === "tribute") { const force = { ships: one.ships, guns: 1, shield: 1 }; return { yours: withLiss(world, sideAt(world, YOU, "You", date, star), date), theirs: { party: one.by, name: houseName(one), ids: [], mends: false, lead: "cruiser", ...force, worth: worthOf(force) } }; }
+  return { yours: withLiss(world, sideAt(world, YOU, "You", date, star), date), theirs: sideAt(openBook(world, one.by), one.by, ownerRow(one.by).name, date, star) };
 };
 /** What the Kessari have lent, to whom (loans.js). */
 export const loansOf = (world) => world?.spaceShared?.loans || [];
@@ -176,21 +179,22 @@ export const withQuarrelAnswer = (world, player, id, answer, { date }) => {
   }
   return { world: withAgeOn(put(world, id, { answer: "fight" }), date, () => ({})), says: `You meet them on ${dayIn(one.due)}` };
 };
+const lissLost = ({ liss }) => (liss ? `, and the Liss ${forceSaid({ cruiser: liss })} beside you` : "");
 // Over a price: whoever lost a ship is without it, and nothing else changes hands but money.
 const withPriceFought = (start, player, one, { yours }, result, date) => {
-  const won = result.won === YOU, name = houseName(one), lost = { you: warshipsIn(result.sides[0].downed), they: warshipsIn(result.sides[1].downed) }, cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing");
-  let world = withDropped(start, yours.ids, result.sides[0].downed, date), takes = 0; if (lost.they.cruiser) world = withPartShips(world, "hurn", one.house, -lost.they.cruiser, date);
+  const won = result.won === YOU, name = houseName(one), shared = withLissLost(start, yours, result.sides[0].downed, date), lost = { you: warshipsIn(shared.his), they: warshipsIn(result.sides[1].downed) }, cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing");
+  let world = withDropped(shared.world, yours.ids, shared.his, date), takes = 0; if (lost.they.cruiser) world = withPartShips(world, "hurn", one.house, -lost.they.cruiser, date);
   if (won) world = withMark(world, "hurn", "beat", n(world, "q-hurn-won"), date, 120); else { takes = Math.min(2 * one.price, Math.max(0, Math.floor(fortuneOf(world, player) ?? 2 * one.price))); if (takes) world = pay(world, player, takes, `${name}, after the battle at ${one.name}`, date).world; }
-  const says = won ? `You beat ${name} at ${one.name}, and they think the better of you. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}` : `${name} won at ${one.name}${yours.worth ? "" : ", where no warship of yours was"}, and took ${wholeSaid(takes)}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}`;
+  const says = won ? `You beat ${name} at ${one.name}, and they think the better of you. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : `${name} won at ${one.name}${yours.worth ? "" : ", where no warship of yours was"}, and took ${wholeSaid(takes)}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}`;
   const row = { on: date, what: "owner", id: one.id, place: one.place, says }; return { world: withAge(put(world, one.id, { over: date, end: won ? "held" : "robbed", won: won ? YOU : one.by, lost, ...(takes ? { took: takes } : {}) }), (age) => told(age, row)), happened: [row] };
 };
 /** Two sides met over a land: what came of it in both their books. `result`: as battles.js bySum gives it, `sides` ours first. For whoever works the battle out (flown by hand, or by the sum). */
 export const withFought = (start, player, one, { yours, theirs }, result, date) => {
   if (one.how === "tribute") return withPriceFought(start, player, one, { yours }, result, date);
-  const won = result.won === YOU, land = landAt(one.place, one.land)?.name, name = nameOf(one.by), lost = { you: warshipsIn(result.sides[0].downed), they: warshipsIn(result.sides[1].downed) };
-  let world = withDropped(start, yours.ids, result.sides[0].downed, date); world = closeBook(world, one.by, withDropped(openBook(world, one.by), theirs.ids, result.sides[1].downed, date));
+  const won = result.won === YOU, land = landAt(one.place, one.land)?.name, name = nameOf(one.by), shared = withLissLost(start, yours, result.sides[0].downed, date), lost = { you: warshipsIn(shared.his), they: warshipsIn(result.sides[1].downed) };
+  let world = withDropped(shared.world, yours.ids, shared.his, date); world = closeBook(world, one.by, withDropped(openBook(world, one.by), theirs.ids, result.sides[1].downed, date));
   world = won ? withHeld(world, { ...one, by: YOU }, date) : withLandTo(world, one, date);
-  const cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing"), says = won ? `You held ${land} against ${name}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}` : yours.worth ? `${name} won the battle for ${land}, and has it now. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}` : `${name} took ${land}: no warship of yours was there`;
+  const cost = (ships) => (Object.keys(ships).length ? forceSaid(ships) : "nothing"), says = won ? `You held ${land} against ${name}. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : yours.worth ? `${name} won the battle for ${land}, and has it now. You lost ${cost(lost.you)}, they lost ${cost(lost.they)}${lissLost(shared)}` : `${name} took ${land}: no warship of yours was there`;
   const row = { on: date, what: "owner", id: one.id, place: one.place, says }; return { world: withAge(put(world, one.id, { over: date, end: won ? "held" : "taken", won: won ? YOU : one.by, lost }), (age) => told(age, row)), happened: [row] };
 };
 /** What is due on a first of the month: { world, happened }. */

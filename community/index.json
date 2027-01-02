@@ -1,22 +1,22 @@
 {
   "version": 2,
   "files": {
-    "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/046a7e90df79d7908c298e25882835a466552500/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/046a7e90df79d7908c298e25882835a466552500/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip",
-    "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-1.2-Testing-Mode-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-1.2-Testing-Mode-Scenario.zip"
+    "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/f1dec8cbdd1d245d3e6d2353d3323a6f512169d4/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/f1dec8cbdd1d245d3e6d2353d3323a6f512169d4/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip",
+    "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/d08052dd9ee0c5872a113c6f032311ea14bbf4a7/scenarios/Fate-1.2-Testing-Mode-Scenario.zip": "https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/d08052dd9ee0c5872a113c6f032311ea14bbf4a7/scenarios/Fate-1.2-Testing-Mode-Scenario.zip"
   },
   "posts": [
     {
       "number": 1000001,
       "kind": "scenario",
       "title": "Fate: Rise to Power 1.2",
-      "body": "![cover](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/try/editor/community/fate-rise-to-power-8f1feabc.png)\n\n[Fate-Rise-to-Power-1.2-Scenario.zip](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/046a7e90df79d7908c298e25882835a466552500/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip)\n\n### Description\n\nA life sim for adults (18+). You are Britain's lost boy genius, 18, in a rented room in Hackney with two degrees, £3,000 and a workbench. This morning you swore revenge.\n\n- Pick how strong you start: the genius, the ring awake, or every power at once.\n- Rise your own way: take it by force, arrange it from the shadows, or be loved for it. Or ignore all three.\n- Build robots, companies, movements and an army of your own. Stand for office, or own the people who do.\n- The company that priced your mother out is real: buy it, break it, expose it, or leave it.\n- Three voices from three past lives tempt you. They're only voices. What you do is up to you.\n- Three wives from those lives run the top of the world and think you're gone.\n- Everyone has a life of their own, and can always say no.\n\nStart with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
+      "body": "![cover](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/try/editor/community/fate-rise-to-power-8f1feabc.png)\n\n[Fate-Rise-to-Power-1.2-Scenario.zip](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/f1dec8cbdd1d245d3e6d2353d3323a6f512169d4/scenarios/Fate-Rise-to-Power-1.2-Scenario.zip)\n\n### Description\n\nA life sim for adults (18+). You are Britain's lost boy genius, 18, in a rented room in Hackney with two degrees, £3,000 and a workbench. This morning you swore revenge.\n\n- Pick how strong you start: the genius, the ring awake, or every power at once.\n- Rise your own way: take it by force, arrange it from the shadows, or be loved for it. Or ignore all three.\n- Build robots, companies, movements and an army of your own. Stand for office, or own the people who do.\n- The company that priced your mother out is real: buy it, break it, expose it, or leave it.\n- Three voices from three past lives tempt you. They're only voices. What you do is up to you.\n- Three wives from those lives run the top of the world and think you're gone.\n- Everyone has a life of their own, and can always say no.\n\nStart with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
       "user": {
         "login": "HazePURPLEx",
         "avatar_url": "https://avatars.githubusercontent.com/u/342094603?v=4"
       },
       "html_url": "https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/community",
-      "created_at": "2027-01-02T17:58:51.000Z",
-      "updated_at": "2027-01-02T17:58:51.000Z",
+      "created_at": "2027-01-02T19:21:17.000Z",
+      "updated_at": "2027-01-02T19:21:17.000Z",
       "labels": [
         "scenario",
         "pinned"
@@ -24,27 +24,27 @@
       "author_association": "OWNER",
       "scenario_date": "2016-01-01",
       "file": "scenarios/Fate-Rise-to-Power-1.2-Scenario.zip",
-      "sha256": "65f2bc74ae9d8cb32dc551ecbd083c10fc1ae480d6737c99b83079512b89da07"
+      "sha256": "dd3197401dba01ddba866d5c53f030fac9ef0af3d28add1ab13b0adebef43890"
     },
     {
       "number": 1000002,
       "kind": "scenario",
       "title": "Fate 1.2 testing mode",
-      "body": "![cover](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/try/editor/community/fate-testing-mode-8f1feabc.png)\n\n[Fate-1.2-Testing-Mode-Scenario.zip](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/28546278e94121be81887c24cd471e20778421c9/scenarios/Fate-1.2-Testing-Mode-Scenario.zip)\n\n### Description\n\nFor testing, not for a normal game. It is Fate: Rise to Power 1.2 (adults only, 18+) with three things changed:\n\n- Dev mode is on from the start. Going anywhere takes no time, and ships, superweapons and great works cost nothing. The Dev mode button at the bottom of the screen opens its page.\n- You have a ship of your own, the Orionis.\n- You have met every alien people: the twelve great ones and all thirty young ones. Their worlds are on the map of the galaxy, and you can fly there.\n\nEverything else is as in 1.2. To play the story as it is meant, take Fate: Rise to Power 1.2 instead.\n\nStart with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
+      "body": "![cover](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/try/editor/community/fate-testing-mode-8f1feabc.png)\n\n[Fate-1.2-Testing-Mode-Scenario.zip](https://raw.githubusercontent.com/HazePURPLEx/open-historia-haze/d08052dd9ee0c5872a113c6f032311ea14bbf4a7/scenarios/Fate-1.2-Testing-Mode-Scenario.zip)\n\n### Description\n\nFor testing, not for a normal game. It is Fate: Rise to Power 1.2 (adults only, 18+) with three things changed:\n\n- Dev mode is on from the start. Going anywhere takes no time, and ships, superweapons and great works cost nothing. The Dev mode button at the bottom of the screen opens its page.\n- You have a ship of your own, the Orionis.\n- You have met every alien people: the twelve great ones and all thirty young ones. Their worlds are on the map of the galaxy, and you can fly there.\n\nEverything else is as in 1.2. To play the story as it is meant, take Fate: Rise to Power 1.2 instead.\n\nStart with Play as a person, under your character's name. Then fill in the short form in your Advisor chat.",
       "user": {
         "login": "HazePURPLEx",
         "avatar_url": "https://avatars.githubusercontent.com/u/342094603?v=4"
       },
       "html_url": "https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/community",
-      "created_at": "2027-01-01T22:04:33.000Z",
-      "updated_at": "2027-01-01T22:04:33.000Z",
+      "created_at": "2027-01-02T19:24:59.000Z",
+      "updated_at": "2027-01-02T19:24:59.000Z",
       "labels": [
         "scenario"
       ],
       "author_association": "OWNER",
       "scenario_date": "2016-01-01",
       "file": "scenarios/Fate-1.2-Testing-Mode-Scenario.zip",
-      "sha256": "ac4a9cfc5416a9e864f97495c6fb4ac7997ea3be9a6856599be32c0066df9345"
+      "sha256": "9a2faf372b95a76d6c7e3e8d7da4a88eb0c9b1798c66f22f233f5737c62b2aff"
     }
   ]
 }

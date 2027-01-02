@@ -7,7 +7,8 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
-  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive, the day somebody in space makes a demand on you, and the day before somebody comes for your land or your money." },
+  { id: "n-lanes", usual: 1, only: true, text: "Everybody's fleets fly from star to star along the lanes, so most trips take longer than straight there. Your own ship still flies straight." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
@@ -250,6 +251,12 @@ export const LINKS = Object.freeze([
   part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
   part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
   part("l-fare", 10, "And taking people up costs you {n}% less."),
+  part("l-firm", 10, "Each construction firm, software studio, aerospace, robotics, energy and semiconductor company of yours takes {n}% off what you build and send up in space:"),
+  part("l-firm-most", 25, "{n}% at most, all of them together.", { none: 100 }),
+  part("l-firm-paid", 10, "And each of them is paid {n}% of what you pay for it, with the same most for all of them together."),
+  part("l-desk", 10, "Each {n} square metres in finished offices of yours hold 1 of the staff of your firms in that country that work for clients: no rent is paid for them, and you keep the rent the offices bring. Deleted, they hold nobody.", { ...never, high: 99999999 }),
+  part("l-housed", 25, "For every {n} thousand people who live in homes of yours in a country, life there gets 1 point better and your grip on it grows by 1. Deleted, neither does.", { ...never, high: 99999999 }),
+  part("l-housed-most", 10, "{n} points at most, for each of the two.", { none: 100 }),
   { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
   part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
   part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
@@ -725,6 +732,22 @@ export const SPACE_RIVALS = Object.freeze([
   part("k-part", 5, "Ruzhan brings {n} of every 100 of their warships. Lose, and he takes what you owe out of your money. What isn't there stays owed for another year. He never takes land or harms anybody."),
   part("k-grudge", 20, "Beat him, and you owe nothing. The Kessari think {n} points of 100 worse of you for ten years, and lend you nothing in that time."),
 ]);
+// What the Liss want of him (runtime/space/owners/wants.js). Shown only where the Liss are open (GameUI/BuiltInRules.jsx).
+export const SPACE_LISS = Object.freeze([
+  part("w-first", 12, "The Liss begin to ask something of you {n} months after you first spoke. Deleted, they never do."),
+  part("w-between", 36, "They wait {n} months after one thing before they ask the next."),
+  part("w-answer", 3, "You have {n} months to answer. No answer counts as a no."),
+  part("w-alone", 10, "If you trade with a young people or help one, they ask you to leave it alone for {n} years. Your yes ends the trade or the help that day. You can begin it again whenever you like, but that breaks your word. Deleted, they never ask this."),
+  part("w-peace", 50, "If somebody comes for your land or your money, they ask you to pay and not to fight. Once you have paid, they give you back {n} of every 100 of it. If you fight, you break your word. A bluff that is believed keeps it too, but they give you nothing for that. Deleted, they never ask this.", { high: 100 }),
+  part("w-yes", 10, "Each time you do what they ask, they think {n} of 100 better of you."),
+  part("w-no", 8, "Each time you say no, they think {n} of 100 worse of you."),
+  part("w-broken", 25, "If you break your word, they think {n} of 100 worse of you, and you lose your seat."),
+  part("w-years", 10, "They remember each of these for {n} years."),
+  part("w-votes", 4, "Each time you do what they ask, their seven Tidemothers vote, each as she would on a treaty. With {n} votes you get a seat at their Long Table."),
+  part("w-stand", 40, "After a no or a broken word they vote too. A Tidemother stands by you while she thinks {n} or more of 100 of you. If fewer stand by you than a seat takes, they shut their door."),
+  part("w-shut", 3, "While their door is shut, they don't trade with you, sign no treaty, and you have no seat. It opens again after {n} years. Deleted, they never shut it."),
+  part("w-help", 10, "While you have a seat, {n} of every 100 of their warships stand beside yours when somebody comes for your land, or the Hurn for their price. Others see them when you bluff. What they lose is lost.", { high: 100 }),
+]);
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -853,9 +876,22 @@ export const SPACE_POWERS = Object.freeze([
   part("h-slows", 5, "With a power that slows time in a battle, everything but you goes {n} times slower. Deleted, it all but stands still.", { none: 1000, high: 1000 }),
   part("h-slows-lasts", 10, "It lasts {n} seconds. Deleted, the whole battle.", { none: 99999, high: 99999 }),
   part("h-slows-rests", 30, "Then that power rests for {n} seconds.", { high: 9999 }),
+  // On foot (Game/Space/made/powers/onFoot.js): the owner's yes of 2 January 2027, 18:59.
+  part("h-foot-leaps", 5, "On foot, a power that strikes in a row strikes whoever you look at, and leaps on through up to {n} people or drones. Deleted, through all it reaches.", { none: 9999, high: 9999 }),
+  part("h-foot-reach", 80, "It reaches {n} m to the first. Deleted, as far as you can see.", { none: 9999, high: 9999 }),
+  part("h-foot-next", 12, "Each of the others has to be within {n} m of the last. Deleted, they can be anywhere you can see them from there.", { none: 9999, high: 9999 }),
+  part("h-foot-harm", 250, "It does {n} harm to each, which fells any guard or drone. Deleted, it fells anybody.", { none: 99999, high: 99999 }),
+  { id: "h-foot-angry", usual: 1, only: true, text: "If the first one is after you, it only leaps to others who are. If not, it leaps to anybody. Deleted, it always leaps to anybody." },
+  part("h-foot-slows", 5, "On foot, a power that slows time makes everybody but you go {n} times slower while you hold B. Deleted, they all but stand still.", { none: 1000, high: 1000 }),
+  part("h-foot-flies", 9, "With a power that lets you fly, you fly {n} metres a second. Deleted, always as fast as with Shift.", { none: 9999, high: 9999 }),
+  part("h-foot-fast", 32, "With Shift, {n} metres a second. Deleted, 100.", { none: 100, high: 300 }),
+  part("h-foot-high", 420, "You fly up to {n} metres high. Deleted, as high as you like.", { none: 99999, high: 99999 }),
 ]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+// His own end (runtime/heirs/end.js): a rule without a number.
+export const OLD_AGE = "f-self";
 export const FAMILY = Object.freeze([
+  { id: OLD_AGE, usual: 1, only: true, text: "Some day between 80 and 100 you die of old age. The game stops and asks who carries on. A switch turns this off." },
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
   part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
   part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
@@ -884,7 +920,23 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// People with plans of their own (runtime/schemes): friends, rivals and two families, for and against the player. A number of 0, or a deleted one, does nothing.
+export const SCHEMES = Object.freeze([
+  { id: "sc-against", usual: 1, only: true, text: "Somebody who doesn't like you can have a plan against you: to talk you down, to get at your money, to win over a friend of yours or to hire away your crew. Deleted, nobody does." },
+  part("sc-families", 2, "{n} families of the game's own come into your life, the first after about a month. They can become friends or rivals.", { high: 2 }),
+  part("sc-start", 30, "Each week somebody begins a plan of their own in {n} of 100 cases."),
+  part("sc-most", 3, "Other people have at most {n} plans under way that concern you.", { high: 12 }),
+  part("sc-step", 3, "A plan of theirs has four steps, and each takes {n} weeks.", { none: 3, high: 52 }),
+  part("sc-notice", 30, "At each step of a plan against you, you hear of it in {n} of 100 cases."),
+  part("sc-friends", 20, "Each friend who is Loyal or Suspicious, up to two, adds {n} to that."),
+  part("sc-money", 5, "A plan that gets at your money takes {n}% of what you have, and never more than a million."),
+  part("sc-yours", 2, "You can have {n} plans of your own under way at once.", { ...never, high: 12 }),
+  part("sc-weeks", 6, "A plan of yours takes {n} weeks, one less for each friend who helps, and never under two.", { none: 2, high: 52 }),
+  part("sc-apart", 10, "There are at least {n} days between two cards about people's plans, unless one says how something ended or what you have found out.", { high: 365 }),
+  part("sc-memory", 5, "What you did to somebody is forgotten little by little, over {n} years.", { high: 100 }),
+  part("sc-crew", 20, "What you do about trouble aboard moves what one of your crew thinks of you by up to {n} of 100."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...SCHEMES, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_LISS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

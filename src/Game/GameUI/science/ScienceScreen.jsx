@@ -21,7 +21,7 @@ import { OneWindow } from "../window/OneWindow.jsx";
 import { afresh } from "../window/trail.js";
 import { WorkshopTab } from "../workshopTab.jsx";
 import { WorkingOn } from "./WorkingOn.jsx";
-import { SCIENCE_TABS, onWantedScience, takeWantedScience } from "./openScience.js";
+import { openScience, SCIENCE_TABS, SPACE_TAB, onWantedScience, takeWantedScience } from "./openScience.js";
 import { useDesk } from "./useDesk.js";
 import "./science.css";
 
@@ -40,8 +40,8 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
   const write = (edit) => desk.change((now) => ({ ...now, science: edit(normalizeScience(now?.science)) }));
   // (Projects are here where the Actions panel isn't on the bar any more: hudDock.js.)
   const makes = life && Boolean(sheet.builds?.length || sheet.powers.some((power) => power.act === "build")), powered = useRuntimeState("world", usesPhoneForChats);
-  const has = { ais: life, earth: life, robots: makes, workshop: makes, projects: powered }, tabs = SCIENCE_TABS.filter(([key]) => has[key] ?? true);
-  const [at, setAt] = useState(() => takeWantedScience() || kept), tab = tabs.some(([key]) => key === at) ? at : "working";
+  const has = { ais: life, earth: life, robots: makes, workshop: makes, projects: powered, [SPACE_TAB]: powered }, tabs = SCIENCE_TABS.filter(([key]) => has[key] ?? true);
+  const [at, setAt] = useState(() => takeWantedScience() || kept), tab = at !== SPACE_TAB && tabs.some(([key]) => key === at) ? at : "working", toSpace = (find = "") => { onClose(); openSpace({ tree: true, craft: find }); };
   useEffect(() => onWantedScience(() => { const wanted = takeWantedScience(); if (wanted) setAt(wanted); }), []);
   useEffect(() => { kept = tab; }, [tab]);
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
@@ -53,10 +53,10 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
   const types = new Set((Array.isArray(world?.unitTypes) ? world.unitTypes : []).map((type) => String(type?.name ?? "").trim().toLowerCase()).filter(Boolean));
   const locks = lockedUnitTypes(view).filter((lock) => !types.size || types.has(String(lock.unit).trim().toLowerCase()));
   const common = { science, locked, busy, write };
-  return <OneWindow name="Science" className="oh-science" tabs={tabs} tab={tab} onTab={(key) => { afresh("science"); setAt(key); }} page={tab === "tree" ? `tree:${shown}` : tab} spot={{ screen: "science", tab }} onClose={onClose}>
+  return <OneWindow name="Science" className="oh-science" tabs={tabs} tab={tab} onTab={(key) => { if (key === SPACE_TAB) { toSpace(); return; } afresh("science"); setAt(key); }} page={tab === "tree" ? `tree:${shown}` : tab} spot={{ screen: "science", tab }} onClose={onClose}>
     {desk.error && <p role="alert" className="oh-sci-wrong">{desk.error}</p>}
     {locked && <p>In a shared game the host keeps the science.</p>}
-    {tab === "working" && <WorkingOn science={science} view={view} world={world} game={game} does={life} locked={locked} busy={busy} write={write} />}
+    {tab === "working" && <WorkingOn science={science} view={view} world={world} game={game} does={life} locked={locked} busy={busy} write={write} onFind={(find, side) => { if (side !== "earth") { toSpace(find); return; } openScience("earth", find); }} />}
     {tab === "found" && <div className="oh-sci">
       {/* What it all comes to in play (runtime/techAtWork.js), in a one-person game. */}
       {life && techTold(world).length > 0 && <section className="ohc-card" aria-label="What it does for you"><small>What it does for you</small>{techTold(world).map((line) => <p key={line.words} data-no-translate><b>{line.words}</b></p>)}</section>}
@@ -85,7 +85,7 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
         </>;
       }} />
       {/* (Those that take him into space have a tree of their own, which nobody is told: runtime/space/age/tree.js.) */}
-      {powered && <section className="ohc-card" aria-label="Space"><p>Rockets, engines and living on other worlds have a tree of their own, in Space.</p><div className="oh-win-top"><button type="button" onClick={() => { onClose(); openSpace({ tree: true }); }}>Open space research</button></div></section>}
+      {powered && <section className="ohc-card" aria-label="Space"><p>Rockets, engines and living on other worlds have a tree of their own, in Space.</p><div className="oh-win-top"><button type="button" onClick={() => toSpace()}>Open space research</button></div></section>}
     </div>}
     {/* (Earth's own lines of the second tree, told to nobody either: runtime/space/age/techsMore.js.) */}
     {tab === "earth" && <EarthResearch world={world} player={game.country} date={game.date} round={game.round} locked={locked} />}

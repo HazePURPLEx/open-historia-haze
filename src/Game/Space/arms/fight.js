@@ -19,7 +19,8 @@ import { createSparks } from "./sparks.js";
 import { wallsOf } from "./surface.js";
 
 export const MY_HEALTH = 100, MENDS = Object.freeze({ after: 5, each: 14 });
-const madeOf = (one) => (one.row?.built ? "steel" : "man");
+// (An animal of made/beasts/ has `say`: what it is.)
+const madeOf = (one) => (one.say ? "flesh" : one.row?.built ? "steel" : "man");
 /** `clear(x, z)`: walls; `solids`: what else stops a shot (three.js); `city` and `air` (leak.js): the domes whose glass can be shot; `people`: people.js; `rocket`: { harm, bursts } of a rocket, where he has set them otherwise (carriedArms.js), and `blade`: { harm } of a sword; `tell(what, more)`: said to the page: "hurt", "beaten", "choked", "killed", "man", "hit", "hole", "burst", "shut", and "lost" with the plot of a dome in which nobody can breathe any more. "man" is somebody who died; `choked`: for want of air, not by a shot. */
 export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids = [], range = null, city = null, air = null, people = () => null, sounds, tell = () => {}, most = 24, rocket = {}, blade = {} }) => {
   const { scene, camera, all, ground } = walk, { me } = walker, hold = createHold({ scene, camera, all, calm: reduceMotionEnabled() }), sparks = createSparks(scene, { ground, light: all.sunTint.value.clone().multiplyScalar(1.15), caseStuff: hold.stuff }), guns = new Map(), glass = air?.domes.length ? createGlass(walk, city, air, sparks) : null; // (What hunts him is only made once something does.)

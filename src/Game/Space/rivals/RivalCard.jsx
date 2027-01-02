@@ -5,13 +5,14 @@ import React, { useState } from "react";
 import { forceSaid } from "../../../runtime/space/age/battles.js";
 import { canBorrow, collectorSides, loanAnswers, loanOpen, LOAN_NEVER, withLoan, withLoanAnswer } from "../../../runtime/space/owners/loans.js";
 import { bluffWorks, luckyBluff, quarrelOpen, quarrelSaid, sidesOf, whySaid, winsOver, withQuarrelAnswer } from "../../../runtime/space/owners/quarrels.js";
+import { wantsOf } from "../../../runtime/space/owners/seat.js";
 import { wholeSaid } from "../../../runtime/space/coins.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { daySaid } from "../spaceView.js";
 import { useSpaceSaid } from "../useSpaceSaid.js";
 
-const Answer = ({ says, more, off, onClick }) => <button type="button" className="oh-win-row oh-space-find" disabled={off} onClick={onClick}><span>{says}</span><em>{more}</em></button>;
+export const Answer = ({ says, more, off, onClick }) => <button type="button" className="oh-win-row oh-space-find" disabled={off} onClick={onClick}><span>{says}</span><em>{more}</em></button>;
 const sizeOf = (side) => (Object.keys(side.ships).length ? forceSaid(side.ships) : "No warship");
 const against = ({ yours, theirs }) => `${sizeOf(yours)} of yours against ${sizeOf(theirs)}, as things stand`;
 
@@ -31,6 +32,7 @@ export function RivalAsk({ world, player, when, said }) {
       {one.called ? <p className="oh-space-under">They didn&apos;t believe your bluff.</p> : <Answer off={off} onClick={() => say("bluff")} says="Bluff" more={luckyBluff(world) ? "Say you have more than they can see. With your luck they believe it, and turn round" : `Say you have more than they can see. They believe it ${chance} times in 100. If not, they still come`} />}
       {wins && <Answer off={off} onClick={() => say("win")} says={<>Use <b data-no-translate="">{wins.name}</b></>} more={one.how === "tribute" ? "They like you, and leave you alone" : "They like you, turn round, and offer to buy the land instead"} />}
       {!fights && <Answer off={off} onClick={() => say("fight")} says="Fight" more={`${against(sidesOf(world, one, date))}. ${one.how === "tribute" ? "Lose, and they take twice the price" : "Whoever wins has the land"}`} />}
+      {wantsOf(world).word?.about === one.id && <p className="oh-space-under">You gave the Liss your word not to fight.</p>}
       {!fights && <p className="oh-space-under">{`No answer by ${daySaid(one.due)} means you fight.`}</p>}
     </>}
   </>;
