@@ -76,6 +76,8 @@ export const createRover = async ({ kind = runabout, walk, ball, place, gravity,
     down(me) {
       if (out) return false; const to = beside(me); if (!to) return false; const x = to.x - Math.sin(to.yaw) * ROLLS, z = to.z - Math.cos(to.yaw) * ROLLS, begins = free(x, z, 1.2) ? { ...to, x, z } : to; out = { place, from: ship() }; on = now().site; ride.put(begins); ride.car.y += RISES; ride.shown(true); if (begins !== to) { rolling = 1.5; ride.alone({ ahead: true }); } writes(); return true;
     },
+    /** Dust flies up there, as from its wheels. */ dust(...at) { if (on) ride.trail.burst(...at); },
+    /** A free place for somebody beside it: { x, z, turn (he looks at it) }, or null while it isn't there. */ beside() { if (!on) return null; const { car } = ride; for (const r of [2.6, 3.4]) for (let n = 0; n < 8; n += 1) { const a = car.yaw + Math.PI / 2 + n * (Math.PI / 4), x = car.x + Math.sin(a) * r, z = car.z + Math.cos(a) * r; if (free(x, z, 0.35)) return { x, z, turn: Math.atan2(car.x - x, -(car.z - z)) }; } return null; },
     /** Written down where it is, wherever he has driven it. */ writes, view: (camera) => ride.view(camera), dispose() { ride.dispose(); },
   };
 };

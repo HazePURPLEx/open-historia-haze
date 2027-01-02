@@ -1,6 +1,6 @@
 /*! Open Historia — what a storm and old stones sound like, made as it is heard: no recordings © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-/** Silent until `wake()`, which has to come from a key or a press. */
-export const createFindSounds = ({ Context = globalThis.AudioContext } = {}) => {
+/** `loud()`: how loud the game is, 0 to 1. Silent until `wake()`, which has to come from a key or a press. */
+export const createFindSounds = ({ Context = globalThis.AudioContext, loud = () => 1 } = {}) => {
   let c = null, out = null, noise = null, low = null, high = null, hum = null, roll = null; const set = (node, v, t = 0.3) => node.setTargetAtTime(v, c.currentTime, t);
   const band = (type, hz, q) => { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noise; n.loop = true; f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; n.connect(f).connect(g).connect(out); n.start(0, Math.random() * 2); return { f, g }; };
   const wake = () => {
@@ -11,7 +11,7 @@ export const createFindSounds = ({ Context = globalThis.AudioContext } = {}) => 
   const says = { lit: (n) => { for (const k of [1, 1.5, 2, 3]) tone(146.8 * [1, 1.125, 1.5][n] * k, 0, 3.2, 0.16 / k); }, thunder: () => { const g = c.createGain(), n = c.createBufferSource(), f = c.createBiquadFilter(), t = c.currentTime + 0.4 + Math.random(); n.buffer = noise; f.type = "lowpass"; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(45, t + 2.6); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.1, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.9); n.connect(f).connect(g).connect(out); n.start(t); n.stop(t + 3); }, clock: () => { [293.7, 440, 587.3, 880, 1174.7].forEach((hz, n) => tone(hz, n * 0.16, 3.6, 0.13)); }, found: () => { tone(587.3, 0, 0.7, 0.1); tone(880, 0.1, 0.9, 0.08); }, dark: () => { tone(110, 0, 1.6, 0.25); tone(82.4, 0.25, 2, 0.25); } };
   return {
     wake, /** `storm`: how strong, 0 to 1; `sheltered`; `wall`: how near it is before it is here, 0 to 1; `stones`: how near an awake pillar is, 0 to 1, `side`: -1 left to 1 right; `moves`: how hard the ground shakes. */
-    step(t, { storm, sheltered, wall, stones, side, moves }) { if (c?.state !== "running") return; const gust = 0.7 + 0.3 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1), k = sheltered ? 0.5 : 1; set(low.g.gain, 0.03 + storm * 0.55 * gust * k); set(high.g.gain, 0.004 + storm * 0.16 * gust * (sheltered ? 0.25 : 1)); set(high.f.frequency, 700 + 900 * gust * storm + 300 * Math.sin(t * 1.7)); set(roll.g.gain, Math.max(wall * 0.7, moves * 1.5)); set(hum.g.gain, stones * 0.34); set(hum.pan.pan, side * 0.8, 0.1); },
-    say(what, n) { if (c?.state === "running") says[what]?.(n); }, dispose() { c?.close(); c = null; },
+    step(t, { storm, sheltered, wall, stones, side, moves }) { if (c?.state !== "running") return; set(out.gain, 0.5 * loud(), 0.05); const gust = 0.7 + 0.3 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1), k = sheltered ? 0.5 : 1; set(low.g.gain, 0.03 + storm * 0.55 * gust * k); set(high.g.gain, 0.004 + storm * 0.16 * gust * (sheltered ? 0.25 : 1)); set(high.f.frequency, 700 + 900 * gust * storm + 300 * Math.sin(t * 1.7)); set(roll.g.gain, Math.max(wall * 0.7, moves * 1.5)); set(hum.g.gain, stones * 0.34); set(hum.pan.pan, side * 0.8, 0.1); },
+    say(what, n) { if (c?.state === "running") says[what]?.(n); }, /** Nothing of it is heard for now. */ hush() { if (c?.state === "running") set(out.gain, 0, 0.1); }, dispose() { c?.close(); c = null; },
   };
 };

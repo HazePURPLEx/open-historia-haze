@@ -61,7 +61,7 @@ const hall = (fine) => {
   return n.done();
 };
 /** What lies against its foot: sand, in the ground's own colour (drawn by the engine, as the ground is). */
-const skirt = (fine) => { const n = createNet().as("sand"), hue = blend([[0, "#ffffff"], [1, "#ffffff"]])(0); n.lathe([[-0.9, 21], [-0.1, 18.2], [0.10, 16], [0.22, 14.6], [0.16, 13.8], [-0.6, 13.2]], less(56, fine, 16), () => hue, OF.own, { ruffle: (a) => 0.97 + 0.07 * soft(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, 51) }); return n.done(); };
+const skirt = (fine) => { const n = net().of("stone", { dust: 2 }), hue = blend([[0, "#ffffff"], [1, "#ffffff"]])(0); n.lathe([[-0.9, 21], [-0.1, 18.2], [0.10, 16], [0.22, 14.6], [0.16, 13.8], [-0.6, 13.2]], less(56, fine, 16), () => hue, OF.own, { ruffle: (a) => 0.97 + 0.07 * soft(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, 51) }); return n.done(); };
 /** Eleven marks round a ring that stands on its edge, teeth outside, two hands of light. */
 const clock = (fine) => {
   const n = net(), R = 0.25, y = 0.33, S = less(88, fine, 22), hue = even(BRASS), dark = even("#6d4f26"); n.of("brass", { dust: 0 });
@@ -143,4 +143,3 @@ export const SHAPES = Object.freeze({
   findWreck: [wreck, near(70, 300, 3000), true, 0], findBox0: [box_(1, "#c9c4b6"), near(30, 120, 500), true, 0], findBox1: [box_(2, ORANGE), near(30, 120, 500), true, 0], findMast: [mast, near(60, 240, 2600), true, 0], findSheet0: [sheet(4), near(40, 140, 600), true, 0], findSheet1: [sheet(5), near(40, 140, 600), true, 0], findBell: [bell, near(50, 200, 1200), true, 0],
 });
 /** What the engine draws itself, with the ground's own surface. */
-export const BY_ENGINE = Object.freeze(["findSkirt"]);

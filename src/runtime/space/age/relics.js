@@ -3,7 +3,7 @@
 // same ones in every game. He learns where by a ship of his that has been to the star, or by a chart he buys, each to the next one further out.
 //
 //   age.charts   { <star>: the day he bought the chart }
-//   age.relics   { "<world>#<day>": { on, home } }: what his people there have dug up and he still has. `home`: the property of his it is on show in, by its id
+//   age.relics   { "<world>#<day>": { on, home, is } }: what his people there have dug up and he still has. `home`: the property of his it is on show in, by its id; `is`: one he found himself, by name (FOUND; outings.js)
 //
 // People of his who live on such a world dig one up every so many months, on the first of one. So many bid for each, others every month. What one is called, what
 // it is worth and who bids is by its own id, and kept nowhere. Every number is on the Rules & AI page (runtime/rules/numbers.js SPACE_GOODS). Nothing is told to
@@ -58,11 +58,13 @@ export const withChart = (world, player, when) => {
 // --- What is dug up -----------------------------------------------------------------------------------------------------------------------------------------
 const OF = ["black glass", "blue metal", "carved stone", "something like bone", "gold nobody can melt", "clear crystal", "grey clay", "silver wire"], THINGS = ["A mask", "A bowl", "A lamp that still shines", "A clock with eleven hours", "A book of plates", "A toy", "A map of another sky", "A crown for a narrow head", "A thing that hums", "A game with no rules left", "A statue with four arms", "A key", "A bell", "A mirror that shows it a moment late"];
 const first = (date) => `${date.slice(0, -2)}01`, months = (date) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+// (`is`: what he brought home himself.)
+const FOUND = Object.freeze({ clock: "A clock with eleven hours, still going" }), nameOf = (id, row) => FOUND[row?.is] || `${pick(THINGS, chance(id, "thing"))}, of ${pick(OF, chance(id, "of"))}`;
 const placeOf = (id) => id.split("#")[0];
 const BILLION = 1e9, near = (value) => Math.round(value / 1e6) * 1e6;
 const worth = (world, id) => ruleNumber(world, "g-relics-price") * BILLION * (0.5 + 1.5 * chance(id, "worth") ** 2);
 /** What he has: [{ id, name, place, on, home }], the last found first. */
-export const relicsOf = (world) => Object.entries(ageOf(world).relics).map(([id, row]) => ({ id, name: `${pick(THINGS, chance(id, "thing"))}, of ${pick(OF, chance(id, "of"))}`, place: placeOf(id), on: row.on, home: row.home || "" })).sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : a.id < b.id ? -1 : 1));
+export const relicsOf = (world) => Object.entries(ageOf(world).relics).map(([id, row]) => ({ id, name: nameOf(id, row), place: placeOf(id), on: row.on, home: row.home || "" })).sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : a.id < b.id ? -1 : 1));
 /** Who bids for one this month: [{ key, who, amount }], the most first. */
 export const bidsFor = (world, id, date) => {
   const on = first(date), from = programmesOn(world, date).map(({ country }) => country).sort((a, b) => chance(id, on, a) - chance(id, on, b)).slice(0, Math.floor(ruleNumber(world, "g-relics-bids"))), all = worth(world, id), spread = ruleNumber(world, "g-relics-spread") / 100;
@@ -79,7 +81,7 @@ export const showrooms = (world) => (world?.character?.possessions || []).filter
 // On show in a property of his, or put away ("").
 export const withRelicShown = (world, id, home, when) => {
   const had = ageOf(world).relics[id]; if (!had || (home && !showrooms(world).some((one) => one.id === home))) return { world, problem: had ? "Choose a home of yours." : "You haven't got it any more." };
-  return { world: withAgeOn(world, when.date, (age) => ({ relics: { ...age.relics, [id]: { on: had.on, ...(home ? { home } : {}) } } })) };
+  return { world: withAgeOn(world, when.date, (age) => ({ relics: { ...age.relics, [id]: { on: had.on, ...(had.is ? { is: had.is } : {}), ...(home ? { home } : {}) } } })) };
 };
 
 // --- Its days (parts.js) ------------------------------------------------------------------------------------------------------------------------------------------
@@ -101,7 +103,7 @@ export const relicsPart = Object.freeze({
     return { world: withAge(next, (age) => told(age, ...happened)), happened };
   },
   moved: (was, now) => {
-    const named = (id) => relicsOf({ hisSpace: { age: { relics: { [id]: { on: id.split("#")[1] } } } } })[0]?.name || "", rows = Object.keys(now.charts).filter((star) => !was.charts[star]).map((star) => `A star chart bought: relics round ${starNamed(star)?.name}`);
+    const named = (id) => nameOf(id, was.relics[id] || now.relics[id]), rows = Object.keys(now.charts).filter((star) => !was.charts[star]).map((star) => `A star chart bought: relics round ${starNamed(star)?.name}`);
     for (const [id, one] of Object.entries(was.relics)) { const has = now.relics[id]; if (!has) rows.push(broughtBack(now, id) ? `${named(id)}, brought back to the Ordin` : `${named(id)}, sold`); else if ((has.home || "") !== (one.home || "")) rows.push(has.home ? `${named(id)}, put on show` : `${named(id)}, put away`); }
     return rows;
   },

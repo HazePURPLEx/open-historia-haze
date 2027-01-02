@@ -1,5 +1,5 @@
 /*! Open Historia — a dust storm on a made world, and lights that are seen through it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `scene.js` draws the world by shared numbers (`made.all`): here they go over to those of a storm and back. Added are a wall of dust on the horizon, a veil before the sky, sand that flies past, and lights.
+// The world is drawn by shared numbers, and `air` has them go over to those of a storm and back: that of a picture of made/scene.js is here (`airOf`), the game's own is in inGame.js. Added are a wall of dust on the horizon, a veil before the sky, sand that flies past, and lights.
 import { AdditiveBlending, BackSide, BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from "three";
 import { AIR } from "../look.js";
 import { hash, mix, rgb } from "../noise.js";
@@ -8,12 +8,22 @@ const DEG = Math.PI / 180, vec = (c) => new Vector3(...c), END = "\n#include <co
 const quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 /** How far one sees while it blows, in metres; how far off its wall is when it is first seen, and how high. */
 const SEES = 24, FAR = 2600, HIGH = 430, LAYERS = 4, SAND = 1300;
-/** `made`: scene.js's; `hue`: the dust's colour; `wind`: which way it blows, in degrees; `glows`: how many lights at the most. */
-export const createStorm = ({ made, hue, wind, glows = 120 }) => {
-  const { all, scene, light } = made, held = [], dust = rgb(hue), a = wind * DEG, goes = new Vector2(Math.sin(a), -Math.cos(a)), put = (g, m, order, many = 1) => { const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; held.push(g, m); scene.add(mesh); void many; return mesh; };
+/** How strong the storm's own colours are in what it hides: over him, along the horizon, round the sun. */
+export const DARK = Object.freeze({ top: 0.30, rim: 0.48, warm: 0.25 });
+/** The air of a picture of scene.js, and its storm: { code: how a colour is seen through it (look.js AIR), set(strength, flash), again() }. */
+export const airOf = ({ all, light }, dust) => {
+  const { thick, top, rim, warm, sunlit } = all, was = { thick: thick.value.clone(), top: top.value.clone(), rim: rim.value.clone(), warm: warm.value.clone(), sunlit: sunlit.value.clone(), strong: light.intensity }, dark = (k) => vec(dust.map((v) => v * k)), to = { top: dark(DARK.top), rim: dark(DARK.rim), warm: dark(DARK.warm) };
+  return {
+    code: AIR,
+    // (The haze goes over by how much of it there is, and not by how far one sees: else it would all come in the last second.)
+    set(s, flash) { thick.value.x = mix(was.thick.x, 1 / SEES, s * s * s); thick.value.y = mix(was.thick.y, 1 / 1400, s); top.value.lerpVectors(was.top, to.top, s); rim.value.lerpVectors(was.rim, to.rim, s); warm.value.lerpVectors(was.warm, to.warm, s); sunlit.value.copy(was.sunlit).multiplyScalar(1 - 0.66 * s); light.intensity = was.strong * (1 - 0.72 * s) * (1 + flash * 0.8); },
+    again() { was.strong = light.intensity; },
+  };
+};
+/** `made`: { scene, all }, scene.js's or inGame.js's; `hue`: the dust's colour; `wind`: which way it blows, in degrees; `glows`: how many lights at the most; `air`: as airOf gives it. */
+export const createStorm = ({ made, hue, wind, glows = 120, air = airOf(made, rgb(hue)) }) => {
+  const { all, scene } = made, AIR = air.code, held = [], dust = rgb(hue), a = wind * DEG, goes = new Vector2(Math.sin(a), -Math.cos(a)), put = (g, m, order, many = 1) => { const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; held.push(g, m); scene.add(mesh); void many; return mesh; };
   const own = { much: { value: 0 }, off: { value: FAR }, flash: { value: 0 }, dust_: { value: vec(dust) }, goes_: { value: goes }, drift: { value: 0 } }, uniforms = { ...all, ...own };
-  const was = { thick: all.thick.value.clone(), top: all.top.value.clone(), rim: all.rim.value.clone(), warm: all.warm.value.clone(), sunlit: all.sunlit.value.clone(), strong: light.intensity };
-  const dark = { top: vec(dust.map((v) => v * 0.30)), rim: vec(dust.map((v) => v * 0.48)), warm: vec(dust.map((v) => v * 0.25)) };
   // The wall: four sheets one behind the other, upright across the wind, their upper edge torn by the same noise that shades them.
   const sheet = new PlaneGeometry(2, 1, 60, 10).translate(0, 0.5, 0), rows = new InstancedBufferGeometry(); rows.setAttribute("position", sheet.attributes.position); rows.setIndex(sheet.index); rows.setAttribute("nth", new InstancedBufferAttribute(new Float32Array(Array.from({ length: LAYERS }, (_, n) => n)), 1)); rows.instanceCount = LAYERS;
   const wall = put(rows, new ShaderMaterial({
@@ -45,17 +55,15 @@ float lit=clamp(.55+(n-m)*7.,0.,1.);vec3 c=dust_*(sunlit*(.10+.34*lit)*mix(.45,1
   }), 12);
   let clock = 0, flash = 0, next = 9, struck = false;
   return {
-    /** `strength`: 0 to 1; `off`: how far off its wall is, in metres, less than nothing once it has gone by, or null for none; gives whether lightning has just struck. */
-    step(dt, strength, off) {
-      clock += dt; own.drift.value += dt * (4 + 20 * strength); own.much.value = strength; struck = false; const s = strength, { thick, top, rim, warm, sunlit } = all;
-      // (The haze goes over by how much of it there is, and not by how far one sees: else it would all come in the last second.)
-      thick.value.x = mix(was.thick.x, 1 / SEES, s * s * s); thick.value.y = mix(was.thick.y, 1 / 1400, s); top.value.lerpVectors(was.top, dark.top, s); rim.value.lerpVectors(was.rim, dark.rim, s); warm.value.lerpVectors(was.warm, dark.warm, s); sunlit.value.copy(was.sunlit).multiplyScalar(1 - 0.66 * s);
-      if (s > 0.9) { next -= dt; if (next <= 0) { flash = 1; struck = true; next = 9 + 13 * Math.random(); } } flash *= Math.exp(-dt * 4.5); own.flash.value = flash * (0.55 + 0.45 * Math.cos(clock * 46) ** 2); light.intensity = was.strong * (1 - 0.72 * s) * (1 + flash * 0.8);
+    /** `strength`: 0 to 1; `off`: how far off its wall is, in metres, less than nothing once it has gone by, or null for none; `still`: lightning is only heard; gives whether lightning has just struck. */
+    step(dt, strength, off, still = false) {
+      clock += dt; own.drift.value += dt * (4 + 20 * strength); own.much.value = strength; struck = false; const s = strength;
+      if (s > 0.9) { next -= dt; if (next <= 0) { flash = still ? 0 : 1; struck = true; next = 9 + 13 * Math.random(); } } flash *= Math.exp(-dt * 4.5); own.flash.value = flash * (0.55 + 0.45 * Math.cos(clock * 46) ** 2); air.set(s, flash);
       wall.visible = off !== null && Math.abs(off) > 2; own.off.value = off ?? FAR; veil.visible = sand.visible = s > 0.004; return struck;
     },
     lights(list) { const many = Math.min(glows, list.length); for (let n = 0; n < many; n += 1) { const [x, y, z, wide, r, g_, b, tall = 0, through = 45] = list[n]; spot.array.set([x, y, z, wide], n * 4); tone.array.set([r, g_, b, tall], n * 4); reach.array[n] = through; } lamp.instanceCount = many; lamps.visible = many > 0; for (const one of [spot, tone, reach]) one.needsUpdate = true; },
-    /** (After `graphics` the sun's light is another.) */ again() { was.strong = light.intensity; }, meshes: [wall, veil, sand, lamps],
+    /** (After `graphics` the sun's light is another.) */ again: () => air.again(), meshes: [wall, veil, sand, lamps],
     dispose() { for (const mesh of [wall, veil, sand, lamps]) mesh.removeFromParent(); for (const one of held) one.dispose(); sheet.dispose(); },
   };
 };
-export { FAR as WALL_FAR };
+export { FAR as WALL_FAR, SEES };
