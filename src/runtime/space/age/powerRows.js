@@ -15,9 +15,9 @@
 //
 // The regions are those nearest their home, given out one after the other in the order below, so the map is the same in every game. Nothing is told to the AI. Pure.
 import { besideRegion, MIDDLE, REGIONS } from "./galaxyShape.js";
-import { GREAT_HOMES, homeOf } from "./homes.js";
+import { GREAT_HOMES, greatHomeOf } from "./greatHomes.js";
 import { regionOfStar, starOf } from "./stars.js";
-import { throwOf } from "./rule.js";
+import { throwOf } from "./throws.js";
 
 export const FAR_GOODS = Object.freeze(["people", "building", "ships"]);
 export const GOOD_NAMES = Object.freeze({ people: "Food", building: "Metal", ships: "Fuel" });
@@ -48,7 +48,7 @@ const at = (n) => REGIONS[n - 1];
 /** How many regions apart two are: 1 for those side by side. */
 export const regionsApart = (a, b) => { const p = at(a), q = at(b), x = p.column - q.column, y = p.row - q.row; return (Math.abs(x) + Math.abs(y) + Math.abs(x + y)) / 2; };
 export const besides = (n) => besideRegion(at(n)).map((one) => one.n);
-export const homeRegion = (id) => regionOfStar(starOf(homeOf(id)));
+export const homeRegion = (id) => regionOfStar(starOf(greatHomeOf(id)));
 // Nobody spreads into the Sun's own region, or one with the home of a great people. (Worked out when it is first asked for: homes.js may still be on its way in while this file is read.)
 /** The regions with a home of theirs in it. */
 export const homesOf = (id) => Object.keys(GREAT_HOMES).filter((place) => GREAT_HOMES[place].people === id).map((place) => regionOfStar(starOf(place)));

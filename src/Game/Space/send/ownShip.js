@@ -49,7 +49,7 @@ export const ownSent = (world, on, when, player = "") => {
   if (!round && !days && !(to === "earth" && now?.state === "going")) return { ...said, state: "no", problem: `You are on your way to ${whereSaid(world, road?.to || boundFor(world, date))}. Your ship can go on from there` };
   const sails = (was) => (days ? withOwnCourse(was, to, days, when, null, [at.x, at.y]) : on.to ? withLanding(was, on.to, when, player) : withOwnTrip(was, to, when, goal)), change = (was) => { const one = taken(was); return one.problem ? one : sails(one.world); }, tried = change(world); if (tried.problem) return { ...said, state: "no", problem: tried.problem };
   const due = tried.due || (on.to && himOn(tried.world, date)?.due) || date, way = OWN_HELM.road(tried.world, due > date ? date : due), left = himOn(tried.world, date)?.left;
-  const plan = days ? { from: road.from, to, engine: engineByHand(world, date), leaves: date, arrives: due, by: [at.x, at.y] } : { from: way?.from || round || road?.to || "earth", to, engine: way?.engine || "", leaves: left && left > date ? left : date, arrives: due };
+  const plan = days ? { from: road.from, to, engine: engineByHand(world, date), leaves: date, arrives: due, by: [at.x, at.y] } : { from: way?.from || round || road?.to || "earth", to, engine: way?.engine || "", leaves: left && left > date ? left : date, arrives: due, free: true };
   const lasts = Math.max(0, diffGameDays(date, due));
   return { ...said, state: "goes", due, days: lasts, first: "", asks: isLongWay(lasts), plan: round === to ? null : { ...plan, leavesSaid: "", arrivesSaid: `${upper(said.name)}, ${daySaid(due)}`, aim: true }, acts: [{ key: "go", label: "Fly there", change }] };
 };

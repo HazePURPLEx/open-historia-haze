@@ -109,6 +109,8 @@ export const stopTheEarth = hostOnly(async (...args) => (await spaceSkips()).sto
 export const skipInSpace = hostOnly(async (...args) => (await spaceSkips()).skipInSpace(...args));
 export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).startTheEarth(...args));
 export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
+// Somebody of his family goes on in his place (carryOn.js).
+export const carryOnAs = hostOnly(async (...args) => (await import("./carryOn.js")).carryOnAs(...args));
 // Time that runs by itself on Earth (liveTime.js).
 const liveTime = () => import("./liveTime.js");
 export const runLive = hostOnly(async (...args) => (await liveTime()).runLive(...args));

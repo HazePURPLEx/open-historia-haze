@@ -3,7 +3,6 @@
 // on whatever plate is there. The same goes for a ship out of a file (ships/fleetShips.js) that battleKinds.js has no places written for. How strong such a ship is, how quick, and how many guns it has is the same as of any other of its kind (runtime/space/battleKinds.js).
 import { designKey } from "../../../../runtime/space/age/design.js";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
-import { METRES, SHIP_METRES } from "../../../../runtime/space/shipSizes.js";
 import { designMade } from "../design.js";
 import { bake } from "./models.js";
 
@@ -30,9 +29,9 @@ const kindOn = (k, look, how) => {
   const { shape } = bake(look, { ...how, fine: false }), { index, attributes } = shape, from = attributes.position; let points = from.array; if (index) { points = new Float32Array(index.count * 3); for (let n = 0; n < index.count; n += 1) points.set([from.getX(index.getX(n)), from.getY(index.getX(n)), from.getZ(index.getX(n))], n * 3); }
   shape.computeBoundingBox(); const { min, max } = shape.boundingBox, half = [Math.max(-min.x, max.x), Math.max(-min.y, max.y), Math.max(-min.z, max.z)]; shape.dispose(); const moved = ([x, y, z]) => [(x / k.half[0]) * half[0], (y / k.half[1]) * half[1], (z / k.half[2]) * half[2]];
   const guns = k.guns.map((g) => ({ ...g, at: g.at.map((at) => { const [x, y, z] = moved(at), face = at[3]; return face ? standing(points, x, z * 0.9, face, g.kind === "slug" ? 0.5 : 0.2) : [x, y, z, face]; }) }));
-  return Object.freeze({ ...k, look, size: 1, half, guns });
+  const size = k.long ? k.long / 28.2 : 1; return Object.freeze({ ...k, look, size, half, guns });
 };
 /** What battle/scene.js takes as the look of his Cruisers: { k: the kind as battleKinds.js kindOf gives one, how: what models.js bakes it from }. */
-export const cruiserOf = (design) => { const look = `design-${designKey(design)}`, how = { ...designMade(design), long: SHIP_METRES.cruiser / METRES, plates: 0.16 }; return { k: kindOn(KINDS.cruiser, look, how), how }; };
+export const cruiserOf = (design) => { const look = `design-${designKey(design)}`, how = { ...designMade(design), long: KINDS.cruiser.long, plates: 0.16 }; return { k: kindOn(KINDS.cruiser, look, how), how }; };
 /** A kind as a ship out of a file looks, by its key in fleetShips.js. (Whoever asks has fetched it.) */
-export const foundKind = (kind, look) => kindOn(KINDS[kind], look, {});
+export const foundKind = (kind, look) => kindOn(KINDS[kind], look, KINDS[kind].long ? { long: KINDS[kind].long } : {});

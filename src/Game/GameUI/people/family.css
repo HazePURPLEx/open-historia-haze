@@ -77,3 +77,16 @@
   .ft-find input, .ft-found { width: 100%; }
   .ft-tree .ft-more { min-height: 1.75rem; }
 }
+
+/* Who goes on for him (Heirs.jsx). */
+.oh-people-screen .ft-heir { display: grid; gap: .6rem; }
+.ft-heir h4 { font-size: 1.15rem; margin: 0; }
+.ft-heir p { font-size: .95rem; line-height: 1.45; margin: 0; }
+.ft-heir label { align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; display: flex; gap: .6rem; padding: .6rem .7rem; }
+.ft-heir label[data-on] { border-color: var(--gold); }
+.ft-heir label b, .ft-heir label em { display: block; }
+.ft-heir label em, .ft-heir-row em { color: var(--soft); font-size: .9rem; font-style: normal; }
+.ft-heir-row { align-items: center; display: flex; flex-wrap: wrap; gap: .4rem .8rem; justify-content: space-between; }
+.ft-heir-row > span > em { display: block; }
+/* (The tree is as wide as the screen: the map's own buttons don't lie over it.) */
+body:has(.ft-screen) .oh-main-strip, .oh-clear body:has(.ft-screen) .oh-flat .oh-flat-zoom { display: none; }
