@@ -5,7 +5,7 @@ import { settled, skyOf } from "../kinds/parts.js";
 
 export default (p) => {
   const body = { ...p.bodies[0], wide: 5.5 }, say = {
-    name: "The rose lakes", seed: p.seed, base: -0.24, skins: ["salt", "stone", "sand", "rock"], own: { look: "dry", drift: "#f0ebe6", blows: [0, 0] }, sea: { at: 0, colour: "#b23c54", drink: [0.10, 1.3, 0.85], foam: "#f6e4de", froth: 0.1 },
+    name: "The rose lakes", seed: p.seed, base: -0.24, drowned: [60, -0.1], skins: ["salt", "stone", "sand", "rock"], own: { look: "dry", drift: "#f0ebe6", blows: [0, 0] }, sea: { at: 0, colour: "#b23c54", drink: [0.10, 1.3, 0.85], foam: "#f6e4de", froth: 0.1 },
     sky: skyOf({ ...p, bodies: [body] }, { own: true, high: [8, 10], strong: 4.4, far: 6500, deep: 260, haze: "#f2b4a8", top: "#56749f", ripples: 0, clouds: { many: 22, high: [1300, 2300], wide: [1200, 3600], tall: 0.12 }, shade: ["#c8b0c8", "#c86c74", 1.05] }),
     land: [{ shape: "rolling", high: 1.0, wide: 380, turns: 3 }, { shape: "mesas", high: 120, wide: 2600, from: 0.70, ledges: 3 }, { shape: "pieces", wide: 26, rim: 0.34, edge: 1.5, odd: 0.12, slope: 3 }, { shape: "pieces", wide: 6.5, rim: 0.10, edge: 0.45, odd: 0.02, slope: 1 }],
     ground: [{ skin: "salt", colours: ["#e6dfda", "#faf6f2"], wide: 80 }, { skin: "salt", colours: ["#e0b4b0", "#f2d8d0"], patch: [150, 0.48, 0.60], much: 0.8 }, { skin: "salt", colours: ["#c86c74", "#e0a8a0"], below: [0.22, -0.05], much: 0.85 }, { skin: "salt", colours: ["#f6f1ec", "#ffffff"], where: [2, "seam"], much: 0.9 }, { skin: "stone", colours: ["#a8888a", "#e0cfc8"], steep: [0.2, 0.36], strata: 6 }],
