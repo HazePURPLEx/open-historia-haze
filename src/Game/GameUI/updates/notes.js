@@ -74,7 +74,7 @@ const NEW_UPDATES = [
         ] },
         { icon: "chess", heading: "Plans of your own", items: [
           "Win somebody over, dig up what they hide, turn one of a family to your side, or break a family’s hold. Take a friend along for better odds.",
-          "Everything is under People, in “What people are up to”.",
+          "Everything is under People, in “Plans”.",
         ] },
         { icon: "ship", heading: "Friends aboard", items: [
           "Ask a friend to work on your ship. They come for half the pay, and bring their quarrels with them.",

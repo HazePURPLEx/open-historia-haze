@@ -842,7 +842,7 @@ export const SCHEMES = Object.freeze([
   part("sc-step", 3, "A plan of theirs has four steps, and each takes {n} weeks.", { none: 3, high: 52 }),
   part("sc-notice", 30, "At each step of a plan against you, you hear of it in {n} of 100 cases."),
   part("sc-friends", 20, "Each friend who is Loyal or Suspicious, up to two, adds {n} to that."),
-  part("sc-money", 5, "A plan that gets at your money takes {n}% of what you have."),
+  part("sc-money", 5, "A plan that gets at your money takes {n}% of what you have, and never more than a million."),
   part("sc-yours", 2, "You can have {n} plans of your own under way at once.", { ...never, high: 12 }),
   part("sc-weeks", 6, "A plan of yours takes {n} weeks, one less for each friend who helps, and never under two.", { none: 2, high: 52 }),
   part("sc-apart", 10, "There are at least {n} days between two cards about people's plans, unless one says how something ended or what you have found out.", { high: 365 }),

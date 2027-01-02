@@ -3,7 +3,7 @@
 **2 January 2027 · thread "Give people plans of their own" · `claude/project-thread-puq6gv`.** Built on `try/editor` `0df7aec0`.
 
 ## For the owner
-Friends, people who can't stand you and two new families want things of their own, and go after them whether you look or not. You hear of it on cards with choices, and everything is under People, in "What people are up to". You can make plans of your own there, and ask friends to work on your ship. It runs by the game itself, in any scenario where one plays a person, on Earth and in space.
+Friends, people who can't stand you and two new families want things of their own, and go after them whether you look or not. You hear of it on cards with choices, and everything is under People, in "Plans". You can make plans of your own there, and ask friends to work on your ship. It runs by the game itself, in any scenario where one plays a person, on Earth and in space.
 
 NOT JOINED: it waits for the owner's yes, also to the rules below.
 
@@ -20,7 +20,7 @@ On the rules page under "What people are up to". Each can be changed or taken ou
 5. A plan of theirs has four steps, and each takes {3} weeks.
 6. At each step of a plan against you, you hear of it in {30} of 100 cases.
 7. Each friend who is Loyal or Suspicious, up to two, adds {20} to that.
-8. A plan that gets at your money takes {5}% of what you have.
+8. A plan that gets at your money takes {5}% of what you have, and never more than a million.
 9. You can have {2} plans of your own under way at once.
 10. A plan of yours takes {6} weeks, one less for each friend who helps, and never under two.
 11. There are at least {10} days between two cards about people's plans, unless one says how something ended or what you have found out.
@@ -28,6 +28,7 @@ On the rules page under "What people are up to". Each can be changed or taken ou
 13. What you do about trouble aboard moves what one of your crew thinks of you by up to {20} of 100.
 
 ## Done without being asked
+- Sums on cards never go above a million (a friend's shop: 150,000), however rich the player is.
 - The two families come by themselves, also into running games, from 1950 on.
 - A plan against you can really cost you something: 5% of your money, a friend who cools, one of your crew.
 - A friend aboard asks half the pay of anybody else.
@@ -38,7 +39,7 @@ On the rules page under "What people are up to". Each can be changed or taken ou
 - `src/runtime/schemes/`: `minds.js` (who can have a plan, what somebody feels: where they stand plus what they remember), `deal.js` (the weeks; one long skip and many single days give the same result), `cards.js` and `texts.js` (every card and its words), `aboard.js` (friends in the crew), `kept.js` (`world.schemes`, reading it and undoing it).
 - What people are like comes from the one trait system; money, standing, crew, deeds and your own numbers are the ones the game already has.
 - A friend for whom the story has already written something to want keeps to that, and gets no plan from the game.
-- It runs in live time (`runtime/live`) and in skips (`AI/gameplay.js`), under the "Event cards" setting. In live time a new card stops the clock.
+- It runs in live time (`runtime/live`) and in skips (`AI/gameplay.js`), under the "Event cards" setting. In live time a new card stops the clock at the end of the stretch being worked out, as the cards of daily life do: on Fast that can be weeks after the day on the card.
 - Undo takes back exactly the rows a choice touched (`recordChanges.js`, `rewind.js`).
 
 ## The AI
@@ -51,6 +52,15 @@ No prompt, field or reply format was changed. The AI reads the same lines about 
 - "Let your children carry on": nothing here is carried over to an heir yet; the plans stay in the world, and the same families go on.
 - "Board and capture enemy ships": both read the crew rows; a friend is an ordinary row with `circle` set.
 - "Create a better roleplay screen": what somebody remembers of a plan is in `world.schemes.memory`, for that screen to show.
+
+## Tests
+- New: 11 tests in `src/runtime/schemes/schemes.test.js`.
+- The whole suite, in two halves, before the last small mends; after them the tests of what they touched. Every file that failed was run again on `try/editor` `0df7aec0` by itself: the same failures there, none added. Most of them are tests of faces, models and 3D, which need files this copy of the repository didn't have (`public/scene-maker`, `public/space-age`): run them in a full copy before joining.
+- Played in the built game on a made-up save with a pretend AI: the page under People, three cards answered and kept, time running by itself until two new cards came, the update notice wide and narrow.
+- Not checked: a skip with the AI on inside the built game, and what the AI is sent before and after. Friends aboard were tried in tests and on the trial page, not in the built game.
+
+## Players see
+Update notice `2027-01-people-with-plans`. Pictures: `/mnt/project-files/peoples-plans/` in the project.
 
 ## Open
 - No 3D scene, voice or portrait of the families; they use the faces People already gives.

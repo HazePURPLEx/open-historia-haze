@@ -24,7 +24,7 @@ const RedString = ({ banner, update }) => {
   const still = useStill(), narrow = useNarrow();
   return (
     <Plate surface={{ background: STRING_WALL, border: "1px solid rgba(242,239,230,0.25)", borderRadius: "4px" }}>
-      <svg aria-hidden="true" className="oh-upd-svg" style={{ display: "block", height: narrow ? "9rem" : "14rem", width: "100%" }} viewBox="0 0 416 112" preserveAspectRatio="xMidYMid slice">
+      <svg aria-hidden="true" className="oh-upd-svg" style={{ display: "block", height: narrow ? "9rem" : "auto", width: "100%" }} viewBox="0 -10 416 122" preserveAspectRatio="xMidYMid slice">
         {[18, 46, 74, 102].map((y) => <path key={y} d={`M0 ${y} H416`} stroke={STRING_WALL_LINE} strokeWidth="1.5" />)}
         {CARDS.map(([x, y, turn, what], n) => (
           <g key={x} transform={`translate(${x} ${y})`}><g style={motion(still, "ohUpdRise", 500, 150 + n * 130)}><g transform={`rotate(${turn})`}>

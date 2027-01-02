@@ -33,7 +33,9 @@ const two = (n) => String(n).padStart(2, "0"), cap = (word) => word[0].toUpperCa
 const moneyOf = (world, player) => { const has = fortuneOf(world, player); return Number.isFinite(has) ? has : null; };
 // A round sum, as somebody would say it.
 const round = (sum) => { const size = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(10, sum))) - 1); return Math.max(20, Math.round(sum / size) * size); };
-const shareOf = (world, player, part) => round(Math.max(200, moneyOf(world, player) || 0) * part / 100);
+// (Everyday sums stay everyday ones, however rich the player is; the rules page says so for the one that is taken.)
+const SUM_MOST = 1e6, SHOP_MOST = 15e4;
+const shareOf = (world, player, part, most = SUM_MOST) => round(Math.min(most, Math.max(200, moneyOf(world, player) || 0) * part / 100));
 const draws = (world, what) => lot(`${schemesOf(world).seed}|${what}`), among = (world, what, all) => all[Math.floor(draws(world, what) * all.length)];
 // (The families have names, phones and lunch with customers.)
 const modern = (date) => parseGameDate(date).year >= 1900;
@@ -50,7 +52,7 @@ const titleOf = (card, facts) => SCHEME_CARD_TEXTS[card].title.replace(/\{\{(\w+
 const gapOver = (world, date) => { const { last } = schemesOf(world); return !last || diffGameDays(last, date) >= ruleNumber(world, "sc-apart"); };
 // A card that isn't the end of something: the day is kept, and for `key` too, where the same one shouldn't come again soon.
 const counts = (world, date, key = "") => withSchemes(world, (kept) => ({ last: date, ...(key ? { given: { ...kept.given, [key]: date } } : {}) }));
-const OWN_REST = 150;
+const OWN_REST = 150, AGAINST_REST = 100;
 const rested = (world, key, date, days) => { const on = schemesOf(world).given[key]; return !on || diffGameDays(on, date) >= days; };
 
 // --- A family comes -----------------------------------------------------------------------------------------------------------------------------------------
@@ -79,6 +81,8 @@ const couldBegin = (world, date, player) => {
     if (friends.some((one) => one.id !== by)) { out.push([weight * sore, by, "name"]); out.push([weight * sore, by, "friend"]); }
     if (has !== null && has >= 200) out.push([weight * sore * (isSo(world, name, "greedy") ? 2 : 1), by, "money"]);
     if (crew.length) out.push([weight * sore, by, "crew"]);
+    // (Nor are two people after the same thing of the player's in the same season.)
+    out.push(...out.splice(at).filter(([, , kind]) => rested(world, `own-${kind}`, date, AGAINST_REST)));
     for (const row of out.slice(at)) row[0] *= GOES_FOR[want] === row[2] ? 3 : 1;
   };
   for (const family of alive(world)) {
@@ -105,8 +109,8 @@ const begun = (world, date, seen, player) => {
   const rows = couldBegin(world, date, player); if (!rows.length) return world;
   const [, by, kind] = picked(world, `begins|${date}`, rows), days = Math.max(7, ruleNumber(world, "sc-step") * 7), friends = friendsOf(world, date).filter((one) => one.id !== by), crew = hisCrew(world).filter((one) => one.ship);
   const other = kind === "friend" || kind === "name" ? among(world, `other|${date}`, friends)?.id : kind === "crew" ? [...crew].sort((a, b) => a.loyal - b.loyal)[0]?.id : "", title = kind === "shop" ? among(world, `shop|${by}|${date}`, SHOPS) : "";
-  const sum = kind === "money" ? shareOf(world, player, ruleNumber(world, "sc-money")) : kind === "shop" ? shareOf(world, player, 10) : 0, id = `plan-${schemesOf(world).ids + 1}`;
-  const next = withRow(OWN.includes(kind) ? counts(world, date, `own-${kind}`) : world, "running", { by, to: AGAINST.includes(kind) ? YOU : by, kind, since: date, next: addGameDays(date, days), step: 0, known: !AGAINST.includes(kind), help: 0, ...(other ? { other } : {}), ...(sum ? { sum } : {}), ...(title ? { title } : {}) }, "plan");
+  const sum = kind === "money" ? shareOf(world, player, ruleNumber(world, "sc-money")) : kind === "shop" ? shareOf(world, player, 10, SHOP_MOST) : 0, id = `plan-${schemesOf(world).ids + 1}`;
+  const next = withRow(withSchemes(world, (kept) => ({ given: { ...kept.given, [`own-${kind}`]: date } })), "running", { by, to: AGAINST.includes(kind) ? YOU : by, kind, since: date, next: addGameDays(date, days), step: 0, known: !AGAINST.includes(kind), help: 0, ...(other ? { other } : {}), ...(sum ? { sum } : {}), ...(title ? { title } : {}) }, "plan");
   if (AGAINST.includes(kind)) { const ear = earIn(familyOf(next, by)); return ear ? heard(next, id, date, seen, player) : next; }
   return counts(deal(next, { shop: "askShop", job: "askJob", ship: "askShip" }[kind], date, seen, { who: by, scheme: id, ...(sum ? { sum } : {}), ...(title ? { shop: WORD[title] } : {}) }, player), date, kind === "ship" ? `askShip:${by}` : "");
 };
