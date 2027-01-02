@@ -78,6 +78,12 @@ Nothing new. A destroyed world is told in the space record with the superweapons
 - At the shot nothing is made or loaded any more (programs counted from before the aim until after the burst).
 - Not measured: a real graphics card. Sounds not heard by anyone yet.
 
+## Tests
+
+- New: `src/runtime/space/age/ends.test.js` (gone from lists, orders, land, colonies, skies; after a year's skip and a save; told once; the Earth can't be).
+- The whole run: no failure that isn't there without this work. 23 are the known language ones; the other four fail the same on the first-person branch alone: two in `rules.test.js`, the skip's line, and `markdownImages.test.js` (`first/scope.js`, told to its thread). The slow tests of the Editor's heads had not ended when this was written; nothing here touches the Editor.
+- The whole game builds.
+
 ## Trial
 
 ```bash
