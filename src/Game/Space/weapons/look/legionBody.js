@@ -2,7 +2,7 @@
 // A carrier over three kilometres long: a broad armoured back with a blade of a bow, a tower far aft, and under it an open belly, where hundreds of pods hang between ribs. All of it is shape (forge.js).
 // x runs along it, the bow at +x; y is up; in lengths of which 3.1 are 3,400 metres.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS } from "./forge.js";
+import { forge, IS } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 
 const METRE = 3.1 / 3400, made = new Map(), UP = [0, 1, 0], DOWN = [0, -1, 0], AHEAD = [1, 0, 0], BACK = [-1, 0, 0], SIDE = [0, 0, 1], OTHER = [0, 0, -1], CALM = { panes: 0, vents: 0, machines: 0, layers: 0 };

@@ -1,6 +1,6 @@
 /*! Open Historia — the Grasp's own body, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Five jointed fingers on one palm, made to close round a moon 200 km wide, whose middle is at 0 here. All of it is shape (forge.js, large.js). In km, y up, the palm on top; one of its own lengths is 170 of them.
-import { IS, way } from "./forge.js";
+import { IS, way } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 import { built, LIMB, limbSides, line, PALE, round, sections, TRENCH, TURN } from "./large.js";
 

@@ -2,7 +2,7 @@
 // Two belts of armour round a mountain, a cage of twelve buttresses behind them, and at the end of it seven engines in one block. All of it is shape (forge.js).
 // The stone lies along x, its nose at +x; 2.6 lengths are 2,800 metres.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS } from "./forge.js";
+import { forge, IS } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 
 const METRE = 2.6 / 2800, TURN = Math.PI * 2, made = new Map(), AHEAD = [1, 0, 0], BACK = [-1, 0, 0], CALM = { panes: 0, vents: 0, machines: 0, layers: 0 }, TRENCH = { size: 80, long: 2, gap: 5, high: [3, 26], is: IS.works, bare: 0.08, dim: 0.9, what: { panes: 0.16, vents: 0.12, machines: 0.34, layers: 0.1 } }, PALE = { size: 420, is: IS.steel, city: 0, gap: 4, high: [4, 9], what: CALM }, DARK = { size: 200, is: IS.blue, what: { panes: 0.4 } }, PLATE = { size: 200, what: { panes: 0.4 } };

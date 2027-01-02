@@ -12,7 +12,7 @@ import { bridgeOrder, bridgeSaid, doneToday, nearestLand, worksAt } from "./brid
 const DAY = "2070-01-01", WHEN = { date: DAY, round: 1 }, HIM = "Zed Smith", LAND = landsOn("mars")[2], WAR = { id: "war-1", title: "A war", status: "active", sideA: ["Germany"], sideB: ["France"] };
 const world = (kind, more = {}, over = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e13 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: ["Rocketry", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) }, wars: [WAR],
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [], stars: {}, regions: {}, tree: { found: TREE.map(({ name }) => ({ name, on: "2050-01-01" })) }, weapons: [{ id: "w", kind, name: `The ${kind}`, at: "sun", since: "2060-01-01", on: "2061-01-01", by: "mars", ...more }] } }, ...over,
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 1e10, on: DAY, colonies: [], stars: {}, regions: {}, tree: { found: TREE.map(({ name }) => ({ name, on: "2050-01-01" })) }, weapons: [{ id: "w", kind, name: `The ${kind}`, at: "sun", since: "2060-01-01", on: "2061-01-01", by: "mars", ...more }] } }, ...over,
 });
 const MARS = { place: "mars", on: true, lng: LAND.lng, lat: LAND.lat }, STAR = { star: true, on: true }, LANDS = [{ country: "Germany", lng: 10, lat: 51 }, { country: "France", lng: 2, lat: 47 }];
 

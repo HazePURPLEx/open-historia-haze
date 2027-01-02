@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { HEART, hull, leant, lights, many, shared, workOf } from "../../works/real/kit.js";
-import { armour, forge, IS } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { forge, IS } from "../../made/ships/forge.js";
 
 const OUT = 1.85, FINE = 17;
 const ROADS = [[0.2, 0.95, 0.25], [0.86, 0.3, -0.42], [-0.5, 0.42, 0.76], [-0.3, 0.5, -0.81]].map((v) => new THREE.Vector3(...v).normalize());

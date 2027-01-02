@@ -1,6 +1,6 @@
 /*! Open Historia — the Hush's own body, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A black pyramid that hangs point down over a world, 120 km wide; its point hangs free of it, and four needles go round it. All of it is shape (forge.js, large.js). In km, y up; one of its own lengths is 92 of them.
-import { IS, way } from "./forge.js";
+import { IS, way } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 import { built, TRENCH, TURN } from "./large.js";
 

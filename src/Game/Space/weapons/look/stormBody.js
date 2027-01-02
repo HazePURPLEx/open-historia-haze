@@ -1,6 +1,6 @@
 /*! Open Historia — the Storm Crown's own body, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A hub with nine curved arms that hang down round a world's sky, each ending in a needle. All of it is shape (forge.js, large.js). In km, y up, 150 across; one of its own lengths is 80 of them.
-import { IS, way } from "./forge.js";
+import { IS, way } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 import { built, LIMB, limbSides, line, PALE, round, sections, TRENCH, TURN } from "./large.js";
 

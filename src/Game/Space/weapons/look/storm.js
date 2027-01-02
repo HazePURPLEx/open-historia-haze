@@ -2,12 +2,12 @@
 // It hangs over a world (which is below, along -y): its body is built in stormBody.js. `charge`: how much of the storm is wound up in it; arcs go from needle to needle, and with `reach`, how far down the clouds are, strokes go down into them.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { lights, plain } from "../../works/real/kit.js";
-import { bolt, metal, shadowed, threads, TURN } from "./large.js";
+import { bolt, metal, OVER_WORLD, shadowed, threads, TURN } from "./large.js";
 import { bases, ended } from "./plates.js";
 import { ARMS, HEART, stormShape, TIPS } from "./stormBody.js";
 
 export const createStorm = ({ metres = 0 } = {}) => {
-  const { all, own } = bases(metres), charge = { value: 1 }, fine = metres > 0, dice = sameDice(43), shadow = shadowed(all, { reach: 1.35, size: fine ? 2048 : 1024 });
+  const { all, own } = bases(metres), charge = { value: 1 }, fine = metres > 0, dice = sameDice(43), shadow = shadowed(all, { reach: 1.35, size: fine ? 2048 : 1024, bounce: OVER_WORLD });
   const body = plain(stormShape(fine), metal(all, shadow, { pale: fine ? 1.3 : 1.7, charge, more: `own += c * vec3(.4, .7, 1.4) * charge * 1.1 * smoothstep(.75, .15, length(o.xz)) * smoothstep(.45, -.3, o.y);` }));
   const arcs = threads(all, TIPS.flatMap((tip, n) => [...bolt(dice, tip, HEART, { wide: 0.02, much: 0.75, deep: 6, rough: 0.2, when: n * 2 }), ...bolt(dice, tip, TIPS[(n + 1) % ARMS], { wide: 0.016, much: 0.6, deep: 6, rough: 0.2, when: n * 2 + 1 })]), { strikes: ARMS * 2, on: charge });
   const shines = lights({ ...all, much: { get value() { return all.much.value * charge.value; } } }, [...TIPS.map((at) => ({ at, size: 0.16, tint: [0.12, 0.3, 0.75] })), { at: HEART, size: 0.4, tint: [0.12, 0.32, 0.8] }]);

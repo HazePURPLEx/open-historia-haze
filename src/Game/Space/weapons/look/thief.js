@@ -4,15 +4,16 @@
 import * as THREE from "three";
 import { ADDED, lights, NOISE, OVER, plain, SEEN } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { armour } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { shadowed } from "../../made/ships/ownShade.js";
 import { bases, ended } from "./plates.js";
 import { thiefShapes } from "./thiefBody.js";
 
 const LUMPS = 260, SPARKS = 420, TOP = 0.16, HOT = "vec3 hot(float h) { h = clamp(h, 0., 1.6); return vec3(1.9, .32, .03) * h + vec3(1.1, 1., .42) * pow(h, 3.) + vec3(.2, .5, .7) * pow(h, 7.); }";
 export const createThief = ({ metres = 0 } = {}) => {
-  const { all, own } = bases(metres), charge = { value: 1 }, reach = { value: 1 }, round = { value: 0 }, uniforms = { ...all, charge, reach, round }, dice = sameDice(83), shapes = thiefShapes(metres > 0);
+  const { all, own } = bases(metres), shadow = shadowed(all, { size: metres ? 2048 : 1024 }), charge = { value: 1 }, reach = { value: 1 }, round = { value: 0 }, uniforms = { ...all, charge, reach, round }, dice = sameDice(83), shapes = thiefShapes(metres > 0);
   // The stream lights what stands round it: strongest on what faces it, and from under where the ground glows.
-  const metal = armour(all, { pale: metres ? 1.15 : 1.7, head: "uniform float charge;", uniforms: { charge }, more: "{ float far_ = length(o.xz), up_ = smoothstep(.36, .1, o.y); vec3 in_ = normalize(vec3(-o.x, -.12, -o.z) + 1e-4), warm_ = vec3(1., .36, .08) * charge; float beat_ = .86 + .14 * wave(vec3(seconds * 1.7, 3., 1.)); own += (c + .012) * warm_ * beat_ * (max(0., dot(m, in_) * .8 + .2) * .34 / (.03 + far_ * far_ * 1.6) * mix(.25, 1., up_) + max(0., -m.y) * (.5 + 1.4 * exp(-far_ * 2.2))); }" });
+  const metal = armour(all, { shadow, pale: metres ? 1.15 : 1.7, head: "uniform float charge;", uniforms: { charge }, more: "{ float far_ = length(o.xz), up_ = smoothstep(.36, .1, o.y); vec3 in_ = normalize(vec3(-o.x, -.12, -o.z) + 1e-4), warm_ = vec3(1., .36, .08) * charge; float beat_ = .86 + .14 * wave(vec3(seconds * 1.7, 3., 1.)); own += (c + .012) * warm_ * beat_ * (max(0., dot(m, in_) * .8 + .2) * .34 / (.03 + far_ * far_ * 1.6) * mix(.25, 1., up_) + max(0., -m.y) * (.5 + 1.4 * exp(-far_ * 2.2))); }" });
   const body = plain(shapes.body, metal); const rings = shapes.rings.map((one) => plain(one, metal)); const engines = lights(all, Array.from({ length: 6 }, (_, n) => { const a = (n / 6) * Math.PI * 2; return { at: [Math.cos(a) * 0.86, -0.2, Math.sin(a) * 0.86], size: 0.17, tint: [0.03, 0.14, 0.32] }; }));
   // The stream: a heart too bright to look into, torn sheets of molten rock that wind up round it, and the glow of it all.
   const tube = new THREE.CylinderGeometry(1, 1, 1, 40, 90, true); tube.translate(0, -0.5, 0);
@@ -36,7 +37,7 @@ export const createThief = ({ metres = 0 } = {}) => {
   const sparks = plain(copies(new THREE.PlaneGeometry(2, 1), SPARKS, () => [0.0007 + 0.0011 * dice(), dice(), dice(), dice()]), new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms, vertexShader: `${PLACE} varying float x_, t; void main() { t = fract(own.y + seconds * (.11 + .12 * own.w)); x_ = position.x; float s = position.y + .5; vec3 a = there(max(0., t - .011)), b = there(t + .002), p = mix(a, b, s); vec4 v = modelViewMatrix * vec4(p, 1.); vec3 way = mat3(modelViewMatrix) * (b - a); v.xyz += normalize(cross(way, v.xyz)) * position.x * own.x * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * v; }`,
     fragmentShader: "varying float x_, t; uniform float much, charge; void main() { gl_FragColor = vec4(vec3(1.7, .7, .18) * (1. - abs(x_)) * smoothstep(0., .1, t) * smoothstep(1., .85, t) * charge * much, 0.); }" }));
   let seen = 1; const shines = { ...all, much: { get value() { return all.much.value * charge.value; } } }, foot = lights({ ...shines, much: { get value() { return shines.much.value * seen; } } }, [{ at: [0, 0, 0], size: 0.6, tint: [0.8, 0.3, 0.07] }], { heart: 60, wide: 0.5, over: true }), mouth = lights(shines, [{ at: [0, -0.26, 0], size: 0.7, tint: [1, 0.42, 0.12] }], { heart: 30, wide: 0.55 }), ground = plain(new THREE.SphereGeometry(1, 128, 80), new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })), /* (The world itself, which isn't drawn here, hides what is behind it.) */ parts = [ground, torn, body, ...rings, engines, ...streams, lumps, sparks, foot, mouth];
-  const work = ended(all, own, parts), { set } = work, up = new THREE.Vector3(), spot = new THREE.Vector3();
+  const work = ended(all, own, parts, undefined, shadow), { set } = work, up = new THREE.Vector3(), spot = new THREE.Vector3();
   work.set = ({ charge: how = 1, reach: down = 1, round: large = 0, seconds = 0, ...more }) => { charge.value = (more.built ?? 1) < 1 ? 0 : how; reach.value = down; round.value = large; foot.position.y = 0.03 - down; if (large && more.eye && more.facing) { up.set(0, 1, 0).applyQuaternion(more.facing); spot.set(more.x || 0, more.y || 0, more.z || 0).addScaledVector(up, -down * (more.size ?? 1)).sub(more.eye).normalize(); seen = Math.min(1, Math.max(0, -up.dot(spot) / 0.06)); } const on = charge.value > 0.003; for (const one of streams) one.visible = on; torn.visible = ground.visible = on && large > 0; ground.scale.setScalar(Math.max(large, 0.001) * 0.9985); ground.position.y = -down - large; lumps.visible = sparks.visible = foot.visible = mouth.visible = on; rings.forEach((one, n) => { one.rotation.y = seconds * [0.16, -0.23, 0.31][n]; }); set({ ...more, seconds }); };
   return work;
 };

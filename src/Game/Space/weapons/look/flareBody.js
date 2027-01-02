@@ -2,7 +2,7 @@
 // A gun bent like a bow, nearly four kilometres long, that has no barrel: eleven armoured hoops with magnets all round, one after another, held by a heavy keel along its back and two lighter ones beside it. At its foot the
 // star's fire is caught, at the other end is the muzzle. All of it is shape (forge.js).
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS, way } from "./forge.js";
+import { forge, IS, way } from "../../made/ships/forge.js";
 
 /** How many hoops, how long it is in its own lengths, and where the middle of the bow is, from its foot (0) to its muzzle (1). */
 export const HOOPS = 11, FLARE_LONG = 2.7, bowAt = (t) => [-1.15 + 2.3 * t, -0.52 + 1.16 * Math.sin(Math.PI * (0.08 + 0.62 * t)), 0.36 - 1.05 * t * t];

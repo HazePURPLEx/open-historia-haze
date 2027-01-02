@@ -4,16 +4,17 @@ import * as THREE from "three";
 import { ADDED, lights, NOISE, plain } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { BACK, COMETS, cometsShape, OUT } from "./cometsBody.js";
-import { armour } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { shadowed } from "../../made/ships/ownShade.js";
 import { bases, ended } from "./plates.js";
 import { crust, lump, plume } from "./rock.js";
 
 export const createComets = ({ metres = 0 } = {}) => {
-  const { all, own } = bases(metres), dice = sameDice(58), charge = { value: 1 }, metal = armour(all, { pale: metres ? 1.15 : 1.7, head: "uniform float charge;", uniforms: { charge } }), parts = [], fires = [], jets = [], shines = [];
+  const { all, own } = bases(metres), shadow = shadowed(all, { size: metres ? 2048 : 1024 }), dice = sameDice(58), charge = { value: 1 }, metal = armour(all, { shadow, pale: metres ? 1.15 : 1.7, head: "uniform float charge;", uniforms: { charge } }), parts = [], fires = [], jets = [], shines = [];
   // Its ground: a crust as dark as coal, and clean ice on the scarps, a little blue from inside where the light goes into it.
-  const ice = crust(all);
+  const ice = crust(all, { shadow });
   for (const { at, r, lean } of COMETS) {
-    const g = lump(dice, [r * 1.22, r * 0.92, r], [0.34, 0.14, 0.05, 0.02], r > 0.3 ? 110 : 60, 22); g.rotateZ(lean); g.translate(...at); parts.push(plain(g, ice)); const put = (k) => at.map((v, n) => v + OUT[n] * r * k);
+    const g = lump(dice, [r * 1.22, r * 0.92, r], [0.34, 0.14, 0.05, 0.02], r > 0.3 ? 110 : 60, 22); g.rotateZ(lean); g.translate(...at); const mass = plain(g, ice); mass.userData.solid = true; parts.push(mass); const put = (k) => at.map((v, n) => v + OUT[n] * r * k);
     for (let n = 0; n < 9; n += 1) { const a = dice() * Math.PI * 2, z = dice() * 2 - 1, s = Math.sqrt(1 - z * z), way = [Math.cos(a) * s, Math.sin(a) * s, z]; jets.push({ at: at.map((v, k) => v + way[k] * r * 0.85), way, long: r * (0.7 + dice()), wide: r * (0.16 + 0.2 * dice()), from: r * 0.02, hot: 0.8 }); }
     fires.push({ at: put(BACK + 0.1), way: OUT, long: r * 3.4, wide: r * 0.2, from: r * 0.19, hot: 1.25 }); shines.push({ at: put(BACK + 0.12), size: r * 1.5, tint: [0.1, 0.36, 0.75] });
   }
@@ -25,5 +26,5 @@ export const createComets = ({ metres = 0 } = {}) => {
   const dust = tail(1.5, 11, "float f = cloudy(vec3(q.xz * 1.3, t * 5. - seconds * .1 + id), 5); c = vec3(.34, .3, .25) * pow(face, 2.4) * (.25 + 1.1 * f) * pow(1. - t, 1.7) * smoothstep(0., .1, t + .05) * .42;"), gas = tail(0.95, 17, "float f = cloudy(vec3(q.xz * 5., t * 3.4 - seconds * .16 + id), 5), g_ = cloudy(vec3(q.xz * 12., t * 2. - seconds * .2 + id), 3); c = vec3(.12, .42, .8) * pow(face, 1.6) * (.12 + 1.5 * smoothstep(.42, .72, f) + .5 * smoothstep(.5, .8, g_)) * pow(1. - t, 1.3) * .5;");
   const coma = lights(all, COMETS.map(({ at, r }) => ({ at, size: r * 4.2, tint: [0.1, 0.17, 0.22] })), { heart: 1.5, wide: 0 });
   parts.push(plain(cometsShape(metres > 0), metal), coma, plume(all, jets, { hue: [0.46, 0.56, 0.62], heart: [0.3, 0.36, 0.4], speed: 1.6, soft: 1.3 }), dust, gas, plume(all, fires, { hue: [0.1, 0.42, 1], heart: [0.7, 1, 1.2], speed: 7 }), lights(all, shines, { heart: 40, wide: 0.7 }));
-  return ended(all, own, parts);
+  return ended(all, own, parts, undefined, shadow);
 };

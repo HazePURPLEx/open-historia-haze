@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { sameDice } from "../../../src/runtime/space/age/galaxyShape.js";
 import { nozzle } from "../../../src/Game/Space/weapons/look/nozzle.js";
-import { forge, IS, way } from "../../../src/Game/Space/weapons/look/forge.js";
+import { forge, IS, way } from "../../../src/Game/Space/made/ships/forge.js";
 import { ADDED, NOISE, plain } from "../../../src/Game/Space/works/real/kit.js";
 import { CALM, PALE, stand, TRENCH, TURN } from "./parts.js";
 

@@ -4,7 +4,10 @@
 import * as THREE from "three";
 import { lights, NOISE, OVER, plain, SEEN, shared, workOf } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { armour, forge, IS } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { shadowed } from "../../made/ships/ownShade.js";
+import { forge, IS } from "../../made/ships/forge.js";
+import { watched } from "./plates.js";
 
 const SAILS = 16, WIDE = ((Math.PI * 2) / SAILS) * 1.42, TWIST = 0.95, IN = 0.1, STEPS = 40, METRE = 1 / 26000;
 
@@ -31,7 +34,7 @@ const hub = () => {
 };
 
 export const createShade = () => {
-  const all = shared(), spread = { value: 1 }, own = { ...all, spread };
+  const all = shared(), shadow = shadowed(all, { size: 2048 }), spread = { value: 1 }, own = { ...all, spread };
   const sails = plain(sail(), new THREE.ShaderMaterial({ ...OVER, side: THREE.DoubleSide, uniforms: own,
     vertexShader: `attribute vec4 how; attribute vec3 face; attribute float which; uniform float spread; varying vec3 p, n, k; varying vec2 q; varying float r_, out_;
     void main() { float t = how.x, u = how.y, late = fract(which * .618) * .12, open_ = smoothstep(late, .88 + late, spread), end = mix(.93, 1.01, u) + .012 * sin(which * 2.4), full = mix(${IN}, end, t), r = mix(${IN} + .05 * t, full, open_), a = which * ${((Math.PI * 2) / SAILS).toFixed(6)} + (u - .5) * ${WIDE.toFixed(4)} * mix(.3, 1., open_) + ${TWIST} * r + (1. - open_) * 2.6 * t;
@@ -51,6 +54,6 @@ export const createShade = () => {
       // (Lamps along the girders.)
       if (is > .5 && is < 1.5) { float a = q.x * 110., d = fwidth(a), mid_ = abs(k.z), wide_ = fwidth(k.z); l += vec3(.45, .72, 1.) * smoothstep(.0016 + wide_, .0016 - wide_ * .5, mid_) * 1.5 * step(.55, dice(vec3(floor(a), id, 4.))) * mix(smoothstep(.2, .1, abs(fract(a) - .5)), .25, smoothstep(.3, 1., d)) * 1.1; }
       gl_FragColor = vec4(seenAs(l), 1.) * much; }` }));
-  const metal = armour(all, { pale: 1.2, head: "uniform float charge;", uniforms: { charge: { value: 0.6 } } }), lamps = [{ at: [0, 0, 0.31], size: 0.05, tint: [1, 0.35, 0.22] }]; for (let n = 0; n < 6; n += 1) { const a = ((n * 2 + 0.5) / 12) * Math.PI * 2; lamps.push({ at: [Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.045], size: 0.03, tint: [0.6, 0.82, 1] }); }
-  const work = workOf(all, [sails, plain(body ||= hub(), metal), lights(all, lamps)]), { set } = work; work.set = ({ spread: how = 1, ...more }) => { spread.value = how; set(more); }; return work;
+  const metal = armour(all, { shadow, pale: 1.2, head: "uniform float charge;", uniforms: { charge: { value: 0.6 } } }), lamps = [{ at: [0, 0, 0.31], size: 0.05, tint: [1, 0.35, 0.22] }]; for (let n = 0; n < 6; n += 1) { const a = ((n * 2 + 0.5) / 12) * Math.PI * 2; lamps.push({ at: [Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.045], size: 0.03, tint: [0.6, 0.82, 1] }); }
+  const work = workOf(all, [sails, plain(body ||= hub(), metal), lights(all, lamps)]), { set, dispose } = work; watched(work, shadow); work.dispose = () => { shadow.dispose(); dispose(); }; work.set = ({ spread: how = 1, ...more }) => { spread.value = how; set(more); }; return work;
 };

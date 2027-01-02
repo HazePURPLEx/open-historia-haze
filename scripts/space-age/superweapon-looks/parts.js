@@ -1,6 +1,6 @@
 /*! Open Historia — big pieces for sketches of new superweapons, on top of the forge © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import * as THREE from "three";
-import { IS, way } from "../../../src/Game/Space/weapons/look/forge.js";
+import { IS, way } from "../../../src/Game/Space/made/ships/forge.js";
 import { ADDED, NOISE, plain } from "../../../src/Game/Space/works/real/kit.js";
 
 export const TURN = Math.PI * 2, CALM = { panes: 0, vents: 0, machines: 0, layers: 0 };

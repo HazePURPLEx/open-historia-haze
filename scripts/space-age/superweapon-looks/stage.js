@@ -1,12 +1,12 @@
 /*! Open Historia — the stage for sketches of new superweapons: a world, its star, shadows and light © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // All of it is in kilometres and at true size. The weapon stands at 0 in a frame of its own: x east, y up from the ground, z south. The world lies `high` under it.
-// The world, the stars and the metal are the game's own (fly/planet.js, fly/earth.js, weapons/look/forge.js); the shadow the weapon throws on itself is new here.
+// The world, the stars and the metal are the game's own (fly/planet.js, fly/earth.js, made/ships/forge.js); the shadow the weapon throws on itself is new here.
 import * as THREE from "three";
 import { threads } from "./parts.js";
 import { createSky } from "../../../src/Game/Space/fly/earth.js";
 import { createGiant, createWorld } from "../../../src/Game/Space/fly/planet.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
-import { armour } from "../../../src/Game/Space/weapons/look/forge.js";
+import { armour } from "../../../src/Game/Space/made/ships/armour.js";
 import { NOISE, SEEN, shared } from "../../../src/Game/Space/works/real/kit.js";
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
