@@ -891,7 +891,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["c6bdbefa8b",31,"Fortune (his bank): {fortune}; cash on him: {cash}{…}{… 2};{… 3} living costs and upkeep {c} a year (paid by the game as time passes)."],
 ["2dd0b07ce2",31,"Payday: the game pays in the player's income and takes rent, bills, mortgage and income tax once a month, on the 1st. What is spent or earned in the story moves at once."],
 ["7b036269a3",31,"Bills the player couldn't pay and still owes: {list}. The game takes them first on the next payday."],
-["e46c0e4ad5",31,"Tax (paid by the game, his companies' every time skip and his own on the 1st of each month): {company}% of his companies' profits, {personal}% of what he earns; cash is never taxed."],
+["e9c934372f",31,"Tax (paid by the game on the 1st of each month): {company}% of his companies' profits, {personal}% of what he earns; cash is never taxed."],
 ["8848791a21",31,"Tax (paid by the game every time skip): {company}% of his companies' profits, {personal}% of what he earns; cash is never taxed."],
 ["7a556367e6",31,"Worth in all: {total} (bank {fortune}, cash {cash}, businesses {businesses}{…}, possessions {possessions})."],
 ["463d38a254",31,": unpaid, so it does nothing yet"],
