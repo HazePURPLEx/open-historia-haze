@@ -9,7 +9,7 @@
 // whom he was with, the records of his home, his chats and his plans. That is kept whole under world.succession.before, and nothing of it is told to the AI.
 // Offices he held in a country stay his: they stand under his name there.
 //
-//   world.succession: { sex: "girl" | "boy" | "", before: [{ name, sex, born, stopped, died, until, how: "died" | "handed", to, kept: {…} }] }, the last one last
+//   world.succession: { sex: "girl" | "boy" | "", before: [{ name, sex, born, stopped, died, until, how: "died" | "handed", was: "father" (what he is to the heir), to, kept: {…} }] }, the last one last
 //
 // Every relative's card says afterwards what they are to the HEIR, and everybody of the family without a card is among household.family: that is what keeps
 // them family wherever it is asked (sceneGate.js). Pure.
@@ -145,7 +145,8 @@ export const carriedOn = ({ world, game, actions = [], chats = [], colors = {} }
   if (!who.ready) throw new Error(`${who.name} can go on for you from the age of 18, and the game has to know the day they were born.`);
   if (Object.keys(before.groups || {}).some((name) => same(name, who.name)) || Object.keys(before.polityOverrides || {}).some((name) => same(name, who.name))) throw new Error(`Somebody or something else in this game is called ${who.name} already.`);
 
-  const { household, partner } = homeOf(before, tree, heir, { player, date }), { circle, oldCard } = circleOf(before, tree, heir, { player, date, how, partner });
+  const diedOn = before.succession?.died || date, was_ = kinBetween(tree, heir, YOU)?.word || "";
+  const { household, partner } = homeOf(before, tree, heir, { player, date }), { circle, oldCard } = circleOf(before, tree, heir, { player, date: diedOn, how, partner });
   const looks = natureOf(before, heir, date)?.genes.looks?.n || 0, { character, masked } = sheetOf(before, one, { player, date, looks }), sex = { girl: "girl", boy: "boy" }[one.sex] || "";
   const { fortuneStat } = character.settings, schedule = before.schedule || {}, was = before.succession;
   const kept = { character: Object.fromEntries(["body", "looks", "appearance", "powers", "identities", "studies", "jobs", "health"].map((key) => [key, before.character?.[key]]).filter(([, value]) => value !== undefined)), household: before.household, circle: before.circle, person: before.person?.values, phone: before.phone, rostra: before.rostra, schedule: before.schedule, chats };
@@ -154,7 +155,7 @@ export const carriedOn = ({ world, game, actions = [], chats = [], colors = {} }
     household, circle, character, ...personFor(before, fortuneStat),
     ...(before.phone ? { phone: { threads: [], settings: before.phone.settings, seen: {}, wallpaper: "", brought: {} } } : {}), ...(before.rostra ? { rostra: { follows: [], threads: [] } } : {}),
     ...(before.schedule ? { schedule: { settings: schedule.settings } } : {}),
-    succession: { sex, before: [...list(was?.before), { name: player, sex: tree.people.get(YOU).sex, born: before.character?.born || "", ...(before.character?.stopped ? { stopped: before.character.stopped } : {}), ...(how === "died" ? { died: date } : {}), until: date, how: how === "died" ? "died" : "handed", to: who.name, kept }] },
+    succession: { sex, before: [...list(was?.before), { name: player, sex: tree.people.get(YOU).sex, born: before.character?.born || "", ...(before.character?.stopped ? { stopped: before.character.stopped } : {}), ...(how === "died" ? { died: diedOn } : {}), ...(was_ ? { was: was_ } : {}), until: date, how: how === "died" ? "died" : "handed", to: who.name, kept }] },
   };
   // (What was written of him as the game began is not said of the heir.)
   if (next.groups?.[who.name]) next.groups = { ...next.groups, [who.name]: { ...next.groups[who.name], description: "" } };

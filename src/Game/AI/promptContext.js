@@ -50,6 +50,7 @@ import { leaderOf } from "../../runtime/socialFeed.js";
 import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
 import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
+import { whoCarriesOn } from "../../runtime/heirs/end.js";
 import { withHisName } from "../../runtime/toldOnce.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
 import { homeCountryOf, lifeCountries, lifeFocusOn, requireLifeCountryScope } from "./lifeFocus.js";
@@ -2414,7 +2415,7 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
       `Language: ${readingLanguageName(world.language || bundle.game.language)}`,
       `Difficulty: ${bundle.game.difficulty || "standard"}`,
       `World before round one: ${world.startingTimelineText || "No world briefing provided."}`,
-      `Simulation rules: ${rulesWithLaws(withHisName(world.simulationRules, bundle.game?.country) || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
+      `Simulation rules: ${rulesWithLaws(withHisName([whoCarriesOn(world, bundle.game?.country), world.simulationRules].filter(Boolean).join("\n\n"), bundle.game?.country) || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
       "",
     ];
   return [
@@ -2607,7 +2608,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
       `Language: ${readingLanguageName(world.language || bundle.game.language, { chat: conversation })}`,
       `Difficulty: ${bundle.game.difficulty || "standard"}`,
       `World before round one: ${world.startingTimelineText || "No world briefing provided."}`,
-      `Simulation rules: ${rulesWithLaws(withHisName(world.simulationRules, bundle.game?.country) || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
+      `Simulation rules: ${rulesWithLaws(withHisName([whoCarriesOn(world, bundle.game?.country), world.simulationRules].filter(Boolean).join("\n\n"), bundle.game?.country) || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
       "",
     ];
   return [
@@ -3177,6 +3178,7 @@ export const buildPromptContext = async (bundle, {
     "simulationRules",
     rulesWithLaws(
       [
+        whoCarriesOn(bundle.world, bundle.game?.country),
         rulesForTurn(normalizeString(bundle.world.simulationRules), standingTurn) || "No extra simulation rules were provided.",
         rulesForTurn(chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }), standingTurn),
       ].filter(Boolean).map((rules) => withHisName(rules, bundle.game?.country)).join("\n\n"),

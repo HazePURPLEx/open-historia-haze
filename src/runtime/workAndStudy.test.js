@@ -3,9 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wagesFor, settleCharacterPeriod } from "./character.js";
-import { addGameDays } from "./gameDates.js";
+import { addGameDays, addGameMonths } from "./gameDates.js";
 import { grown } from "./growing.js";
-import { COURSES, coursesGoing, howFar, JOBS, jobOf, jobsGoing, nextJobs, payLevel, withCourseStarted, withJobLeft, withJobTaken, workedMonths } from "./workAndStudy.js";
+import { COURSES, coursesGoing, howFar, JOBS, jobOf, jobsGoing, monthsAt, nextJobs, payLevel, withCourseStarted, withJobLeft, withJobTaken, workedMonths } from "./workAndStudy.js";
 import { barValue, BARS, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
 const DAY = "2016-01-15";
@@ -26,7 +26,7 @@ test("the list is the same all month, changes on the first, and always has somet
   const world = lifeOf({ fitness: 5, intellect: 5, charm: 5 });
   assert.deepEqual(jobsGoing(world, "2016-01-02"), jobsGoing(world, "2016-01-31"));
   assert.notDeepEqual(jobsGoing(world, "2016-01-31").map((one) => one.key + one.employer), jobsGoing(world, "2016-02-01").map((one) => one.key + one.employer));
-  for (let year = 2016; year < 2020; year += 1) for (let month = 1; month <= 12; month += 1) { const all = jobsGoing(world, `${year}-${String(month).padStart(2, "0")}-01`); assert.equal(all.length, 9); assert.ok(all.filter((one) => one.fits && !one.part).length >= 2); assert.ok(all.filter((one) => one.fits && one.part).length >= 2); }
+  for (let year = 2016; year < 2020; year += 1) for (let month = 1; month <= 12; month += 1) { const all = jobsGoing(world, `${year}-${String(month).padStart(2, "0")}-01`); assert.equal(all.length, 12); assert.equal(all.filter((one) => one.space).length, 3); assert.ok(all.some((one) => one.space && one.fits)); assert.ok(all.filter((one) => one.fits && !one.part).length >= 2); assert.ok(all.filter((one) => one.fits && one.part).length >= 2); }
   assert.equal(nextJobs("2016-12-05"), "2017-01-01"); assert.equal(nextJobs("2016-01-31"), "2016-02-01");
 });
 
@@ -68,4 +68,13 @@ test("a course costs its fee, ends on its day and builds its bar once", () => {
 
 test("pay goes by where he lives", () => {
   assert.equal(payLevel("United Kingdom"), 1); assert.ok(payLevel("Switzerland") > 1.3); assert.ok(payLevel("India") < 0.2); assert.equal(payLevel("Nowhere"), 1);
+});
+
+test("months in one job open the next without the points it asks of others, also after that job has ended", () => {
+  const world = lifeOf({ fitness: 5 }), date = job(world, "warehouse"), hired = withJobTaken(world, "warehouse", date).world, id = hired.character.jobs[0].id, lead = (given, on) => { for (let n = 0; n < 24; n += 1) { const day = addGameMonths(on, n), one = jobsGoing(given, day).find((going) => going.key === "team"); if (one) return one; } return null; };
+  assert.equal(lead(world, date).fits, false); assert.equal(monthsAt(hired, "warehouse", addGameDays(date, 20)), 0); assert.equal(monthsAt(hired, "warehouse", addGameMonths(date, 1)), 1);
+  const left = withJobLeft(hired, id, addGameMonths(date, 1)).world, soon = withJobLeft(hired, id, addGameDays(date, 20)).world;
+  assert.equal(lead(left, addGameMonths(date, 1)).fits, true); assert.equal(lead(soon, addGameMonths(date, 1)).fits, false);
+  assert.deepEqual(lead(hired, date).ways.map((way) => way.key), ["warehouse", "courier"]);
+  for (const one of JOBS) for (const next of one.leads) { assert.ok(JOBS.some((other) => other.key === next && other.pay > one.pay), `${one.key} to ${next}`); assert.ok(one.after > 0); }
 });

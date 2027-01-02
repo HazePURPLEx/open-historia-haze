@@ -11,8 +11,12 @@ import { getMapSetting, MAP_SETTING_KEYS, setMapSetting, useMapSetting } from ".
 
 export const AI_OFF_SAID = "You're playing without AI, so this can't answer. You can turn the AI on in Settings → AI.";
 
+// Some days are worked out by the game alone whatever the switch says (Game/AI/carryOn.js runOnFor): nothing is asked of the AI while they are.
+let alone = 0;
+export const byTheGameAlone = async (run) => { alone += 1; try { return await run(); } finally { alone -= 1; } };
+
 const shared = () => inSharedGame() || hostingSharedGame();
-export const aiOff = () => { try { return getMapSetting(MAP_SETTING_KEYS.playWithoutAi) && !shared(); } catch { return false; } };
+export const aiOff = () => { if (alone) return true; try { return getMapSetting(MAP_SETTING_KEYS.playWithoutAi) && !shared(); } catch { return false; } };
 export const playWithoutAi = (on) => setMapSetting(MAP_SETTING_KEYS.playWithoutAi, Boolean(on));
 export const useAiOff = () => useMapSetting(MAP_SETTING_KEYS.playWithoutAi) && !shared();
 
