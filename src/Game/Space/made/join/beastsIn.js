@@ -5,6 +5,9 @@ import { SWAMP } from "../../../../runtime/space/age/swampWorld.js";
 import { FAR, SKY } from "../../walk/air.js";
 import { BODIES } from "../beasts/bodies.js";
 import { createBeasts } from "../beasts/beasts.js";
+import { Vector3 } from "three";
+import { spreadOn } from "../../../../runtime/space/age/fixedPlaces.js";
+import { createHomes, rolls, SHARES, SQUARE, TRIES } from "../beasts/homes.js";
 import { createSuit } from "../beasts/suit.js";
 import { createVoices } from "../beasts/voices.js";
 import { FINE } from "../creatures/body.js";
@@ -32,12 +35,23 @@ export const aired = (coat, all) => {
   }; coat.customProgramCacheKey = () => `${key}-game`;
 };
 
-/** `walk`: walk/scene.js's; `walker`; `clear`: what stands in their way; `ground`, `sea`: functions of x and z; `off(x, z)`: how far off his town is; `back()`: { x, z, turn }, where he wakes when his suit gives out; `ready(group)`: madeReady.js joinsReady; `bitten()`, `out()`: told to the page. */
-export const createLife = ({ walk, walker, clear, ground, sea, off = () => 1e9, back, ready = null, calm = false, bitten = () => {}, out = () => {}, start = undefined }) => {
+/** Who lives where on the globe of the game, as beasts/homes.js says it of flat land. `site()`: what everything is counted from now (land/way.js siteOn); `dice`: this game's own (fixedPlaces.js diceOf): another new game has them in other places. */
+export const homesOn = ({ place, dice = "", site }) => {
+  const suited = new Map(), to = new Vector3(), up = (at, x, z) => to.set(x, Math.sqrt(Math.max(1, at.radius * at.radius - x * x - z * z)), z).normalize().applyQuaternion(at.turn).toArray();
+  return { near(x, z, far, fits) {
+    const at = site(), back = at.turn.clone().invert(), radius = Math.round(at.radius - at.high), here = (way) => { to.fromArray(way).applyQuaternion(back).multiplyScalar(at.radius); return { x: to.x, z: to.z }; };
+    // (Its place may be wrong for that kind: then the nearest that isn't, always the same one, counted along the globe's own north and east.)
+    const settles = (kind, way, own) => { const east = [way[2], 0, -way[0]], l = Math.hypot(...east) || 1, e = east.map((v) => v / l), north = [way[1] * e[2], way[2] * e[0] - way[0] * e[2], -way[1] * e[0]], roll = rolls(own * 1e6, 5, 11), to_ = (a, b) => { const v = way.map((one, k) => one + (e[k] * a + north[k] * b) / radius), long = Math.hypot(...v); return v.map((one) => one / long); }; for (let n = 0; n < TRIES; n += 1) { const far = (n / TRIES) * SQUARE * 0.5, a = roll() * 6.283, at_ = to_(Math.sin(a) * far, Math.cos(a) * far), spot = here(at_); if (fits(kind, spot.x, spot.z)) return at_; } return null; };
+    return SHARES.flatMap(([kind, chance]) => spreadOn({ dice, place, what: `beasts/${kind}`, cell: SQUARE, chance, radius, round: up(at, x, z), reach: far + SQUARE / 2 }).flatMap(({ id, up: way, own }) => { const key = `${kind}/${id}`; if (!suited.has(key)) suited.set(key, settles(kind, way, own)); const lives = suited.get(key); if (!lives) return []; const spot = here(lives); return Math.hypot(spot.x - x, spot.z - z) < far ? [{ key, kind, seed: Math.floor(own * 1e6), ...spot }] : []; }));
+  } };
+};
+
+/** `walk`: walk/scene.js's; `walker`; `clear`: what stands in their way; `ground`, `sea`: functions of x and z; `off(x, z)`: how far off his town is; `back()`: { x, z, turn }, where he wakes when his suit gives out; `ready(group)`: madeReady.js joinsReady; `homes`: homesOn's; `clock()`: that world's seconds; `bitten()`, `out()`: told to the page. */
+export const createLife = ({ walk, walker, clear, ground, sea, off = () => 1e9, back, ready = null, calm = false, homes = createHomes(), clock = undefined, bitten = () => {}, out = () => {}, start = undefined }) => {
   const { all, camera, scene } = walk, { me } = walker, suit = createSuit(), voices = createVoices(), height = (x, z) => ground(x, z), water = typeof sea === "function" ? sea : () => sea ?? -1e9, dark = () => all.toSun.value.y < NIGHT; let beasts = null, gone = false;
   const made = { scene, camera, all: { ...all, sunlit: { value: all.sunTint.value } }, land: { height }, sea: water, solid: () => ({ clear }), shadows() { walk.renderer.shadowMap.needsUpdate = true; }, joins: async (group) => { await ready?.(group); }, fits: (coat) => aired(coat, all) };
   const comes = grown(start).then(async (bodies) => {
-    if (gone) return; const mine = createBeasts({ made, start: { x: me.x, z: me.z }, night: dark(), grown: bodies, may: (x, z) => off(x, z) > TOWN, tell: (what, one, where) => voices.say(what, one.kind, where, one.luck) }); mine.group.visible = false; beasts = mine; mine.show(); await mine.ready(); if (gone) return; mine.group.visible = true;
+    if (gone) return; const mine = createBeasts({ made, start: { x: me.x, z: me.z }, night: dark(), grown: bodies, may: (x, z) => off(x, z) > TOWN, homes, clock, tell: (what, one, where) => voices.say(what, one.kind, where, one.luck) }); mine.group.visible = false; beasts = mine; mine.show(); await mine.ready(); if (gone) return; mine.group.visible = true;
   }).catch((error) => console.warn("[life] the animals didn't come", error));
   const his = (one) => Boolean(beasts?.all.includes(one));
   return {

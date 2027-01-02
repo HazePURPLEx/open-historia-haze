@@ -15,19 +15,35 @@ Three animals for the great swamp (`p:delta-pavonis:3`), on the Fate Engine. The
 - Measured there without a graphics card: thinking 0.5 ms and moving the bodies 0.9 ms a picture, for 27 animals. They come 6 to 8 seconds after he gets out.
 
 ## Rules
-- **Reedwalker**: three herds of six, health 120. Runs from whoever comes within 14 m walking or 34 m running (less when he stands still, a quarter more at night), from shots within 140 m and from hunters.
-- **Mirelurk**: health 170. By day three, alone, in the water, after whoever is in it or beside it. By night three pairs, on land too, and they see further. Opens its jaws 0.55 s before it bites. A bite takes 22 of 100 of the suit. 70 harm drives it off for 12 s. Hunts reedwalkers and comes to dead animals.
-- **Lampkin**: two groups of three, health 40. Follows him, comes close when he stands still. Its light goes out when a hunter is near.
+- **Where they live** (owner, 2 January 2027, 18:01: nothing may depend on whether the player is there): homes are fixed on the planet, one square of 120 m at a time, other ones in each new game (`beasts/homes.js`; in the game `homesOn` in `beastsIn.js`, with `runtime/space/age/fixedPlaces.js`). Only homes within 210 m are worked out, they are left beyond 290 m. Herds roam by the game's clock. A home whose animals he killed stays empty for ten minutes; nothing of it is saved.
+- **Reedwalker**: herds of six, health 120. Runs from whoever comes within 14 m walking or 34 m running (less when he stands still, a quarter more at night), from shots within 140 m and from hunters.
+- **Mirelurk**: health 170. By day alone, in the water, after whoever is in it or beside it. By night in pairs, on land too, and they see further. Opens its jaws 0.55 s before it bites. A bite takes 22 of 100 of the suit. 70 harm drives it off for 12 s. Hunts reedwalkers and comes to dead animals.
+- **Lampkin**: groups of three, health 40. Follows him, comes close when he stands still. Its light goes out when a hunter is near.
 - The suit mends after 4 s without a bite, from empty to whole in 9 s. When it gives out he wakes where he landed and loses nothing.
 - Nothing is saved and the AI is told nothing.
+
+## Studying and taming (owner's yes to the nine rules, 2 January 2027, 18:04)
+Built on the trial page only (`beasts/bonds.js`, `offer.js`, `minds.js` `owned`, `rides`). In the game it comes after the owner has played it.
+1. Each animal has three things to see: resting, eating, and the one thing only it does (the herd fleeing, the mirelurk hunting, the lampkin putting out its light).
+2. You see one by watching for 5 seconds from within 15 metres.
+3. All three seen: your research moves 10 days ahead, once per animal, and you can give it a name.
+4. Only lampkins and reedwalkers. Mirelurks can't be tamed.
+5. You study the animal first. Then you stand still until it comes, and feed it a glowing mushroom, three times, a minute apart.
+6. Running or shooting near it starts the feeding over.
+7. A tame lampkin follows you, and its light goes out when a hunter is near. You can take it home on your ship.
+8. A tame reedwalker can be ridden, faster than you run. It stays in the swamp and waits where you land.
+9. One of each. They can't die; if bitten, they run back to your ship.
+
+Said to the owner: a flight that began within 15 m counts as long as it is watched. Picked: E held 1.5 s feeds, riding 5 and 11 m/s, a hurt one stays at the ship for 30 s, a bite throws him off.
+
+Missing in the game: the research, the lampkin's home, the save, riding and the panels, strings and notice.
 
 ## Picked without being asked
 - Names, looks, sounds, all numbers, and the short tips on the trial page.
 - They keep 8 m off his towns. Nothing hunts him at the rover's wheel or in a talk.
 - Out of a colony he wakes where he came out of it: "You wake in your colony."
-- Each visit begins with new animals. The bar "Your suit". Shooting an animal doesn't count as killing a person.
+- The bar "Your suit". Shooting an animal doesn't count as killing a person.
 
 ## Not done
-- Much of the swamp's land lies 5 to 20 m above the water in the game, and there only lampkins live: herds and hunters need water within 170 m. The ground is `made/special/`'s.
 - The swamp's older animals (`life/wild/scene.js`) are still there beside these.
-- Studying, taming, selling or bringing home; the giant. Speed on a real graphics card, and the walk out of a colony on that world, were not tried.
+- Selling; the giant. Speed on a real graphics card, and the walk out of a colony on that world, were not tried.
