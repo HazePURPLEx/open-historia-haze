@@ -77,6 +77,7 @@ const NEW_UPDATES = [
         { icon: "plane", heading: "It moves", items: [
           "While time runs, planes and ships are on their way, fronts move and night goes over the Earth.",
           "When something happens near you, your people or what you own, it pops up in that place. Press it to get involved, or leave it.",
+          "The big events of the real world pop up in the town they happen in, on the day, wherever you are.",
         ] },
       ],
     }],
