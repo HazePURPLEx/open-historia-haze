@@ -16,7 +16,7 @@ const STEEP = 1, STEP = 0.1, DROP = 0.5, AHEAD = 0.3, LOOK = 1.45;
 const ASIDE = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
 /** `solid`: solid.js; `air`: where there is air, or null for everywhere; `ground(x, z, y)`: how high it is there for somebody whose feet are at y (under a bridge or on it); `sea`: how high the water stands, or sea(x, z) where that isn't the same everywhere; `edge`: how far from the middle the land goes; `gravity`: how hard this world pulls, in metres a second for each second (runtime/space/pull.js); `boost`: how many metres higher a second press of the jump key carries him, once for each jump; 0: he has nothing to do it with. */
 export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () => 0, sea = -1e9, edge = 1e9, gravity = EARTH, boost = 0 }) => {
-  const me = { x, z, y: ground(x, z), turn, up: 0, vx: 0, vz: 0, vy: 0, /** Off the ground. */ air: false, steps: 0, /** For how long his pack still burns, and whether it has for this jump. */ burn: 0, burnt: false };
+  const me = { x, z, y: ground(x, z), turn, up: 0, vx: 0, vz: 0, vy: 0, /** Off the ground. */ air: false, steps: 0, /** How fast he is, 1 as ever, and whether he has no breath left to run (first/body.js). */ pace: 1, tired: false, /** For how long his pack still burns, and whether it has for this jump. */ burn: 0, burnt: false };
   const level = typeof sea === "function" ? sea : () => sea, wet = (px, pz) => ground(px, pz, me.y) < level(px, pz) - WADE; let free = false, pressed = false, climb = 0, narrow = false;
   // What holds him up at x, z when his feet are at y: the ground, or something that stands on it.
   const under = (px, pz, y) => Math.max(ground(px, pz, y), solid.floor ? solid.floor(px, pz, y) : -Infinity);
@@ -49,7 +49,7 @@ export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () =>
     look(right, up) { me.turn += right; me.up = Math.max(-LOOK, Math.min(LOOK, me.up + up)); },
     /** `held`: { ahead, back, left, right, fast, jump }. */
     step(dt, held = {}) {
-      const f = (held.ahead ? 1 : 0) - (held.back ? 1 : 0), r = (held.right ? 1 : 0) - (held.left ? 1 : 0), l = Math.hypot(f, r) || 1, fast = held.fast && f > 0 ? RUN : WALK, s = Math.sin(me.turn), c = Math.cos(me.turn), wx = ((s * f + c * r) / l) * fast, wz = ((-c * f + s * r) / l) * fast, k = 1 - Math.exp(-dt * (me.air ? 3 : 10));
+      const f = (held.ahead ? 1 : 0) - (held.back ? 1 : 0), r = (held.right ? 1 : 0) - (held.left ? 1 : 0), l = Math.hypot(f, r) || 1, fast = (held.fast && f > 0 && !me.tired ? RUN : WALK) * me.pace, s = Math.sin(me.turn), c = Math.cos(me.turn), wx = ((s * f + c * r) / l) * fast, wz = ((-c * f + s * r) / l) * fast, k = 1 - Math.exp(-dt * (me.air ? 3 : 10));
       me.vx += (wx - me.vx) * k; me.vz += (wz - me.vz) * k; if (Math.hypot(me.vx, me.vz) < 0.02) { me.vx = me.vz = 0; }
       const fromX = me.x, fromZ = me.z, dx = me.vx * dt, dz = me.vz * dt, many = Math.ceil(Math.hypot(dx, dz) / STEP); free = loose();
       // (What can't be done straight on is tried sideways, so that a slope or the shore is walked along.)

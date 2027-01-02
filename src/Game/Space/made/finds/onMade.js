@@ -45,6 +45,7 @@ export const createFinds = ({ made, matter, places, walker, ride = null, hue, wi
   return {
     outing, it, storm, sounds, places, get sheltered() { return sheltered; }, /** How hard the picture shakes now, 0 to 1. */ get shakes() { return shakes; },
     /** Everything of it drawn once with `render`, before it is needed. */ warm(render) { for (const mesh of storm.meshes) mesh.visible = true; const { risen, open, blown } = it; Object.assign(it, { risen: 1, open: true, blown: 1 }); show(); lights(); render(); Object.assign(it, { risen, open, blown }); show(); storm.step(0, 0, null); lights(); },
+    /** He is knocked over by something else than the storm: as outing.js has it. */ falls: () => told(outing.falls()),
     /** One moment: gives what happened, by name (outing.js). */
     step(dt) {
       seconds += dt; asks -= dt; if (asks <= 0) { asks = 0.15; sheltered = lee(me.x, me.z, me.y); } const list = told(outing.step(dt, him()));

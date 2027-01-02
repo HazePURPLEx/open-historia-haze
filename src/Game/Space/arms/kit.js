@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Matrix4, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import { FAR, SKY } from "../walk/air.js";
 
-export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11, shard: 12 });
+export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11, shard: 12, /** A suit's glove and sleeve (handShape.js): where a point lies on the flat hand, and not its colour, is what it is given. */ glove: 13 });
 // What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it, `crystal` clear stone with light standing in it, `shard` the same for something that stands up, as a blade does.
 const paint = (color, rough, metal, kind = KIND.metal, wear = 0) => Object.freeze({ color, rough, metal, kind, wear });
 const rgb = (hex) => [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -136,7 +136,7 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}vOwn=position;vN=normal;vTint=tint;vStuff=stuff;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}${lamps ? BESIDE + THROWN : ""}`)
       .replace("#include <color_fragment>", `vec3 an=abs(vN);vec3 o=vOwn*${(1 / size).toFixed(3)};vec2 g=an.y>max(an.x,an.z)?o.xz:an.x>an.z?o.zy:o.xy;vec3 gu=an.x>max(an.y,an.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
-      float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);
+      float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);float relief=0.,shade=1.;
       if(k<.5){float bright=smoothstep(.10,.40,dot(vTint,vec3(.3,.6,.1)))*step(.8,vStuff.y),line=(texture2D(grain,g*vec2(2.3,190.)).r*.6+texture2D(grain,g*vec2(1.1,83.)).r*.4-.5)*mix(1.,.30,bright);vec2 s1=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34),s2=vec2(g.x*.77-g.y*.64,g.y*.77+g.x*.64);float cut=smoothstep(.70,.80,texture2D(grain,s1*vec2(2.3,120.)).r)*smoothstep(.52,.64,texture2D(grain,g*5.3+.2).g)+smoothstep(.72,.82,texture2D(grain,s2*vec2(3.1,140.)+.4).r)*smoothstep(.54,.66,texture2D(grain,g*4.1+.7).r);
       rough_+=.07*(mid.r-.5)+.10*(fine.r-.5)+.26*line*metal_-.10*cut;c*=mix(.93,.97,bright)+mix(.14,.06,bright)*mid.r+.16*line*metal_;c=mix(c,c*1.7+.03,min(1.,cut)*mix(.55,.22,bright)*step(.001,vStuff.w));lean=(fine.ba-.5)*.05+vec2(0.,line*.10*metal_+cut*.06);}
       else if(k<1.5){c*=.86+.28*fine.r;lean=(fine.ba-.5)*.34;rough_+=.12*(mid.r-.5);}
@@ -149,16 +149,41 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
       else if(k<9.5){float r=g.y*330.+4.*(texture2D(grain,g*vec2(.9,3.)).r-.5)*3.+7.*(wide.r-.5),ring=abs(fract(r*.5)-.5)*2.,pore=texture2D(grain,g*vec2(7.,90.)).r;c*=.62+.5*ring+.35*(pore-.5);rough_+=.2*(pore-.5);lean=vec2(0.,(pore-.5)*.25);}
       else if(k<10.5){vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=mix(vec3(.019),vTint/max(max(vTint.r,vTint.g),max(vTint.b,.001))*.027,.45);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
+      else if(k>12.5){
+        // vTint: where it lies on the flat hand, in tenths of a metre; x: 1 on its back to -1 inside; y: how far along a finger, 0 to 3 (0: no finger, -5: the sleeve); w: how open it lies to the light.
+        vec3 p=vTint*100.;float side=vStuff.x,part=vStuff.y,a_=fwidth(side)*.75+.004,ap=fwidth(part)*.75+.002,mm=length(fwidth(p))+1e-4,near=1.-smoothstep(.25,.9,mm);vec2 u=p.xz+vec2(p.y*.6,p.y*.35);metal_=0.;
+        vec4 fold=texture2D(grain,u*.0075),skin_=texture2D(grain,u*.045),hair=texture2D(grain,u*.19);float weave=(sin(u.x*7.)*sin(u.y*7.))*near;
+        if(part<-1.){relief=(fold.r-.5)*1.3+(skin_.g-.5)*.22+weave*.03;c=vec3(.245,.236,.212)*(.84+.32*fold.g)*(1.+weave*.06);rough_=.93;}
+        else{
+          float cap=smoothstep(2.44-ap,2.44+ap,part),in_=max(smoothstep(a_,-a_,side+.04),cap)*smoothstep(7.,5.,p.z),d=(side+.04)*9.5;
+          // Cloth on its back.
+          vec3 cloth=vec3(.205,.198,.180)*(.82+.36*fold.g)*(1.+weave*.07);float h=(fold.r-.5)*.9+(skin_.g-.5)*.16+weave*.03;
+          // Leather inside it: pores, and the lines a hand folds along.
+          vec3 hide=vec3(.047,.039,.032)*(.72+.6*skin_.r);float lines=exp(-pow((p.z+74.+p.x*.28)/1.5,2.))*step(0.,-side)+exp(-pow((p.z+58.-p.x*.42)/1.5,2.))*step(0.,-side);h=mix(h,(skin_.r-.5)*.30+(hair.r-.5)*.12*near-lines*.5,in_);c=mix(cloth,hide,in_);rough_=mix(.92,.60+.18*(skin_.g-.5),in_);
+          // The seam between them and round the caps of the fingers, with its stitches.
+          /* (Between two fingers the place along a finger leaps from one to the other: nothing is sewn there.) */ float one_=smoothstep(.13,.07,fwidth(part)/mm),hand=smoothstep(-1.,-6.,p.z)*smoothstep(26.,36.,length(p-vec3(-31.,-4.,-62.))),cut=exp(-pow(d/.55,2.))*(1.-cap)*hand+exp(-pow((part-2.44)*20./.55,2.))*step(-.04,side)*one_,run=abs(p.z)+abs(p.x)*.6,sew=(smoothstep(.45,.15,abs(abs(d)-1.7))*(1.-cap)*hand)*smoothstep(-.2,.2,sin(run*2.2))*near;h-=cut*.55;c*=1.-.62*cut;c=mix(c,vec3(.30,.285,.25),sew*.75);
+          // Three seams along the back of the hand, and folds across the joints.
+          float back=smoothstep(.45,.75,side)*(1.-step(.3,part)),fan=p.x*(1.+(p.z+20.)*-.0035),rib=(exp(-pow((fan+9.)/.6,2.))+exp(-pow((fan-8.)/.6,2.))+exp(-pow((fan-25.)/.6,2.)))*back*smoothstep(-80.,-74.,p.z)*smoothstep(-18.,-24.,p.z);h-=rib*.5;c*=1.-.45*rib;
+          float q=min(abs(part-1.02),abs(part-2.)),bends=smoothstep(.20,.03,q)*step(.3,part)*one_,crease=pow(.5+.5*sin(part*40.+fold.r*5.+p.x*.15),3.);h-=bends*crease*.42*(1.-.4*in_);c*=1.-.30*bends*crease;
+          // One guard over the knuckles, of hard rubber, with an edge.
+          float gz=(p.z+98.-.0055*(p.x-3.)*(p.x-3.))/14.,gx=(p.x-9.)/40.,g1=min(1.-gz*gz*gz*gz,1.-pow(abs(gx),6.)),ag=fwidth(g1)*.75+.01,gum=smoothstep(.22-ag,.22+ag,g1)*step(.2,side)*step(p.x,48.)*(1.-step(1.,part));c=mix(c,vec3(.024,.025,.027)*(.8+.4*skin_.r),gum);rough_=mix(rough_,.48+.15*(skin_.g-.5),gum);h=mix(h,(skin_.r-.5)*.10,gum);c*=1.-.5*exp(-pow((g1-.20)/.06,2.))*step(.2,side)*step(part,1.);
+          // The strap round the wrist.
+          float az=fwidth(p.z)*.75+.05,strap=smoothstep(8.+az,8.-az,abs(p.z));c=mix(c,vec3(.033,.034,.037)*(1.+.25*sin(p.z*3.4)*near),strap);rough_=mix(rough_,.72,strap);h=mix(h,sin(p.z*3.4)*.06*near,strap);c*=1.-.45*exp(-pow((abs(p.z)-8.6)/.7,2.));
+          relief=h;
+        }
+        // (Dust of the places he walks in, and what one finger takes of the light of another.)
+        c=mix(c,vec3(.20,.13,.09),.16*smoothstep(.45,.8,fold.b*.6+skin_.b*.5));shade=vStuff.w;c*=shade;
+      }
       else{vec3 n=normalize(vNormal),v=normalize(vViewPosition);float f=abs(dot(n,v));vec2 q=k>11.5?vec2(o.y*.8+.5*o.z,o.z*.62-.9*abs(o.x)-.10*o.y):vec2(o.z+.3*o.x,o.y-.8*abs(o.x)),off=(v.xy-n.xy*f)*.35,e=cells(q*vec2(15.,42.)+off*1.6+(mid.rg-.5)*.5),d=cells(q*vec2(34.,70.)+off*3.+7.);c=vTint*(.10+.12*e.y);lean=vec2(e.y-.5,d.y-.5)*.07;lit=glow*vTint*(.30+1.15*e.y*e.y+1.3*exp(-e.x*26.)+.35*exp(-d.x*30.)+1.1*pow(1.-f,3.));lit+=glow*.35*pow(e.y,6.);if(k>11.5)lit*=.62;}
-      float worn=vStuff.w*smoothstep(.56,.74,texture2D(grain,g*31.).r*.5+fine.r*.3+mid.r*.25);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
+      float worn=k>12.5?0.:vStuff.w*smoothstep(.56,.74,texture2D(grain,g*31.).r*.5+fine.r*.3+mid.r*.25);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
       float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5||k>8.5&&k<9.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*mix(.2,.03,metal_));}
       diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(rough_,.04,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=lit;${lamps ? "if(k<4.5||k>5.5)totalEmissiveRadiance+=beside(normal,diffuseColor.rgb,roughnessFactor,metalnessFactor)+thrownBack(normal,normalize(vViewPosition),diffuseColor.rgb,roughnessFactor,metalnessFactor)*(1.-.85*airy.x);" : ""}`)
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));if(k>12.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float to=length(sx)/max(1e-5,length(dFdx(vTint))*100.),det=dot(sx,r1);vec2 dh=clamp(vec2(dFdx(relief),dFdy(relief))*to,-length(sx)*1.2,length(sx)*1.2);normal=normalize(abs(det)*normal-sign(det)*(dh.x*r1+dh.y*r2));}").replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=lit;${lamps ? "if(k<4.5||k>5.5)totalEmissiveRadiance+=beside(normal,diffuseColor.rgb,roughnessFactor,metalnessFactor)+thrownBack(normal,normalize(vViewPosition),diffuseColor.rgb,roughnessFactor,metalnessFactor)*(1.-.85*airy.x);" : ""}`)
       .replace("void main() {", "uniform mat3 normalMatrix;vec3 normalMatrix_(vec3 v){return normalMatrix*v;}\nvoid main() {");
     if (far) s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   };
-  m.customProgramCacheKey = () => `arm-stuff-${size}-${far}-${lamps}`; m.glow = glow;
+  m.customProgramCacheKey = () => `arm-stuff-13-${size}-${far}-${lamps}`; m.glow = glow;
   m.shineFrom = (list) => { const mid = ({ a, b }) => a.map((v, k) => (v + b[k]) / 2), kept = []; for (const one of [...list].sort((a, b) => b.big - a.big)) { const at = mid(one); if (kept.length < LAMPS && !kept.some((had) => Math.hypot(...mid(had).map((v, k) => v - at[k])) < 0.012 + Math.min(0.02, had.r * 0.6))) kept.push(one); } near.lampMany.value = kept.length; kept.forEach(({ a, b, r, colour }, n) => { near.lampA.value.set([...a, r], n * 4); near.lampB.value.set([...b, 0.005 + r * 1.3], n * 4); near.lampC.value.set(colour, n * 3); }); };
   m.standsAt = (group) => near.toGun.value.copy(group.matrixWorld).invert(); return m;
 };

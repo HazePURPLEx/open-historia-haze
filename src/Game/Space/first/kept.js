@@ -1,8 +1,8 @@
 /*! Open Historia — first person: what he can take in his hand, and the wheel he picks it from © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Pure: no picture, no keys. What is carried is its host's ([{ id, sort: "tool" | "weapon" | "power", name, … }]); here is only which of it is in his hand, and which the wheel points at.
+// Pure: no picture, no keys. What is carried is its host's ([{ id, sort: "tool" | "weapon" | "power" | "food", name, … }]); here is only which of it is in his hand, and which the wheel points at.
 
 /** The order they lie in round the wheel. */
-export const SORTS = Object.freeze(["tool", "weapon", "power"]);
+export const SORTS = Object.freeze(["tool", "weapon", "power", "food"]);
 export const MOST = 11; /* (Beside the empty hands.) */
 const DEAD = 26, FAR = 90; /* (How far the mouse goes from the middle before it points at something, and how far it is followed, in points.) */
 /** `takes(item)`: he takes that, or nothing (null); false: he can't just now. */
@@ -16,7 +16,7 @@ export const createKept = ({ items = [], takes = () => {} } = {}) => {
     has(list) { all = sorted(list); if (now) { const same = find(now.id); if (same) now = same; else { now = null; takes(null); } } if (last) last = find(last.id); },
     take: (id) => take(id ? find(id) : null), /** Back to what he held before. */ back: () => take(last),
     /** The number keys: 1 is the first of them; the same number again puts it away. */ nth(n) { const item = all[n - 1]; return item ? take(item === now ? null : item) : false; },
-    /** The mouse wheel: the next or the one before, never the empty hands. */ step(way) { if (!all.length) return false; const k = all.indexOf(now), many = Math.min(all.length, MOST); return take(all[k < 0 ? (way > 0 ? 0 : many - 1) : (k + Math.sign(way) + many) % many]); },
+    /** The mouse wheel: the next or the one before, never the empty hands and nothing to eat. */ step(way) { const own = all.slice(0, MOST).filter((one) => one.sort !== "food"), many = own.length; if (!many) return false; const k = own.indexOf(now); return take(own[k < 0 ? (way > 0 ? 0 : many - 1) : (k + Math.sign(way) + many) % many]); },
     opens() { open = true; x = y = 0; at = -1; },
     /** The mouse has moved by so many points while it is open. */
     points(dx, dy) { if (!open) return; x += dx; y += dy; const l = Math.hypot(x, y); if (l > FAR) { x *= FAR / l; y *= FAR / l; } const many = ring().length; if (l >= DEAD) at = Math.round((Math.atan2(x, -y) / (Math.PI * 2)) * many + many) % many; },
