@@ -27,12 +27,28 @@ const BOTH = {
   palm: [limb(P(-34, -32, -30), P(-34, -40, -78), 13, 17), limb(P(-36, -52, -34), P(-36, -54, -84), 13, 17), limb(P(-35, -74, -40), P(-36, -68, -86), 12, 16)],
   wrist: [P(-38, -56, -92), P(-52, -72, -134)], arm: [P(-56, -78, -142), P(-150, -190, -420)], back: [-1, 0, 0],
 };
-const lin = (hex) => [1, 3, 5].map((k) => (parseInt(hex.slice(k, k + 2), 16) / 255) ** 2.2), GLOVE = lin("#454a50"), PALM = lin("#1b1c1e"), mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+// What is sewn on the back of it: a guard over the knuckles, a plate on the hand, and a pad on the first two bones of each finger.
+const padsOf = ({ joints }) => [limb(P(-31, 9, 23), P(-9, 12, 33), 8, 9), limb(P(-9, 12, 33), P(28, 11, 31), 9, 8.4), limb(P(-10, 11, -24), P(9, 12, -24), 12, 13), ...joints.slice(0, 4).flatMap((row, n) => [0, 1].map((k) => { const a = row[k], c = row[k + 1], d = a.map((v, i) => c[i] - v), ref = [0, 1, -0.6], along = d.reduce((sum, v, i) => sum + v * ref[i], 0) / d.reduce((sum, v) => sum + v * v, 0), up = ref.map((v, i) => v - d[i] * along), l = Math.hypot(...up), at = (t) => a.map((v, i) => v + d[i] * t + (up[i] / l) * (n === 3 ? 3.6 : 4.4)); return limb(at(k ? 0.24 : 0.36), at(0.74), n === 3 ? 6 : 6.8, n === 3 ? 5.6 : 6.3); }))];
+// An empty left hand that goes out to something: flat and open to lay on it, or closing round it. 0 is the middle of the palm, which looks down; the fingers go forwards.
+const freed = (row) => { const own = { ...row, fingers: row.joints.map((one, n) => finger(one, [9.2, 9.4, 9.1, 8.2, 10.4][n])) }; own.pads = padsOf(own); return own; };
+const FREE = {
+  open: freed({
+    joints: [[P(28, 1, 34), P(33, 4, 66), P(35, 3, 92), P(36, -1, 112)], [P(9, 3, 38), P(11, 7, 75), P(12, 6, 104), P(12, 2, 126)], [P(-10, 2, 36), P(-12, 6, 71), P(-14, 5, 98), P(-15, 1, 118)], [P(-28, -1, 30), P(-34, 2, 56), P(-38, 1, 76), P(-41, -2, 92)], [P(26, -8, -32), P(46, -12, -6), P(60, -12, 20), P(68, -11, 40)]],
+    palm: [limb(P(26, 0, 32), P(14, -3, -42), 13.5, 17), limb(P(8, 1, 36), P(6, -2, -46), 14, 18), limb(P(-11, 0, 34), P(-4, -2, -46), 13.5, 18), limb(P(-27, -2, 28), P(-12, -3, -42), 12.5, 17)],
+    wrist: [P(0, -4, -52), P(-2, -7, -84)], arm: [P(-3, -8, -84), P(-46, -44, -430)], back: [0, 1, 0], reach: [[-62, -72, -142], [90, 34, 40]],
+  }),
+  grasp: freed({
+    joints: [[P(28, 1, 34), P(33, -2, 66), P(33, -24, 82), P(30, -44, 74)], [P(9, 3, 38), P(11, 1, 74), P(11, -24, 92), P(10, -47, 82)], [P(-10, 2, 36), P(-12, -1, 70), P(-12, -25, 86), P(-10, -45, 75)], [P(-28, -1, 30), P(-33, -4, 54), P(-33, -24, 66), P(-29, -40, 55)], [P(26, -8, -32), P(42, -24, -4), P(40, -42, 22), P(30, -52, 42)]],
+    palm: [limb(P(26, 0, 32), P(14, -3, -42), 13.5, 17), limb(P(8, 1, 36), P(6, -2, -46), 14, 18), limb(P(-11, 0, 34), P(-4, -2, -46), 13.5, 18), limb(P(-27, -2, 28), P(-12, -3, -42), 12.5, 17)],
+    wrist: [P(0, -4, -52), P(-2, -7, -84)], arm: [P(-3, -8, -84), P(-46, -44, -430)], back: [0, 1, 0], reach: [[-62, -72, -142], [90, 34, 40]],
+  }),
+};
+const lin = (hex) => [1, 3, 5].map((k) => (parseInt(hex.slice(k, k + 2), 16) / 255) ** 2.2), GLOVE = lin("#454a50"), PALM = lin("#1b1c1e"), PAD = lin("#222427"), mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 const SLEEVE = { color: "#8f8d85", rough: 0.92, metal: 0, kind: KIND.cloth, wear: 0 }, BAND = { color: "#a4542a", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.3 };
-const gloveOf = function* ({ fingers, palm, wrist, back }) {
-  const wrists = limb(...wrist, 25, 25), far = (x, y, z) => { let d = 1e3; for (const one of palm) d = melt(d, one(x, y, z), 14); let f = 1e3; for (const one of fingers) f = melt(f, one(x, y, z), 1.6); return melt(melt(d, f, 7), wrists(x, y, z), 16); };
-  const dress = (x, y, z, n) => { const t = Math.max(0, Math.min(1, (n[0] * back[0] + n[1] * back[1] + n[2] * back[2] + 0.35) / 0.3)); return { tint: mixed(PALM, GLOVE, t), stuff: [0.84, 0, t > 0.5 ? KIND.cloth : KIND.polymer, 0] }; };
-  const lo = [0, 1, 2].map((k) => Math.min([-50, -104, -44][k], ...wrist.map((p) => p[k] - 28))), hi = [0, 1, 2].map((k) => Math.max([50, 44, 60][k], ...wrist.map((p) => p[k] + 28))); return yield* growing(far, lo, hi, 2.6, dress, 0.001);
+const gloveOf = function* ({ fingers, palm, wrist, back, pads = null, reach = null }) {
+  const wrists = limb(...wrist, 25, 25), far = (x, y, z) => { let d = 1e3; for (const one of palm) d = melt(d, one(x, y, z), 14); let f = 1e3; for (const one of fingers) f = melt(f, one(x, y, z), 1.6); const own = melt(melt(d, f, 7), wrists(x, y, z), 16); return pads ? melt(own, padded(x, y, z), 1.2) : own; }, padded = (x, y, z) => { let d = 1e3; for (const one of pads) d = Math.min(d, one(x, y, z)); return d; };
+  const dress = (x, y, z, n) => { if (pads && padded(x, y, z) < 0.55) return { tint: PAD, stuff: [0.58, 0, KIND.polymer, 0] }; const t = Math.max(0, Math.min(1, (n[0] * back[0] + n[1] * back[1] + n[2] * back[2] + 0.35) / 0.3)); return { tint: mixed(PALM, GLOVE, t), stuff: [0.84, 0, t > 0.5 ? KIND.cloth : KIND.polymer, 0] }; };
+  const lo = [0, 1, 2].map((k) => Math.min([-50, -104, -44][k], ...wrist.map((p) => p[k] - 28))), hi = [0, 1, 2].map((k) => Math.max([50, 44, 60][k], ...wrist.map((p) => p[k] + 28))); if (reach) for (let k = 0; k < 3; k += 1) { lo[k] = Math.min(lo[k], reach[0][k]); hi[k] = Math.max(hi[k], reach[1][k]); } return yield* growing(far, lo, hi, 2.6, dress, 0.001);
 };
 // The sleeve of the suit, in soft folds, and the ring where the glove locks on to it.
 const sleeveOf = ({ arm }) => {
@@ -46,10 +62,12 @@ const sleeveOf = ({ arm }) => {
 // (To shape them takes a while, so it is done once: they are the same hands wherever he goes.)
 const shaped = new Map(), shaping = function* (row) { if (shaped.has(row)) return; const glove = yield* gloveOf(row); yield; shaped.set(row, [glove, sleeveOf(row)]); }, shapesOf = (row) => { for (const work = shaping(row); !work.next().done;); return shaped.get(row); };
 /** Shapes them ahead of time, one after the other, for whoever has a moment for it before he is on foot. */
-export const readyHands = function* () { for (const row of [RIGHT, UNDER, BOTH]) { yield* shaping(row); yield; } };
+export const readyHands = function* () { for (const row of [RIGHT, UNDER, BOTH, FREE.open, FREE.grasp]) { yield* shaping(row); yield; } };
 /** Where the right sleeve begins, and the way it runs from there, in metres: for whoever bends the wrist. */
 export const WRIST = Object.freeze({ at: RIGHT.arm[0].map((v) => v / 1000), way: RIGHT.arm[1].map((v, k) => v - RIGHT.arm[0][k]) });
 export const createHands = (stuff) => {
   const own = [], hang = (row) => { const group = new Group(); for (const shape of shapesOf(row)) { const mesh = new Mesh(shape, stuff); own.push(shape); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); } return group; };
   return { right: hang(RIGHT), left: { under: hang(UNDER), both: hang(BOTH), /** (What is held in one hand.) */ none: new Group() }, dispose() { for (const one of own) one.dispose(); } };
 };
+/** The empty left hand: { open, grasp }, each a group; 0 is the middle of its palm. (first/reach.js moves it.) */
+export const createFreeHand = (stuff) => Object.fromEntries(Object.entries(FREE).map(([name, row]) => { const group = new Group(); for (const shape of shapesOf(row)) { const mesh = new Mesh(shape, stuff); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); } return [name, group]; }));

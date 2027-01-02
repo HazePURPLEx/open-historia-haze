@@ -3,6 +3,7 @@
 import { Group, Mesh } from "three";
 import { BLADES, PLAIN_SWORD } from "./blades.js";
 import { CUTTER } from "./cutter.js";
+import { SCANNER } from "./scanner.js";
 import { EDGES } from "./edges.js";
 import { builder, KIND, oblong, soft } from "./kit.js";
 import { LASER } from "./laser.js";
@@ -109,7 +110,7 @@ const BEAM = () => {
 };
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, nuke: NUKE, blade: PLAIN_SWORD });
 // What he holds that is no weapon.
-const TOOLS = Object.freeze({ cutter: CUTTER });
+const TOOLS = Object.freeze({ cutter: CUTTER, scanner: SCANNER });
 // The looks that are built here, like our own makes, and not read from a file.
 const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES, laser: LASER });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
