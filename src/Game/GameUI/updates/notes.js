@@ -123,6 +123,7 @@ const NEW_UPDATES = [
         "They turn round, and offer to buy the land instead. You can still say no.",
         "A house of the Hurn that names a price leaves you alone.",
         "With a power that brings luck, such as Fortune Thread, a bluff is always believed.",
+        "The page of each alien people you meet says what they want, and your last order says what came of your answer to a rival.",
       ],
     }],
   },
@@ -326,7 +327,6 @@ const NEW_UPDATES = [
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
           "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
           "The Hurn may come for tribute once you have met them.",
-          "The page of each people you meet says what they want.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [
           "Borrow from them on their own page in space, once you have met them.",
