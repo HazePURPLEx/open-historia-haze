@@ -59,6 +59,9 @@ import { LiveButtons, LiveDate, LiveNews, useLiveSpeed } from "../Live/LiveTime.
 const LazySpaceTime = React.lazy(() => import("../Space/SpaceTime.jsx"));
 import { awayPageOn, whatChangedOn } from "../../runtime/whatChanged.js";
 import { dayThatStops, daysBefore, voteCards } from "../../runtime/votes.js";
+import { DUE } from "../../runtime/dueStops.js";
+import { withRule } from "../../runtime/rules/builtIn.js";
+import { ruleHolds } from "../../runtime/rules/numbers.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { isSceneInProgress } from "../AI/interactiveRewind.js";
 const LazyInteractiveTranscript = React.lazy(() => import("./interactive.jsx").then(module => ({ default: module.InteractiveTranscript })));
@@ -1045,6 +1048,16 @@ const RequestsTodayCaption = () => {
 // (A skip further down the list asks at the top of it: brought to where he can see it, or his press seems to do nothing.)
 const bringIntoView = (node) => node?.scrollIntoView?.({ block: "nearest" });
 
+// Whether time stops by itself for what falls due (runtime/dueStops.js), a skip as much as time that runs: the rule on the Rules & AI page, here as a switch.
+const selectBuiltIn = (world) => world?.builtInRules ?? "";
+const DueSwitch = ({ disabled }) => {
+    const builtInRules = useRuntimeState("world", selectBuiltIn), on = ruleHolds({ builtInRules }, DUE);
+    return <label className="oh-tap-row oh-tl-note" style={{ alignItems: "center", color: "#e4e4e7", cursor: disabled ? "default" : "pointer", display: "flex", fontSize: "0.74rem", gap: "0.5rem", lineHeight: 1.35, marginTop: "0.6rem", width: "12.5rem" }}>
+        <input type="checkbox" checked={on} disabled={disabled} onChange={() => void mutateWorldState((world) => ({ ...world, builtInRules: withRule(world, DUE, on ? "" : null) })).catch(() => { /* left as it was */ })} />
+        <span>Stop when something of yours falls due</span>
+    </label>;
+};
+
 const JumpNode = ({ isLoading, opt, onJump }) => {
     const [hovered, setHovered] = useState(false);
 
@@ -1452,6 +1465,8 @@ const TimelineSkipPanel = ({
     undoCount,
     votes = [],
     stepInAt = null,
+    // Whether his days can stop the clock at all (a game about one person).
+    hasDue = false,
 }) => {
     const [customValue, setCustomValue] = useState("");
     const [customUnit, setCustomUnit] = useState("days");
@@ -1724,7 +1739,7 @@ const TimelineSkipPanel = ({
             <div>In a shared game the host's timer ends each round, or enough players pressing Ready on the round bar at the top.</div>
             </div>
             </>
-        ) : space?.stopped ? spaceTime : (
+        ) : space?.stopped ? <>{spaceTime}<DueSwitch disabled={blocked} /></> : (
         <>
         {asking && !blocked && (
             <div ref={bringIntoView} role="alertdialog" className="oh-tl-plan" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
@@ -1888,6 +1903,7 @@ const TimelineSkipPanel = ({
             Lands on {customLanding}
             </div>
         )}
+        {hasDue && <DueSwitch disabled={blocked} />}
         {spaceTime}
         <RequestsTodayCaption />
         </>
@@ -4121,6 +4137,7 @@ const DateWidget = ({
         space={inSpace && (worldState.hisSpace.age.him || earthStopped || leftOn) ? { world: worldState, stopped: Boolean(earthStopped), left: leftOn, press: runInSpace } : null}
         lengthOf={lengthOf}
         stop={stop}
+        hasDue={hasVotes}
         topOffset={topOffset}
         undoCount={undoCount}
         votes={votes}

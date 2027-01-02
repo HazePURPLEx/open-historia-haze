@@ -85,6 +85,39 @@ const NEW_UPDATES = [
       button: "To the front",
     }],
   },
+  // Space/zoom/ (lanesOn.js, othersOn.js, lean.js, goodsShown.js), Space/send/, Space/galaxy/Dark.jsx, runtime/space/map/, runtime/dueStops.js
+  {
+    id: "2027-01-lanes-between-the-stars",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "starLanes",
+      title: "Lanes between the stars",
+      lead: "The map of space now reads like a chart: seen from straight above, with lanes from star to star, and dark wherever nobody of yours has been.",
+      sections: [
+        { icon: "map", heading: "A galaxy to find", items: [
+          "Only the nearest stars are known at first. Each place you reach brings its neighbours to light, and a people you meet shows you where it lives.",
+          "Lanes join the stars. Far out lie older roads, and nobody knows who built them.",
+          "Point at a star to see its lanes. Its card lists where they lead.",
+        ] },
+        { icon: "ship", heading: "Left picks, right sends", items: [
+          "Press a ship or a fleet with the left button to pick it, then a world with the right button to send it there.",
+          "Looking at a planet no longer sends anything to it.",
+          "The line of the way stays until the ship arrives, and Stop ends the trip at the nearest world.",
+        ] },
+        { icon: "eye", heading: "Yours is gold, and only yours", items: [
+          "Gold on the map is what is yours and nothing else. Other countries' bases and flags keep their own colours.",
+          "\"You are here\" and \"Find me\" follow you wherever you are.",
+          "Tilt leans the map, Flat lays it down again, and Goods shows or hides who has plenty and who lacks.",
+        ] },
+        { icon: "calendar", heading: "Time waits for you", items: [
+          "Time stops by itself on the last day of a job you took, when a deal asks something of you, on the day you meet somebody and when you arrive.",
+          "It works while time runs, and a long skip stops for it too, except for a meeting, which it asks you about first.",
+          "You can turn it off in the Timeline.",
+        ] },
+      ],
+    }],
+  },
   // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
   {
     id: "2027-01-payday",
