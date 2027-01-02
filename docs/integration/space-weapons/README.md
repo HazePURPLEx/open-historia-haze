@@ -54,7 +54,7 @@ The owner turned the first ones down on 28 December (a warship with a blue laser
 The owner looks for models to replace the ones made of plates. On 28 December they saw the first one in the game and found it "very blurry": a scan's own surface can't fill a screen. **So a found model gives a weapon its outline, and the weapon is built anew as shape:**
 
 1. Look at the model from the front, back, sides and above, and read off its outline: how wide, how low and how high it is, every so far along.
-2. Build it with `src/Game/Space/weapons/look/forge.js`: faces clad with plates that are cut up by chance (`clad`, `loft`), decks and rows of windows, louvres, machines, guns, spires, blades, pipes, turned pieces. Sizes are in metres. `dreadnought.js` is the example: three shapes (two halves of the bow, the stern) and the machine that holds the beam. About 780,000 triangles from near by, 330,000 on a map, made in under a second and once only.
+2. Build it with the Fate Engine's `src/Game/Space/made/ships/forge.js` (its surface and light: `armour.js`, its shade on itself: `ownShade.js`): faces clad with plates that are cut up by chance (`clad`, `loft`), decks and rows of windows, louvres, machines, guns, spires, blades, pipes, turned pieces. Sizes are in metres. `dreadnought.js` is the example: three shapes (two halves of the bow, the stern) and the machine that holds the beam. About 780,000 triangles from near by, 330,000 on a map, made in under a second and once only.
 3. Its metal (`armour` there) is worked out in the shader: lines, tones, rivets and window panes, each of which fades out before it gets finer than a dot. No picture is fetched.
 4. `src/Game/Space/weapons/bodies.js` says where it lies, which parts open, where the fire and the engines are and what a ship can't fly through. How long it is stays in `src/runtime/space/shipSizes.js`. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
 
@@ -120,3 +120,17 @@ Not tried: a real graphics card, speed, Reduce motion on the screen, building on
 - The Flare Hook and the Listening Dark can stand by a world, so they are seen from a ship. Weapons at one world keep clear of one another (`taken` in `fly/arms.js`).
 - Next, looks only: the gun towers of the Rookery and the Errant Moon, still a scan; then the Mirror Shore and the Long Winter.
 - Not tried: a real graphics card's speed.
+
+## On the bridge of a superweapon (29 December 2026)
+
+"Take control" on a superweapon's card seats the player on its bridge. Ten of the twelve can be flown (`weaponHelm.js` `FLOWN`); the Errant Moon and the Mirror Shore can't.
+
+- `src/runtime/space/age/weaponHelm.js`: the helm, with the same interface as the one of a fleet (`helm.js`). `canTake` says who can be taken over. A Falling Legion down in a war and a Long Winter before a world are called off first.
+- `src/Game/Space/fly/weaponCraft.js`: each body as a ship: which end is its nose, where the bridge is, what it has to point at (`aims`), and how it looks while it fills and works (`wears`).
+- `src/Game/Space/fly/scene.js`: `targeted` (what the bow points to), `trigger` (the Sunderer, through `blast.js`), `doing` (the others, through `deed.js`).
+- `src/Game/Space/fly/deed.js`: fills with power, asks `give` for the order, and plays what happens. Over a world that is the act of the map (`weapons/acts.js`) without its weapon (`bare`).
+- `src/Game/Space/weapons/bridgeSaid.js`: the words before it, and the order. It calls the same functions of `weapons.js` as the cards, so price, months, limits and Undo are the same. Tests: `bridgeSaid.test.js`.
+
+What takes months only begins when the player fires. In Dev mode it is done, and seen, at once.
+
+Everything chosen without being asked is in the list "superweapons-unasked", points 21 to 36.

@@ -55,7 +55,7 @@ const About = ({ item, busy, change }) => {
       </label>}
       {!drugOfItem(item) && <label>It is something to
         <select value={takes} disabled={busy} onChange={(event) => void say(event.target.value, event.target.value === "smoke" ? 20 : event.target.value === "drink" ? 1 : 1).then(() => setPer(event.target.value === "smoke" ? "20" : "1"))}>
-          <option value="">Neither drink nor smoke</option><option value="drink">Drink</option><option value="smoke">Smoke</option>
+          <option value="">None of these</option><option value="drink">Drink</option><option value="smoke">Smoke</option><option value="food">Eat</option>
         </select>
       </label>}
       {takes && !drugOfItem(item) && <label>How many in a full one
@@ -161,7 +161,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
         {!locked && <div className="oh-things-press">
           <button type="button" disabled={busy} data-in={inIt ? "" : undefined} onClick={press}>{words[inIt ? 0 : 1]}</button>
           {take && (item.carried || item.wearing) && <button type="button" disabled={busy} onClick={() => void writeWorld((w) => { const out = takeOne(w, item.id, date); if (out.problem) throw new Error(out.problem); return out.world; })}>{take}</button>}
-          {take && (item.carried || item.wearing) && <button type="button" aria-expanded={sharing === item.id} onClick={() => { setAbout(""); setSharing((was) => (was === item.id ? "" : item.id)); }}>Share with a friend</button>}
+          {take && takesOf(item) !== "food" && (item.carried || item.wearing) && <button type="button" aria-expanded={sharing === item.id} onClick={() => { setAbout(""); setSharing((was) => (was === item.id ? "" : item.id)); }}>Share with a friend</button>}
           {opens && <button type="button" onClick={() => { setAt(bagKey(item)); setAbout(""); }}>Open it</button>}
           <button type="button" data-quiet="" aria-expanded={about === item.id} onClick={() => { setSharing(""); setAbout((was) => (was === item.id ? "" : item.id)); }}>{about === item.id ? "Close" : "Change"}</button>
         </div>}

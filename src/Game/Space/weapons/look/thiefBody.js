@@ -2,7 +2,7 @@
 // A town-sized rig that hangs over a world: a heavy ring of armour, six great arms, and in the middle a shaft with the works that draw the world's heart up through it. All of it is shape (forge.js).
 // In its own frame it is 2.1 across, y is up and the world lies below; `THIEF_ACROSS` lengths are 3,600 metres.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS, way } from "./forge.js";
+import { forge, IS, way } from "../../made/ships/forge.js";
 
 export const THIEF_ACROSS = 2.1;
 const METRE = THIEF_ACROSS / 3600, UP = [0, 1, 0], DOWN = [0, -1, 0], ARMS = 6, SIDES = 48, made = new Map(), TURN = Math.PI * 2;

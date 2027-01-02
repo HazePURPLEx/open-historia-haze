@@ -15,10 +15,10 @@ export const DOORS = Object.freeze({
   power: ({ place, tab, person, way }) => openPower({ place, tab, person, way }),
   you: ({ tab }) => openCharacterTab(tab),
   business: ({ tab, one }) => openCharacterTab(tab, one),
-  people: ({ tab, name, who }) => openPeople({ tab, name, who }),
+  people: ({ tab, name, who, find }) => openPeople({ tab, name, who, find }),
   plan: ({ tab }) => openPlan(tab),
   // His phone, on one of its apps, or on what he and somebody have said.
-  phone: ({ app, who }) => openPhoneAt({ app, who }),
+  phone: ({ app, who, at }) => openPhoneAt({ app, who, at }),
   science: ({ tab, find }) => openScience(tab, find),
   // (An event has another id once its turn is written, and is gone with a turn undone: the events are opened all the same.)
   events: ({ event }) => showEventOnTimeline(event, { open: true }),

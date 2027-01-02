@@ -33,8 +33,8 @@ export const followPersonRequests = (panel, open) => {
 };
 
 // The People screen: one of its pages (people/model.js TABS), or somebody's own, by their name or, of one he hasn't met, by `who`
-// (people/strangers.js). `add`: the form for somebody new, `name` written in it.
-export const openPeople = ({ tab = "", name = "", who = "", add = false } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who), ...(add ? { add: true } : {}) });
+// (people/strangers.js). `add`: the form for somebody new, `name` written in it. `find`: what stands in "Find somebody", his to change.
+export const openPeople = ({ tab = "", name = "", who = "", add = false, find = "" } = {}) => ask("people", { tab: clean(tab), name: clean(name), who: clean(who), ...(clean(find) ? { find: clean(find) } : {}), ...(add ? { add: true } : {}) });
 // (By the trail, so that Back is what he pressed their name on.)
 export const openPersonPage = (name) => { if (clean(name) && !goTo({ screen: "people", name: clean(name) })) openPeople({ name }); };
 // His week on Plan, waiting for him to pick when he sees them: { what, kind, with }. (By the trail, so that Back is their page again.)
@@ -49,9 +49,10 @@ export const openTextsWith = (person) => {
 };
 // What goes with it, till the phone is told. (A Back to a conversation has no draft of its own, and never rings anybody.)
 let said = null;
-export const openPhoneAt = ({ app = "", who = "" } = {}) => {
+// `at`: the shop on the map he is in, { name, sells } (phoneShop.jsx).
+export const openPhoneAt = ({ app = "", who = "", at = null } = {}) => {
   const detail = said?.author === who ? said : { author: who, role: "", draft: "", fromDraft: "" };
   said = null;
   const texting = who && (app === "text" || app === "call");
-  window.dispatchEvent(new CustomEvent(texting ? "oh:text-person" : "oh:phone-app", { detail: texting ? detail : { app: clean(app), who: clean(who) } }));
+  window.dispatchEvent(new CustomEvent(texting ? "oh:text-person" : "oh:phone-app", { detail: texting ? detail : { app: clean(app), who: clean(who), ...(at ? { at } : {}) } }));
 };

@@ -2,7 +2,8 @@
 // A round foot, an armoured house on it that turns, and four long barrels, two over two. All of it is shape (forge.js); as large as 1 it is 150 metres wide.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { many } from "../../works/real/kit.js";
-import { armour, forge, IS } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { forge, IS } from "../../made/ships/forge.js";
 
 let shape = null;
 const build = () => {

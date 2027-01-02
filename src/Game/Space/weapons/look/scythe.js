@@ -2,13 +2,13 @@
 // A curved blade that flies along +x over a world (below, along -y): its body is built in scytheBody.js. `charge`: how hot its edge is; with `reach`, how far down the ground is, the heat between the two is seen.
 import * as THREE from "three";
 import { ADDED, NOISE, plain } from "../../works/real/kit.js";
-import { metal, shadowed, threads } from "./large.js";
+import { metal, OVER_WORLD, shadowed, threads } from "./large.js";
 import { bases, ended } from "./plates.js";
 import { EDGE, scytheShape } from "./scytheBody.js";
 
 const at = (a, r) => [Math.sin(a) * r, EDGE.y - Math.cos(a) * r, 0], KM = 105;
 export const createScythe = ({ metres = 0 } = {}) => {
-  const { all, own } = bases(metres), charge = { value: 1 }, reach = { value: 0 }, fine = metres > 0, shadow = shadowed(all, { reach: 1.25, size: fine ? 2048 : 1024 });
+  const { all, own } = bases(metres), charge = { value: 1 }, reach = { value: 0 }, fine = metres > 0, shadow = shadowed(all, { reach: 1.25, size: fine ? 2048 : 1024, bounce: OVER_WORLD });
   const body = plain(scytheShape(fine), metal(all, shadow, { pale: fine ? 1.15 : 1.7, warm: true, charge, more: `{ float in_ = (${EDGE.r.toFixed(4)} - length(o.xy - vec2(0., ${EDGE.y.toFixed(4)}))) * ${KM.toFixed(1)}, front_ = smoothstep(.71, .19, o.x); own += charge * mix(vec3(1.5, .30, .03), vec3(1.8, 1.1, .45), exp(-max(in_, 0.) / .7)) * (exp(-max(in_, 0.) / 1.1) * 1.6 + exp(-max(in_, 0.) / 3.4) * .5) * step(-.3, in_) * step(o.y, .4) * front_ * (.7 + .6 * cloudy(vec3(o.xy * 150., seconds * .6), 4)); }` }));
   const rim = Array.from({ length: 130 }, (_, n) => { const a = -0.6 + (1.9 * n) / 130, b = -0.6 + (1.9 * (n + 1)) / 130; return { a: at(a, EDGE.r + 0.001), b: at(b, EDGE.r + 0.001), wide: 0.032, much: 1.25 * Math.min(1, (1.3 - a) * 1.5), tint: [1, 0.46, 0.1] }; }), edge = threads(all, rim, { on: charge });
   // The curtain of heat between its edge and the ground.

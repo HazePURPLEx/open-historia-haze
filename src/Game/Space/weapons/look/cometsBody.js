@@ -1,7 +1,7 @@
 /*! Open Historia — what drives the Comet Rain, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Round each comet lies a belt of armour on pylons sunk in the ice, and on the side it is driven from stands an engine as large as a town block, held by four heavy struts. All of it is shape (forge.js).
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS, way } from "./forge.js";
+import { forge, IS, way } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 
 /** The three: where the middle of each is, how large, and how it leans. `OUT`: the way their engines lie. */

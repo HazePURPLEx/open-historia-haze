@@ -111,10 +111,10 @@
 .oh-near-tool:focus-visible { outline: 2px solid #d6a54b; outline-offset: 1px; }
 .oh-near-tool > i { background: currentColor; border-radius: 1px; height: 2px; width: .85rem; }
 .oh-near-tool .oh-icon { height: 1.05rem; width: 1.05rem; }
-.oh-space-map[data-clear] > aside > .oh-card-tools ~ :is(h2, .oh-near-ship) { pointer-events: none; position: relative; z-index: 3; }
+.oh-space-map[data-clear] > aside > .oh-card-tools ~ :is(h2, .oh-near-ship), .oh-space-map[data-clear] > aside > .oh-card-tools + .oh-works > h2 { pointer-events: none; position: relative; z-index: 3; }
 .oh-space-map[data-clear] > aside > :is(.oh-near-says, .oh-near-brings), .oh-space-map[data-clear] > aside .oh-fold-strip { cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
-.oh-space-map[data-clear] > aside > .oh-card-tools ~ h2 { padding-right: 3.7rem; }
-.oh-space-map[data-clear] > aside[data-moved] > .oh-card-tools ~ h2 { padding-right: 5.6rem; }
+.oh-space-map[data-clear] > aside > .oh-card-tools ~ h2, .oh-space-map[data-clear] > aside > .oh-card-tools + .oh-works > h2 { padding-right: 3.7rem; }
+.oh-space-map[data-clear] > aside[data-moved] > .oh-card-tools ~ h2, .oh-space-map[data-clear] > aside[data-moved] > .oh-card-tools + .oh-works > h2 { padding-right: 5.6rem; }
 .oh-space-map[data-clear] > aside[data-taken] { box-shadow: 0 0 0 1px #d6a54b; cursor: move; user-select: none; -webkit-user-select: none; }
 .oh-space.oh-space-map[data-clear] > aside[data-folded] { display: flex; min-width: 0; padding: 0; width: max-content; }
 .oh-space-map[data-clear] > aside .oh-fold-strip { font-size: 1.05rem; gap: .8rem; min-height: 2.65rem; padding: 0 1rem; }

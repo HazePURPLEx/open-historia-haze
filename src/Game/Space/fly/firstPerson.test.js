@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { createEyes, firstPerson } from "./firstPerson.js";
+import { boltSeen, createEyes, firstPerson } from "./firstPerson.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), near = (a, b) => a.distanceTo(b) < 1e-6;
 const turned = () => new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI / 2), seen = () => ({ eye: V(0, 5, 20), turn: new THREE.Quaternion() });
@@ -17,4 +17,7 @@ test("the next ship begins with what he chose, and with Reduce motion nothing gl
 test("on a ship that names no place his eyes are above its hull, and stay there once found", () => {
   const hull = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 10), new THREE.MeshBasicMaterial()); hull.layers.enable(1); const group = new THREE.Group(); group.add(hull); group.position.set(3, 4, 5); group.quaternion.copy(turned()); const ship = { group, long: 10 };
   firstPerson.on = true; createEyes().step(1, { ...seen(), ship, at: V(), way: turned() }); firstPerson.on = false; assert.ok(ship.bridge.y > 0.5 && ship.bridge.y < 1.5, String(ship.bridge.y)); assert.ok(ship.bridge.z < 0);
+});
+test("his own quick shots are drawn larger from the bridge, and as ever from behind", () => {
+  assert.deepEqual(boltSeen(0), { wide: 0.13, long: 11, head: 0.42 }); const near_ = boltSeen(1); assert.ok(near_.wide > 0.3 && near_.long > 18 && near_.head > 0.9);
 });

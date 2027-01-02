@@ -43,11 +43,13 @@ const ACTS = {
     } };
   } },
   // Three comets let go of by their tugs, one after another.
-  comets: { lasts: 15, about: "world", make: () => {
+  comets: { lasts: 15, about: "world", make: (bare) => {
     // (They come engines last, and go on as they fell: each strikes where it comes to the ground, one after another.)
     const way = wayOf("comets"), { size, high } = HANGS.comets, facing = turnTo(V(...OUT), way), work = createComets(), flash = createFlashes(6), FALLS = 5.2, far = high + 0.5, down_ = high - 0.42, speed = (down_ * 1.7) / FALLS, from = (s) => (s < FALLS ? far - down_ * clamp(s / FALLS) ** 1.7 : far - down_ - speed * (s - FALLS));
-    const HITS = COMETS.map(({ at, r }) => { const off = V(...at).multiplyScalar(size).applyQuaternion(facing), up_ = off.dot(way), flat = off.clone().addScaledVector(way, -up_), high_ = Math.sqrt(1 - flat.lengthSq()), d = high_ - up_ + r * size * 0.6; return { at: d > far - down_ ? FALLS * ((far - d) / down_) ** (1 / 1.7) : FALLS + (far - down_ - d) / speed, way: flat.addScaledVector(way, high_).normalize(), big: 0.05 + 0.24 * r, size: 0.42 + r }; }), last = Math.max(...HITS.map(({ at }) => at)), blows = createImpacts(HITS, { seed: 21, wet: 1 });
-    return { works: [work], parts: [blows.ground, ...blows.up, flash.mesh], step: (s, on) => {
+    const HITS = COMETS.map(({ at, r }) => { const off = V(...at).multiplyScalar(size).applyQuaternion(facing), up_ = off.dot(way), flat = off.clone().addScaledVector(way, -up_), high_ = Math.sqrt(1 - flat.lengthSq()), d = high_ - up_ + r * size * 0.6; return { at: d > far - down_ ? FALLS * ((far - d) / down_) ** (1 / 1.7) : FALLS + (far - down_ - d) / speed, way: flat.addScaledVector(way, high_).normalize(), big: 0.05 + 0.24 * r, size: 0.42 + r }; }), last = Math.max(...HITS.map(({ at }) => at)), blows = createImpacts(HITS, { seed: 21, wet: 1 }), tails = bare ? createBeams(6, true) : null;
+    return { works: [work], parts: [blows.ground, ...blows.up, flash.mesh, ...(tails ? [tails.mesh] : [])], step: (s, on) => {
+      // (From the bridge of the one that brings them, each is seen as a light with its tail: it comes past him, and falls.)
+      if (tails) tails.set(HITS.flatMap((one, n) => { const off = V(...COMETS[n].at).multiplyScalar(size).applyQuaternion(facing), head = way.clone().multiplyScalar(from(s)).add(off), end = head.clone().addScaledVector(way, 0.9), much = s < one.at ? ease(0, 0.6, s) : blink(one.at, s, 0.35); return [{ from: head, to: end, wide: 0.05 * one.size, tint: [0.45, 0.72, 1], much }, { from: head, to: end, wide: 0.16 * one.size, tint: [0.3, 0.55, 1], much: much * 0.35 }]; }), { ...on, seconds: s });
       const at = way.clone().multiplyScalar(from(s)); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing, seconds: s * 2, much: on.much * (1 - ease(last + 0.1, 0.6, s)) });
       blows.set({ ...on, seconds: s }); flash.set(HITS.flatMap((one) => [{ at: one.way.clone().multiplyScalar(1.12), size: one.size * 1.2, much: 1.3 * blink(one.at, s, 0.3), tint: [0.75, 0.88, 1] }, { at: one.way.clone().multiplyScalar(1.12), size: one.size * 0.5, much: 0.5 * blink(one.at, s, 1.2), tint: [1, 0.7, 0.4] }]), on.much);
     } };
@@ -61,12 +63,14 @@ const ACTS = {
     } };
   } },
   // The pods go row by row, burn as they fall, and come down all over one land.
-  legion: { lasts: 14, about: "world", make: () => {
+  legion: { lasts: 14, about: "world", make: (bare) => {
     const way = wayOf("legion"), { size, high } = HANGS.legion, work = createLegion(), facing = turnTo(Y, way), FROM = 20, PACE = 2.6, BEGINS = 3.2, hits = [];
     // (Where the pods come down in the picture, there the ground is struck: as many of them as have room beside one another.)
     const on_ = (at) => V(...at).multiplyScalar(size).applyQuaternion(facing).addScaledVector(way, high); for (const { at, seconds } of work.lands((one) => on_(one).lengthSq() < 1, FROM + BEGINS * PACE)) { const s = (seconds - FROM) / PACE, to = on_(at).normalize(), big = 0.009 + 0.019 * ((hits.length * 0.618) % 1) ** 2.5; if (hits.length < 90 && s < 11.8 && hits.every((one) => one.way.distanceTo(to) > (one.big + big) * 1.5)) hits.push({ way: to, at: s, big }); }
-    const blows = createImpacts(hits, { seed: 33, soil: [0.3, 0.26, 0.22], runs: 3.6, rays: 0.35, cloud: 2.4, dust: 170, rocks: 36, rings: 34, sides: 48 }), flash = createFlashes(24);
-    return { works: [work], parts: [blows.ground, ...blows.up, flash.mesh], step: (s, on) => {
+    const blows = createImpacts(hits, { seed: 33, soil: [0.3, 0.26, 0.22], runs: 3.6, rays: 0.35, cloud: 2.4, dust: 170, rocks: 36, rings: 34, sides: 48 }), flash = createFlashes(24), falls = bare ? createBeams(40, true) : null, FALLS = 1.9;
+    return { works: [work], parts: [blows.ground, ...blows.up, flash.mesh, ...(falls ? [falls.mesh] : [])], step: (s, on) => {
+      // (From its own bridge, each pod is a streak of fire that falls away before him.)
+      if (falls) { const spot_ = (one, t) => way.clone().multiplyScalar(high).lerp(one.way, Math.max(0, t) ** 1.4); falls.set(hits.filter((one) => s > one.at - FALLS && s < one.at).map((one) => { const t = (s - one.at + FALLS) / FALLS; return { from: spot_(one, t), to: spot_(one, t - 0.09), wide: 0.004, tint: [1, 0.55, 0.2], much: Math.min(1, t * 5) }; }), { ...on, seconds: s }); }
       const at = way.clone().multiplyScalar(high).addScaledVector(V(-1, 0.1, 0.1), 1.1 * (1 - ease(-1, 3.2, s)) ** 2); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing, seconds: FROM + s * PACE, charge: ease(2, 1.6, s) * (1 - ease(11.2, 1.6, s)) * 1.8, meet: 1 }); blows.set({ ...on, seconds: s }); flash.set(hits.filter((one) => s > one.at && s < one.at + 1).map((one) => ({ at: one.way.clone().multiplyScalar(1.012), size: one.big * 5, much: 1.1 * blink(one.at, s, 0.22) })), on.much);
     } };
   } },
@@ -143,9 +147,10 @@ const ACTS = {
 };
 export const ACTED = Object.freeze(Object.fromEntries(Object.entries(ACTS).map(([key, { lasts, about }]) => [key, Object.freeze({ lasts, about })])));
 
-export const createAct = (key) => {
-  const act = ACTS[key]; if (!act) return null; const { works, parts, step } = act.make(), group = new THREE.Group(), sun = V(), near = V(), turn = new THREE.Quaternion();
-  for (const one of works) { one.order(1); group.add(one.back); if (one.front) group.add(one.front); } parts.forEach((one) => group.add(one)); let n = 0; for (const one of parts) one.traverse((it) => { if (it.isMesh) it.renderOrder = 3 + (n += 0.01); });
+// (`bare`: without the weapon itself, for whoever steers it and has it before him: fly/deed.js.)
+export const createAct = (key, { bare = false } = {}) => {
+  const act = ACTS[key]; if (!act) return null; const { works, parts, step } = act.make(bare), group = new THREE.Group(), sun = V(), near = V(), turn = new THREE.Quaternion();
+  for (const one of works) { one.order(1); if (bare) continue; group.add(one.back); if (one.front) group.add(one.front); } parts.forEach((one) => group.add(one)); let n = 0; for (const one of parts) one.traverse((it) => { if (it.isMesh) it.renderOrder = 3 + (n += 0.01); });
   // (The ground lies under the weapon that hangs over it.)
   for (const one of parts) if (act.about === "world" && one === parts[0]) one.renderOrder = 0.5;
   return {
@@ -154,6 +159,6 @@ export const createAct = (key) => {
       sun.set(...(to.isVector3 ? to.toArray() : to)).normalize(); group.getWorldQuaternion(turn); near.copy(sun).applyQuaternion(turn.invert()); group.visible = much > 0.003; if (!group.visible) return;
       const s = Math.max(0, Math.min(act.lasts, seconds)); step(s, { sun: sun.toArray(), eye, tint: hue, much, near });
     },
-    dispose: () => dropAll(group),
+    dispose: () => { if (bare) for (const one of works) one.dispose?.(); dropAll(group); },
   };
 };

@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { ADDED, lights, NOISE, plain, SEEN } from "../../works/real/kit.js";
 import { BODIES } from "../bodies.js";
 import { cageShape, hullShapes, HULL_LONG } from "./dreadnought.js";
-import { armour } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { shadowed } from "../../made/ships/ownShade.js";
 import { createGather } from "./gather.js";
 import { bases, ended } from "./plates.js";
 
@@ -17,9 +18,9 @@ const beam = (all, own, from, to, wide, end) => plain(new THREE.PlaneGeometry(2,
 // (`metres`: for somebody who flies up to it, how long one of its lengths really is. Its hull has decks and lit windows then.)
 export const LONG = HULL_LONG;
 export const createSatellite = ({ reach = 13, metres = 0 } = {}) => {
-  const { all, own } = bases(metres), parts = [], gathers = { value: 0 }, ends = { value: 2.85 - reach }, core = { charge: { value: 0 }, core: { value: V(0, 0, 0) }, scale: { value: 1 } };
+  const { all, own } = bases(metres), shadow = shadowed(all, { size: metres ? 2048 : 1024 }), parts = [], gathers = { value: 0 }, ends = { value: 2.85 - reach }, core = { charge: { value: 0 }, core: { value: V(0, 0, 0) }, scale: { value: 1 } };
   const HEATED = "{ vec3 to_ = (target - p) / unit; float far_ = length(to_); own += c * vec3(1., .43, .14) * heat * max(0., dot(f, to_ / far_) + .15) * 3.2 / (.4 + far_ * far_); }", LIT = "vec3 way_ = (core - p) / scale; float off_ = length(way_); c *= mix(.4, 1., smoothstep(.2, .85, off_)); own += (c + .02) * vec3(.12, .5, 1.) * charge * max(0., dot(f, way_ / off_) * .85 + .15) * 1.7 / (.06 + off_ * off_);", KNOWS = "uniform float charge, scale, heat, unit; uniform vec3 core, target;";
-  const metal = armour(all, { pale: metres ? 1 : 1.5, more: `${LIT} ${HEATED}`, head: KNOWS, uniforms: { ...own, ...core } });
+  const metal = armour(all, { shadow, pale: metres ? 1 : 1.5, more: `c *= mix(1., .34, smoothstep(1.72, 2.12, o.x)); ${LIT} ${HEATED}`, head: KNOWS, uniforms: { ...own, ...core } });
   // Its hull: the stern stands still, the two halves of the bow slide apart.
   const { at, along, up, opens, engines } = BODIES.sunderer, shapes = hullShapes(metres > 0), X = V(...along), Y = V(...up), lies = new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y)).setPosition(...at), moving = [];
   const laid = (shape) => { const one = plain(shape, metal); one.matrixAutoUpdate = false; one.matrix.copy(lies); return one; }; parts.push(laid(shapes.hull));
@@ -32,7 +33,7 @@ export const createSatellite = ({ reach = 13, metres = 0 } = {}) => {
     float heat_ = v * v * .62 + (churn - .5) * 2.3 + .12; vec3 c = mix(vec3(.006, .07, .36), vec3(.05, .36, 1.05), smoothstep(-.1, .38, heat_)); c = mix(c, vec3(.3, .95, 1.6), smoothstep(.34, .72, heat_)); c = mix(c, vec3(1.7, 2.3, 2.6), smoothstep(.74, 1.15, heat_)); c *= 1. - .72 * smoothstep(.56, .7, fleck) * (1. - .6 * v * v); c += vec3(.05, .4, 1.) * pow(1. - v, 4.) * .9;
     gl_FragColor = vec4(seenAs(c * (.02 + .95 * charge)), much); }` })); ball.position.y = CORE; parts.push(ball);
   const charged = { ...all, much: core.charge }; parts.push(lights(charged, [{ at: [0, CORE, 0], size: 1.25, tint: LIGHT }], { heart: 900, wide: 0.5 }), beam(all, own, CORE - 0.1, ends, 0.055, 0.13), lights({ ...all, much: own.ringing }, [{ at: [0, BOW, 0], size: 1.1, tint: LIGHT }], { heart: 300, wide: 0.6 }), ...createGather(all, own, { gathers, core: CORE, bow: BOW, ends }));
-  const work = ended(all, own, parts), { set } = work, spot = V(0, 0, 0), turn = new THREE.Quaternion();
+  const work = ended(all, own, parts, undefined, shadow), { set } = work, spot = V(0, 0, 0), turn = new THREE.Quaternion();
   work.set = ({ open = 0, charge = 0, gather = 0, ends: at_ = null, ...more }) => {
     if (at_ !== null) ends.value = at_;
     for (const one of moving) one(open); cage.visible = open > 0.02;

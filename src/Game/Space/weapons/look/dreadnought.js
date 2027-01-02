@@ -3,7 +3,7 @@
 // and a third on top. Nothing of that model is used: every plate, trench, window and gun here is shape (forge.js). In its own frame the bow points to -x, y is up, z across; it is 4.35 long, which is 7 km.
 import * as THREE from "three";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS, way } from "./forge.js";
+import { forge, IS, way } from "../../made/ships/forge.js";
 
 export const HULL_LONG = 4.35;
 const METRE = HULL_LONG / 7000, UP = [0, 1, 0], DOWN = [0, -1, 0], AHEAD = [-1, 0, 0], made = new Map();

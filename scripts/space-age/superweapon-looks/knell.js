@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { sameDice } from "../../../src/runtime/space/age/galaxyShape.js";
 import { nozzle } from "../../../src/Game/Space/weapons/look/nozzle.js";
-import { forge, IS, way } from "../../../src/Game/Space/weapons/look/forge.js";
+import { forge, IS, way } from "../../../src/Game/Space/made/ships/forge.js";
 import { CALM, LIMB, limbSides, line, PALE, round, sections, stand, TRENCH, TURN } from "./parts.js";
 
 const M = 0.012, UP = [0, 1, 0], DOWN = [0, -1, 0], APART = 23, { add } = way;

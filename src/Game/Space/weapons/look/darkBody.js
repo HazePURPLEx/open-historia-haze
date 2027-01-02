@@ -2,7 +2,7 @@
 // A dish over three kilometres across, open towards z: a rim as thick as a street is long, sixteen great ribs behind it that run together in a hub, and on three legs before it the ear. All of it is shape (forge.js).
 // From its middle to its rim is one; two are 3,100 metres.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS } from "./forge.js";
+import { forge, IS } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 
 const METRE = 2 / 3100, TURN = Math.PI * 2, made = new Map(), FRONT = [0, 0, 1], REAR = [0, 0, -1], CALM = { panes: 0, vents: 0, machines: 0, layers: 0 }, TRENCH = { size: 80, long: 2, gap: 5, high: [3, 26], is: IS.works, bare: 0.08, dim: 0.9, what: { panes: 0.16, vents: 0.12, machines: 0.34, layers: 0.1 } }, PALE = { size: 420, is: IS.steel, city: 0, gap: 4, high: [4, 9], what: CALM }, DARK = { size: 200, is: IS.blue, what: { panes: 0.4 } }, PLATE = { size: 200, what: { panes: 0.4 } };

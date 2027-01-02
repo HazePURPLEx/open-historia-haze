@@ -4,11 +4,14 @@
 import * as THREE from "three";
 import { ADDED, plain } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { armour, forge, IS, way } from "./forge.js";
+import { armour } from "../../made/ships/armour.js";
+import { forge, IS, way } from "../../made/ships/forge.js";
 
 export const TURN = Math.PI * 2, CALM = { panes: 0, vents: 0, machines: 0, layers: 0 };
 export const TRENCH = { size: 80, long: 2, gap: 5, high: [3, 30], is: IS.works, bare: 0.08, dim: 0.85, what: { panes: 0.16, vents: 0.12, machines: 0.34, layers: 0.1 } };
 export const PALE = { size: 560, is: IS.steel, city: 0, gap: 4, high: [5, 9], what: CALM };
+/** The light that comes back from the world each hangs over. */
+export const OVER_WORLD = [0.03, 0.04, 0.052];
 const { add, less, unit, cross } = way;
 
 /** A line through points, as many spots of it as `many`: smooth (Catmull-Rom). Each point may carry more numbers after its three. */
@@ -33,38 +36,15 @@ export const built = ({ metre, coarse: [near, far], seed, long, middle = [0, 0, 
   };
 };
 
-// --- The shadow it throws on itself -------------------------------------------------------------------------------------------------------------------------
-// How far from its star each point of the body is, drawn once and again only when the star has moved round it or it has moved itself (`stir`). `solid`: its meshes, all under `root`; `reach`: how far it goes from its middle, in its own
-// lengths. `bend`: GLSL that moves `at` as the metal's own does. `bounce`: the light that comes back from the world under it.
-export const shadowed = (all, { reach = 1.3, size = 1024, bend = "", bounce = [0.03, 0.04, 0.052], uniforms: more = {} } = {}) => {
-  const shade = new THREE.WebGLRenderTarget(size, size, { depthTexture: new THREE.DepthTexture(size, size, THREE.FloatType) }), from = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 0, reach * 4), dark = new THREE.Scene(), black = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...all, ...more }, vertexShader: `${bend ? "uniform float seconds;" : ""} ${bend} void main() { vec4 at = vec4(position, 1.); ${bend ? "at.xyz = bent(at.xyz);" : ""} gl_Position = projectionMatrix * modelViewMatrix * at; }`, fragmentShader: "void main() { gl_FragColor = vec4(1.); }" });
-  const uniforms = { shadeMap: { value: shade.depthTexture }, toShade: { value: new THREE.Matrix4() }, wide_: { value: 1 }, down_: { value: new THREE.Vector3(0, -1, 0) }, bounce: { value: new THREE.Vector3(...bounce) } }, back = new THREE.Matrix4(), own = new THREE.Matrix4(), to = new THREE.Vector3(), was = new THREE.Vector3(9, 9, 9); let stirred = true, twins = [];
-  const head = `uniform sampler2D shadeMap; uniform mat4 toShade; uniform float wide_; uniform vec3 down_, bounce;
-    float sunlit(vec3 at, vec3 face) { vec4 s = toShade * vec4(at + face * wide_ * ${((reach * 2 * 2.4) / size).toFixed(6)}, 1.); vec3 q = s.xyz * .5 + .5; if (any(lessThan(q, vec3(0.))) || any(greaterThan(q, vec3(1.)))) return 1.; float sum = 0.; for (int n = 0; n < 10; n++) { float k = float(n) + .5, r = sqrt(k / 10.) * 1.9, w = k * 2.39996; sum += step(q.z - .0007, texture2D(shadeMap, q.xy + vec2(cos(w), sin(w)) * r / ${size.toFixed(1)}).r); } return sum / 10.; }`;
-  return {
-    head, uniforms, light: "shade *= sunlit(p, normalize(n)); own += c * bounce * max(0., .35 + .65 * dot(f, down_));", stir: () => { stirred = true; },
-    watch: (root, solid) => {
-      twins = solid.map((one) => { const it = new THREE.Mesh(one.geometry, black); it.matrixAutoUpdate = false; it.frustumCulled = false; dark.add(it); return [one, it]; });
-      solid[0].onBeforeRender = (renderer) => {
-        back.copy(root.matrixWorld).invert(); to.copy(all.sun.value).transformDirection(back); uniforms.wide_.value = Math.hypot(...root.matrixWorld.elements.slice(0, 3)); uniforms.down_.value.set(0, -1, 0).transformDirection(root.matrixWorld);
-        if (stirred || to.distanceToSquared(was) > 2e-5) {
-          stirred = false; was.copy(to); from.position.copy(to).multiplyScalar(reach * 2); from.up.set(0, 1, 0); if (Math.abs(to.y) > 0.95) from.up.set(1, 0, 0); from.lookAt(0, 0, 0); from.updateMatrixWorld(); for (const [one, it] of twins) { it.matrix.multiplyMatrices(back, one.matrixWorld); it.visible = one.visible; }
-          const target = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(shade); renderer.render(dark, from); renderer.setRenderTarget(target); renderer.autoClear = auto;
-        }
-        uniforms.toShade.value.multiplyMatrices(own.multiplyMatrices(from.projectionMatrix, from.matrixWorldInverse), back);
-      };
-    },
-    dispose: () => { shade.depthTexture.dispose(); shade.dispose(); black.dispose(); },
-  };
-};
 // Its fire orange, not blue.
 const WARM = "{ float what_ = floor(spot_.z + .001); if (what_ == 3. || what_ == 5. || what_ == 9. || what_ >= 12.) own = own.bgr * vec3(1.15, .8, .5); }";
 
 /** The metal of such a body, with its own shadow on it. `charge`: { value }; `bend`: as its shadow's. */
 export const metal = (all, shadow, { pale = 1, warm = false, more = "", head = "", charge, bend = "", uniforms = {} }) => {
-  const m = armour(all, { pale, head: `uniform float charge; ${shadow.head} ${head}`, more: `${warm ? WARM : ""} ${more} ${shadow.light}`, uniforms: { charge, ...uniforms, ...shadow.uniforms } }); m.side = THREE.DoubleSide;
+  const m = armour(all, { pale, shadow, head: `uniform float charge; ${head}`, more: `${warm ? WARM : ""} ${more}`, uniforms: { charge, ...uniforms } });
   if (bend) m.vertexShader = m.vertexShader.replace("varying vec3 o, p, n, m, heart;", `varying vec3 o, p, n, m, heart; uniform float seconds; ${bend}`).replace("vec4 at = vec4(position, 1.);", "vec4 at = vec4(bent(position), 1.);"); return m;
 };
+export { shadowed } from "../../made/ships/ownShade.js";
 
 // --- Light in lines ------------------------------------------------------------------------------------------------------------------------------------------
 /** Each line always turned to him, and never brighter where two of them meet: `rows` of { a, b, wide, much, tint, when }. `when`: which stroke it belongs to; those with one come and go by themselves, one after another, `strikes` of them in all. */

@@ -1,6 +1,6 @@
 /*! Open Historia — the Scythe's own body, built plate by plate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A curved blade 210 km long out of one heavy hull. It flies along x and cuts with its lower edge. All of it is shape (forge.js, large.js). In km, y up; one of its own lengths is 105 of them.
-import { IS, way } from "./forge.js";
+import { IS, way } from "../../made/ships/forge.js";
 import { nozzle } from "./nozzle.js";
 import { built, CALM, PALE, TRENCH } from "./large.js";
 

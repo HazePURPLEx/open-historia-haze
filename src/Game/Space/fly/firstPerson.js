@@ -6,6 +6,9 @@ import { bridgeOf } from "./behind.js";
 
 export const firstPerson = { on: false };
 
+/** How the small quick shots of his own ship are drawn with his eyes `far` of the way to its bridge: how wide the streak, how long, how large the light at its head. They fly away right behind the crosshair then, where thin ones would hardly be seen. */
+export const boltSeen = (far) => ({ wide: 0.13 + 0.19 * far, long: 11 + 9 * far, head: 0.42 + 0.53 * far });
+
 /** `calm`: Reduce motion, he is there at once. */
 export const createEyes = ({ calm = false } = {}) => {
   let far = firstPerson.on ? 1 : 0; const seat = new Vector3(), sitting = new Quaternion(), leant = new Quaternion(), AHEAD = new Vector3(0, 0, 1);

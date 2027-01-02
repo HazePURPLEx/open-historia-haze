@@ -65,6 +65,8 @@ export const leadsFrom = (world, one, rows, { player = "", manager = "" } = {}) 
     const kept = one.venture;
     if (one.under) add("Owned by", one.under, company(one.under));
     if (kept.auto && manager) add("Run by", manager, person(manager));
+    // (One he bought on the map of a city: there, with its card open.)
+    if (kept.street && Number.isFinite(kept.lng)) add("On the map", kept.place || kept.country, { kind: "place", lng: kept.lng, lat: kept.lat, zoom: 16, spot: true });
     const from = kept.branchOf && rows.find((row) => row.venture?.id === kept.branchOf);
     if (from) add("Came from", from.name, venture(from));
     for (const row of rows) if (row.venture?.branchOf === kept.id && !row.gone) add("Abroad", row.name, venture(row));

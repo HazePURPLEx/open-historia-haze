@@ -2,7 +2,7 @@
 // Three armoured hoops one in another, each hung on two great pins in the one outside it, with rows of magnets that all point to the middle, where the hole is held. All of it is shape (forge.js).
 // Each hoop lies round its own z, in lengths of which two are 2,400 metres.
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { forge, IS } from "./forge.js";
+import { forge, IS } from "../../made/ships/forge.js";
 
 const METRE = 2 / 2400, TURN = Math.PI * 2, made = new Map(), CALM = { panes: 0, vents: 0, machines: 0, layers: 0 }, TRENCH = { size: 70, long: 2, gap: 5, high: [3, 24], is: IS.works, bare: 0.08, dim: 0.9, what: { panes: 0.16, vents: 0.12, machines: 0.34, layers: 0.1 } };
 const spot = (a, r, z = 0, off = 0) => [Math.cos(a) * r - Math.sin(a) * off, Math.sin(a) * r + Math.cos(a) * off, z], out = (a) => [Math.cos(a), Math.sin(a), 0], round = (a) => [-Math.sin(a), Math.cos(a), 0], turned = (v) => v.map((n) => -n), Z = [0, 0, 1], BACK = [0, 0, -1];
