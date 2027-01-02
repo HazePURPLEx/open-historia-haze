@@ -1,5 +1,6 @@
 /*! Open Historia — portions (drawer close/slide + mobile layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { flyFlat } from "../PoliticalMap/store.js";
 import { Chart, registerables } from "chart.js";
 import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvisorActionCompleteness, awaitingPoliticalReview } from "../AI/main.jsx";
 import { RecordChangeLine } from "./recordChanges.jsx";
@@ -2813,7 +2814,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             }
             // Not saved: no flight to a unit that is not there, no "placed" mark.
             if (!placed?.ok) return { ok: false, error: placed?.error };
-            mapRef?.current?.getMap?.()?.flyTo?.({
+            if (!flyFlat({ lng: Number(deployment.lng), lat: Number(deployment.lat), zoom: 4.5 })) mapRef?.current?.getMap?.()?.flyTo?.({
                 center: [Number(deployment.lng), Number(deployment.lat)],
                 zoom: 4.5,
             });

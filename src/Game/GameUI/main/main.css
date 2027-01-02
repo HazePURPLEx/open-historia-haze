@@ -1,0 +1,157 @@
+/*! Open Historia — the one main screen (MainScreen.jsx), on the Earth and among the stars. AGPL-3.0-or-later. */
+/* `--m`: the edge all round. `--d`: the drawer at the right. Gold (--you) is only ever what is his. */
+.oh-clear { --m: .9rem; --d: var(--oh-right-drawer-safe-offset, 0px); --main-row: 4.5rem; }
+.oh-main { color: #f4f5f6; font: 400 1rem/1.3 Figtree, "Inter", system-ui, sans-serif; --you: #f0c060; }
+.oh-main button, .oh-main input { font: inherit; }
+.oh-main button { background: none; border: 0; color: inherit; cursor: pointer; }
+.oh-main button:focus-visible, .oh-main-money:focus-visible { outline: 2px solid #f0c060; outline-offset: 1px; }
+.oh-main h2 { margin: 0; }
+.oh-main .oh-icon { flex: none; height: 1.35rem; width: 1.35rem; }
+.oh-main-box { background: #0d1117f2; border-radius: 10px; }
+
+/* On top: his money, the date, the speed and the skip, in the middle of the room there is beside the drawer. */
+@media (min-width: 761px) {
+  .oh-clear [data-oh-top][data-oh-clear][data-oh-clear][data-oh-clear] { background: #0d1117f2; border-radius: 10px; gap: .2rem; height: 3rem; left: calc((100vw - var(--d)) / 2) !important; margin: 0; padding: 0 .55rem 0 .4rem; right: auto !important; top: calc(var(--m) + env(safe-area-inset-top, 0px)) !important; transform: translateX(-50%) !important; transition: none !important; }
+  .oh-clear .oh-clear-date { font-size: 1.05rem; font-weight: 600; text-shadow: none; }
+  .oh-clear [data-oh-clear] .oh-live-press[aria-pressed=true] { background: #f4f1ea; border-color: #f4f1ea; color: #14181d; }
+  .oh-clear .oh-live-news, .oh-space-on.oh-clear .oh-live-news, .oh-clear body:has(.oh-flat-card) .oh-live-news, .oh-space-on.oh-clear body:has(.oh-space-map > aside[data-dock=strip]:not([hidden])) .oh-live-news { left: 50%; margin-left: -170px; right: auto; top: calc(100% + .5rem); }
+}
+.oh-main-money { align-items: baseline; background: none; border: 0; border-radius: 7px; color: #f4f5f6; cursor: pointer; display: flex; font: inherit; gap: .5rem; margin-right: .3rem; padding: .35rem .6rem; position: relative; white-space: nowrap; }
+.oh-main-money:hover { background: #ffffff17; }
+.oh-main-money b { font-size: 1.15rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.oh-main-money > span { color: #7fd18b; }
+.oh-main-money > span[data-down] { color: #c5cad0; }
+.oh-main-money > span[data-short] { color: #f28b82; }
+.oh-main-money em { color: #c5cad0; font-style: normal; }
+/* (In a small window with the Advisor open, what he has alone: what comes each month is a press away.) */
+@media (max-width: 1500px) { .oh-clear body:has(.oh-main[data-drawer]) .oh-main-money > span { display: none; } }
+.oh-main-stopped { color: #fcd9a8; font-size: .92rem; padding: 0 .6rem; white-space: nowrap; }
+:is(.oh-main-money, .oh-main-stopped) + .oh-clear-date { border-left: 1px solid #ffffff26; border-radius: 0 7px 7px 0; padding-left: 1rem; }
+.oh-main-corner { display: flex; gap: .1rem; padding: .25rem .3rem; position: fixed; right: calc(var(--m) + var(--d)); top: calc(var(--m) + env(safe-area-inset-top, 0px)); z-index: 9999; }
+.oh-main-corner[data-left] { left: calc(var(--m) + env(safe-area-inset-left, 0px)); right: auto; }
+.oh-main-corner button { align-items: center; border-radius: 7px; display: flex; gap: .45rem; min-height: 2.5rem; padding: 0 .6rem; }
+.oh-main button:hover { background: #ffffff17; }
+.oh-main-corner button[aria-current] { background: #ffffff26; }
+
+/* At the left: what is his. */
+.oh-main-yours { box-sizing: border-box; left: calc(var(--m) + env(safe-area-inset-left, 0px)); max-height: calc(100vh - 6.6rem - 12.5rem); overflow: auto; overscroll-behavior: contain; padding: .5rem .45rem .55rem; position: fixed; scrollbar-width: thin; top: 6.6rem; width: 18rem; z-index: 9990; }
+.oh-main-yours :is(h2, .oh-main-head) { align-items: center; box-sizing: border-box; color: #a9b0b7; display: flex; font-size: .92rem; font-weight: 500; justify-content: space-between; min-height: 1.8rem; padding: .25rem .6rem 0; text-align: left; width: 100%; }
+.oh-main-yours .oh-main-head { border-radius: 7px; }
+.oh-main-yours .oh-main-head:hover { color: #f4f5f6; }
+.oh-main-yours .oh-main-head i { font-style: normal; font-variant-numeric: tabular-nums; }
+.oh-main-yours section > button:not(.oh-main-head) { align-items: center; border-radius: 7px; display: flex; gap: .6rem; min-height: 2.3rem; padding: 0 .6rem 0 .45rem; text-align: left; width: 100%; }
+.oh-main-yours section > button > span:nth-child(2) { flex: 1 1 auto; min-width: 4.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-main-yours em { color: #a9b0b7; flex: 0 0 auto; font-size: .9rem; font-style: normal; font-variant-numeric: tabular-nums; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-main-yours em[data-up] { color: #7fd18b; }
+.oh-main-yours em[data-calls] { color: var(--you); }
+.oh-main-yours u { background: var(--you); border-radius: 50%; flex: none; height: .5rem; width: .5rem; }
+.oh-main-face { align-items: center; background: #2b2413; border-radius: 50%; color: var(--you); display: grid; flex: none; font-size: .72rem; height: 1.75rem; overflow: hidden; place-items: center; width: 1.75rem; }
+.oh-main-face .oh-icon { height: 1.05rem; width: 1.05rem; }
+
+/* Below: Today over the writing box, and the tiles. */
+.oh-main-low { bottom: calc(var(--m) + env(safe-area-inset-bottom, 0px)); left: calc(var(--m) + env(safe-area-inset-left, 0px)); pointer-events: none; position: fixed; right: calc(var(--m) + var(--d)); z-index: 10000; }
+.oh-main-low > * , .oh-main-row > * { pointer-events: auto; }
+.oh-main-row { align-items: stretch; display: flex; gap: var(--m); height: var(--main-row); padding-right: 11.9rem; pointer-events: none; }
+.oh-menu { align-items: stretch; background: #0d1117f2; border-radius: 10px; display: flex; flex: none; padding: .25rem; position: relative; }
+.oh-main-tiles { display: flex; }
+.oh-main-tiles button, .oh-menu .oh-menu-button { align-items: center; border-radius: 8px; display: flex; flex-direction: column; font-size: .95rem; gap: .25rem; justify-content: center; min-width: 4.35rem; padding: 0 .45rem; position: relative; white-space: nowrap; }
+.oh-menu .oh-menu-button { min-width: 3.2rem; }
+.oh-main-tiles button[aria-current], .oh-menu-button[aria-expanded=true] { background: #ffffff26; font-weight: 600; }
+.oh-main-tiles i { color: var(--you); font-style: normal; font-variant-numeric: tabular-nums; font-weight: 700; left: calc(50% + 1rem); line-height: 1; position: absolute; top: .55rem; }
+.oh-menu-button u { background: var(--you); border-radius: 50%; height: .5rem; left: calc(50% + .8rem); position: absolute; top: .6rem; width: .5rem; }
+.oh-main-write { flex: 1 1 auto; margin: 0 auto; max-width: 52rem; min-width: 0; position: relative; }
+.oh-main-write > div { align-items: center; background: #0d1117f2; border: 1px solid #f0c06099; border-radius: 10px; box-sizing: border-box; display: flex; gap: .55rem; height: 100%; padding: 0 .55rem 0 1rem; }
+.oh-main-write > div > .oh-icon { color: var(--you); }
+.oh-main-write input { background: none; border: 0; color: #f4f5f6; flex: 1; font-size: 1.1rem; height: 100%; min-width: 4rem; outline: 0; padding: 0; }
+.oh-main-write input::placeholder { color: #a9b0b7; opacity: 1; }
+.oh-main-write > div:focus-within { border-color: var(--you); }
+.oh-main-write > div button { align-items: center; border-radius: 8px; display: flex; flex: none; gap: .4rem; min-height: 2.6rem; padding: 0 .65rem; white-space: nowrap; }
+.oh-main-write i { color: var(--you); font-style: normal; font-weight: 700; }
+.oh-main-write .oh-main-do { background: #f4f1ea; color: #14181d; font-weight: 700; padding: 0 1.1rem; }
+.oh-main-write .oh-main-do:hover { background: #fff; }
+.oh-main-write .oh-main-do:disabled { background: #2a3037; color: #a9b0b7; cursor: default; }
+.oh-main-write .oh-main-advisor[aria-pressed=true] { background: #ffffff26; }
+.oh-main-write :is(ul, p) { bottom: calc(100% + .5rem); box-sizing: border-box; left: 0; list-style: none; margin: 0; padding: .35rem; position: absolute; right: 0; z-index: 2; }
+.oh-main-write p { align-items: center; display: flex; gap: .8rem; padding: .5rem .6rem .5rem 1rem; }
+.oh-main-write p > span { flex: 1; }
+.oh-main-write p button { border-radius: 7px; min-height: 2rem; padding: 0 .7rem; }
+.oh-main-write li button { align-items: center; border-radius: 7px; display: flex; gap: .7rem; min-height: 2.4rem; padding: 0 .7rem; text-align: left; width: 100%; }
+.oh-main-write li button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-main-write li[aria-selected=true] button { background: #ffffff26; }
+.oh-main small { color: #a9b0b7; font-size: .9rem; }
+.oh-main-today { display: flex; gap: .6rem; justify-content: center; margin: 0 11.9rem .6rem; pointer-events: none; }
+.oh-main .oh-main-today button { background: #0d1117f2; align-items: center; border: 1px solid #ffffff30; display: flex; gap: .7rem; max-width: 19rem; min-height: 3.5rem; padding: .4rem .9rem; pointer-events: auto; text-align: left; }
+.oh-main .oh-main-today button:hover { background: #1b222a; }
+.oh-main-today button[data-stops] { border-color: #f28b82; }
+.oh-main-today b { -webkit-box-orient: vertical; -webkit-line-clamp: 2; display: -webkit-box; font-weight: 600; line-height: 1.25; overflow: hidden; }
+.oh-main-today small { display: block; }
+.oh-main-today[data-all] { flex-wrap: wrap; max-height: 45vh; overflow: auto; }
+.oh-main-today .oh-main-more { flex: none; color: #c5cad0; }
+.oh-main-quiet { color: #c5cad0; margin: 0 11.9rem .5rem 17.9rem; pointer-events: none !important; text-align: center; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* At the bottom right: from home to the stars. */
+.oh-main-strip { bottom: calc(var(--m) + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; display: flex; flex-direction: column; padding: .3rem; position: fixed; right: calc(var(--m) + var(--d)); width: 11rem; z-index: 10000; }
+.oh-main-strip > button { align-items: center; border-radius: 7px; display: flex; gap: .6rem; min-height: 2.25rem; padding: 0 .7rem; text-align: left; }
+.oh-main-strip > button > span { flex: 1; white-space: nowrap; }
+.oh-main-strip > button[aria-current] { background: #ffffff26; font-weight: 600; }
+.oh-main-strip i { color: var(--you); font-style: normal; font-weight: 700; }
+.oh-main-strip .oh-icon { height: 1.15rem; width: 1.15rem; }
+.oh-main-strip > div { border-bottom: 1px solid #ffffff1f; display: flex; justify-content: space-between; margin-bottom: .25rem; padding-bottom: .25rem; }
+.oh-main-strip > .oh-main-colours { border-bottom: 1px solid #ffffff1f; border-radius: 7px 7px 0 0; margin-bottom: .25rem; }
+.oh-main-strip > .oh-main-colours[aria-pressed=true] { color: #f4f5f6; background: #ffffff26; }
+.oh-main-strip > div button { border-radius: 7px; display: grid; height: 2.1rem; place-items: center; width: 2.3rem; }
+.oh-main-strip > div button[aria-pressed=true] { background: #f4f1ea; color: #14181d; }
+
+/* The maps' own parts take their places in it: the path at the left under the top line, one card at the right under the top line, and the map's few buttons over the strip. */
+@media (min-width: 761px) {
+  .oh-clear .oh-under-path { display: none; }
+  /* (Settings hangs from its button, and the path waits behind it.) */
+  .oh-clear .oh-menu-card.oh-menu-card { left: calc(var(--m) + env(safe-area-inset-left, 0px)) !important; max-height: calc(100vh - 4.5rem - 6.2rem) !important; top: 4.5rem !important; }
+  /* (The events, on the same side, under that button as well.) */
+  .oh-clear .oh-events-workspace.oh-events-workspace { height: min(54rem, calc(100vh - 10.7rem)) !important; top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important; }
+  /* (Under Settings and Exit game, over the list of what is his.) */
+  .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top.oh-flat-top, .oh-clear .oh-space.oh-space-map[data-clear] .oh-space-head.oh-space-head { top: calc(4.3rem + env(safe-area-inset-top, 0px)); }
+  .oh-clear .oh-flat.oh-flat .oh-flat-card, .oh-clear .oh-space.oh-space-map[data-clear] > aside:not([data-moved], [data-dock=strip]) { border-radius: 10px; left: auto; translate: none !important; right: calc(var(--m) + var(--d)); top: 4.6rem; }
+  .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-card, .oh-clear:has([data-atlas-credit]) .oh-flat.oh-flat .oh-flat-card { box-sizing: border-box; max-height: calc(100vh - 4.6rem - 19.7rem); }
+  .oh-clear .oh-space.oh-space-map.oh-space-map[data-clear] > aside[data-dock][data-dock]:not([data-moved], [data-dock=strip]) { max-height: calc(100vh - 4.6rem - 12rem); }
+  .oh-clear .oh-space.oh-space-map[data-clear] > aside[data-dock=strip]:not([data-moved]) { top: 4.4rem; }
+  .oh-clear .oh-near-line { display: none; }
+  .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-zoom { background: #0d1117f2 !important; border-radius: 10px !important; bottom: calc(var(--m) + 15.1rem); right: calc(var(--m) + var(--d)); }
+  .oh-clear .oh-flat .oh-flat-zoom > button:nth-child(3) { display: none; }
+  .oh-clear .oh-flat[data-events] .oh-flat-where { visibility: hidden; }
+  /* (The colours under the top line, in its middle; what else the map says above goes beside the list.) */
+  .oh-clear .oh-flat.oh-flat .oh-flat-top .oh-flat-layers.oh-flat-layers { background: #0d1117f2; border-radius: 10px; box-sizing: border-box; left: 19.9rem !important; margin: 0 auto; max-width: calc(100vw - 39.8rem - var(--d)); position: fixed; right: calc(19.9rem + var(--d)); top: 4.4rem; width: max-content; }
+  .oh-clear .oh-flat.oh-flat .oh-flat-top .oh-flat-where.oh-flat-where.oh-flat-where { margin-bottom: 1.75rem; }
+  /* (The row comes at a press of Colours, and stays while the map has one on.) */
+  .oh-clear:not(.oh-colours) .oh-flat .oh-flat-layers[aria-label="Colour the map by"]:not(:has(button:not(:first-child)[aria-pressed=true])) { display: none; }
+  .oh-clear .oh-flat .oh-flat-space { display: none; }
+  .oh-clear .oh-flat .oh-flat-top > :not(.oh-flat-title, .oh-flat-where, .oh-flat-layers, .oh-flat-player) { margin-left: 18.5rem; }
+  /* (The days of a war, a vote or the years so far, over what waits today; what it says of a day stands on it.) */
+  .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-player { bottom: 10.6rem; }
+  .oh-clear .oh-flat.oh-flat:not([data-events]) .oh-flat-player { left: calc((100vw - var(--d)) / 2); translate: -50% 0; }
+  .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-said { bottom: 17.4rem; }
+  .oh-clear .oh-flat.oh-flat:not([data-events]) .oh-flat-said { left: calc((100vw - var(--d)) / 2); translate: -50% 0; }
+  .oh-clear .oh-flat .oh-flat-top .oh-flat-watch.oh-flat-watch { background: #0d1117f2; border-radius: 10px; padding: .3rem .8rem; text-shadow: none; }
+  .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-where nav { background: #0d1117f2; border-radius: 10px; }
+  .oh-clear .oh-flat .oh-flat-zoom button { text-shadow: none; }
+  .oh-clear [data-atlas-credit] { margin-bottom: 17.9rem; }
+}
+
+/* (A page lies over the corner where the strip is, unless the window is wide enough for both.) */
+@media (max-width: 1560px) { .oh-main[data-page] .oh-main-strip, .oh-clear body:has(.oh-main[data-page]) .oh-flat .oh-flat-zoom { display: none; } }
+/* ("Go to this date": the skip's panel hangs from the line its button is on.) */
+@media (min-width: 761px) { .oh-clear .oh-timeline.oh-timeline { bottom: auto !important; left: calc((100vw - var(--d)) / 2) !important; max-height: calc(100vh - 12rem) !important; right: auto !important; top: 4.5rem !important; translate: -50% 0; } }
+/* (With the Advisor open in a small window: a picture each for the tiles, and the writing box keeps the room.) */
+.oh-main-low { container: oh-low / inline-size; }
+.oh-main-write { container: oh-write / inline-size; }
+@container oh-low (max-width: 68rem) { .oh-main-tiles button, .oh-menu .oh-menu-button { min-width: 2.75rem; } .oh-main-tiles button > span, .oh-menu-button > span { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; } .oh-main-tiles i { left: auto; right: .2rem; } }
+@container oh-write (max-width: 27rem) { .oh-main-write .oh-main-advisor > span { display: none; } }
+
+/* What is missing, where a game would open as the old one (OldGame.jsx). */
+.oh-old-game { left: 50%; position: fixed; top: 5.2rem; transform: translateX(-50%); z-index: 10040; }
+
+/* A page of space's own is open (the Earth's, a world's): what waits today and what is yours step aside, as they do for every other page. */
+body:has(.ohc-screen.oh-win:not(.oh-space-map)) :is(.oh-main-today, .oh-main-yours) { display: none; }
+
+/* What is in orbit now, over what waits today. */
+@media (min-width: 761px) { .oh-clear .oh-launch-said.oh-launch-said { bottom: 12.9rem; } }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { personalAction, mirrorDecisions } from "./personalLife.js";
+import { invitationsOpen, personalAction, mirrorDecisions } from "./personalLife.js";
 import { settleMirrors } from "./mirrors.js";
 import { normalizeHousehold } from "./household.js";
 import { settleSchedule } from "./schedule.js";
@@ -95,4 +95,15 @@ test("kept meetings change standing and lead to the same initiative across split
   assert.deepEqual(record(full),record(split));
   assert.deepEqual(record(full).projects.map(p=>p.form),["invite","invite","surprise","goal"]);
   assert.deepEqual(record(advance(full,start,"2016-02-01")),record(full));
+});
+
+test("only an invitation that can still be answered is asked about: nobody missing, nothing answered, no day gone by",()=>{
+  const w = advance(world(),start,"2016-01-03"), due = record(w).projects[0].due, key = record(w).projects[0].key;
+  const open = (world,date,status="active") => invitationsOpen(normalizeHousehold(world.household),{...world.circle.people[0],status},date).map(p=>p.key);
+  assert.deepEqual(open(w,"2016-01-03"),[key]);
+  assert.deepEqual(open(w,due),[key]);
+  assert.deepEqual(open(w,"2016-03-01"),[]);
+  assert.deepEqual(open(w,"2016-01-03","missing"),[]);
+  assert.equal(record(w).projects.length,1);
+  assert.deepEqual(open(reload(personalAction(w,"s",{type:"pass",key},"2016-01-03")),"2016-01-03"),[]);
 });
