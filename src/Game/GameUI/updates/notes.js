@@ -114,8 +114,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // runtime/heirs/, GameUI/people/Heirs.jsx
   {
     id: "2027-01-old-age-and-will",
