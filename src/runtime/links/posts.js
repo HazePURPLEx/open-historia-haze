@@ -15,18 +15,21 @@ const list = (value) => (Array.isArray(value) ? value : []), MILLION = 1e6;
 const held = (world) => list(world?.character?.turf).filter((one) => one?.area && one.status !== "lost");
 // Passed once and for good: by the most it has ever been (growing.js keeps it), or by how many there were, in a game that has kept none yet.
 const passed = (before, after, key, count) => (after?.person?.yours?.most?.[key] || 0) >= 1 && !((before?.person?.yours?.most?.[key] ?? (count(before) >= MILLION ? 1 : 0)) >= 1);
+// Or by a press of his on the day the time begins (recordChanges.js counts those as they are made, with what was there before).
+const pressed = (after, from, key) => list(after?.recordChanges).some((one) => one?.date === from && !one.undone && one.grew?.most && key in one.grew.most && !(one.grew.most[key] >= 1));
 const followersIn = (one) => Object.values(one?.by || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
 // [{ author, role, text, date }] of what came about on the Earth between two worlds. Nobody says whose streets or whose war it is.
 // (What he did by a press on the day the time begins is there `before` it already: taken by its day.)
 const onEarth = (before, after, from, to) => {
   const all = [], say = (author, role, text, date) => author && all.push({ author, role, text, date: isGameDate(date) && date <= to ? date : to });
-  if (passed(before, after, "known:customers", customersOf)) {
+  const first = (key, count) => (pressed(after, from, key) ? from : passed(before, after, key, count) ? to : ""), customers = first("known:customers", customersOf), followers = first("known:followers", followersOfHis);
+  if (customers) {
     const firm = list(after.ventures?.ventures).filter((one) => EARNING_STAGES.includes(one?.stage) && !one.aiRun).sort((a, b) => (Number(b.audience) || 0) - (Number(a.audience) || 0))[0];
-    say(firm?.name, "Company", "One million customers. Thank you, every one of you.", to);
+    say(firm?.name, "Company", "One million customers. Thank you, every one of you.", customers);
   }
-  if (passed(before, after, "known:followers", followersOfHis)) {
+  if (followers) {
     const all = [...religionsOf(after).founded].sort((a, b) => followersIn(b) - followersIn(a));
-    say(all[0]?.name, "Religion", all.length > 1 ? `A million people now follow ${all.slice(0, -1).map(({ name }) => name).join(", ")} or ${all.at(-1).name}.` : "There are a million of us now. Whoever comes next is welcome.", to);
+    say(all[0]?.name, "Religion", all.length > 1 ? `A million people now follow ${all.slice(0, -1).map(({ name }) => name).join(", ")} or ${all.at(-1).name}.` : "There are a million of us now. Whoever comes next is welcome.", followers);
   }
   const had = new Set(held(before).map(({ area }) => area));
   for (const one of held(after)) { const on = one.stages?.at(-1)?.date; if (!had.has(one.area) || on === from) say(one.name, "Borough", `Everybody in ${one.name} knows it by now: these streets have somebody new to answer to.`, on); }
