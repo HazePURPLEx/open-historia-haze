@@ -11,15 +11,15 @@ import { coloniesOf } from "./standing.js";
 import { starOf } from "./stars.js";
 import { leftWith } from "./theirs.js";
 
-export const HIS = "his", LEFT = "left", OTHER = "other:";
+export const HIS = "his", EARTH = "earth", LEFT = "left", OTHER = "other:";
 const row = (place, owner, rank, name) => ({ place, star: starOf(place) || "sun", owner, rank, name });
 
-/** Every world with a sign on a day, the capitals first, and each world once: [{ place, star, owner: "his", "left" or "other:<people>", rank: "capital" or
+/** Every world with a sign on a day, the capitals first, and each world once: [{ place, star, owner: "his", "earth" (everybody's), "left" or "other:<people>", rank: "capital" or
     "colony", name }]. `theirs`: the colonies of the other peoples, [{ place, owner: "other:<people>", name, since }]. */
 export const seatsSeen = (world, date, theirs = []) => {
   const { capital } = ageOf(world);
   const capitals = [
-    row("orbit", HIS, "capital", "Earth"),
+    row("orbit", EARTH, "capital", "Earth"),
     ...(capital?.place && capital.on <= date ? [row(capital.place, HIS, "capital", "")] : []),
     ...homeWorlds().flatMap((place) => { const lived = homeWorldOf(world, place, date); return lived ? [row(place, `${OTHER}${GREAT_HOMES[place]?.people || youngId(peopleOn(place))}`, "capital", lived.name)] : []; }),
   ];

@@ -16,7 +16,7 @@ import { withGovernor } from "./governors.js";
 import { colonyBy, withColony, withPeople } from "./colony.js";
 import { withSeaName } from "./green.js";
 import { NEWS } from "./newsRows.js";
-import { spacePosts, withSpacePosts } from "./posts.js";
+import { gamePosts, withGamePosts } from "../../links/posts.js";
 import { ageOf, told, withAge } from "./record.js";
 import { PIECE_MOST } from "./factionsTold.js";
 import { LINE_MOST, spaceLine } from "./spaceLine.js";
@@ -111,11 +111,11 @@ test("however much he has and however long its names, the line is no longer", ()
 });
 test("the biggest comes first, and Rostra has it from the accounts of what is his, never sent to the AI", () => {
   const start = full(), after = settleSpace(start, HIM, DAY, "2030-06-01").world, rows = bigFirst(after, { from: DAY, to: "2030-06-01" }); assert.equal(rows[0].what, "stage"); assert.equal(rows.at(-1).what, "life");
-  const posts = spacePosts(after, { from: DAY, to: "2030-06-01", round: 4 }); assert.ok(posts.length >= 1 && posts.length <= 2); assert.equal(posts[0].author, "Ares"); assert.match(posts[0].role, /^City on Mars, /);
-  const feed = [{ id: "p7", author: "Ann Lee", text: "Hello.", date: "2030-05-01", round: 4, kind: "voice" }], put = withSpacePosts({ ...after, socialFeed: feed }, { from: DAY, to: "2030-06-01", round: 4 }).socialFeed;
+  const days = { from: DAY, to: "2030-06-01", round: 4 }, posts = gamePosts(start, after, days), months = posts.map(({ date }) => date.slice(0, 7)); assert.ok(posts.length >= 1 && months.every((month) => months.filter((one) => one === month).length <= 2)); assert.ok(posts.some(({ author, role }) => author === "Ares" && /^City on Mars, /.test(role)));
+  const feed = [{ id: "p7", author: "Ann Lee", text: "Hello.", date: "2030-05-01", round: 4, kind: "voice" }], put = withGamePosts(start, { ...after, socialFeed: feed }, days).socialFeed;
   assert.equal(put.length, 1 + posts.length); assert.ok(normalizeSocialFeed(json(put)).some((post) => post.space)); assert.deepEqual(spokenPosts(put).map(({ id }) => id), ["p7"]); assert.deepEqual(promptPosts(put, { round: 4 }), promptPosts(feed, { round: 4 }));
   // A quiet month has its news there; a game with nothing up there nothing.
-  const quiet = settleSpace(game(), HIM, DAY, "2030-02-01").world; assert.equal(spacePosts(quiet, { from: DAY, to: "2030-02-01" }).length, 1); assert.deepEqual(withSpacePosts({}, { from: DAY, to: "2030-02-01" }), {});
+  const quiet = settleSpace(game(), HIM, DAY, "2030-02-01").world; assert.equal(gamePosts(game(), quiet, { from: DAY, to: "2030-02-01" }).length, 1); assert.deepEqual(withGamePosts({}, {}, { from: DAY, to: "2030-02-01" }), {});
 });
 test("once his people are in the galaxy's regions the line says in how many, and it is still no longer", () => {
   const world = withAge(full(), (age) => told({ ...age }, { on: "2030-01-02", what: "region", id: "r7", place: "r7", says: "Your people begin to fill the Sun's own region of the galaxy: the first of 480" })), there = withAge(world, () => ({ regions: { 7: { begun: "2030-01-02", at: 0 }, 8: { begun: "2030-01-02", at: 0 } } }));

@@ -87,12 +87,12 @@ test("what they cost to keep goes out with his regular costs, from the day they 
   assert.deepEqual(keepFor(made.hisUnits, START, "2016-03-14"), []);
   const [kept] = keepFor(made.hisUnits, "2016-03-01", "2016-04-13");
   assert.deepEqual([kept.name, kept.days, Math.round(kept.amount)], ["Titans", 30, Math.round((2100000 * 12 * 30) / 365)]);
-  const settled = settleCharacterPeriod(made, ME, "2016-03-01", "2016-04-13");
-  assert.equal(Math.round(fortuneOf(made, ME) - fortuneOf(settled.world, ME)), Math.round(kept.amount));
-  assert.match(settled.world.character.ledger.at(-1).text, /Titans: keeping them, 30 days/);
+  const settled = settleCharacterPeriod(made, ME, "2016-03-01", "2016-05-01");
+  assert.equal(Math.round(fortuneOf(made, ME) - fortuneOf(settled.world, ME)), Math.round((2100000 * 12 * 48) / 365));
+  assert.match(settled.world.character.ledger.at(-1).text, /Titans: keeping them, 48 days/);
   assert.equal(yearlyMoney(made.character, ME, { units: keepAYear(made.hisUnits, "2016-04-01") }).out, 25200000);
   // One who can't pay it keeps them all the same, and what little he has.
-  const broke = settleCharacterPeriod({ ...made, person: { ...made.person, values: { fortune: 100 } } }, ME, "2016-03-01", "2016-04-13").world;
+  const broke = settleCharacterPeriod({ ...made, person: { ...made.person, values: { fortune: 100 } } }, ME, "2016-03-01", "2016-05-01").world;
   assert.deepEqual([readyOf(broke.hisUnits[0], "2016-04-13"), fortuneOf(broke, ME)], [4000, 100]);
 });
 

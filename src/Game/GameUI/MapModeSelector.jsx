@@ -192,6 +192,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   // (Asked for in space, it brings back the card he shut, wherever he is there.)
   // (And from the Earth's maps it goes to where he is up there; only while he is on the Earth does it rise from the spot under it.)
   const toSpace = () => { const at = waits || inSpace ? null : whereUp(getRuntimeValue("world")); openSpace(inSpace ? {} : at ? { place: at } : { ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} }); };
+  // (Where he is today, on whichever map that is.)
+  const toHim = () => { const at = whereUp(getRuntimeValue("world")); if (at) openSpace({ place: at }); else { shutSpace(); flyToHim(); } };
   // (With the one Menu button all of these are in its list, menu/Menu.jsx, and only the credit and the legend stand on the map.)
   useOffer("maps", clear ? [
     ["political", "Political", "map", isPolitical && !inSpace],
@@ -199,12 +201,12 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   ].map(([key, label, icon, on]) => ({ key, label, icon, on, count: 0, press: () => { shutSpace(); setMode(key); if (key === "diplomatic") setDiplomaticMapState({ legendOpen: true }); } })).concat(
     player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: toSpace } : [],
     // (On another world Find me goes there on the map of space, and on his way to his ship.)
-    up || whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { const at = whereUp(getRuntimeValue("world")); if (at) openSpace({ place: at }); else { shutSpace(); flyToHim(); } } } : []) : undefined);
+    up || whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: toHim } : []) : undefined);
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && (
     <button
       type="button"
-      onClick={() => { shutSpace(); flyToHim(); }}
+      onClick={toHim}
       title={whereHeIs.label ? `${MAP_MODE_LABELS.findMeTitle}: ${whereHeIs.label}` : MAP_MODE_LABELS.findMeTitle}
       aria-label={MAP_MODE_LABELS.findMeTitle}
       data-oh-theme-hud=""
