@@ -15,12 +15,12 @@ Not asked for, so it stands first: lava, acid and brine are ground you can walk 
 - More in `empty-planets.md`, "In the game".
 
 ## Tests
-- All tests under `src/Game/Space` and `src/runtime/space`: 2,194 run, one failed on a busy machine (a time limit in `doings.test.js`) and passed when run again alone. `updateNotices`, `noGradients` and `i18nCatalog` pass. The full `npm test` was not run.
+- All tests under `src/Game/Space` and `src/runtime/space`: 2,194 run, one failed on a busy machine (a time limit in `doings.test.js`) and passed when run again alone. `updateNotices`, `noGradients` and `i18nCatalog` pass. After joining `try/editor` `629b77459` the full `npm test` was run once: 26 of 20,853 fail, the 23 known ones and three (`rules.test.js`, `skipNights.test.js`) that fail the same way on `629b77459` without this work.
 - Each kind, each look of a moon and each of the Sun's worlds was photographed from space, from 12 km, from 1.5 km and on the ground (44 worlds; some before the last small mends of the colours from high up). From space the colour lies 25 or less from the ground's on 36 of them. On the other eight the middle of the picture is sea (deep blue, turquoise), or he stands on a spot of another colour than most of the land (Ceres, Titan, Titania, amber moon, frozen plains, red soil).
 - Landing: room at every named place, as today; on Mars all 32. Two moons have one named place each without room, and have none today either: "Its largest moon" at Kapteyn's Star (too rough), and the same name at Epsilon Indi (a lake; there is room there now).
 - Weight on the ground, against today: deep blue 1.44 million triangles (1.33), dark shores 1.45 (1.12), dark water 0.83 (1.39); every other one measured is under 1.2. Pieces: deep blue 507 (393), dark shores 478 (254), dark water 353 (412). No more kinds of shaders than today (47 against 48 to 52). Low graphics; high graphics wasn't measured.
 - Built game, pretend AI: two old saves open; walked into the old colonies on Ceres and at Barnard's Star, both on level ground.
-- AI requests: nothing in this work writes to the AI. No request was captured.
+- Closed (no `VITE_MADE_WORLDS`), against `629b77459`: two skips of a week in a new game (`scripts/demo/nativeEvents.sh`) send the AI the same. Both built and held side by side: apart from names the builder gives, only the code of `made/join`, what it alone uses, and the notice page behind `madeOpen` differ; no file is added to the download, and the rules page is the same.
 
 ## Players see
 Nothing yet. Opened (`madeOpen`, `runtime/space/madeSwitch.js`): a page of its own in the notice `2027-01-the-liss` (`notesLiss.js`), "Ground worth landing on". Pictures: `/mnt/project-files/space-age/empty-planets-in-the-game/`.
