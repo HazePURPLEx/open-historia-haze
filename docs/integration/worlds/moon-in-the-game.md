@@ -87,15 +87,15 @@ Nobody flies down to a home world: he docks at its station, and the station's li
 Traps: the city needs `start`, or it stops at once. In the harbour his ship is nearer than the lift, so step close to the lift before pressing E. Without a graphics card the city's own time runs up to ten times slower than the clock. Press "Go aboard" for the station, "Walk aboard" is his own ship.
 
 ## Not done, in the order it matters
-1. **The other kinds**, each to be looked at in the game. Only the three planets above are switched on (`TRIED` in `join/which.js`).
-2. **Seas of lava, acid and salt pools, ice one sees into:** not joined. Of `own`, only what blows over the ground is used.
+1. **The other kinds:** done on 2 January 2027, see "In the game" in `empty-planets.md` (the lists are in `join/kindsIn.js`, there is no `TRIED` any more).
+2. **Seas of lava, acid and salt pools, ice one sees into:** joined, as ground one walks on.
 3. **`finds`, `trails`, steam and smoke over a mouth, the start of a page:** not used. A page's one great landmark is therefore not in the game; the same rocks stand about as `grows` puts them.
 4. **Moons of giants** keep the place where he arrives today, whatever the sun does.
 5. **The small plan of a past event** (`GroundFlat`) still has the old colours of the soil.
 6. Not tried: a real graphics card, Windows, a phone, a colony of six people on foot, fighting there, walking for kilometres, the poles.
 
 ## Guide: what a world needs to fit into the game at once
-- **Its kind's description, and its place in `TRIED`** (`join/which.js`). A planet whose air, warmth, water or life somebody has changed isn't drawn from it any more: that needs a second description.
+- **Its kind's description, and its place in the lists of `join/kindsIn.js`.** A planet whose air, warmth, water or life somebody has changed isn't drawn from it any more: that needs a second description.
 - **Shapes of land:** each says how wide it is. On a planet up to 1800 m, on the Moon up to 120 m. A new shape needs its width in `NARROW` (`join/heights.js`), or it is left out, and so is any colour laid `within` it. In it by now: rolling, mesas, ridges, dunes, craters, stacks, cones, blisters, flows, pieces, downs, blades, yardangs, crevasses, veins. Towers also belong in `TALL`, so that none stands over a colony.
 - **Colours:** on a planet mostly the description's own; from very far off the map's. The two shouldn't be of different kinds (a red description on a grey map changes colour on the way down).
 - **Sky:** `rim`, `top`, `warm`, `far`, `deep`, `space`, `through`, `light` (its colour, how strong, and how high: that is where he arrives) and `film.bright` are used. `shade` and `clouds` are not: the game has its own.
