@@ -22,6 +22,10 @@ export const inCity = (places, { name }, him) => {
   const list = places.map((one) => { const spot = { lng: lngOf(one.x), lat: latOf(one.y) }; return { ...one, ...spot, ...(him ? { far: kilometres(spot, him) } : {}) }; });
   return { town: name, list: him ? list.sort((a, b) => a.far - b.far) : list };
 };
+// (In kilometres: two bars of one house stand nearer together than that, and the nearest is meant.)
+const THE_SPOT = 0.03;
+/** The place of the list that stands on that spot, { lng, lat }, or null. */
+export const placeAt = (list, at) => list.reduce((best, one) => { const far = kilometres(one, at); return far < (best?.far ?? THE_SPOT) ? { one, far } : best; }, null)?.one || null;
 /** Whether that home of his (its record's id) is the one he lives in. */
 export const livesIn = (world, id) => normalizeCharacter(world?.character).possessions.some((one) => one.id === id && one.home && !one.heldBy);
 /** His home or his work (`row`, `lives` where he lives there): { here, back }, whether he is there that day, and whether he went from home himself, so that he can go back. `him`: where he is, by the map. */

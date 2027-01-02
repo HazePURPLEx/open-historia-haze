@@ -10,7 +10,7 @@
 // else, can be offered any (mayOffer.js). Nothing here is told to a scene. Pure.
 import { normalizeCharacter } from "./character.js";
 import { canOffer } from "./mayOffer.js";
-import { DRUGS, drugById, drugWord, drunkNow, highNow, hungover, itemIdOf, smokedOn, takenRows, takesOf, usedUp, withTaken } from "./taking.js";
+import { DRUGS, FOOD, drugById, drugWord, drunkNow, highNow, hungover, itemIdOf, smokedOn, takenRows, takesOf, usedUp, withTaken } from "./taking.js";
 
 export { DRUGS, drugById, drugOfItem, drugWord, itemIdOf } from "./taking.js";
 export { canOffer } from "./mayOffer.js";
@@ -73,7 +73,7 @@ export const theirHighText = (world, name, date) => (how(world, name, date) ? `Y
 const OFFERED = { drink: "a drink", smoke: "a smoke" };
 export const offerText = (drug, him = "He") => `${him} is offering you ${drug.id ? drugWord(drug) : drug.name.toLowerCase()}, and you know what it is. Say yes or no as you truly would. If you take it, "records" holds exactly one line, TAKES > yes; if not, TAKES > no.`;
 // (By what is offered, a drug's id or a thing of his: "a drink (Bottle of gin)".) "" where he has none of it.
-export const offerSaid = (world, id, him = "He") => { const had = takeable(world, id); return had ? offerText({ name: drugById(had.what)?.name || `${OFFERED[had.what]} (${had.item.name})` }, him) : ""; };
+export const offerSaid = (world, id, him = "He") => { const had = takeable(world, id); return had && had.what !== FOOD ? offerText({ name: drugById(had.what)?.name || `${OFFERED[had.what]} (${had.item.name})` }, him) : ""; };
 const TAKES = /^\s*TAKES\s*>\s*(yes|no)\s*$/i;
 export const saidYes = (records) => (Array.isArray(records) ? records : []).some((line) => TAKES.exec(String(line))?.[1]?.toLowerCase() === "yes");
 export const withoutTakes = (records) => (Array.isArray(records) ? records : []).filter((line) => !TAKES.test(String(line)));

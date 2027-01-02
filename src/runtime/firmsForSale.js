@@ -25,7 +25,7 @@ import { countryNamed, whereSaid } from "./regions/whereSaid.js";
 import { industryHold } from "./industry.js";
 import { STANDINGS, landOf, peopleOf, shareIn, standingOf, tradeKey, tradeOf } from "./ventureAbroad.js";
 import { USUAL_TIERS, withPaid } from "./ventureTiers.js";
-import { GROWING_STAGES, VENTURES_MOST, VENTURE_KINDS, WORTH_YEARS, businessTrade, isClientWork, isPlace, kindOf, monthlyIncome, normalizeVentures, ownerOf, payerOf, readVentureLines, staffNeeded, usualOf, venturesOwners, withVenture } from "./ventures.js";
+import { GROWING_STAGES, VENTURES_MOST, VENTURE_KINDS, WORTH_YEARS, businessTrade, isClientWork, isPlace, kindOf, monthlyIncome, normalizeVentures, ownerOf, payerOf, readVentureLines, staffNeeded, streetOf, usualOf, venturesOwners, withVenture } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -34,7 +34,7 @@ const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-
 const hash = (text) => { let h = 7; for (const c of String(text)) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
 const unit = (text) => (hash(text) % 10000) / 10000;
 const between = (value, least, most) => Math.min(most, Math.max(least, value));
-const three = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
+export const three = (value) => (value > 0 ? Number(value.toPrecision(3)) : 0);
 
 // --- The trades there are, and the three sizes ----------------------------------------------------------------------------------
 // What a firm in each is called, after the town it began in: "Leeds Coffee", "Lyon Hotels". Makers and suppliers are of a listed sector.
@@ -83,7 +83,7 @@ const townOf = (country, size, seed) => {
 // As its manager would run it, with marketing it can afford (ventures.js managed), and never one that loses money: a little more asked, for
 // the trades where that is needed.
 const LEAST_MARGIN = 0.05;
-const paying = (raw, date) => {
+export const paying = (raw, date) => {
   const run = (one) => going({ ...one, autoMarketing: marketingFor(businessTrade(going(one, date), 30).revenue * YEAR) }, date);
   let venture = run(raw);
   for (let turn = 0; turn < 30; turn += 1) {
@@ -115,7 +115,7 @@ const firmOf = ({ country, trade, size, turn }, date) => {
 export const BAD_TIMES = 25, BARGAIN = 0.5;
 export const badTimes = (world, country) => { const growth = sumsOf(world, country)?.now?.growth; return Number.isFinite(growth) && growth < BAD_TIMES; };
 const LEAST_PART = 0.25; // (one that hardly pays still costs a quarter of what it sells in a year)
-const priceOf = (venture) => three(Math.max(makesAYear(venture) * WORTH_YEARS, businessTrade(venture, 30).revenue * YEAR * LEAST_PART));
+export const priceOf = (venture) => three(Math.max(makesAYear(venture) * WORTH_YEARS, businessTrade(venture, 30).revenue * YEAR * LEAST_PART));
 // His businesses put in order once for as long as the save has them so: every card of his asks what is for sale. (Only ever read.)
 const orders = new WeakMap();
 const recordOf = (world) => { const raw = world?.ventures; if (!raw || typeof raw !== "object") return normalizeVentures(raw); if (!orders.has(raw)) orders.set(raw, normalizeVentures(raw)); return orders.get(raw); };
@@ -170,7 +170,7 @@ export const joinsInto = (world, his, firm) => tradeOfHis(his) === firm.kind && 
 const joined = (record, his, firm) => {
   const all = his.audience + firm.audience, by = (a, b) => (all > 0 ? (a * his.audience + b * firm.audience) / all : a), staff = (Number(his.staff) || 0) + (Number(firm.staff) || 0);
   const next = { ...his, audience: all, staff, quality: Math.round(by(his.quality, firm.quality)), costs: his.costs + firm.costs, momentum: "rising", ...(his.stage === "launched" ? { stage: "growing" } : {}),
-    ...(isPlace(his) ? { sites: his.sites + firm.sites, siteRent: (his.sites * his.siteRent + firm.sites * firm.siteRent) / (his.sites + firm.sites) } : {}),
+    ...(isPlace(his) ? { sites: his.sites + firm.sites, ...(his.street ? { street: (his.sites * streetOf(his) + firm.sites * streetOf(firm)) / (his.sites + firm.sites) } : {}), siteRent: (his.sites * his.siteRent + firm.sites * firm.siteRent) / (his.sites + firm.sites) } : {}),
     ...(his.market > 0 ? { market: his.market + firm.audience } : {}),
     // (Those who paid there pay here, where his has people who don't.)
     ...(his.tiers?.length && his.tiers[0].price === 0 ? { tiers: withPaid(his.tiers, { paying: by(his.paying, firm.paying) }) } : {}) };

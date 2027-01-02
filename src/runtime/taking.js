@@ -3,7 +3,7 @@
 // record for all of it, his and anybody else's:
 //   world.taken  [{ who, what, amount, date, had }]: `who` "" for him, else a name; `what` "drink", "smoke" or a drug's id; true for its own day
 //                alone; `had`: the most it was, where some has worn off
-//   an item      { …, takes: "drink", "smoke" or a drug's id, unit: "glasses", per: how many in a full one, left: how many in the open one }
+//   an item      { …, takes: "drink", "smoke", "food" or a drug's id, unit: "glasses", per: how many in a full one, left: how many in the open one }
 // `quantity` stays the number of bottles: two bottles are quantity 2, and when the open one is empty one goes and the next is full. What a thing
 // is for is said on it (the drugs by their id), never read from its name. How far gone somebody is comes from the amount, so it is not kept.
 //
@@ -31,7 +31,9 @@ const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").tri
 const fold = (value) => clean(value).toLowerCase();
 const whole = (value, most) => Math.max(0, Math.min(most, Math.trunc(Number(value)) || 0));
 // What can be taken, by its word on a record; "" for anything else.
-export const takesWord = (value) => { const said = fold(value); return said === "drink" || said === "smoke" || drugById(said) ? said : ""; };
+// ("food": something to eat. Nobody is any different for it, so it is never among what somebody has had: `row`, below.)
+export const FOOD = "food";
+export const takesWord = (value) => { const said = fold(value); return said === "drink" || said === "smoke" || said === FOOD || drugById(said) ? said : ""; };
 
 // --- A thing that can be taken -----------------------------------------------------------------------------------------------------
 export const PER_MOST = 200;
@@ -54,7 +56,8 @@ export const usedUp = (item, many = 1) => {
 
 // --- Who has had what ------------------------------------------------------------------------------------------------------------------
 const AMOUNT_MOST = 99;
-const row = (raw) => ({ who: clean(raw?.who), what: takesWord(raw?.what ?? raw?.drug), amount: whole(raw?.amount ?? 1, AMOUNT_MOST), date: clean(raw?.date, 12), ...(whole(raw?.had, AMOUNT_MOST) ? { had: whole(raw.had, AMOUNT_MOST) } : {}) });
+const hadWord = (value) => { const word = takesWord(value); return word === FOOD ? "" : word; };
+const row = (raw) => ({ who: clean(raw?.who), what: hadWord(raw?.what ?? raw?.drug), amount: whole(raw?.amount ?? 1, AMOUNT_MOST), date: clean(raw?.date, 12), ...(whole(raw?.had, AMOUNT_MOST) ? { had: whole(raw.had, AMOUNT_MOST) } : {}) });
 // As it is kept, and for the history of changes.
 export const takenKept = (value) => (Array.isArray(value) ? value : []).map(row).filter((one) => one.what && (one.amount || one.had) && isGameDate(one.date));
 export const takenRows = (world) => takenKept(world?.taken ?? world?.high);

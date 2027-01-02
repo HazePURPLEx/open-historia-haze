@@ -66,6 +66,7 @@ import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
 import { CLEAR_VIEW_CHROME } from "./clearViewChrome.js";
 import { LIVING_MAP_CHROME } from "./livingMapChrome.js";
 import { CITY_FROM_ABOVE_CHROME } from "./cityFromAboveChrome.js";
+import { HIGH_STREET_CHROME } from "./highStreetChrome.js";
 import { ONE_SCREEN_CHROME } from "./oneScreenChrome.js";
 import { STAR_LANES_CHROME } from "./starLanesChrome.js";
 import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
@@ -89,6 +90,7 @@ const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6
 export const THEMES = Object.freeze({
   livingMap: { Page: lazy(() => import("./LivingMap.jsx")), chrome: LIVING_MAP_CHROME },
   starLanes: { Page: lazy(() => import("./StarLanes.jsx")), chrome: STAR_LANES_CHROME },
+  highStreet: { Page: lazy(() => import("./HighStreet.jsx")), chrome: HIGH_STREET_CHROME },
   cityFromAbove: { Page: lazy(() => import("./CityFromAbove.jsx")), chrome: CITY_FROM_ABOVE_CHROME },
   oneScreen: { Page: lazy(() => import("./OneScreen.jsx")), chrome: ONE_SCREEN_CHROME },
   clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },

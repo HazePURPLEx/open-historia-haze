@@ -1806,7 +1806,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         for (const who of friends) if (rest) { const hers = usedUp(rest, each); rest = hers.item; took.push({ who, what: takes, amount: hers.used, date: tookOn(fields) }); notes.push(`${who} had ${hers.used}`); }
         c = { ...c, possessions: records.flatMap((record) => (record === found ? [rest].filter(Boolean) : [record])) };
         took.push({ what: takes, amount: used, date: tookOn(fields) });
-        notes.push(`${found.name}${used > 1 || told.per > 1 ? `: ${used}` : ""} ${takes === "drink" ? "drunk" : takes === "smoke" ? "smoked" : "taken"}${rest && told.per > 1 ? `, ${told.unit || "servings"} left: ${amountLeft(rest)}` : ""}`);
+        notes.push(`${found.name}${used > 1 || told.per > 1 ? `: ${used}` : ""} ${takes === "drink" ? "drunk" : takes === "smoke" ? "smoked" : takes === "food" ? "eaten" : "taken"}${rest && told.per > 1 ? `, ${told.unit || "servings"} left: ${amountLeft(rest)}` : ""}`);
         continue;
       }
       // Driven, lived in, worn or picked up, and not used up: it is his still (B-467). His robots too.

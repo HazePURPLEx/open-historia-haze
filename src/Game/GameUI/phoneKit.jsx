@@ -151,10 +151,11 @@ export const Scroll = ({ children }) => <div className="rostra-scroll" style={{ 
 export const Empty = ({ children }) => <p style={{ color: INK_FAINT, fontSize: "0.76rem", lineHeight: 1.5, padding: "1rem 0.95rem" }}>{children}</p>;
 
 // His money in the currency of his Fortune stat (£ in "Fate"): a whole number, signed when asked.
-export const moneyWith = (cur) => (value, { signed = false } = {}) => {
+// (`pence`: a price, with its pence where it has any.)
+export const moneyWith = (cur) => (value, { signed = false, pence = false } = {}) => {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
-  const plain = Math.abs(number).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  const plain = Math.abs(number).toLocaleString("en-GB", pence && !Number.isInteger(number) ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
   const sign = number < 0 ? "−" : signed && number > 0 ? "+" : "";
   return `${sign}${cur.prefix}${plain}${cur.suffix}`;
 };

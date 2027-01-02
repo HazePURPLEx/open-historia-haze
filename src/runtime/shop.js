@@ -14,7 +14,7 @@ import { hasYourStats, statsAtWork } from "./yourStats.js";
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const item = (shelf, category, slot) => ([name, price, more = {}]) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, price, shelf, category, ...(slot ? { slot } : {}), ...more });
 // How a thing is drawn in his picture (figureClothes.js), what can be put in it (belongings.js `holds`), and how many are in a full one (taking.js).
-const as = (piece, colour) => ({ looks: { ...(piece ? { piece } : {}), ...(colour ? { colour } : {}) } }), bag = { holds: true }, drink = (per, unit = "glasses") => ({ takes: "drink", per, unit }), smoke = (per, unit) => ({ takes: "smoke", per, unit });
+const as = (piece, colour) => ({ looks: { ...(piece ? { piece } : {}), ...(colour ? { colour } : {}) } }), bag = { holds: true }, drink = (per, unit = "glasses") => ({ takes: "drink", per, unit }), smoke = (per, unit) => ({ takes: "smoke", per, unit }), eat = (per = 1, unit = "") => ({ takes: "food", ...(per > 1 ? { per, unit } : {}) });
 // What it sells, by shelf. `slot`: where a thing is worn (belongings.js SLOTS).
 export const SHOP = Object.freeze([
   ...[["Winter coat", 120, as("coat", "navy")], ["Leather jacket", 180, as("leather", "black")]].map(item("clothes", "Wardrobe", "coat")),
@@ -30,7 +30,10 @@ export const SHOP = Object.freeze([
   ...[["Torch", 20], ["Tool set", 80], ["Dumbbells", 65], ["Punchbag", 110], ["Tent and sleeping bag", 140], ["First aid kit", 25], ["Pocket knife", 30]].map(item("gear", "Gear")),
   ...[["Smartphone", 550], ["Laptop", 900], ["Tablet", 330], ["Headphones", 120, { slot: "ears" }], ["Camera", 480], ["Games console", 280], ["Television", 600], ["Drone", 700], ["3D printer", 850]].map(item("gadgets", "Gear")),
   ...[["Bottle of whisky", 28, drink(16)], ["Bottle of vodka", 18, drink(16)], ["Bottle of red wine", 9, drink(6)], ["Six cans of beer", 8, drink(6, "cans")], ["Packet of cigarettes", 9.5, smoke(20, "cigarettes")], ["Box of cigars", 30, smoke(5, "cigars")]].map(item("drink", "Other")),
+  ...[["Sandwich", 3, eat()], ["Ready meal", 3.5, eat()], ["Chocolate bar", 0.7, eat()], ["Loaf of bread", 1.1, eat(8, "slices")], ["Bag of apples", 1.8, eat(6, "apples")], ["Box of energy bars", 6, eat(6, "bars")], ["A week's food", 45, eat(21, "meals")]].map(item("food", "Other")),
+  ...[["Lighter", 1], ["Umbrella", 12], ["Toiletries", 8], ["Painkillers", 2.5], ["Paperback", 8], ["Pack of cards", 4]].map(item("everyday", "Other")),
 ].map(Object.freeze));
+export const SHELVES = Object.freeze([["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"], ["food", "Food"], ["drink", "Drink and smokes"], ["everyday", "Everyday"]]);
 // What the market behind it sells: the drugs (drugs.js), and the rest. Each is kept hidden, so nobody he meets is told of it.
 export const BLACK_MARKET = Object.freeze([
   ...DRUGS.map((drug) => ({ id: itemIdOf(drug), name: drug.name, price: drug.price, unit: drug.unit, shelf: "drugs", category: "Other", secret: true, drug: drug.id })),
@@ -61,8 +64,8 @@ export const withGoods = (world, goods, count, { holder = "", date = "" } = {}) 
 };
 
 // Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
-// `off`: hundredths off the price, where he buys from somebody who came down for him, and `told`: what his bank or his cash says of it then (talk/dealer.js).
-export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, told = "" } = {}) => {
+// `at`: the shop on the map he is in, for his statement. `off`: hundredths off the price, where he buys from somebody who came down for him, and `told`: what his bank or his cash says of it then (talk/dealer.js).
+export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, told = "", at = "" } = {}) => {
   const goods = goodsById(id);
   const count = Math.max(1, Math.min(100, Math.trunc(Number(many)) || 1));
   if (!goods) return { world, paid: 0, problem: "It isn't sold here." };
@@ -71,7 +74,7 @@ export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, 
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
   const before = normalizeCharacter(world?.character);
   if (!hadOf(before, goods, holder) && before.possessions.length >= mostOf("m-possessions")) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
-  const out = withMoneyOut(world, player, { amount: cost, text: told || `${goods.shelf === "armoury" ? "Bought at the garrison" : "Bought online"}: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
+  const out = withMoneyOut(world, player, { amount: cost, text: told || `${goods.shelf === "armoury" ? "Bought at the garrison" : at ? `Bought at ${at}` : "Bought online"}: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
   return { world: withGoods(out.world, goods, count, { holder, date }), paid: out.paid, problem: "" };
 };

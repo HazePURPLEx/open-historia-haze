@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { GIFTS, reachablePeople } from "../../runtime/phoneLife.js";
 import { canOffer, drugWord, hisDrugs, onNow, takeOne } from "../../runtime/drugs.js";
-import { BLACK_MARKET, SHOP, buyFrom, goodsPrice } from "../../runtime/shop.js";
+import { BLACK_MARKET, SHELVES, SHOP, buyFrom, goodsPrice } from "../../runtime/shop.js";
 import { TakeCash } from "./phoneMoney.jsx";
 import { Act, AppBar, Buttons, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Scroll, Section, Tabs, stroke } from "./phoneKit.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
@@ -36,8 +36,9 @@ const Offer = ({ drug, people, onSend, onDone }) => {
   );
 };
 
-export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as = "", onGift, onOffer, onHome }) => {
-  const [shelf, setShelf] = useState("clothes");
+// `at`: the shop on the map he is in, { name, sells: its shelves }; null for the one on his phone, which has them all and the market behind it.
+export const ShopApp = ({ at = null, world, date, fmt, fortune, cash = 0, purse = null, as = "", onGift, onOffer, onHome }) => {
+  const [shelf, setShelf] = useState(at?.sells?.[0] || "clothes"), shelves = at?.sells ? SHELVES.filter(([key]) => at.sells.includes(key)) : SHELVES;
   const [behind, setBehind] = useState(false);
   const [done, setDone] = useState("");
   const [offering, setOffering] = useState("");
@@ -49,22 +50,22 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
   const turn = (next) => { setBehind(next); setDone(""); setError(""); setOffering(""); setTaking(false); };
   const buy = async (goods) => {
     setDone("");
-    if (await write((now, at) => { const out = buyFrom(now, at.player, { id: goods.id, date: at.date }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : as ? `Bought: ${goods.name}. It's with ${as}'s gear, in Who you are.` : `Bought: ${goods.name}. It's with your equipment on the You screen.`);
+    if (await write((now, when) => { const out = buyFrom(now, when.player, { id: goods.id, date: when.date, at: behind ? "" : at?.name || "" }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : as ? `Bought: ${goods.name}. It's with ${as}'s gear, in Who you are.` : `Bought: ${goods.name}. It's with your equipment on the You screen.`);
   };
   const take = async (drug) => {
     setDone("");
     if (await write((now, at) => { const out = takeOne(now, drug.id, at.date); return out.problem ? out : out.world; })) setDone(`You've taken it: ${drug.name}. It wears off by tomorrow.`);
   };
   const row = (goods) => (
-    <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods))} sub={goods.per ? `${goods.per} ${goods.unit}` : goods.unit || ""}>
+    <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods), { pence: true })} sub={goods.per ? `${goods.per} ${goods.unit}` : goods.unit || ""}>
       <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || funds === null || funds < goodsPrice(world, goods)} onClick={() => void buy(goods)}>Buy</Act>
     </Goods>
   );
   return (
     <>
-      <AppBar title={behind ? "Black market" : "Shop"} back={behind ? "Shop" : ""} onHome={behind ? () => turn(false) : onHome}
-        actions={behind ? null : <button type="button" className="oh-tap" onClick={() => turn(true)} style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", fontFamily: "inherit", fontSize: "0.78rem", gap: "0.25rem", padding: "0.3rem 0" }}><Lock />Black market</button>} />
-      {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"], ["drink", "Drink and smokes"]]} />}
+      <AppBar title={behind ? "Black market" : at ? <span data-no-translate>{at.name}</span> : "Shop"} back={behind ? "Shop" : ""} onHome={behind ? () => turn(false) : onHome}
+        actions={behind || at ? null : <button type="button" className="oh-tap" onClick={() => turn(true)} style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", fontFamily: "inherit", fontSize: "0.78rem", gap: "0.25rem", padding: "0.3rem 0" }}><Lock />Black market</button>} />
+      {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={shelves} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
         {inCash && <b style={{ color: INK }}>Cash only. </b>}
         {done || (inCash ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
