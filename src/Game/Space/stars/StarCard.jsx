@@ -18,6 +18,7 @@ import { peopleSaid } from "../colonySaid.js";
 import { LastFight } from "../Battles.jsx";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
+import { LanesHere } from "../galaxy/Dark.jsx";
 import { NextUp } from "../NextUp.jsx";
 import { PirateBase, Roads, Storm } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
@@ -68,6 +69,7 @@ function Star({ world, player, when, said, at, go, map, onTree }) {
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
+    <LanesHere {...{ star, world, date, go }} />
     <WorksHere {...{ world, when, said, at }} part="can" />
     <WeaponsHere {...{ world, player, when, said, go, star, map }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />

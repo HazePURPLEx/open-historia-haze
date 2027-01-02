@@ -103,9 +103,11 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
   const title = recapTitle(recap.days);
   const done = recap.plans.filter((plan) => plan.status === "done").length;
   // (What came in stands under In, what went out under Out.)
-  const moneyLines = (which) => recap.money.lines.filter(which).map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>);
+  // (A period between two paydays may have moved no money at all.)
+  const moved = recap.money || { lines: [], more: 0 };
+  const moneyLines = (which) => moved.lines.filter(which).map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>);
   // What the lines under a heading leave of its sum. (One sum for both stood last, so money that came in was read under Out.)
-  const smaller = (sum, sign) => { const rest = recap.money.more ? Math.round((sum - recap.money.lines.reduce((all, line) => all + Math.max(0, sign * line.amount), 0)) * 100) / 100 : 0; return rest >= 0.5 && <Row soft said={<Change value={sign}>{fmt(sign * rest, { signed: true })}</Change>}>Smaller sums</Row>; };
+  const smaller = (sum, sign) => { const rest = moved.more ? Math.round((sum - moved.lines.reduce((all, line) => all + Math.max(0, sign * line.amount), 0)) * 100) / 100 : 0; return rest >= 0.5 && <Row soft said={<Change value={sign}>{fmt(sign * rest, { signed: true })}</Change>}>Smaller sums</Row>; };
   return (
     <section className="oh-week" aria-label={title} data-oh-your-week="">
       <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((now) => !now)}>

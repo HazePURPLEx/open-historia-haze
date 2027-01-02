@@ -329,9 +329,9 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
-import { withSpacePosts } from "../../runtime/space/age/posts.js";
 import { heldOn } from "../../runtime/space/age/held.js";
 import { outOn, prisonLine, withWrittenEscape } from "../../runtime/space/age/prisonTold.js";
+import { withGamePosts } from "../../runtime/links/posts.js";
 import { spaceLineSteps } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
@@ -353,7 +353,7 @@ import { isRobotRole, personNamed, robotNamed, robotTexting, SHIP_COMPUTER } fro
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
-import { ruleNumber } from "../../runtime/rules/numbers.js";
+import { ruleHolds, ruleNumber } from "../../runtime/rules/numbers.js";
 import { roomIn } from "../../runtime/waiting.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
@@ -368,6 +368,7 @@ import { stoppedBetween } from "../../runtime/stateContracts.js";
 import { keepsVentures, plansOfPeriod, routinesOf, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { recordChangeFor, withRecordChange } from "../../runtime/recordChanges.js";
 import { grown } from "../../runtime/growing.js";
+import { owesInAll } from "../../runtime/payday.js";
 import { statsAtWork, withUnpaid } from "../../runtime/yourStats.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { booksDaysIn, businessSteps, nextBooks } from "../../runtime/businessDays.js";
@@ -3667,7 +3668,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), payday: ruleHolds(world, "pay-day"), engineRun: engineRunOf(world) });
     // (With it his plots on the Atlas, where he has any.)
     const land = plotsBlock(world, normalizeString(game?.gameDate), { skip: true });
     if (holdings || land) blocks.push([holdings, land].filter(Boolean).join("\n"));
@@ -11492,11 +11493,11 @@ const applySimulationResult = async ({
     // (Told on "Your week": a skip that began with nothing left paid no bill, and nothing said so.)
     if (fortuneOf(worldWithImpacts, player) !== null) billsUnpaid = Number(settled.unpaid) || 0;
     billsPaid = !(Number(settled.unpaid) > 0) && (settled.upkeep || 0) + (settled.regular || 0) + (settled.mortgages || 0) > 0;
-    if (Number(settled.unpaid) > 0) worldWithImpacts = withUnpaid(worldWithImpacts, normalizeString(nextGame.gameDate));
+    if (Number(settled.unpaid) > 0) worldWithImpacts = withUnpaid(worldWithImpacts, settled.unpaidOn);
     // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
     // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
     if (keepsPerson(worldWithImpacts)) {
-      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: !away && Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
+      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), behind: away ? 0 : settled.behind });
       worldWithImpacts = drifted.world;
       if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
     }
@@ -11759,11 +11760,11 @@ const applySimulationResult = async ({
     if (ran.notes.length || told.changed) worldWithImpacts = told.world;
     if (ran.notes.length || told.notes.length) logDebugEvent("turn", `Press: ${[...ran.notes, ...told.notes].join("; ")}.`, undefined, { verbose: true });
   }
-  // This skip's tax (character.js settleTaxes): his on what he earned, each company's on its profit, after his period
-  // and his ventures have paid in and out.
+  // This skip's tax (character.js settleTaxes): each company's on its profit, after his period and his ventures have
+  // paid in and out. His own is taken once, further down, when space and the Net have paid as well.
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
-    const taxed = settleTaxes(worldWithImpacts, player, { date: normalizeString(nextGame.gameDate) });
+    const taxed = settleTaxes(worldWithImpacts, player, { date: normalizeString(nextGame.gameDate), own: false });
     worldWithImpacts = taxed.world;
     if (taxed.notes.length) logDebugEvent("turn", `Tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
     // What his companies are worth now, by what their ventures make (character.js withCompanyWorths).
@@ -11832,8 +11833,6 @@ const applySimulationResult = async ({
   readIn(worldWithImpacts, { ...baseGame, ...nextGame });
   const inSpace = await besideThePage(spaceDays(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }), BESIDE.rest, BESIDE.most);
   worldWithImpacts = inSpace.world;
-  // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
-  if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is. (And as he left it, while he was away in space.)
   if (!away) {
@@ -11844,11 +11843,11 @@ const applySimulationResult = async ({
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
   }
-  // And the tax on what space and the Net just brought him, in the same skip: left till the next, a week would be billed for a year.
+  // And his own tax, on all that his paydays, his ventures, space and the Net brought him (payday.js): with his payday, where these days had one.
   {
-    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
+    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate) });
     worldWithImpacts = taxed.world;
-    if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+    if (taxed.notes.length) logDebugEvent("turn", `His own tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // The builders on his plots, out of what the period left him: last, so that his bills come first and all that came in counts, however long the skip.
   {
@@ -11941,7 +11940,7 @@ const applySimulationResult = async ({
   // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
   // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
   if (result.mode !== "interactive") {
-    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: billsUnpaid, research: inSpace.research, home: Boolean(away), from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: Math.min(billsUnpaid, owesInAll(worldWithImpacts.character)), research: inSpace.research, home: Boolean(away), from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
     if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
   }
   // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay
@@ -11964,9 +11963,11 @@ const applySimulationResult = async ({
   } catch (error) {
     logDebugEvent("turn", `Native events: landing failed and was skipped (${error?.message || error}).`, undefined, { verbose: true });
   }
-  // The cards of a life without the AI (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI.
+  // The small cards of daily life (runtime/lifeCards/deal.js), under the same setting: the game's own, and never told to an AI. With the AI on new ones
+  // come only while the clock runs (liveTime.js): a skip only lets go of those that have waited too long.
   try {
-    if (aiOff() && nativeEventsSwitchOn() && !away) worldWithImpacts = landLifeCards(worldWithImpacts, { player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
+    const without = aiOff();
+    if (nativeEventsSwitchOn() && !away && (without || worldWithImpacts.lifeCards)) worldWithImpacts = landLifeCards(worldWithImpacts, { ai: !without, deals: without, player: growing.player, from: normalizeString(baseGame.gameDate), to: growing.to, seed: campaignId, before: baseWorld, beats: calendarBeats() }).world;
   } catch (error) {
     logDebugEvent("turn", `Life cards: the days brought none (${error?.message || error}).`, undefined, { verbose: true });
   }
@@ -12319,6 +12320,9 @@ const applySimulationResult = async ({
     // And the votes counted in them that he had a hand in, for the same summary.
     if (result.mode !== "interactive") nextWorld = withVotesTold(nextWorld, baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
   }
+
+  // Big moments of his on Rostra, on the Earth and up there (runtime/links/posts.js): written by the game, by no request.
+  if (isActiveFeatureEnabled("socialMedia")) nextWorld = withGamePosts(baseWorld, nextWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
 
   // Permanent compact Stats history: snapshots only the numeric sheets that
   // already exist, so it adds no AI work when tracking is off or not due.

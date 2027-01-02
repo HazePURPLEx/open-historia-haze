@@ -17,13 +17,18 @@ import { NextRaids } from "../weapons/AtWork.jsx";
 import { AllWeapons } from "../weapons/Weapons.jsx";
 import { AllWorks } from "../works/Works.jsx";
 import { manySaid, shareSaid } from "./galaxySaid.js";
+import { sightOfRegion } from "../../../runtime/space/map/sight.js";
+import { DarkRest } from "./Dark.jsx";
 import "./galaxy.css";
+
+// The great places he knows of.
+const greatKnown = (world, date) => GREAT_PLACES.filter((one) => sightOfRegion(world, regionAt(one.x, one.y).n, date) !== "dark");
 
 // How many of his regions are listed before he asks for them all.
 const FIRST = 6;
 
 export function GalaxyCard({ world, when, said, go, onTree }) {
-  const sum = galaxySum(world), waits = firstWaits(world, when.date), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = goneRegions(world), his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date), left = freeRegions(world, when.date), pirates = farPiratesOn(world, when.date);
+  const sum = galaxySum(world), waits = firstWaits(world, when.date), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = goneRegions(world), his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date), left = freeRegions(world, when.date), pirates = farPiratesOn(world, when.date), great = greatKnown(world, when.date).filter(({ key }) => PRIZES[key]);
   return <>
     <article>
       <h3>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : !left ? (sum.begun < REGION_COUNT ? `Every region no other people holds is yours, ${sum.full} of ${sum.begun} full` : sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun - gone} of ${REGION_COUNT} regions yours`}</h3>
@@ -43,10 +48,11 @@ export function GalaxyCard({ world, when, said, go, onTree }) {
       {(all ? rows : rows.slice(0, FIRST)).map((one) => <button type="button" className="oh-win-row" key={one.n} onClick={() => go({ region: one.n, level: 4 })}><span>{regionName(world, one.n)}</span><em>{leftWith(world, `r${one.n}`) ? "Rules itself" : shareSaid(one.share)}</em></button>)}
       {rows.length > FIRST && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
     </article>}
-    <article>
+    {left > 0 && <article><DarkRest /></article>}
+    {great.length > 0 && <article>
       <small>Great places</small>
-      {GREAT_PLACES.filter(({ key }) => PRIZES[key]).map((one) => { const { n } = regionAt(one.x, one.y), held = heldBy(world, n, when.date); return <button type="button" className="oh-win-row oh-space-find" key={one.key} onClick={() => go({ region: n, level: 4 })}><span>{one.name}</span><em>{his.has(n) ? "Yours. " : held ? `${held.name ? `${held.name} space` : "Another people holds it"}. ` : ""}{PRIZES[one.key]}</em></button>; })}
-    </article>
+      {great.map((one) => { const { n } = regionAt(one.x, one.y), held = heldBy(world, n, when.date); return <button type="button" className="oh-win-row oh-space-find" key={one.key} onClick={() => go({ region: n, level: 4 })}><span>{one.name}</span><em>{his.has(n) ? "Yours. " : held ? `${held.name ? `${held.name} space` : "Another people holds it"}. ` : ""}{PRIZES[one.key]}</em></button>; })}
+    </article>}
     <Opens />
   </>;
 }
@@ -56,7 +62,7 @@ export default GalaxyCard;
 function Towards({ world, when, said }) {
   const { towards } = ageOf(world), other = /^r\d+$/.test(towards);
   return <label className="oh-space-line"><span>They spread</span><select value={towards} disabled={said.busy} onChange={(event) => { const to = event.target.value; void said.write((was) => withTowards(was, to, when)); }}>
-    <option value="">Everywhere</option>{GREAT_PLACES.filter(({ key }) => key !== "sun").map((one) => <option key={one.key} value={one.key}>{`Towards ${greatSaid(one)}`}</option>)}{other && <option value={towards}>{`Towards ${regionName(world, towards.slice(1))}`}</option>}<option value="stop">Nowhere: they stay</option>
+    <option value="">Everywhere</option>{GREAT_PLACES.filter((one) => one.key !== "sun" && (one.key === towards || greatKnown(world, when.date).includes(one))).map((one) => <option key={one.key} value={one.key}>{`Towards ${greatSaid(one)}`}</option>)}{other && <option value={towards}>{`Towards ${regionName(world, towards.slice(1))}`}</option>}<option value="stop">Nowhere: they stay</option>
   </select></label>;
 }
 // Which map this game opens on. (Kept for each game, on this device: runtime/diplomaticMapSettings.js.)

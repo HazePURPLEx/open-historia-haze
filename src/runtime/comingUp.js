@@ -35,6 +35,8 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   for (const entry of schedule.entries) if (entry.kind === "appearance" && entry.active && !said.has(entry.id)) add(entry.from, "appearance", entry.what, { more: clean(entry.where) });
   // (One he is on already stands under today.)
   for (const away of schedule.away) add(isGameDate(away.until) && diffGameDays(away.date, today) > 0 && diffGameDays(today, away.until) >= 0 ? today : away.date, "away", away.where || away.why || "Away", { until: away.until });
+  // (His days in space, as his journey there wrote them: space/age/him.js. `up`: its name leads to the map of space.)
+  for (const one of schedule.there || []) if (!one.until || diffGameDays(today, one.until) >= 0) add(diffGameDays(one.date, today) > 0 ? today : one.date, "away", one.where, { until: one.until, up: true });
   for (const vote of votes) add(vote.date, "vote", vote.name, { more: clean(vote.country), to: { kind: "vote", id: vote.id, name: vote.name }, stands: vote.stands === true, ...(vote.won && { won: vote.won }) });
   for (const { name, date, turns } of birthdaysAhead(world?.circle, today, days)) add(date, "birthday", name, { more: String(turns ?? ""), to: { kind: "person", name } });
   const household = world?.household ? normalizeHousehold(world.household) : null;

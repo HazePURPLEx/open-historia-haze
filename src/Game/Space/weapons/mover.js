@@ -1,4 +1,4 @@
-/*! Open Historia — a superweapon sent by a press on the map: press it, press where it goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — a superweapon sent on the map: press it, press where it goes with the right button © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same as a fleet (send/fleet.js). It flies there, and does what it is for once it is there, or only flies there: he chooses at the place he pressed. What it can do there and
 // why not is runtime/space/age/weapons.js's to say. Pure.
 import { devModeOn } from "../../../runtime/devMode.js";

@@ -315,12 +315,12 @@ test("directors: him and friends, each a salary paid from the company's own acco
   assert.equal(yearlySalary(world.character), 36500);
   // £2,000 in its account: ten days pay him £1,000, Clem £500, Max Vane's account £100.
   world = { ...world, character: { ...world.character, businesses: world.character.businesses.map((b) => ({ ...b, bank: 2000 })) } };
-  const paid = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  const paid = settleCharacterPeriod(world, "Zandar", "2016-01-22", "2016-02-01");
   assert.equal(companyAccountOf(paid.world.character, "Z Corpo").bank, 400);
   assert.equal(paid.world.countryStats.Zandar.customStats.fortune, 2000);
   assert.equal(normalizeCharacter(paid.world.character).identities[0].fortune, 100);
   // Never more than it holds: the next ten days find £400.
-  const short = settleCharacterPeriod(paid.world, "Zandar", "2016-01-11", "2016-01-21");
+  const short = settleCharacterPeriod(paid.world, "Zandar", "2016-02-20", "2016-03-01");
   assert.equal(companyAccountOf(short.world.character, "Z Corpo").bank, 0);
   assert.equal(short.world.countryStats.Zandar.customStats.fortune, 2400);
   assert.match(normalizeCharacter(short.world.character).ledger.at(-1).text, /not all of it: its account ran out/);
@@ -387,7 +387,7 @@ test("him as director by his own name: filed as him, paid into his Fortune, and 
   // A save filed before, with his name kept: paid all the same.
   const before = { ...world, character: { ...world.character, businesses: world.character.businesses.map((b) => ({ ...b, bank: 12455.7, directors: [{ name: "Zandar Zandarian", role: "Director", salary: 6000 }] })),
     regular: [{ name: "Rent and bills", kind: "cost", amount: 640, every: "month", from: "2016-01-01" }] } };
-  const paid = settleCharacterPeriod(before, player, "2016-01-15", "2016-01-22");
+  const paid = settleCharacterPeriod(before, player, "2016-01-25", "2016-02-01");
   assert.equal(companyAccountOf(paid.world.character, "Zandarian Corpo").bank, 12340.63);
   assert.match(normalizeCharacter(paid.world.character).ledger.map((line) => line.text).join("\n"), /Salary from Zandarian Corpo, 7 days/);
   assert.equal(paid.world.countryStats[player].customStats.fortune, Math.round((1000 + 115.07 - 147.29) * 100) / 100, "his Fortune got it, less the week's rent");
