@@ -2,7 +2,7 @@ import test from "node:test"; import assert from "node:assert/strict"; import { 
 const names = Array.from({ length: 400 }, (_, i) => `Somebody ${i}`), byKey = (k) => WHOLE_HEADS.find((h) => h.key === k), headOf = (p) => byKey(p.look.head), onOf = (p) => p.look.heads?.[p.look.head] || {};
 test("everybody without a look, woman or man, begins with one of the whole heads, and the same name is the same person", () => {
   for (const w of ["her", "him"]) for (const n of names) { const p = newcomer(w, n), h = headOf(p); assert.equal(h?.who, w); assert.deepEqual(p, newcomer(w, `  ${n.toUpperCase()} `)); const { mix } = onOf(p); if (mix) assert.deepEqual(mixOf(h.key, mix), mix); }
-  for (const w of ["her", "him"]) assert.equal(new Set(Array.from({ length: 6400 }, (_, i) => newcomer(w, `Somebody ${i}`).look.head)).size, WHOLE_HEADS.filter((h) => h.who === w && h.family).length, "every head is somebody's");
+  for (const w of ["her", "him"]) assert.equal(new Set(Array.from({ length: 12800 }, (_, i) => newcomer(w, `Somebody ${i}`).look.head)).size, WHOLE_HEADS.filter((h) => h.who === w && h.family).length, "every head is somebody's");
 });
 test("the body, hair and clothes are the name's", () => {
   for (const w of ["her", "him"]) for (const n of names.slice(0, 80)) { const was = anybody(w, n), { shape, look } = newcomer(w, n); for (const k of ["hair", "hairColour", "skin"]) assert.equal(look[k], was.look[k]); assert.deepEqual([look.wear, look.colours, shape.height, shape.age, shape.weight], [was.look.wear, was.look.colours, was.shape.height, was.shape.age, was.shape.weight]); for (const [k, v] of Object.entries(shape)) { const s = shapesOf(w).find((x) => x.key === k); assert.ok(v >= s.min && v <= s.max); } }

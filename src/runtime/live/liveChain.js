@@ -14,6 +14,7 @@
 import { normalizeWorldState } from "../gameState.js";
 import { himOn } from "../space/age/him.js";
 import { choicesOf } from "../space/age/waits.js";
+import { rivalsWaiting } from "../space/owners/waits.js";
 import { stoppedOf } from "../space/age/stopped.js";
 import { cardsCame } from "../lifeCards/deal.js";
 import { advancePoliticalBackgroundSimulation } from "../politicalBackground.js";
@@ -23,7 +24,7 @@ import { landRead } from "../warLand.js";
 import { cantRun, liveDays, nextStretch } from "./liveDays.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const openCards = (world) => [...list(world?.nativeEvents?.pending).map((card) => card?.occurrenceId), ...list(world?.lifeCards?.open).map((card) => card?.id), ...(world?.hisSpace?.age ? choicesOf(world).open.filter((one) => one.stops === true).map((one) => one.id) : [])];
+const openCards = (world) => [...list(world?.nativeEvents?.pending).map((card) => card?.occurrenceId), ...list(world?.lifeCards?.open).map((card) => card?.id), ...(world?.hisSpace?.age ? choicesOf(world).open.filter((one) => one.stops === true).map((one) => one.id) : []), ...rivalsWaiting(world).filter(({ stops }) => stops).map(({ id }) => id)];
 
 export const makeChain = () => {
   let options = {}, start = null, written = null, at = null, ahead = [], unwritten = [];

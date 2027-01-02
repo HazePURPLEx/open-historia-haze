@@ -6,6 +6,7 @@
 //
 //   lanesFrom(star)             [{ to, ly }], the shortest first. Stars by their key, the Sun "sun"
 //   wayBetween(a, b, { shut, closed })  { stars: [a, …, b], ly }, or null. `shut(star)`: a star that may be the end of the way and never the middle of it. `closed(from, to)`: a lane nobody can take
+//   routeOf(a, b)               the same for a whole trip, kept once found: a star with no lane of its own, as an odd sun, is reached from the star with lanes nearest to it
 //   gatesOf(regions)            the stars of those regions with a lane that leaves them
 //   waysOut()                   the three long lanes out of the first map: [[from, to]], the star of the first map first. (Whoever decides that each needs a gate closes them by `closed`)
 //   FIRST_MAP                   the keys of the first map, the Sun's first
@@ -16,7 +17,7 @@ import { besideRegion, REGIONS, SUN } from "../age/galaxyShape.js";
 import { SQUARE, starsIn, starsOfSquare } from "../age/farStars.js";
 import { NOVA_STAR } from "../age/novaWorld.js";
 import { beginsWith } from "../age/powerRows.js";
-import { throwOf } from "../age/rule.js";
+import { throwOf } from "../age/throws.js";
 import { lightYears, regionOfStar, STARS } from "../age/stars.js";
 
 // EVERY SIZE HERE IS A FIRST GUESS: how many lanes a star has at the most, how many more a region has than it needs to hang together, how far the first map goes, how many parts it has, how many times as far two neighbours may be from each other by lane, how many long ones leave it, and the ways into a people's space.
@@ -82,6 +83,21 @@ export const wayBetween = (from, to, { shut = () => false, closed = () => false 
     for (const lane of lanes.get(star)) { const sum = ly + lane.ly; if (!done.has(lane.to) && !closed(star, lane.to) && sum < (far.get(lane.to) ?? Infinity)) { far.set(lane.to, sum); came.set(lane.to, star); push([sum, lane.to]); } }
   }
   if (!done.has(b)) return null; const stars = [b]; while (stars[0] !== a) stars.unshift(came.get(stars[0])); return { stars, ly: far.get(b) };
+};
+// (Hundreds of fleets and trades ask for the same few, day after day.)
+const routes = new Map(), ends = new Map();
+const endOf = (key) => {
+  if (all().has(key)) return { key, ly: 0 }; if (ends.has(key)) return ends.get(key);
+  const n = regionOfStar(key); let best = null; for (const to of n ? [...(regionOfStar(SUN_KEY) === n ? FIRST_MAP : []), ...starsIn(n).map((one) => one.key)] : []) { const ly = HIDDEN.has(to) ? null : lightYears(key, to); if (ly !== null && (!best || ly < best.ly)) best = { key: to, ly }; }
+  ends.set(key, best); return best;
+};
+export const routeOf = (from, to) => {
+  const a = from || SUN_KEY, b = to || SUN_KEY, back = a > b, id = back ? `${b} ${a}` : `${a} ${b}`; if (!routes.has(id)) {
+    const [p, q] = (back ? [b, a] : [a, b]), one = endOf(p), two = endOf(q), way = one && two && wayBetween(one.key, two.key);
+    if (routes.size > 4000) routes.clear();
+    routes.set(id, way ? Object.freeze({ stars: Object.freeze([...(one.ly ? [p] : []), ...way.stars, ...(two.ly ? [q] : [])]), ly: one.ly + way.ly + two.ly }) : null);
+  }
+  const way = routes.get(id); return way && back ? { ...way, stars: [...way.stars].reverse() } : way;
 };
 export const gatesOf = (regions) => { const its = new Set([...regions].map(Number)); return [...its].flatMap((n) => starsIn(n).map(({ key }) => key)).filter((key) => lanesFrom(key).some(({ to }) => !its.has(regionOfStar(to)))); };
 export const lanesOn = (n) => { const had = new Set(), stars = [...(regionOfStar(SUN_KEY) === Number(n) ? FIRST_MAP : []), ...starsIn(Number(n)).map(({ key }) => key)]; return stars.flatMap((a) => lanesFrom(a).filter(({ to }) => !HIDDEN.has(to)).filter(({ to }) => { const id = a < to ? `${a} ${to}` : `${to} ${a}`; return !had.has(id) && had.add(id); }).map(({ to }) => [a, to])); };
