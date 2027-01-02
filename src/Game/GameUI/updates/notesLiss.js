@@ -47,6 +47,13 @@ export const LISS_UPDATES = [
             "Rivers of fire, salt flats, copper hills, sulphur, blue glaciers, warm seas with islands and many more: 27 kinds of planets.",
             "Moons come in amber, scorched, struck, furrowed and dyed stone, with their giant over the horizon.",
           ] },
+          // Game/Space/made/finds/; runtime/space/age/outings.js
+          { heading: "Something to find on TRAPPIST-1 b", icon: "eye", items: [
+            "Land on the red desert and follow the marks: a crashed ship, a fallen star, and something under the sand.",
+            "Three old pillars only wake while a dust storm blows. Touch all three in one storm and see what comes up.",
+            "Keep behind something big while it blows: your suit doesn't last in the open. Nothing you have found is ever lost.",
+            "What lies in the hall is yours to sell or to put on show. How often the storm comes and how long your suit lasts is on the Rules & AI page.",
+          ] },
           { heading: "Good to know", icon: "eye", items: [
             "Lava, acid and brine are ground you can walk on. They don't hurt you.",
           ] },
