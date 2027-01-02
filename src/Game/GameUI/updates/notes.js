@@ -67,6 +67,7 @@ const NEW_UPDATES = [
       sections: [
         { heading: "They want your land", icon: "flag", items: [
           "A friendly rival asks to buy your land, and takes no for an answer.",
+          "After a skip, What changed begins with what rivals did: land or ships you lost, or the battle you won.",
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
           "The Hurn may come for tribute once you have met them.",
         ] },
