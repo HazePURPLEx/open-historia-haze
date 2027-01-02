@@ -64,6 +64,8 @@ const landOf = (world, country, date) => {
   const at = new Map(ids.map((id) => [id, people(id)]).filter(([, one]) => one?.people > 0));
   return { ids: [...at.keys()], at, people: [...at.values()].reduce((sum, one) => sum + one.people, 0) };
 };
+// How many live in a country now, none where the game has no map.
+export const landPeople = (world, country, date = "") => (mapKnown(world) ? landOf(world, country, date).people : 0);
 // How many are behind it in a country, and what part of its people that is: { n, share }.
 export const behindIt = (world, movement, country, date = "") => {
   if (!movement?.backers || !mapKnown(world)) return { n: 0, share: 0 };
