@@ -90,6 +90,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
+  {
+    id: "2027-01-new-worlds-begin-as-fate",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New worlds begin as Fate",
+      items: [
+        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
+        "\"Your last order\" in space says where you are going, not just that you are on your way.",
+        "The crew page says \"an engineer\".",
+      ],
+    }],
+  },
   // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
   {
     id: "2027-01-mends-2-january",
