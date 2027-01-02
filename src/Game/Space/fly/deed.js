@@ -14,11 +14,11 @@ const FALLS = { from: 0.8, hits: 4.6 }, FLARE = 9;
 
 /** The fire of the star, drawn to the bow of a Flare Hook: `from`, `to` in the scene. */
 const createPull = () => {
-  const beams = createBeams(2), flash = createFlashes(2), group = new THREE.Group(), way = V(); group.add(beams.mesh, flash.mesh); beams.mesh.renderOrder = 6; flash.mesh.renderOrder = 6.1;
+  const beams = createBeams(2), flash = createFlashes(3), group = new THREE.Group(), way = V(); group.add(beams.mesh, flash.mesh); beams.mesh.renderOrder = 6; flash.mesh.renderOrder = 6.1;
   return { group, lasts: FLARE, set: ({ s, at, sun, long, eye, seconds }) => {
     const comes = soft(0, 1.4, s), much = comes * (1 - soft(FLARE - 1.6, 1.5, s)), far = at.clone().addScaledVector(way.copy(sun).normalize(), 5200), near = far.clone().lerp(at, comes);
     beams.set([[0.16, [1, 0.72, 0.36], 1], [0.34, [1, 0.36, 0.09], 0.5]].map(([wide, tint, k]) => ({ from: far, to: near, wide: wide * long, tint, much: k * much })), { eye, seconds });
-    /* (He looks almost along it: a wide glow would end in a straight edge at the bow, so what glows round it is round.) */ flash.set([{ at, size: long * 0.9, much: 0.8 * much, tint: [1, 0.55, 0.22] }, { at, size: long * 2.2, much: 0.3 * much, tint: [1, 0.3, 0.08] }], 1); return much;
+    /* (He looks almost along it: a wide glow would end in a straight edge at the bow, so what glows round it is round. Its head, on its way to him, is a ball of fire for the same reason.) */ flash.set([{ at, size: long * 0.9, much: 0.8 * much, tint: [1, 0.55, 0.22] }, { at, size: long * 2.2, much: 0.3 * much, tint: [1, 0.3, 0.08] }, { at: near, size: long * 1.1, much: much * (1 - soft(1.1, 0.5, s)), tint: [1, 0.62, 0.28] }], 1); return much;
   }, dispose: () => dropAll(group) };
 };
 

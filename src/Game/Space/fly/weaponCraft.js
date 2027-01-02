@@ -49,7 +49,7 @@ export const aimsOf = (kind) => (KINDS[kind].strikes ? "world" : KINDS[kind].aim
 /** `kind`: of runtime/space/age/weapons.js. As scene.js `craftOf`: { key, row, make }. */
 export const craftOfWeapon = (kind) => {
   const own = KINDS[kind], size = metresOf(kind) / METRES / own.long, room = reachOf(kind);
-  return { key: `weapon-${kind}`, row: { ...PACE, long: 0.55 * own.long * size, room, bare: true, shot: NO_GUN }, make: () => {
+  return { key: `weapon-${kind}`, /* How high over its middle he looks out, and how far behind that. */ eyes: [own.bridge.y * size, own.bridge.z * size], row: { ...PACE, long: 0.55 * own.long * size, room, bare: true, shot: NO_GUN }, make: () => {
     const work = own.make(kind === "winter" ? {} : { metres: SHIP_METRES[kind] / own.long, reach: 0 }), group = new THREE.Group(), still = new THREE.Group(), nose = new THREE.Quaternion().setFromRotationMatrix(own.nose), facing = new THREE.Quaternion(), spot = V(), lamp = V(); work.order(5); still.matrixAutoUpdate = false; still.add(work.back); group.add(still);
     const placed = (point) => point.clone().sub(own.middle).multiplyScalar(size).applyQuaternion(nose);
     const craft = {
