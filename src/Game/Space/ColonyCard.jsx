@@ -32,6 +32,7 @@ import { LuxuriesHere } from "./Wares.jsx";
 import { FactionRow } from "./Factions.jsx";
 import { factionAt } from "../../runtime/space/age/theirs.js";
 import { creditSaid, daySaid } from "./spaceView.js";
+import { YouHave } from "./ChangeMoney.jsx";
 import { FromResearch } from "./WorthNow.jsx";
 import "./colony.css";
 
@@ -124,7 +125,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
           {wait && <p className="oh-space-under">It takes {daysOf(wait.days).replace(/^in /, "")}. Until {peopleSaid(wait.own)} live here everything comes from the Earth, and {wait.now ? "the ship is that long on its way" : <>the next ship leaves on <span data-no-translate="">{daySaid(wait.leaves)}</span>, when the two planets stand right for it</>}.{sooner && <> {`In ${sooner.name} it is ready ${daysOf(sooner.days)}.`} <button type="button" className="oh-win-quiet" onClick={() => go({ colony: sooner.id, pick: what })}>Build it there</button></>}</p>}
           <button type="button" ref={sure} className="oh-space-go" disabled={said.busy} onClick={() => act((was, own1) => withDistrict(was, player, { colony: own1, at, what, wait: !rich(prices[what]) }, { date }), () => setMine(all))}>{rich(prices[what]) ? `Build ${lowerName(what)}, ${creditSaid(prices[what])}` : `Build ${lowerName(what)} when there is money`}</button>
           <div className="oh-space-line"><span>Metal it takes</span><b>{metalSaid(metalOfDistrict(world, colony, what, date))}</b></div>
-          <p className="oh-space-under">Ready {daysOf(diffGameDays(date, ready))}, on <span data-no-translate="">{daySaid(ready)}</span>.{rich(prices[what]) ? "" : ` It costs ${creditSaid(prices[what])}, and you have ${creditSaid(holds)}.`}</p>
+          <p className="oh-space-under">Ready {daysOf(diffGameDays(date, ready))}, on <span data-no-translate="">{daySaid(ready)}</span>.{rich(prices[what]) ? "" : ` It costs ${creditSaid(prices[what])}, and you have ${creditSaid(holds)}.`}</p>{rich(prices[what]) && <YouHave holds={holds} />}
         </>}
         {waits && <p className="oh-space-under">{districtOf(waits.what).name} waits here for the money. <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => act((was, own1) => withoutNext(was, own1, at, { date }))}>Forget it</button></p>}
       </>}
@@ -161,6 +162,7 @@ function People({ world, colony, player, when, now, said, act, go }) {
       <FromResearch of={["come", "colonyKeep", "colonyMoney", "aloft"]} />
       {colony.coming.map((one, n) => <p key={`${one.on}:${n}`} className="oh-space-under">{peopleSaid(one.people)}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
       {way && <div className="oh-colony-list">{SENDS.map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(way.arrives)}</span></i></span><em>{creditSaid(price)}</em></button>; })}</div>}
+      {way && <YouHave holds={holds} />}
       {way && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
     <Governor world={world} post={colony.place} when={when} said={said} go={go} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />

@@ -38,6 +38,21 @@ Said to the owner: a flight that began within 15 m counts as long as it is watch
 
 Missing in the game: the research, the lampkin's home, the save, riding and the panels, strings and notice.
 
+After the owner's first play (18:45: hurt and death sounds should be fuller, resting animals hard to find):
+- Hurt and death cries are about three times as loud, each kind has a voice of its own (`cry` in `voices.js`), a body falls, an echo.
+- Reedwalkers rest about as long as they eat (`rests`, 10 to 20 s). Somebody walking gets to 8.5 m of them, before it was 14. Running still scares them at 34 m.
+- A mirelurk lies still 18 to 36 s at a place. A lampkin that stands still counts as resting. Its light also goes out within 20 m of a hunter that only lies there.
+- Measured with a simulated player walking straight up: a reedwalker is studied in 44 to 97 s, a lampkin in 97 to 165 s (one of six places had no lampkin near). A mirelurk eating stays rare, it has to catch something first.
+
+## For any creature on any world (owner, 2 January 2027, 18:50: great things belong in the Fate Engine)
+Everything here is in `made/beasts/` and knows four tempers instead of three animals: "flees", "calm", "hunts", "curious". `life.js`:
+- `fromCreature(kindOf(world, seed, plan), { water })` makes an animal out of any creature of `made/creatures/kinds.js`: numbers, voice, body, whether it can be ridden, by its temper and size. Anything given in the second argument holds against that.
+- `lifeOf({ kinds, shares, many, tames })` is who lives in a world. `createBeasts({ life })`, `createMinds({ life })`, `createBonds` and `createHomes({ shares: life.shares })` take it. Without one they take the great swamp's.
+- In the game a world gets its animals by one line in `LIVES` (`made/join/beastsIn.js`). Only the great swamp stands there. Each other world waits for the owner.
+- Jellies too: they move only while they leap, and have no head to hold.
+- To look at it: `LIVES=red/2/runner,tank,strider,jelly node scripts/space-age/made-worlds/beasts.mjs <folder> <shots.js> p:alpha-centauri:4`.
+- All of them call in the throats of the swamp's three, higher or lower by size. A new throat is a row in `voices.js`.
+
 ## Picked without being asked
 - Names, looks, sounds, all numbers, and the short tips on the trial page.
 - They keep 8 m off his towns. Nothing hunts him at the rover's wheel or in a talk.

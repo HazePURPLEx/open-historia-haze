@@ -3,28 +3,30 @@
 // with VITE_MADE_WORLDS=1. They come once their bodies have been grown, beside the game; nothing of them is saved and nothing is told to the AI. They stay out of his towns.
 import { SWAMP } from "../../../../runtime/space/age/swampWorld.js";
 import { FAR, SKY } from "../../walk/air.js";
-import { BODIES } from "../beasts/bodies.js";
 import { createBeasts } from "../beasts/beasts.js";
 import { Vector3 } from "three";
 import { spreadOn } from "../../../../runtime/space/age/fixedPlaces.js";
-import { createHomes, rolls, SHARES, SQUARE, TRIES } from "../beasts/homes.js";
+import { createHomes, rolls, SQUARE, TRIES } from "../beasts/homes.js";
+import { SWAMP_LIFE } from "../beasts/life.js";
 import { createSuit } from "../beasts/suit.js";
 import { createVoices } from "../beasts/voices.js";
 import { FINE } from "../creatures/body.js";
 import { giveLayers } from "../creatures/coat.js";
 import { madeOn } from "./which.js";
 
+/** Every world that has animals, and who lives there (beasts/life.js). Another world gets its own by a line here. */
+export const LIVES = Object.freeze({ [SWAMP]: SWAMP_LIFE });
 /** Whether animals of this sort live there. */
-export const livesOn = (place, bars) => place === SWAMP && Boolean(madeOn(place, bars));
+export const livesOn = (place, bars) => Boolean(LIVES[place] && madeOn(place, bars));
 /** So near to a town of his they don't come, in metres. */ export const TOWN = 8;
 // (Below this the Sun is down: as high as it stands, 0 at the edge of the world.)
 const NIGHT = -0.05, PUSHED = 3.5;
 
 // Each body is grown once for the whole game, by a worker of its own.
-let grows = null;
+const grows = new Map(); let layers = null;
 const beside = () => new Worker(new URL("../beasts/growWorker.js", import.meta.url), { type: "module" });
 const asks = (start, what) => new Promise((ok, no) => { const one = start(), ends = (does, got) => { one.terminate(); does(got); }; one.onmessage = ({ data }) => (data.error ? ends(no, new Error(data.error)) : ends(ok, data.made)); one.onerror = (event) => ends(no, new Error(event.message || "growWorker.js")); one.postMessage(what); });
-const grown = (start = beside) => (grows ||= Promise.all([asks(start, { layers: true }).then(giveLayers), ...Object.keys(BODIES).map(async (name) => [name, await asks(start, { name, fine: FINE })])]).then(([, ...rows]) => Object.fromEntries(rows), (error) => { grows = null; throw error; }));
+const grown = (life, start = beside) => { if (!grows.has(life)) grows.set(life, Promise.all([layers ||= asks(start, { layers: true }).then(giveLayers), ...Object.entries(life.kinds).map(async ([name, { body }]) => [name, await asks(start, { name, ...(body ? { body } : {}), fine: FINE })])]).then(([, ...rows]) => Object.fromEntries(rows), (error) => { grows.delete(life); layers = null; throw error; })); return grows.get(life); };
 
 /** A skin that is made for the light of made/, in the air of the game. */
 export const aired = (coat, all) => {
@@ -35,23 +37,23 @@ export const aired = (coat, all) => {
   }; coat.customProgramCacheKey = () => `${key}-game`;
 };
 
-/** Who lives where on the globe of the game, as beasts/homes.js says it of flat land. `site()`: what everything is counted from now (land/way.js siteOn); `dice`: this game's own (fixedPlaces.js diceOf): another new game has them in other places. */
-export const homesOn = ({ place, dice = "", site }) => {
+/** Who lives where on the globe of the game, as beasts/homes.js says it of flat land. `site()`: what everything is counted from now (land/way.js siteOn); `life`: who lives there; `dice`: this game's own (fixedPlaces.js diceOf): another new game has them in other places. */
+export const homesOn = ({ place, life = LIVES[place] || SWAMP_LIFE, dice = "", site }) => {
   const suited = new Map(), to = new Vector3(), up = (at, x, z) => to.set(x, Math.sqrt(Math.max(1, at.radius * at.radius - x * x - z * z)), z).normalize().applyQuaternion(at.turn).toArray();
   return { near(x, z, far, fits) {
     const at = site(), back = at.turn.clone().invert(), radius = Math.round(at.radius - at.high), here = (way) => { to.fromArray(way).applyQuaternion(back).multiplyScalar(at.radius); return { x: to.x, z: to.z }; };
     // (Its place may be wrong for that kind: then the nearest that isn't, always the same one, counted along the globe's own north and east.)
     const settles = (kind, way, own) => { const east = [way[2], 0, -way[0]], l = Math.hypot(...east) || 1, e = east.map((v) => v / l), north = [way[1] * e[2], way[2] * e[0] - way[0] * e[2], -way[1] * e[0]], roll = rolls(own * 1e6, 5, 11), to_ = (a, b) => { const v = way.map((one, k) => one + (e[k] * a + north[k] * b) / radius), long = Math.hypot(...v); return v.map((one) => one / long); }; for (let n = 0; n < TRIES; n += 1) { const far = (n / TRIES) * SQUARE * 0.5, a = roll() * 6.283, at_ = to_(Math.sin(a) * far, Math.cos(a) * far), spot = here(at_); if (fits(kind, spot.x, spot.z)) return at_; } return null; };
-    return SHARES.flatMap(([kind, chance]) => spreadOn({ dice, place, what: `beasts/${kind}`, cell: SQUARE, chance, radius, round: up(at, x, z), reach: far + SQUARE / 2 }).flatMap(({ id, up: way, own }) => { const key = `${kind}/${id}`; if (!suited.has(key)) suited.set(key, settles(kind, way, own)); const lives = suited.get(key); if (!lives) return []; const spot = here(lives); return Math.hypot(spot.x - x, spot.z - z) < far ? [{ key, kind, seed: Math.floor(own * 1e6), ...spot }] : []; }));
+    return life.shares.flatMap(([kind, chance]) => spreadOn({ dice, place, what: `beasts/${kind}`, cell: SQUARE, chance, radius, round: up(at, x, z), reach: far + SQUARE / 2 }).flatMap(({ id, up: way, own }) => { const key = `${kind}/${id}`; if (!suited.has(key)) suited.set(key, settles(kind, way, own)); const lives = suited.get(key); if (!lives) return []; const spot = here(lives); return Math.hypot(spot.x - x, spot.z - z) < far ? [{ key, kind, seed: Math.floor(own * 1e6), ...spot }] : []; }));
   } };
 };
 
-/** `walk`: walk/scene.js's; `walker`; `clear`: what stands in their way; `ground`, `sea`: functions of x and z; `off(x, z)`: how far off his town is; `back()`: { x, z, turn }, where he wakes when his suit gives out; `ready(group)`: madeReady.js joinsReady; `homes`: homesOn's; `clock()`: that world's seconds; `bitten()`, `out()`: told to the page. */
-export const createLife = ({ walk, walker, clear, ground, sea, off = () => 1e9, back, ready = null, calm = false, homes = createHomes(), clock = undefined, bitten = () => {}, out = () => {}, start = undefined }) => {
+/** `life`: who lives there, of LIVES; `walk`: walk/scene.js's; `walker`; `clear`: what stands in their way; `ground`, `sea`: functions of x and z; `off(x, z)`: how far off his town is; `back()`: { x, z, turn }, where he wakes when his suit gives out; `ready(group)`: madeReady.js joinsReady; `homes`: homesOn's; `clock()`: that world's seconds; `bitten()`, `out()`: told to the page. */
+export const createLife = ({ life = SWAMP_LIFE, walk, walker, clear, ground, sea, off = () => 1e9, back, ready = null, calm = false, homes = createHomes({ shares: life.shares }), clock = undefined, bitten = () => {}, out = () => {}, start = undefined }) => {
   const { all, camera, scene } = walk, { me } = walker, suit = createSuit(), voices = createVoices(), height = (x, z) => ground(x, z), water = typeof sea === "function" ? sea : () => sea ?? -1e9, dark = () => all.toSun.value.y < NIGHT; let beasts = null, gone = false;
   const made = { scene, camera, all: { ...all, sunlit: { value: all.sunTint.value } }, land: { height }, sea: water, solid: () => ({ clear }), shadows() { walk.renderer.shadowMap.needsUpdate = true; }, joins: async (group) => { await ready?.(group); }, fits: (coat) => aired(coat, all) };
-  const comes = grown(start).then(async (bodies) => {
-    if (gone) return; const mine = createBeasts({ made, start: { x: me.x, z: me.z }, night: dark(), grown: bodies, may: (x, z) => off(x, z) > TOWN, homes, clock, tell: (what, one, where) => voices.say(what, one.kind, where, one.luck) }); mine.group.visible = false; beasts = mine; mine.show(); await mine.ready(); if (gone) return; mine.group.visible = true;
+  const comes = grown(life, start).then(async (bodies) => {
+    if (gone) return; const mine = createBeasts({ life, made, start: { x: me.x, z: me.z }, night: dark(), grown: bodies, may: (x, z) => off(x, z) > TOWN, homes, clock, tell: (what, one, where) => voices.say(what, one.kind, where, one.luck, one.say.voice) }); mine.group.visible = false; beasts = mine; mine.show(); await mine.ready(); if (gone) return; mine.group.visible = true;
   }).catch((error) => console.warn("[life] the animals didn't come", error));
   const his = (one) => Boolean(beasts?.all.includes(one));
   return {

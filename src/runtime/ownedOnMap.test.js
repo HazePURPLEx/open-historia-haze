@@ -73,3 +73,9 @@ test("a supplier he has met is in their own town with an icon of their own, and 
   const { things, waiting } = owned(w); assert.deepEqual(waiting, []); assert.equal(unplacedBlock(lifeOnMap(w, DATE, finderOf(w)).unplaced), "");
   for (const { name, country } of suppliersOf(w)) { const row = one(things, name); assert.equal(row.look, "supplier"); assert.match(provinceAt(row.lng, row.lat), new RegExp(`^${country}\\|`)); }
 });
+test("a place bought in a city stands on the map at its own door, a part of one as well", () => {
+  const pub = { id: "place-pub", name: "The Lamb", kind: "bar", stage: "growing", country: "United Kingdom", place: "London", sites: 1, lng: -0.05, lat: 51.54 }, gym = { ...pub, id: "place-gym", name: "Iron Yard", kind: "other", stake: 25, lng: -0.12, lat: 51.5 };
+  const { things, waiting } = owned(world({ ventures: { ventures: [pub, gym] } }));
+  for (const row of [pub, gym]) { const at = one(things, row.name); assert.deepEqual([at.kind, at.id, at.lng, at.lat, at.spot, at.venture], ["business", row.id, row.lng, row.lat, true, true]); }
+  assert.equal(waiting.length, 0);
+});

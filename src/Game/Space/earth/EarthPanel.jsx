@@ -29,6 +29,7 @@ import { YourShip } from "../YourShip.jsx";
 import { Elsewhere } from "../../GameUI/window/Elsewhere.jsx";
 import { Port, PutUp, UpThere, WayUp } from "./EarthParts.jsx";
 import { Own } from "../ownSaid.jsx";
+import { choiceAsked } from "../openSpace.js";
 import { beingBuilt, doing, earthPage, jobsFor, leftSaid } from "./earthSaid.js";
 import "./earthPanel.css";
 
@@ -41,12 +42,12 @@ function Tile({ picture, name, his = false, says, price = "", none = false, act,
   return <article className="ohc-card oh-earth-tile" data-none={none ? "" : undefined}>{picture}<h3 data-no-translate={his ? "" : undefined}>{name}</h3><p>{says}</p>{price && <em>{price}</em>}<button type="button" data-main={main ? "" : undefined} disabled={off} onClick={onAct}>{act}</button></article>;
 }
 
-function Overview({ world, player, when, said, map, go, onPage, onTree, onFactions, onPeople }) {
+function Overview({ world, player, when, said, map, go, onPage, onTree, onFactions, onPeople, wanted }) {
   const { date } = when, building = beingBuilt(world, date), sats = satellitesOn(world, date), does = doing(world, date), jobs = jobsFor(world, player).filter(([key]) => sats[key] > 0), all = Object.values(sats).reduce((sum, many) => sum + many, 0);
   const ship = flownShip(world), here = fliesRound(world, date) === "earth", stations = stationsOn(world, date, { place: "earth" }).filter((one) => isYou(one.owner)), site = siteOf(world), rides = wayOf(world, date) === "ride", port = portOf(world), dock = hasDock(world, date);
   const plans = Object.keys(SIZES).map((size) => stationPlan(world, size, "earth", date)), open = plans.filter((one) => !one.lacks && !one.problem), one = SHIPS.freighter, freighter = priceOfShip(world, "freighter", date);
   return <>
-    <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
+    <Choices key={wanted} wanted={wanted} {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     <GreatDay {...{ world, when, said, onPeople }} wide />
     {building.length > 0 && <section><small>Being built now</small><div className="oh-earth-two">{building.map((each) => <article className="ohc-card oh-earth-build" key={each.id}>
       {each.station ? <Photo of={`stations/${each.station}`} /> : <Ship world={world} kind={each.ship} />}
@@ -80,7 +81,7 @@ export function EarthPanel({ at, onAsked, onClose, ...shared }) {
   const onPage = (to, pick = "", asks = "") => { said.clear(); setPage(to); setForm(asks); onAsked({ form: asks, pick }); }, here = { ...at, form };
   const tabs = [["overview", "Overview"], ["satellites", "Satellites"], ["stations", "Space stations"], ["launch", "Launch site"], ["port", "Your port"], ["ship", "Your ship"], ["jobs", waits ? <>Job board<i>{waits}</i></> : "Job board"]];
   return <OneWindow name="Earth" className="oh-earth-page" place="earth" tabs={tabs} tab={page} onTab={(to) => onPage(to)} page={page} beside={<><img className="oh-earth-globe" src={`${import.meta.env.BASE_URL}space-age/earth/globe.webp`} alt="" draggable={false} /><span className="oh-earth-says">Home</span></>} onClose={onClose}><div className="oh-space oh-earth-in">
-    {page === "overview" ? <Overview {...shared} onPage={onPage} /> : <div className="oh-earth-parts" key={page}>
+    {page === "overview" ? <Overview {...shared} onPage={onPage} wanted={choiceAsked(form)} /> : <div className="oh-earth-parts" key={page}>
       {page === "satellites" && <><PutUp {...shared} /><UpThere {...shared} /></>}
       {/* (He came here to build one: that is first then.) */}
       {page === "stations" && <>{form === "station" && <Own of={NewStation} key="new" place="orbit" form={form} {...shared} />}<Own of={StationsHere} first place="orbit" {...shared} pick={at.pick} /><Own of={StationsHere} place="orbit" {...shared} pick={at.pick} /><Own of={BasesHere} place="orbit" {...shared} />{form !== "station" && <Own of={NewStation} key="new" place="orbit" {...shared} />}</>}

@@ -58,9 +58,11 @@ const cap = (net, at, up, { r, high }, by, fine, seed) => {
 };
 const joined = (list) => { const out = {}; let from = 0; const faces = []; for (const one of list) { for (const f of one.faces) faces.push(f + from); from += one.at.length / 3; } for (const key of Object.keys(list[0])) { if (key === "faces") continue; const Type = list[0][key].constructor, all = new Type(list.reduce((n, one) => n + one[key].length, 0)); let o = 0; for (const one of list) { all.set(one[key], o); o += one[key].length; } out[key] = all; } out.faces = Uint32Array.from(faces); return out; };
 
-/** A kind grown, as made/creatures/body.js's createKind takes it: { net, bones, size }. `fine`: 1 from close by, less from far off. */
-export const grownOf = (name, fine = 1) => {
-  const g = BODIES[name], all = grow(g, fine), names = all.bones.map((one) => one.name), net = createNet(names), B = plan(g), { at, lean } = all.net;
+/** A kind grown (`body`: its name in BODIES, or a body of made/creatures/kinds.js), as made/creatures/body.js's createKind takes it: { net, bones, size }. `fine`: 1 from close by, less from far off. */
+export const grownOf = (body, fine = 1) => {
+  const g = BODIES[body] || body;
+  // (A jelly is grown by a way of its own: made/creatures/grow.js.)
+  if (g.jelly) return grow(g, fine); const all = grow(g, fine), names = all.bones.map((one) => one.name), net = createNet(names), B = plan(g), { at, lean } = all.net;
   // (Where the back is highest beside its middle line: the cap stands there, square to the skin.)
   const top = (x, z, wide) => { let best = null; for (let n = 0; n < at.length; n += 3) { const d = Math.hypot(at[n] - x, at[n + 2] - z); if (d < wide && lean[n + 1] > 40 && all.net.sort[n / 3] === SORT.skin && (!best || at[n + 1] - d > best.y)) best = { y: at[n + 1] - d, p: [at[n], at[n + 1], at[n + 2]], n: unit([lean[n], lean[n + 1], lean[n + 2]]), v: n / 3 }; } return best; };
   const held = (v) => [0, 1, 2, 3].map((k) => [names[all.net.bones[v * 4 + k]], all.net.much[v * 4 + k] / 255]).filter(([, much]) => much > 0);
