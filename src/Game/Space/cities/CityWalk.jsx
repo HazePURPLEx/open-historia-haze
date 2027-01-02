@@ -32,8 +32,8 @@ const wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), breath
 export default function CityWalk({ place, from = null, onShip, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [free, setFree] = useState(false);
   const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), begins = useRef(from), asked = useRef(new Map());
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", city = world && date ? cityBy(world, place, date) : null, name = city?.name || "", there = Boolean(city), stands = Boolean(world && date && shipAt(world, date)?.landed);
-  useDoing(there ? `on foot in the city of ${city.people}` : ""); useDoing(stage === "wait" ? "opening it" : "");   // (`people`: their key in greatCities.js)
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", city = world && date ? cityBy(world, place, date) : null, name = city?.name || "", people = city?.people || "", there = Boolean(city), stands = Boolean(world && date && shipAt(world, date)?.landed);
+  useDoing(there ? `on foot in the city of ${people}` : ""); useDoing(stage === "wait" ? "opening it" : "");   // (`people`: their key in greatCities.js)
   const mode = useSeat({ kind: "foot", can: stage === "walk", closes: () => { if (!talk) return false; hush(); return true; }, spot: () => on.current?.walker.where() || null }), plays = stage === "walk" && mode === "in";
   useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onShip, stands }; });
   useSlowTime(mode);
@@ -66,7 +66,7 @@ export default function CityWalk({ place, from = null, onShip, onEnd }) {
 
   // --- What E does
   const hush = () => { on.current?.talk(null); setTalk(null); };
-  const speak = (one) => { const times = asked.current.get(one.name) || 0; asked.current.set(one.name, times + 1); on.current.talk(one); setNear(null); setTalk({ one, says: saysInCity(city.people, one, times) }); };
+  const speak = (one) => { const times = asked.current.get(one.name) || 0; asked.current.set(one.name, times + 1); on.current.talk(one); setNear(null); setTalk({ one, says: saysInCity(people, one, times) }); };
   const press = () => { const one = talk?.one || near; if (one && city) speak(one); }, does_ = useRef(press); useEffect(() => { does_.current = press; });
   useEffect(() => {
     const onKey = (event) => {
