@@ -129,6 +129,10 @@
   /* (The colours under the top line, in its middle; what else the map says above goes beside the list.) */
   .oh-clear .oh-flat.oh-flat .oh-flat-top .oh-flat-layers.oh-flat-layers { background: #0d1117f2; border-radius: 10px; box-sizing: border-box; left: 19.9rem !important; margin: 0 auto; max-width: calc(100vw - 39.8rem - var(--d)); position: fixed; right: calc(19.9rem + var(--d)); top: 4.4rem; width: max-content; }
   .oh-clear .oh-flat.oh-flat .oh-flat-top .oh-flat-where.oh-flat-where.oh-flat-where { margin-bottom: 1.75rem; }
+  /* (The way back where he came from stands before "Space › Earth › …", in one line with it: over it, it pushed that under the list of what is his.) */
+  .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top:has(.oh-flat-back) { column-gap: .5rem; display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; padding-top: .45rem; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-back) > :not(.oh-flat-title, .oh-flat-where) { grid-column: 1 / -1; }
+  .oh-clear .oh-flat.oh-flat .oh-flat-title .oh-flat-back { background: #0d1117f2; border-color: transparent; border-radius: 10px; font-size: 1rem; line-height: 1.35; margin: 0; min-height: 0; padding: .2rem .8rem; }
   /* (The row comes at a press of Colours, and stays while the map has one on.) */
   .oh-clear:not(.oh-colours) .oh-flat .oh-flat-layers[aria-label="Colour the map by"]:not(:has(button:not(:first-child)[aria-pressed=true])) { display: none; }
   .oh-clear .oh-flat .oh-flat-space { display: none; }

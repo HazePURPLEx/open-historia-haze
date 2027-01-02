@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { GIFTS, reachablePeople } from "../../runtime/phoneLife.js";
 import { canOffer, drugWord, hisDrugs, onNow, takeOne } from "../../runtime/drugs.js";
-import { BLACK_MARKET, SHELVES, SHOP, buyFrom, goodsPrice } from "../../runtime/shop.js";
+import { BLACK_MARKET, SHELVES, SHOP, buyFrom, canPayIn, goodsPrice } from "../../runtime/shop.js";
 import { TakeCash } from "./phoneMoney.jsx";
 import { Act, AppBar, Buttons, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Scroll, Section, Tabs, stroke } from "./phoneKit.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
@@ -58,7 +58,7 @@ export const ShopApp = ({ at = null, world, date, fmt, fortune, cash = 0, purse 
   };
   const row = (goods) => (
     <Goods key={goods.id} name={goods.name} price={fmt(goodsPrice(world, goods), { pence: true })} sub={goods.per ? `${goods.per} ${goods.unit}` : goods.unit || ""}>
-      <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || funds === null || funds < goodsPrice(world, goods)} onClick={() => void buy(goods)}>Buy</Act>
+      <Act label={`Buy ${goods.name}`} tone={behind ? "#7f1d1d" : "#b45309"} disabled={busy || (at && !behind ? !canPayIn({ bank: fortune, cash }, goodsPrice(world, goods)) : funds === null || funds < goodsPrice(world, goods))} onClick={() => void buy(goods)}>Buy</Act>
     </Goods>
   );
   return (
@@ -68,7 +68,7 @@ export const ShopApp = ({ at = null, world, date, fmt, fortune, cash = 0, purse 
       {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={shelves} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
         {inCash && <b style={{ color: INK }}>Cash only. </b>}
-        {done || (inCash ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
+        {done || (inCash ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : at && shelf !== "gifts" && cash > 0 ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span> in the bank and <span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
         <Problem>{error}</Problem>
         {inCash && purse?.bank > 0 && !taking && <div style={{ marginTop: "0.4rem" }}><Act tone="#0f766e" onClick={() => setTaking(true)}>Take out cash</Act></div>}
       </div>

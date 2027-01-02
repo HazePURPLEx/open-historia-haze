@@ -76,3 +76,8 @@ Notice `2027-01-london-worth-visiting`, theme `highStreet`. Pictures in `picture
 - A club's evening is at the bar on the roleplay screen. Its "Dance" button is there only where that screen can draw it; otherwise one types it under Do.
 - Not checked: the built Windows client.
 - Only London, until the owner asks for more.
+
+## After the join (found by the joiner while playing)
+
+- A shop one stands in takes cash where the bank has too little, as a bar does (`canPayIn` and `at` in `src/runtime/shop.js`). The Shop on the phone is still paid from the bank, and so is a gift, which is sent from there. The black market is unchanged.
+- "‹ Business" stands in one line with "Space › Earth › …", so that line no longer goes under the list at the left (`src/Game/GameUI/main/main.css`).
