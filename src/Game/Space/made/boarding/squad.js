@@ -32,7 +32,8 @@ export const createSquad = ({ made, folk, stuff, looks = {} }) => {
     /** Where the muzzle of somebody's weapon is. */
     muzzle(one) { const { x, y, z } = one.gun.muzzle; one.gun.group.updateWorldMatrix(true, false); return new Vector3(x, y, z).applyMatrix4(one.gun.group.matrixWorld).toArray(); },
     falls(one, push) { const body = one.body.one; one.falls = { on: push[0] * Math.sin(one.turn) - push[1] * Math.cos(one.turn) >= 0 ? "Front" : "Back" }; folk.hurt(body, 1e6, push); one.gun.group.visible = false; },
-    step(dt, list, camera) { pace = dt; for (const one of list) { const body = one.body?.one; if (!body) continue; if (one.fade === 0) body.view.cleft = true; if (body.health > 0) Object.assign(body, { x: one.x, z: one.z, turn: one.turn }); } folk.step(dt, { threat: null, camera, reach: 70 }); for (const one of list) if (one.body) holds(one); },
+    /** `seen(one)`: whether anything of them can be seen; who can't be isn't drawn. */
+    step(dt, list, camera, seen = () => true) { pace = dt; for (const one of list) { const body = one.body?.one; if (!body) continue; if (one.fade === 0) body.view.cleft = true; if (body.health > 0) Object.assign(body, { x: one.x, z: one.z, turn: one.turn }); } folk.step(dt, { threat: null, camera, reach: 70 }); for (const one of list) if (one.body) { holds(one); const { group } = one.body.one.view; if (group.visible && !seen(one)) group.visible = false; /* (The floor shows only those who stand close.) */ group.userData.dry = one.body.one.view.far > 9; } },
     dispose() { for (const arm of held) arm.dispose(); },
   };
 };

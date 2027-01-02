@@ -115,7 +115,7 @@ const chart = (dyes) => () => {
 export const bridgeLight = (dyes) => {
   const lamps = [], long = (from, to, colour, strong, bright, wide, way) => lamps.push({ from, to, colour, strong, bright, wide, way }); for (const s of [-1, 1]) long([s * 4.2, high - 0.46, -31.2], [s * 4.2, high - 0.46, -14.8], dyes.lamp, 2.4, 3.4, 0.2, [0, -1, 0]);
   long([-1.5, 3.58, -19.6], [1.5, 3.58, -19.6], dyes.lamp, 1.1, 1.4, 0.3, [0, -1, 0]); long([0, 3.58, -21.1], [0, 3.58, -18.1], dyes.lamp, 1.1, 1.4, 0.3, [0, -1, 0]); for (const s of [-1, 1]) long([s * (W - 0.15), 2.6, -31.3], [s * (W - 0.15), 2.6, -14.6], dyes.warm, 0.85, 1.6, 0.05, [-s * 0.35, 0.94, 0]); long([-9, 2.6, S1 - 0.15], [6, 2.6, S1 - 0.15], dyes.warm, 0.7, 1.4, 0.05, [0, 0.94, -0.35]);
-  for (const s of [-1, 1]) long([s * 1.62, 0.02, -31], [s * 1.62, 0.02, -14.6], dyes.low, 0.10, 0, 0.02, [0, 1, 0]); long([-8, 2.6, -32.6], [8, 2.6, -32.6], dyes.sky, 0.5, 0.05, 1.2, [0, 0, 1]); long([-0.8, 1.03, -19.6], [0.8, 1.03, -19.6], dyes.screen, 0.16, 0.25, 0.4, [0, 1, 0]);
+  long([-8, 2.6, -32.6], [8, 2.6, -32.6], dyes.sky, 0.5, 0.05, 1.2, [0, 0, 1]);
   for (const { kind, x, z, turn } of THINGS) if (kind === "desk") { const c = turn ? [0, 1] : [1, 0], out = turn ? [1, 0] : [0, 1]; long([x - c[0] * 1.3 + out[0] * 0.05, 1.05, z - c[1] * 1.3 + out[1] * 0.05], [x + c[0] * 1.3 + out[0] * 0.05, 1.05, z + c[1] * 1.3 + out[1] * 0.05], dyes.screen, 0.28, 0.35, 0.16, [out[0] * 0.75, 0.66, out[1] * 0.75]); }
   return { lamps, stand: THINGS.filter((one) => one.z < z1).map(({ kind, x, z, turn }) => { const [a, b] = SIZES[kind]; return turn % 2 ? [x, z, b, a] : [x, z, a, b]; }), box: [x0 + T, z0 + T, x1 - T, z1 - T], up: dyes.up, air: dyes.air };
 };

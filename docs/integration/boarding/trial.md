@@ -43,3 +43,14 @@ Nothing yet: a trial page, so no update notice.
   - `kitBridge.js`: its shapes and its lamps. `deckSkin.js`: its surfaces, put into the engine's look for things (`surfaced`, as the Ordin's street does). `deckArt.js`: one drawn sheet with screens, keys and stencils, in the engine's own place for a people's art. `deck.js` `dressed(made, look)` puts them in and must be called right after `createMade`.
   - Long lamps light the room by sums, at most 18, and the floor uses the engine's mirror for water (`say.sheets`). For another room: give it lamps of its own, and choose them by where a point lies.
   - Not measured: pictures a second on a real graphics card.
+
+### "overal its ok but there are alot of slowdowns and fps drops all the wy"
+
+Triangles a picture, in medium graphics, before and after: airlock 3.0 to 1.6 million, hold 2.7 to 1.5, corridor 2.3 to 0.8, bridge 1.4 to 0.85. No graphics card was there to measure real pictures a second.
+
+- Everybody aboard was drawn through the walls, and so was every room with its costly surfaces. Now only what can be seen is drawn: `roomsSeen` and `glimpsed` in `plan.js`, tested against `open`.
+- People were made while one fought in space, and each stops the page for 0.1 to 0.4 s (slow test computer). `createBoarding({ rests })` waits before each of them; the page lets it go on only from docking.
+- Each room is drawn once beforehand, so walking onto the bridge no longer stops to compile.
+- Shadows are thrown only when the bridge is seen; its floor mirrors only people within 9 m; 13 lamps instead of 16.
+- The page lowers its resolution sooner: under 54 pictures a second, not under 42.
+- Docking is flown: the ship glides to the hull in 4.5 s and rests there, still in the running picture, until the deck is ready. While docking its hull can't fall, and no damage is taken: that rule isn't in jj's list yet and is told to jj.

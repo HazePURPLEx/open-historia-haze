@@ -70,3 +70,15 @@ export const COVERS = Object.freeze((() => {
 export const POSTS = Object.freeze([[-3.6, 14.6, "hold", "rifle"], [5.4, 15.2, "hold", "rifle"], [0, 10.4, "hold", "shotgun"], [-8.6, 11.9, "hold", "pistol"], [1.2, -9.2, "spine", "rifle"], [-7.9, 2.8, "bunks", "shotgun"], [-5, -8, "bunks", "rifle"], [9.9, -5.6, "power", "rifle"], [4.4, -11, "power", "pistol"], [-6.6, -23.6, "bridge", "rifle"], [6.6, -23.6, "bridge", "shotgun"], [0, -27, "bridge", "rifle"]]);
 /** Where those come in who board, where the ones who keep the bridge begin, and the captain's chair. */
 export const ENTRY = Object.freeze([[0, 34.6], [-1.3, 35.6], [1.3, 35.6], [-1.3, 34], [1.3, 34], [0, 36]]), KEEPS = Object.freeze([[0, -23.6], [-3.2, -20.4], [3.2, -20.4]]), CHAIR = Object.freeze({ x: 0, z: -25.2, reach: 2 });
+
+// ---- What can be seen from where: only that is drawn. Seen from above, and by walls alone; what stands about hides nothing here.
+const SOLID = WALLS.filter((one) => one.y0 < 1 && !one.window), clearWay = (ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az; for (const { x0, x1, z0, z1 } of SOLID) { let t0 = 0, t1 = 1; if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) continue; } else { const p = (x0 - ax) / dx, q = (x1 - ax) / dx; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } if (Math.abs(dz) < 1e-9) { if (az < z0 || az > z1) continue; } else { const p = (z0 - az) / dz, q = (z1 - az) / dz; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } if (t0 <= t1) return false; } return true; };
+/** Whether anything of somebody can be seen who stands, or lies, at a place: from the middle or from any of its four sides, `wide` metres out. */
+export const glimpsed = (x, z, bx, bz, wide = 1) => [[0, 0], [wide, 0], [-wide, 0], [0, wide], [0, -wide]].some(([a, b]) => roomAt(bx + a, bz + b) !== "" && clearWay(x, z, bx + a, bz + b));
+const ACROSS = [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96], BESIDE = [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]];
+/** The rooms that can be seen into from a place, through however many doors; `turn`: where one looks, `half`: how far to both sides (radians; left out: all round). */
+export const roomsSeen = (x, z, turn = 0, half = Math.PI) => {
+  const seen = new Set([roomAt(x, z)]), fx = Math.sin(turn), fz = -Math.cos(turn), least = Math.cos(Math.min(Math.PI, half)), stands_ = BESIDE.map(([a, b]) => [x + a, z + b]).filter(([a, b], n) => !n || roomAt(a, b));
+  for (const { line, at: where, mid, from, to } of DOORS) { if (seen.has(from) && seen.has(to)) continue; for (const s of ACROSS) { const px = line === "z" ? mid + s : where, pz = line === "z" ? where : mid + s, dx = px - x, dz = pz - z, l = Math.hypot(dx, dz); if (l > 2.5 && (dx * fx + dz * fz) / l < least) continue; if (stands_.some(([a, b]) => clearWay(a, b, px, pz))) { seen.add(from); seen.add(to); break; } } }
+  return seen;
+};

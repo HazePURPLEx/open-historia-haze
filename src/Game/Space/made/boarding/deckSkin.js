@@ -4,6 +4,7 @@
 import { Vector3, Vector4 } from "three";
 import { OF } from "../net.js";
 import { rgb } from "../noise.js";
+import { ROOMS } from "./plan.js";
 
 const own = (code, y = 0) => Object.freeze({ kind: OF.metal, skin: () => [y, 20 + code] });
 /** Surfaces for `sheet`. `edge`: of a plate, 0 at its rim and 1 within; `on`: a place of deckArt.js' sheet, laid from (0, 0) to (1, 1). */
@@ -59,13 +60,15 @@ if(mirror_>0.&&mfOver<-9e3&&abs(mfFlat)<.1){vec2 u=gl_FragCoord.xy/mfDots+vec2(n
 #endif
 outgoingLight=dye_*(all_+reflectedLight.directDiffuse*.55/max(diffuseColor.rgb,vec3(.02)))+(seen_+room_)*Fr+glows;}`;
 
+// A room one can't see into is left out before any of its points is painted: behind a wall it would cost as much as before it.
+const HIDES = `#include <fog_vertex>\nfor(int i=0;i<${Object.keys(ROOMS).length};i++){vec4 b=dkRoom[i];if(dkShow[i]<.5&&vAt.x>b.x&&vAt.z>b.y&&vAt.x<b.z&&vAt.z<b.w)gl_Position=vec4(0.,0.,9.,1.);}`;
 /** The lamps and what stands about, as the shader wants them. */
 const numbers = ({ lamps, stand, box, up, air }) => {
   const four = (rows, many, make) => ({ value: Array.from({ length: many }, (_, n) => (rows[n] ? new Vector4(...make(rows[n])) : new Vector4())) }); if (lamps.length > MOST || stand.length > STAND) throw new Error("deckSkin.js: more lamps or things than it has room for");
-  return { dkA: four(lamps, MOST, (l) => [...l.from, l.wide]), dkB: four(lamps, MOST, (l) => [...l.to, l.bright]), dkC: four(lamps, MOST, (l) => [...rgb(l.colour), l.strong]), dkD: four(lamps, MOST, (l) => (l.way ? [...l.way, 1] : [0, 0, 0, 0])), dkS: four(stand, STAND, (b) => b), dkR: { value: new Vector4(...box) }, dkUp: { value: new Vector3(...rgb(up)) }, dkAir: { value: new Vector3(...rgb(air)) } };
+  return { dkA: four(lamps, MOST, (l) => [...l.from, l.wide]), dkB: four(lamps, MOST, (l) => [...l.to, l.bright]), dkC: four(lamps, MOST, (l) => [...rgb(l.colour), l.strong]), dkD: four(lamps, MOST, (l) => (l.way ? [...l.way, 1] : [0, 0, 0, 0])), dkS: four(stand, STAND, (b) => b), dkR: { value: new Vector4(...box) }, dkUp: { value: new Vector3(...rgb(up)) }, dkAir: { value: new Vector3(...rgb(air)) }, dkRoom: { value: Object.values(ROOMS).map((r) => new Vector4(r.x0, r.z0, r.x1, r.z1)) }, dkShow: { value: Object.keys(ROOMS).map(() => 1) } };
 };
 /** Puts these surfaces into the engine's look for things, before it is first made ready. */
 export const surfaced = (look, lit) => {
-  if (look.userData.deck) return; look.userData.deck = true; const was = look.onBeforeCompile, key = look.customProgramCacheKey(), END = "outgoingLight=wetted(outgoingLight,vAt);", own_ = numbers(lit);
-  look.onBeforeCompile = (s, r) => { was.call(look, s, r); Object.assign(s.uniforms, own_); if (!s.fragmentShader.includes(END)) throw new Error("the look for things has changed: deckSkin.js finds no place in it"); s.fragmentShader = s.fragmentShader.replace("void main() {", `${HEAD}\nvoid main() {`).replace(END, `${BODY}\n${END}`); }; look.customProgramCacheKey = () => `${key}-deck`; look.needsUpdate = true;
+  if (look.userData.deck) return look.userData.deck; const was = look.onBeforeCompile, key = look.customProgramCacheKey(), END = "outgoingLight=wetted(outgoingLight,vAt);", own_ = numbers(lit), names = Object.keys(ROOMS); look.userData.deck = { /** Only these rooms are drawn (a Set of their names). */ shows(seen) { names.forEach((name, n) => { own_.dkShow.value[n] = seen.has(name) ? 1 : 0; }); } };
+  look.onBeforeCompile = (s, r) => { was.call(look, s, r); Object.assign(s.uniforms, own_); if (!s.fragmentShader.includes(END)) throw new Error("the look for things has changed: deckSkin.js finds no place in it"); if (!s.vertexShader.includes("#include <fog_vertex>")) throw new Error("the look for things has changed: deckSkin.js finds no place in its shapes"); s.vertexShader = s.vertexShader.replace("void main() {", `uniform vec4 dkRoom[${names.length}];uniform float dkShow[${names.length}];\nvoid main() {`).replace("#include <fog_vertex>", HIDES); s.fragmentShader = s.fragmentShader.replace("void main() {", `${HEAD}\nvoid main() {`).replace(END, `${BODY}\n${END}`); }; look.customProgramCacheKey = () => `${key}-deck`; look.needsUpdate = true; return look.userData.deck;
 };

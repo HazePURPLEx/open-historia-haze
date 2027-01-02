@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds, boarding: a fight through a ship, put together © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The deck (deck.js) as a made world, whoever plays walking in it, his weapons (law/gun.js, the same as in a city), and those who fight there (wits.js, squad.js). It knows no keys, no save and no money, and whose ship it is only as a number.
+import { nextTask } from "../../../../runtime/nextTask.js";
 import { createWalker, EYE } from "../../walk/walker.js";
 import { feelOf } from "../../arms/sheets.js";
 import { inSteps } from "../../fly/pace.js";
@@ -7,7 +8,7 @@ import { peopleIn } from "../join/peopleIn.js";
 import { createGun } from "../law/gun.js";
 import { createMade } from "../scene.js";
 import { deckOf, dressed } from "./deck.js";
-import { CHAIR, ENTRY, KEEPS, POSTS, roomAt, ROOMS } from "./plan.js";
+import { CHAIR, ENTRY, glimpsed, KEEPS, POSTS, roomAt, ROOMS, roomsSeen } from "./plan.js";
 import { createSquad, dressedAs } from "./squad.js";
 import { createWits } from "./wits.js";
 
@@ -20,9 +21,9 @@ export const boardersOf = (names, { side = 1, dress = "rough" } = {}) => names.m
 export const crewOf = (names, { side = 0, dress = "service", from = "lock" } = {}) => names.map((one, n) => { const [x, z] = (from === "lock" ? ENTRY : KEEPS)[n + 1]; return { ...one, id: `crew${n}`, side, dress, arm: n % 2 ? "shotgun" : "rifle", x, z, turn: from === "lock" ? 0 : Math.PI, task: "follows" }; });
 
 /** `look`: deck.js LOOKS; `rows`: everybody but him; `from`: "lock" or "bridge", where he begins; `arms`: [{ id, arm, look }], what he has with him; `tell(what, more)`: "hurt", "down", "gives", "beaten", "enters" ({ room }). */
-export const createBoarding = ({ canvas, look = "worn", rows, from = "lock", arms = [], worker, base = "/", skins, graphics = "medium", calm = false, rules, sky, tell = () => {} }) => {
+export const createBoarding = ({ canvas, look = "worn", rows, from = "lock", arms = [], worker, base = "/", skins, graphics = "medium", calm = false, rules, sky, rests = async () => {}, tell = () => {} }) => {
   const { say, shapes } = deckOf(look, { sky }), made = createMade({ canvas, say, shapes, base, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}) }), bare = dressed(made, look); made.graphics(graphics); const stops = made.solid(), shots = made.shots(), begins = from === "lock" ? { x: ENTRY[0][0], z: ENTRY[0][1], turn: 0 } : { x: KEEPS[0][0], z: KEEPS[0][1], turn: Math.PI };
-  const walker = createWalker({ ...begins, solid: stops, ground: stops.carries(made.ground) }), { me } = walker, folk = peopleIn(made, { base, assets: `${base}scene-maker/assets/`, dressed: dressedAs }); let squad = null, gone = false, room = "", fired = 0, tall = 900, seconds = 0;
+  const walker = createWalker({ ...begins, solid: stops, ground: stops.carries(made.ground) }), { me } = walker, folk = peopleIn(made, { base, assets: `${base}scene-maker/assets/`, dressed: async (row) => { await rests(); return dressedAs(row); } }); let squad = null, gone = false, room = "", fired = 0, tall = 900, seconds = 0;
   const bell = { x: 0, z: 0, when: -9 }; const pan = (at) => { const dx = at[0] - me.x, dz = at[2] - me.z, far = Math.hypot(dx, dz) || 1; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(me.turn) + dz * Math.sin(me.turn)) / far)); };
   const wits = createWits({ rows, him: { side: 0 }, ...(rules ? { rules } : {}), first: shots.first, tell: (what, more) => {
     if (what === "shot") {
@@ -41,15 +42,19 @@ export const createBoarding = ({ canvas, look = "worn", rows, from = "lock", arm
     /** Where the last hit came from, against where he looks, and how fresh it is, 1 to 0. */ get struck() { const much = Math.max(0, 1 - (seconds - bell.when) / 0.9); return { much, from: Math.atan2(bell.x - me.x, -(bell.z - me.z)) - me.turn }; },
     /** Whether he stands before the captain's chair. */ get atChair() { return Math.hypot(me.x - CHAIR.x, me.z - CHAIR.z) < CHAIR.reach; },
     /** All is made and can be seen. `told`: how far it is, 0 to 1. */
-    async ready(told = () => {}) { view(); made.follow(me.x, me.z, true); await made.ready(); if (gone) return; told(0.35); await gun.readies(arms.map(({ arm, look: which }) => ({ arm, look: which }))); if (gone) return; for (const arm of ["rifle", "shotgun", "pistol"]) gun.sounds.takes(feelOf(arm, "")); squad = createSquad({ made, folk, stuff: gun.hold.stuff }); await squad.fill(wits.all, (k) => told(0.35 + 0.55 * k)); if (gone) return; squad.step(0, wits.all, made.camera); shots.ready(me.x, me.z, 90); api.takes(0); await made.prepare((k) => told(0.9 + 0.1 * k)); },
+    async ready(told = () => {}) { view(); made.follow(me.x, me.z, true); await made.ready(); await rests(); if (gone) return; told(0.35); await gun.readies(arms.map(({ arm, look: which }) => ({ arm, look: which }))); if (gone) return; for (const arm of ["rifle", "shotgun", "pistol"]) gun.sounds.takes(feelOf(arm, "")); squad = createSquad({ made, folk, stuff: gun.hold.stuff }); await squad.fill(wits.all, (k) => told(0.35 + 0.55 * k)); await rests(); if (gone) return; squad.step(0, wits.all, made.camera); shots.ready(me.x, me.z, 90); api.takes(0); await rests(); await made.prepare((k) => told(0.9 + 0.08 * k)); await rests(); if (gone) return;
+      // (And once from each room: what is first asked for there would stop the picture as one walks in.)
+      const { x, z, turn } = me; for (const room_ of ["hold", "spine", "power", "bunks", "bridge"]) { const r = ROOMS[room_]; Object.assign(me, { x: (r.x0 + r.x1) / 2, z: r.z1 - 1, turn: 0 }); api.render(0); Object.assign(me, { x, z, turn }); await nextTask(); await rests(); if (gone) return; } api.render(0); told(1); },
     takes(n) { if (arms[n] && gun.id !== arms[n].id) gun.take(arms[n]); },
     /** `may`: whether he moves and shoots. */
     step(dt, held, may = true) {
       if (dt <= 0 || !squad) return; seconds += dt; fired -= dt; const stands = may && wits.me.state === "stands"; inSteps(dt, (k) => walker.step(k, stands ? held : {})); /* (Nobody walks through anybody.) */ for (const one of wits.all) if (one.state !== "down") { const dx = me.x - one.x, dz = me.z - one.z, l = Math.hypot(dx, dz); if (l < 0.5 && l > 1e-3) { const to = stops.clear(one.x + (dx / l) * 0.5, one.z + (dz / l) * 0.5, 0.3, me.y); if (!to.tight) { me.x = to.x; me.z = to.z; } } }
       const now = roomAt(me.x, me.z); if (now && now !== room) { room = now; tell("enters", { room, name: ROOMS[room].name }); } wits.step(Math.min(dt, 0.1), { x: me.x, y: me.y, z: me.z, v: Math.hypot(me.vx || 0, me.vz || 0) }); gun.step(dt, held, stands); held.load = false; made.all.seconds.value += dt;
     },
-    size(w, h, ratio) { tall = h; made.size(w, h, ratio); }, render(dt) { view(); squad?.step(dt, wits.all, made.camera); gun.show(dt, { fov: FOV, tall }); for (const one of made.scene.children) if (one.userData.land) one.layers.set(LAND); /* (There is no ground under a ship.) */ made.shadows(); return made.render(); },
-    dispose() { gone = true; squad?.dispose(); gun.dispose(); folk.dispose(); bare(); made.dispose(); },
+    size(w, h, ratio) { tall = h; made.size(w, h, ratio); }, render(dt) {
+      view(); const { aspect } = made.camera, seen = roomsSeen(me.x, me.z, me.turn, Math.atan(Math.tan((FOV / 360) * Math.PI) * aspect / Math.max(0.5, Math.cos(me.up))) + 0.2); bare.shows(seen); squad?.step(dt, wits.all, made.camera, (one) => glimpsed(me.x, me.z, one.x, one.z)); gun.show(dt, { fov: FOV, tall }); for (const one of made.scene.children) if (one.userData.land) one.layers.set(LAND); /* (There is no ground under a ship.) */ /* (The sun comes in through one window only.) */ if (seen.has("bridge")) made.shadows(); return made.render();
+    },
+    dispose() { gone = true; squad?.dispose(); gun.dispose(); folk.dispose(); bare.dispose(); made.dispose(); },
   };
   return api;
 };

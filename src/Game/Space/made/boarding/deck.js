@@ -29,7 +29,7 @@ export const deckOf = (look = "worn", { sky = {} } = {}) => {
     },
   };
 };
-/** Before a deck is first drawn: its own surfaces go into the engine's look for things. Call it right after createMade. Gives what to let go of again. */
+/** Before a deck is first drawn: its own surfaces go into the engine's look for things. Call it right after createMade. Gives `shows(rooms)`, which draws only those (a Set of names), and `dispose()`. */
 export const dressed = (made, look = "worn") => {
-  const { bridge } = LOOKS[look], sheet = paintDeckArt({ ...bridge, mark: "#ffffff" }), lit = bridgeLight(bridge), heaps = ({ child }) => { if (child.name === "heap") surfaced(child.material, lit); }; made.all.art.value = sheet; made.scene.children.forEach((child) => heaps({ child })); made.scene.addEventListener("childadded", heaps); return () => { made.scene.removeEventListener("childadded", heaps); sheet.dispose(); };
+  const { bridge } = LOOKS[look], sheet = paintDeckArt({ ...bridge, mark: "#ffffff" }), lit = bridgeLight(bridge), looks = new Set(), heaps = ({ child }) => { if (child.name === "heap") looks.add(surfaced(child.material, lit)); }; made.all.art.value = sheet; made.scene.children.forEach((child) => heaps({ child })); made.scene.addEventListener("childadded", heaps); return { shows(rooms) { for (const one of looks) one.shows(rooms); }, dispose() { made.scene.removeEventListener("childadded", heaps); sheet.dispose(); } };
 };
