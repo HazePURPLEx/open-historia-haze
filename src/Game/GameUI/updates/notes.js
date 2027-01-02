@@ -378,6 +378,18 @@ const NEW_UPDATES = [
   },
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // port/people.js, land/scene.js
+  {
+    id: "2027-01-ports-without-stops",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Space ports without the stops",
+      items: [
+        "At the Earth's space ports the game no longer stops for a moment when you come near the people there, or when the port comes into sight.",
+      ],
+    }],
+  },
   // runtime/links/, runtime/takeover.js, runtime/stepIn.js
   {
     id: "2027-01-works-together",

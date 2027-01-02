@@ -71,7 +71,7 @@ import { createGuns } from "./guns.js";
 import { createLamps } from "./lamps.js";
 import { lieOn, padsOf, roofsOf } from "./lie.js";
 import { createStanding } from "./ship.js";
-import { joinsReady, lampsReady, picturesReady, screenReady } from "../zoom/madeReady.js";
+import { joinsReady, lampsReady, screenReady } from "../zoom/madeReady.js";
 import { call, CLOSE, comes, placeFor as placeBy, roomOf } from "./call.js";
 import { between, byItself, createWay, FOOT, goesDown, hangOver, highOf, liftOff, moveTo, placesOn, ROOM, roomNear, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
 
@@ -147,10 +147,10 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   };
   // His space port on the Earth, or his launch site: a great deal of it, so it is only built once he comes near (port/havens.js).
   const bring = function* (port) {
-    const its = yield* makePortScene({ all: walk.all, heights, port, folk }), { group } = its; walk.scene.add(group); if (its.crowd) walk.scene.add(its.crowd); if (!ready) return its;
+    const its = yield* makePortScene({ all: walk.all, heights, port, folk, ready: (people) => joinsReady(renderer, walk.scene, walk.camera, people, { gone: () => over_ }) }), { group } = its; walk.scene.add(group); if (its.crowd) walk.scene.add(its.crowd); if (!ready) return its;
     // (He is flying over that land already: the graphics card gets it a thing at a time, and it is seen from then on.)
-    group.visible = false; let compiled = false; const small = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), was = renderer.getRenderTarget(); renderer.setRenderTarget(small); group.visible = true; renderer.compileAsync(group, walk.camera, walk.scene).catch(() => {}).then(() => { compiled = true; }); group.visible = false; renderer.setRenderTarget(was); while (!compiled) yield "wait"; small.dispose();
-    { const meshes = []; let there = false; group.traverse((one) => { if (one.material) meshes.push(one); }); picturesReady(renderer, meshes, () => over_).then(() => { there = true; }); while (!there) yield "wait"; }
+    // (With what draws its shadows: the first of them would hold everything up.)
+    group.visible = false; let there = false; joinsReady(renderer, walk.scene, walk.camera, group, { gone: () => over_ }).then(() => { there = true; }); while (!there) yield "wait";
     for (const one of group.children) one.visible = false; group.visible = true; its.from(site, site.high); for (const one of group.children) { one.visible = true; yield "wait"; } return its;
   };
   const nearPort = (at, ms) => { if (!havens?.work(at, ms)) return; haven = havens; counted(site); renderer.shadowMap.needsUpdate = true; };
