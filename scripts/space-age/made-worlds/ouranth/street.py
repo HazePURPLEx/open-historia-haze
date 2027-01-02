@@ -3,7 +3,6 @@
 import numpy as np
 from clay import *
 from grown import LAMPS, STOPS, stop, hue, way
-import people
 
 MILK, NACRE, LILAC, BONE, GOLDEN, DEEP = (lin(h) for h in ("#fbfaf8", "#f4f0f2", "#e6e1ee", "#f0ece8", "#d8a444", "#3a3140"))
 WARM, AMBER, VIOLET = np.array([1., .56, .22]), np.array([1., .42, .10]), np.array([.34, .12, .82])
@@ -266,8 +265,7 @@ def street(quick=False):
         for k, (a, b) in enumerate(((2.5, 15.5), (6.5, 15.8), (11., 16.))): inlay(n, way((s * .6, -13, 0), (s * a * .5, 2 + 8 * k, 0), (s * a, 18 + 15 * k, 0), (s * (a + b) / 2, 34 + 18 * k, 0), (s * b, 52 + 20 * k, 0), many=150)); inlay(n, way((s * b, -13 + 7 * k, 0), (s * (a + 3.5), 8 + 12 * k, 0), (s * a * .6, 30 + 16 * k, 0), (s * .8, 50 + 22 * k, 0), (-s * a * .7, 76 + 12 * k, 0), (-s * b, 104, 0), many=170))
         inlay(n, [[s * 15.6, y, 0] for y in np.linspace(-13, 106, 60)], .05)
     for y in np.arange(-6, 104, 10.): [crystal(n, (s * 14.4, y, 1.45), 1.5, .36, 1., True, 11.) for s in (-1, 1) if not (s > 0 and HALL[0] - 2 < y < HALL[1] + 2) and not (s < 0 and 3 < y < 21)]; [stop(n, (s * 14.4, y, .45)) for s in (-1, 1) if not (s > 0 and HALL[0] - 2 < y < HALL[1] + 2) and not (s < 0 and 3 < y < 21)]
-    for i, (x, y, t, k) in enumerate(((-4.6, 8.2, -.25, 1.05), (8.6, 21., .2, 1.), (-9.4, 27., -.2, .95), (-2.5, 47., .1, 1.), (5.2, 62., 0., 1.02), (-10.2, 71., -.3, .97), (9.8, 90., .2, 1.))): people.bud(n, (x, y), t, k, arms=i in (0, 1, 3), seed=i); stop(n, (x, y, .75))
-    people.flower(n, AWAKE, np.pi - .2, 1.04); stop(n, (*AWAKE, 1.75)); people.bud(n, (20.6, 73.4), .9, .97, seed=9); stop(n, (20.6, 73.4, .75)); hall(n)
+    hall(n)   # (Nobody stands in it: whoever floats there is drawn apart, folk.py.)
     # ---- the sides
     n.zone = 1; X = 26.; L = [(0, 9.5, 5.4, 0.), (9.5, 6.6, 5.2, 3.4), (16.1, 6., 5., 7.6)]; terraces(n, -1, X, -16, 110, L); terraces(n, 1, X, -16, 110, L, bare=(0,), seed=1)
     # (The ditch the trains glide in, and the kerbs.)
