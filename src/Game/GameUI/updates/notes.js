@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // PoliticalMap/alive/calendar.js, server/scriptedPlaces.js
+  {
+    id: "2027-01-real-events-on-the-map",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Real events on the map",
+      items: [
+        "The big events of the real world now pop up on the map in the town they happen in, on the day.",
+        "Press one to get involved, read about it or go there.",
+        "They show wherever in the world they happen. Anything else still shows only near you, your people or what you own.",
+      ],
+    }],
+  },
   // GameUI/people/UpThere.jsx, GameUI/power/UpThereTab.jsx, GameUI/main/Today.jsx, Space/rivals
   {
     id: "2027-01-people-and-power-in-space",
