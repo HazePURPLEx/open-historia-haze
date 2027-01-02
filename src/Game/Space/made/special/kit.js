@@ -3,6 +3,7 @@
 import { clamp, hash, mix, soft } from "../noise.js";
 import { hewnInto } from "../kitWild.js";
 import { blend, createNet, OF } from "../net.js";
+import { themedKit } from "./kitThemed.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine));
 /** One cut stone: six or eight sides between two points, its girdle above its middle. `from`: its foot, `way`: where it points, `lot`: which one it is. Each facet is a net of its own, so that its edges stay sharp. */
@@ -39,5 +40,5 @@ const shard = (seed) => (fine) => {
 /** What createMade wants as `shapes`. */
 export const specialKit = () => {
   const big = [140, 480, 6000], small = [30, 90, 320], far = [15000, 0, 0];
-  return { brilliant0: [brilliant(3), big, true, 0.3], brilliant1: [brilliant(6, 7), big, true, 0.3], brilliant2: [brilliant(11, 11), big, true, 0.3], stone0: [stone(2), small, true, 0], stone1: [stone(5), small, true, 0], floe0: [floe(2), [40, 130, 500], false, 0], floe1: [floe(7), [40, 130, 500], false, 0], berg0: [berg(2), big, true, 0.7], berg1: [berg(5), big, true, 0.7], shard0: [shard(1), far, false, 0], shard1: [shard(4), far, false, 0], shard2: [shard(8), far, false, 0] };
+  return { ...themedKit(), brilliant0: [brilliant(3), big, true, 0.3], brilliant1: [brilliant(6, 7), big, true, 0.3], brilliant2: [brilliant(11, 11), big, true, 0.3], stone0: [stone(2), small, true, 0], stone1: [stone(5), small, true, 0], floe0: [floe(2), [40, 130, 500], false, 0], floe1: [floe(7), [40, 130, 500], false, 0], berg0: [berg(2), big, true, 0.7], berg1: [berg(5), big, true, 0.7], shard0: [shard(1), far, false, 0], shard1: [shard(4), far, false, 0], shard2: [shard(8), far, false, 0] };
 };
