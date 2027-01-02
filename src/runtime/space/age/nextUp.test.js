@@ -37,7 +37,7 @@ test("research that stands still for want of money says so, and not how long it 
 
 test("with too little for a satellite he is told what he has, and sent to earn it; with enough, to put it up", () => {
   const poor = nextUp(world({ money: 2940 }), HIM, DAY), rich = nextUp(world({ money: 5e6 }), HIM, DAY);
-  assert.match(poor[0].words, /It costs £[\d.]+m, and you have £2,940\. A business of your own can earn that\.$/); assert.deepEqual(poor[0].go, { screen: "business", tab: "ventures" }); assert.equal(poor.filter(({ words }) => /and you have/.test(words)).length, 2, "said once of his money at home, and once of his credits"); assert.match(poor.find(({ key }) => key === "port").words, /It costs £100m\.$/);
+  assert.match(poor[0].words, /It costs £[\d.]+m, and you have £2,940 in the bank\. A business of your own can earn that\.$/); assert.deepEqual(poor[0].go, { screen: "business", tab: "ventures" }); assert.equal(poor.filter(({ words }) => /and you have/.test(words)).length, 2, "said once of his money at home, and once of his credits"); assert.match(poor.find(({ key }) => key === "port").words, /It costs £100m\.$/);
   assert.doesNotMatch(rich[0].words, /and you have|business/); assert.deepEqual(rich[0].go, { place: "orbit" });
 });
 

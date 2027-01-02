@@ -18,7 +18,7 @@ import { OWN_PAGES, openOwnPage, openRestOf, ownOpen } from "./ownPages.js";
 import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
-const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Ships", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
+const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Ships", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People in space", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const manySaid = (count) => (count > 9 ? "9+" : count);
 
