@@ -1,20 +1,23 @@
 import { assignmentsFor } from "../../runtime/privateAssignments.js";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { eligible } from "../../runtime/privateContinuity.js";
-import { lifeOf } from "../../runtime/personalLife.js";
+import { invitationsOpen, lifeOf } from "../../runtime/personalLife.js";
 import { addGameDays } from "../../runtime/gameDates.js";
 import { dayOf } from "./window/kit.js";
 
 const stack = { display:"grid", gap:"0.55rem", minWidth:0, overflowWrap:"anywhere" };
 const row = { display:"flex", flexWrap:"wrap", gap:"0.45rem", alignItems:"center" };
-// `only`: whose, on a page of their own (people/PersonPage.jsx), where what you remember together stands with everything else that happened.
-export function PersonalLife({ circle, household, date, act, busy, styles, world, only = null }) {
+// `only`: whose, on a page of their own (people/PersonPage.jsx), where what you remember together stands with everything else that happened. `toAnswer`: he came to answer what they asked, so the page goes to it.
+export function PersonalLife({ circle, household, date, act, busy, styles, world, only = null, toAnswer = false }) {
   const [id,setId] = useState("");
+  const asked = useRef(null);
+  useEffect(() => { if (toAnswer && asked.current) { asked.current.scrollIntoView({ block: "center" }); asked.current.focus({ preventScroll: true }); } }, [toAnswer]);
   const people = circle.people.filter(p => p.status === "active");
   const person = only || people.find(p => p.id === id) || people.find(p => lifeOf(household,p).projects.length) || people[0];
   const { field, card, pill } = styles;
   if (!person) return <p>Add someone to your circle to make plans together.</p>;
   const r = lifeOf(household,person);
+  const open = invitationsOpen(household,person,date), first = open.at(-1)?.key;
   const assignments = assignmentsFor(world,person);
   const send = action => act(person.id,action);
   const submit = type => e => {
@@ -39,7 +42,7 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
             onClick={()=>send({type:"recallWatch",id:a.id})}>Recall protection</button></div>}
         </article>)}
       </section>}
-      {r.projects.filter((p,i) => !p.result || i >= r.projects.length-40).reverse().map(p => <article style={card} key={p.key}>
+      {r.projects.filter((p,i) => !p.result || i >= r.projects.length-40).reverse().map(p => <article style={card} key={p.key} ref={p.key === first ? asked : null} tabIndex={p.key === first ? -1 : undefined}>
         <strong>{p.title}</strong> · {dayOf(p.due)}
         <div>{p.answer} {p.result}</div>
         {p.form === "paragon" && !p.result && (p.sponsored
@@ -53,7 +56,7 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
             </label>
             <button style={{...pill(false),justifySelf:"start"}}>Pay for places</button>
           </form>)}
-        {!p.answer && !p.result && <div style={row}>
+        {open.some(each => each.key === p.key) && <div style={row}>
           <button style={{...pill(true),justifySelf:"start"}} onClick={() => send({type:"join",key:p.key})}>Join in the afternoon</button>
           <button style={{...pill(false),justifySelf:"start"}} onClick={() => send({type:"pass",key:p.key})}>Pass</button>
         </div>}
