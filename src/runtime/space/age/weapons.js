@@ -355,9 +355,9 @@ const worked = (world, one, day, player = "") => {
 const nearestTo = (world, place, ids) => { const star = starOn(place); return ageOf(world).colonies.filter((one) => !ids.has(one.id) && !leftWith(world, one.id)).map((one) => ({ one, far: starOn(one.place) === star ? (one.place === place ? -1 : 0) : lightYears(starOf(place), starOf(one.place)) ?? Infinity })).sort((a, b) => a.far - b.far || b.one.people - a.one.people || a.one.id.localeCompare(b.one.id))[0]?.one; };
 
 // --- A world destroyed --------------------------------------------------------------------------------------------------------------------------------------
-// Who lives there goes to the nearest world of his, or home to the Earth where he has no other; without the rule `n-sunderer-out` they die, but for those still on their way, and him. Everything of his there is gone, and so is what others had.
-export const withGone = (world, place, day, by = "") => {
-  const done = emptied(world, place, null, allGetOut(world), day), next = withAge(done.world, (age) => {
+// Who lives there goes to the nearest world of his, or home to the Earth where he has no other; without the rule `n-sunderer-out` they die, but for those still on their way, and him. Everything of his there is gone, and so is what others had. `out` false: whoever destroys it warns nobody, and they die whatever the rule says (ends.js).
+export const withGone = (world, place, day, by = "", out = allGetOut(world)) => {
+  const done = emptied(world, place, null, out, day), next = withAge(done.world, (age) => {
     const { [place]: green, ...worlds } = age.worlds, { [place]: _pits, ...craters } = age.craters, { [place]: _swept, ...swept } = age.swept, { [place]: _eaten, ...eaten } = age.eaten;
     return {
       gone: { ...age.gone, [place]: day }, weapons: age.weapons.map((one) => (one.over === place ? without("over")(one) : one.work?.place === place ? without("work")(one) : one)), ...(green?.bars ? { were: { ...age.were, [place]: green.bars } } : {}), worlds, craters, swept, eaten,

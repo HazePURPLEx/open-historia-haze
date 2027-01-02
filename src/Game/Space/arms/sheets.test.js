@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { ARM_LOOKS, ARMS, armWith, bladeHarm, factsOf } from "../../../runtime/carriedArms.js";
+import { ARM_LOOKS, ARMS, UNIQUE, armWith, bladeHarm, factsOf } from "../../../runtime/carriedArms.js";
 import { EDGE, FEEL } from "./feel.js";
 import { edgeOf, feelOf, SHEETS } from "./sheets.js";
 import { createShooter, swept } from "./shooter.js";
@@ -29,6 +29,7 @@ test("what a row leaves out is as its kind has it", () => {
 test("every sound a weapon asks for is there, and none lies there for nothing", () => {
   const asked = new Set([...listed(COMMON), ...Object.values(OF_SOME).flatMap(listed)]);
   for (const [kind, looks] of Object.entries(ARM_LOOKS)) for (const { id } of looks) for (const name of filesOf(feelOf(kind, id), kind === "blade" ? edgeOf(id) : null)) asked.add(name);
+  for (const kind of Object.keys(UNIQUE)) for (const name of filesOf(feelOf(kind, ""))) asked.add(name);
   assert.deepEqual(fs.readdirSync(new URL("../../../../public/audio/arms/", import.meta.url)).sort(), ["CREDITS.txt", ...[...asked].map((name) => `${name}.mp3`)].sort());
 });
 test("weapons of one kind differ, and none does less in a second or reaches less far than its kind", () => {

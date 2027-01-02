@@ -10,6 +10,7 @@ import { madeOf } from "../ofPlace.js";
 import { abroad, SPECIAL, specialOf } from "../special/index.js";
 import greymoon from "../worlds/greymoon.js";
 import { kindIn } from "./kindsIn.js";
+import { strewn } from "./underfoot.js";
 
 const ON = madeOpen();
 /** Whether this game is built with them, and with what belongs to them: the rover (land/rover.js). */
@@ -32,6 +33,6 @@ const known = new Map(), NAMES = ["air", "warmth", "water", "life"], near = (bar
 const DRY = 6, BAYS = { shape: "rolling", high: 34, wide: 3400, turns: 2 };
 // (`glows`: a world of fire is molten where its map from space shows it: made/onGlobe.js.)
 const glows = (place) => { const world = starOf(place) && placeAt(place), style = world?.kind === "lava" ? typeOf(world).style : ""; return MOLTEN[style] ? { glows: { key: place, style } } : {}; };
-const planet = (place) => { if (!known.has(place)) { const say = SPECIAL[place] ? abroad(specialOf(place)) : madeOf(place); known.set(place, { ...say, ...glows(place), whole: true, finds: [], trails: [], ...(say.sea ? { land: say.drowned ? say.land : [...say.land, BAYS], ...(say.own ? {} : { base: Math.max(DRY, say.base) }) } : {}) }); } return known.get(place); };
+const planet = (place) => { if (!known.has(place)) { const say = SPECIAL[place] ? abroad(specialOf(place)) : madeOf(place); known.set(place, { ...say, ...glows(place), whole: true, finds: [], trails: [], ...(say.grows ? { grows: strewn(say.grows) } : {}), ...(say.sea ? { land: say.drowned ? say.land : [...say.land, BAYS], ...(say.own ? {} : { base: Math.max(DRY, say.base) }) } : {}) }); } return known.get(place); };
 /** The description a world of the game is drawn from, or null where it is as it always was. (Each describes a world as it is when nobody has changed it. One that he has given air, or made green, is another world, and has none yet.) */
 export const madeOn = (place, bars, on = ON) => (!on ? null : JOINED[place] ? (bars.air < 0.05 && bars.life < 0.05 ? JOINED[place] : null) : (SPECIAL[place] || kindIn(place)) && near(bars, placeAt(place)?.bars) ? planet(place) : null);

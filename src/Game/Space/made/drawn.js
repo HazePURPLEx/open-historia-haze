@@ -60,6 +60,8 @@ export const createDrawn = (shape = () => null) => {
     if (got === undefined) { if (kept > KEEP) { for (const one_ of known.values()) if (one_) { one_.fields.clear(); one_.last = null; } kept = 0; } got = fieldOf(it, from, to, size, i, j, under); it.fields.set(key, got); kept += 1; } it.last = key; it.got = got; here.far = got.far; here.top = got.top; here.a = a / cell - (i - 0.5) * MANY; here.b = b / cell - (j - 0.5) * MANY; here.cell = cell; return here;
   };
   return {
+    /** That shape is no more. */ forgets(name) { known.delete(name); },
+    /** That shape is no more. */ forgets(name) { known.delete(name); },
     learns(name, g) { if (!known.has(name)) known.set(name, hardOf(g)); }, knows: (name) => known.has(name),
     /** How far around its middle there can be anything hard, in its own measures. */
     span: (name) => hard(name)?.span || 0,

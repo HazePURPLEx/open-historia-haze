@@ -7,14 +7,14 @@ import { effectsVolume } from "../../../runtime/vaultSounds.js";
 /** How many there are of each sound that a fight may need at any time, so that no two in a row are the same. */
 export const COMMON = Object.freeze({ stone: 4, crumble: 3, metal: 4, ricochet: 3, flesh: 4, heavy: 3, sizzle: 3, body: 3, dirt: 4, bone: 3, lamp: 2, clang: 3, burnt: 3, crack: 3, shatter: 3, swish: 4, "tick-hit": 0, "tick-head": 0, "tick-died": 0, "mag-out": 0, "mag-in": 0, bolt: 0, shell: 0 });
 /** What only some weapons need: fetched when he takes one of them. */
-export const OF_SOME = Object.freeze({ burns: { sweep: 3, "sword-lit": 0, "sword-out": 0, "sword-hum": 0 }, beam: { "beam-lit": 0, "beam-out": 0 }, coil: { charge: 0 }, launcher: { burst: 3 }, nuke: { "burst-nuke": 0 }, /* (A power in his bare hand.) */ lightning: { strike: 3, "arc-hum": 0 } });
+export const OF_SOME = Object.freeze({ burns: { sweep: 3, "sword-lit": 0, "sword-out": 0, "sword-hum": 0 }, beam: { "beam-lit": 0, "beam-out": 0 }, coil: { charge: 0 }, launcher: { burst: 3 }, nuke: { "burst-nuke": 0 }, breaker: { "breaker-charge": 0, "breaker-world": 0 }, /* (A power in his bare hand.) */ lightning: { strike: 3, "arc-hum": 0 } });
 /** How many of its shot each kind has: more for one that goes off ten times a second. */
-export const SHOTS = Object.freeze({ pistol: 2, shotgun: 2, rifle: 3, long: 2, coil: 2, launcher: 2, nuke: 1 });
+export const SHOTS = Object.freeze({ pistol: 2, shotgun: 2, rifle: 3, long: 2, coil: 2, launcher: 2, nuke: 1, breaker: 1 });
 /** How loud a shot of each kind is. */
-const LOUD = Object.freeze({ pistol: 0.62, shotgun: 0.95, rifle: 0.66, long: 1, coil: 0.9, launcher: 1, nuke: 1 });
+const LOUD = Object.freeze({ pistol: 0.62, shotgun: 0.95, rifle: 0.66, long: 1, coil: 0.9, launcher: 1, nuke: 1, breaker: 1.25 });
 const named = (name, many) => (many ? Array.from({ length: many }, (_, n) => `${name}-${n + 1}`) : [name]);
 /** Every file a weapon needs, by how it feels (sheets.js) or how it cuts. */
-export const filesOf = (feel, edge) => { const list = (all) => Object.entries(all || {}).flatMap(([name, many]) => named(name, many)); if (edge) return edge.burns ? list(OF_SOME.burns) : []; if (!feel) return []; if (feel.burns) return [`beam-${feel.sound}`, ...list(OF_SOME.beam)]; return [...named(`shot-${feel.sound}`, SHOTS[feel.kind]), ...(feel.blast ? list(feel.blast.atom ? OF_SOME.nuke : OF_SOME.launcher) : []), ...(feel.kind === "coil" ? list(OF_SOME.coil) : [])]; };
+export const filesOf = (feel, edge) => { const list = (all) => Object.entries(all || {}).flatMap(([name, many]) => named(name, many)); if (edge) return edge.burns ? list(OF_SOME.burns) : []; if (!feel) return []; if (feel.burns) return [`beam-${feel.sound}`, ...list(OF_SOME.beam)]; return [...named(`shot-${feel.sound}`, SHOTS[feel.kind]), ...(feel.blast ? list(feel.blast.atom ? OF_SOME.nuke : OF_SOME.launcher) : []), ...(feel.kind === "coil" || feel.kind === "breaker" ? list(OF_SOME[feel.kind]) : [])]; };
 
 const fetched = async (name) => { const answer = await fetch(musicAddress(`audio/arms/${name}.mp3`, import.meta.env?.BASE_URL)); if (!answer.ok || (answer.headers.get("content-type") || "").includes("text/html")) throw new Error(`no ${name}`); return answer.arrayBuffer(); };
 /** `fetchBytes(name)`: a file of public/audio/arms; `volume()`: how loud he has set sound effects, 0 to 1. */
@@ -49,6 +49,7 @@ export const createSounds = ({ fetchBytes = fetched, volume = effectsVolume } = 
     /** He takes a weapon in his hands: what it needs is fetched. */ takes(feel, edge) { wants(Object.entries(COMMON).flatMap(([name, many]) => named(name, many))); wants(filesOf(feel, edge)); },
     /** One shot of the weapon that feels so (sheets.js). Shot after shot, the one before makes room, so that the street doesn't swim. */
     shot(feel) { if (!feel) return; if (last && ctx.currentTime - last.t < 0.22) last.g.gain.setTargetAtTime(last.g.gain.value * 0.32, ctx.currentTime + 0.01, 0.09); last = one(`shot-${feel.sound}`, { many: SHOTS[feel.kind], loud: LOUD[feel.kind], pitch: feel.pitch }); },
+    /** Somebody else shoots, `far` off and to that side (`pan`). */ others(feel, far, pan = 0) { if (feel && ctx) one(`shot-${feel.sound}`, { many: SHOTS[feel.kind], loud: LOUD[feel.kind] * 0.8, pitch: feel.pitch, far, pan }); },
     /** He has hit somebody: "hit", "head" or "died". Quiet and close, for him alone. */ hits(how) { play(`tick-${how}`, { loud: how === "hit" ? 0.30 : 0.42 }); },
     /** A shot goes into a wall, and pieces of it come down. */ stone(far) { one("stone", { loud: 0.62, far }); },
     /** A piece of a wall comes off and falls. */ crumbles(far) { one("crumble", { loud: 0.8, far, fades: 0.045 }); },
@@ -64,7 +65,7 @@ export const createSounds = ({ fetchBytes = fetched, volume = effectsVolume } = 
     /** A piece of somebody comes down. `hard`: 0 to 1. */ falls(hard = 0.5) { one("body", { loud: 0.75 * hard }); },
     /** The hum of it while he holds it lit; `much`: 0 at rest to 1 in a stroke. null: it is out. */
     hums(much) { if (much === null) { const was = glowing; glowing = null; if (was) { was.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05); was.s.stop(ctx.currentTime + 0.4); } return; } glowing ||= play("sword-hum", { round: 3 }); if (!glowing) return; glowing.g.gain.setTargetAtTime(0.14 + 0.22 * much, ctx.currentTime, 0.05); glowing.s.playbackRate.setTargetAtTime(1 + 0.16 * much, ctx.currentTime, 0.05); },
-    /** Its coils pull tight. */ charge() { play("charge", { loud: 0.4 }); },
+    /** Its coils pull tight. */ charge(feel) { play(feel?.hums || "charge", { loud: feel?.hums ? 0.9 : 0.4 }); }, /** A world ends over his head: it comes as a long roll through the ground. */ world() { play("breaker-world", { loud: 1.3 }); },
     /** Something bursts so far off. */ boom(far, pan = 0) { if (!ready.get("burst-1")) wants(filesOf({ kind: "launcher", sound: "launcher", blast: {} })); one("burst", { many: OF_SOME.launcher.burst, loud: 0.8, far, pan, fades: 0.03 }); },
     /** A rocket bursts. */ blast(far, pan = 0) { one("burst", { many: OF_SOME.launcher.burst, loud: 1.15, far, pan, fades: 0.022 }); },
     /** A nuclear warhead bursts. */ doom(far, pan = 0) { play("burst-nuke", { loud: 1.35, far, pan: pan * 0.5, fades: 0.008 }); },

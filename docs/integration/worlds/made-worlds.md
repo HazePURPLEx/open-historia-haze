@@ -55,6 +55,8 @@ Look at the sheet as a stranger would, then ask:
 
 Limits: at most 2.5 million triangles and 330 pieces in any view, first picture under 6 seconds with `shoot.mjs`. If it is more, raise `every` of what stands densest.
 
+**A world in the sky can be destroyed from the ground:** [Destroying worlds](destroying-worlds.md), and how to add another way for one to end.
+
 ## Measured
 
 Without a graphics card (a software renderer, 1280 by 720), so compare the rows with each other and not with a player's computer. Not measured yet: a real graphics card, a phone, Windows' own shader compiler, the built game.

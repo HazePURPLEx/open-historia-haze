@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fate: board an enemy ship</title>
+<meta name="claude:search" content="A playable trial from a space game: shoot out the engines of a large warship near Saturn, dock with it, fight from room to room in first person, and take the captain's chair. Or defend your own ship against boarders. Mouse and keyboard, realistic 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/*! Open Historia — the trial page for boarding ships © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(16 17 18 / 88%); --line: #45433f; --ink: #f4f1ea; --soft: #c2bcb0; --gold: #e0a54a; --blue: #84b6de; --red: #ff6b4a; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #000; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#over { pointer-events: none; }
+.flying #space { cursor: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); background: #2e2617; }
+h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; }
+p { margin: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.full { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; overflow-y: auto; }
+.full > .panel { width: min(680px, 100%); display: grid; gap: 16px; padding: 24px 28px; }
+.soft { color: var(--soft); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair button { text-align: start; display: grid; gap: 2px; align-content: start; padding: 12px 16px; }
+.pair b { font-size: 18px; }
+.pair span { color: var(--soft); font-size: 15px; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.gold { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; padding: 8px 28px; }
+.gold:hover { background: #efbb68; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; color: var(--soft); margin: 0; padding: 0; list-style: none; }
+.keys b { color: var(--ink); font-weight: 600; }
+#wait { background: #000; text-align: center; }
+#wait div { display: grid; gap: 14px; justify-items: center; }
+#much { width: 260px; height: 6px; border-radius: 3px; background: #2c2a27; overflow: hidden; }
+#much::before { content: ""; display: block; height: 100%; width: calc(var(--much, 0) * 100%); background: var(--gold); }
+#play { position: fixed; inset: 0; pointer-events: none; }
+#play > * { position: absolute; }
+#goal { top: 16px; left: 16px; max-width: 400px; display: grid; gap: 2px; }
+#goal b { font-size: 17px; }
+#goal span { color: var(--soft); font-size: 15px; }
+#stop { top: 16px; right: 16px; pointer-events: auto; }
+#you { left: 16px; bottom: 16px; width: 300px; }
+.bar { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; font-size: 15px; }
+.bar + .bar { margin-top: 6px; }
+.bar i { display: block; height: 9px; border-radius: 5px; background: #33302b; overflow: hidden; }
+.bar i::before { content: ""; display: block; height: 100%; width: calc(var(--much, 1) * 100%); background: var(--tint); border-radius: 5px; }
+#arms { right: 16px; bottom: 16px; display: grid; gap: 3px; margin: 0; list-style: none; font-size: 15px; color: var(--soft); width: 230px; }
+#arms li { padding: 1px 8px; border-radius: 6px; border: 1px solid transparent; }
+#arms li b { display: inline-block; width: 22px; color: var(--gold); }
+#arms li.on { border-color: var(--gold); background: #2e2617; color: var(--ink); }
+#call { top: 24%; left: 50%; transform: translateX(-50%); font-size: 19px; font-weight: 600; text-align: center; max-width: 80vw; }
+#press { bottom: 22%; left: 50%; transform: translateX(-50%); font-size: 18px; white-space: nowrap; }
+#press b { display: inline-block; border: 1px solid var(--gold); border-radius: 6px; padding: 0 9px; margin-inline-end: 8px; color: var(--gold); }
+#spot { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(0 0 0 / 55%); }
+#pain { inset: 0; box-shadow: inset 0 0 130px 24px rgb(190 20 8); opacity: 0; }
+#from { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+#from::before { content: ""; position: absolute; left: -46px; top: -150px; width: 92px; height: 26px; border-top: 6px solid var(--red); border-radius: 50%; }
+#dark { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.45s; }
+#dark.on { opacity: 1; }
+#held { background: rgb(0 0 0 / 55%); }
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } h1 { font-size: 28px; } #you { width: 220px; } #arms { width: 180px; } }
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="Space"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<canvas id="deck" aria-label="Aboard the ship" hidden></canvas>
+<div id="play" hidden>
+  <div id="pain"></div><div id="from"></div><div id="spot" hidden></div>
+  <div id="goal" class="panel"><b id="what"></b><span id="more"></span></div>
+  <button id="stop" type="button">Stop</button>
+  <div id="you" class="panel"><div class="bar" id="shieldrow"><span>Shield</span><i id="shield" style="--tint: var(--blue)"></i></div><div class="bar"><span id="hullname">Hull</span><i id="hull" style="--tint: #e9e4da"></i></div></div>
+  <ul id="arms" class="panel" hidden></ul>
+  <p id="call" class="panel" role="status" hidden></p>
+  <p id="press" class="panel" hidden><b>E</b><span id="does"></span></p>
+</div>
+<div id="dark"></div>
+<div id="pick" class="full" hidden><div class="panel">
+  <h1>Board an enemy ship</h1>
+  <div class="pair" role="group" aria-label="What to play">
+    <button type="button" data-kind="board" aria-pressed="true"><b>Take their ship</b><span>Shoot out the engines of a large warship, dock, and fight your way to the captain's chair.</span></button>
+    <button type="button" data-kind="defend" aria-pressed="false"><b>They come aboard yours</b><span>Six boarders come through your airlock. Hold the bridge.</span></button>
+  </div>
+  <button id="crew" type="button" aria-pressed="true" style="justify-self: start">Two of your crew come along: yes</button>
+  <ul class="keys"><li><b>In space:</b> mouse turns and aims</li><li><b>W A S D</b> fly</li><li><b>Shift</b> faster</li><li><b>Left button</b> shoot</li></ul>
+  <ul class="keys"><li><b>Aboard:</b> mouse looks</li><li><b>W A S D</b> walk</li><li><b>Shift</b> run</li><li><b>Left button</b> shoot</li><li><b>Right button</b> aim</li><li><b>1 to 4</b> weapons</li><li><b>R</b> reload</li><li><b>E</b> use</li></ul>
+  <div class="go"><button id="start" class="gold" type="button">Start</button><span class="soft">A trial, not part of the game yet.</span></div>
+</div></div>
+<div id="held" class="full" hidden><div class="panel" style="width: auto; justify-items: center"><p>Click to go on.</p><button id="on" class="gold" type="button">Go on</button></div></div>
+<div id="end" class="full" hidden><div class="panel"><h1 id="how"></h1><p id="told" class="soft"></p>
+  <div id="hers" class="go" role="group" aria-label="What to do with the ship"><button type="button" data-do="fly">Fly it yourself</button><button type="button" data-do="sell">Sell it</button><button type="button" data-do="give">Give it to a friend</button></div><p id="then" role="status"></p>
+  <div class="go"><button id="again" class="gold" type="button">Play again</button><button id="other" type="button">Choose something else</button></div></div></div>
+<div id="wait" class="full"><div><p id="said">Getting the ships ready…</p><div id="much"></div><button id="retry" class="gold" type="button" hidden>Try again</button></div></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>

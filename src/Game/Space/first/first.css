@@ -62,6 +62,11 @@
 .fp-floats b, .fp-floats span { left: -12em; position: absolute; top: -3.2em; width: 24em; }
 .fp-floats span { font-variant-numeric: tabular-nums; top: -1.9em; }
 
+.fp-sees { left: 0; position: absolute; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #000; top: 0; width: 0; }
+.fp-sees b, .fp-sees span { left: -12em; opacity: .7; position: absolute; top: -4.2em; width: 24em; }
+.fp-sees span { font-variant-numeric: tabular-nums; top: -2.9em; }
+.fp-sees[data-on="1"] b, .fp-sees[data-on="1"] span { opacity: 1; }
+
 .fp-corner { align-items: flex-start; bottom: 1.5em; display: flex; flex-direction: column; gap: 1em; left: 1.5em; position: absolute; }
 .fp-meters:empty { display: none; }
 .fp-meters { display: grid; gap: .7em; width: min(17em, 42vw); }
