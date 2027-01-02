@@ -13,7 +13,7 @@ import { homesSeen, livedOn } from "../../runtime/space/age/homes.js";
 import { seatsSeen } from "../../runtime/space/age/seats.js";
 import { colourOfOther, fleetsOfOthers, othersAt, othersRound, starsOfOthers } from "../../runtime/space/map/others.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
-import { whereSaid } from "../../runtime/space/age/roads.js";
+import { byLanes, whereSaid } from "../../runtime/space/age/roads.js";
 import { heIsOn, worldOf } from "../../runtime/space/age/whereHe.js";
 import { daySaid } from "./spaceView.js";
 import { goodsShown, onGoods } from "./zoom/goodsShown.js";
@@ -476,7 +476,7 @@ function useShows(world, player, date, at, ground, plan, sends) {
     const asked = new Map(), sight = { stars: allKnown(world, date), star: (key) => { if (!asked.has(key)) asked.set(key, sightOf(world, key, date)); return asked.get(key); }, region: (n) => sightOfRegion(world, n, date) }, lit = (n) => sight.region(n) !== "dark";
     // (Everybody else: the colours of all who are on a world or round a star, their fleets with the day each is there, and the stars they live at.)
     const inkOf = (one) => colourOfOther(world, one, colourOf), inks = new Map(), owners = (key) => { if (!inks.has(key)) inks.set(key, (placeAt(key) || key === "orbit" ? othersAt(world, key, date) : othersRound(world, key, date)).map(inkOf)); return inks.get(key); };
-    const others = { date, stars: starsOfOthers(world, date).filter((star) => star !== "sun" && !his.has(star)).map((star) => ({ star, colours: owners(star) })), fleets: fleetsOfOthers(world, date).map((one) => ({ ...one, colour: inkOf({ party: one.party, name: one.owner }), title: one.name, far: (starOf(one.from) || "") !== (starOf(one.to) || ""), says: one.flying ? `To ${whereSaid(world, one.to)}, there on ${daySaid(one.due)}` : "" })) };
+    const others = { date, stars: starsOfOthers(world, date).filter((star) => star !== "sun" && !his.has(star)).map((star) => ({ star, colours: owners(star) })), fleets: fleetsOfOthers(world, date).map((one) => ({ ...one, lanes: byLanes(world), colour: inkOf({ party: one.party, name: one.owner }), title: one.name, far: (starOf(one.from) || "") !== (starOf(one.to) || ""), says: one.flying ? `To ${whereSaid(world, one.to)}, there on ${daySaid(one.due)}` : "" })) };
     return { date, bars, lines, his, spots, lived, sight, owners, others, here: hereOf(world, date), marks: galaxyMarks(world, date).filter(({ region }) => !region || lit(region)), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.filter(lit).map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date).filter((one) => sight.star(one.star || "sun") !== "dark") };
   }, [world, date, colourOf, flagOf, goods]);
   return useMemo(() => {
