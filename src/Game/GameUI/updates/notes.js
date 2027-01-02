@@ -116,6 +116,21 @@ const NEW_UPDATES = [
       button: "To the front",
     }],
   },
+  // runtime/space/map/lanes.js routeOf, runtime/space/age/roads.js, Space/zoom/alongLanes.js
+  {
+    id: "2027-01-fleets-along-the-lanes",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Fleets follow the lanes",
+      items: [
+        "Everybody's fleets now fly from star to star along the lanes, and their line on the map shows the way.",
+        "Most trips between stars take longer than before. You see the day they arrive before you send them.",
+        "Your own ship still flies straight.",
+        "You can turn this off on the Rules & AI page.",
+      ],
+    }],
+  },
   // runtime/space/owners, Space/rivals
   {
     id: "2027-01-rivals-in-space",
@@ -129,6 +144,7 @@ const NEW_UPDATES = [
         { heading: "They want your land", icon: "flag", items: [
           "A friendly rival asks to buy your land, and takes no for an answer.",
           "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "Their ships are on the map, with the day they arrive. Press them to answer. Time stops the day before they are there.",
           "The Hurn may come for tribute once you have met them.",
         ] },
         { heading: "The Kessari lend", icon: "coins", items: [

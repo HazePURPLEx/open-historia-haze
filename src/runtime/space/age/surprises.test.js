@@ -67,3 +67,10 @@ test("a long skip and a day at a time come to the same, whatever comes about", (
 test("the AI is told none of it", () => {
   const now = run(world({ fleets: [freighter] }), DAY, YEARS), { on } = ageOf(now), rows = bigFirst(now, { from: DAY, to: on }).filter(({ what }) => KINDS.includes(what)); assert.ok(rows.length); const line = spaceLine(now, HIM, { from: DAY, date: on }); for (const { says } of rows) assert.ok(!line.includes(says.split(/[:.]/)[0]));
 });
+
+test("a find two colonies argue over waits for nothing once one of them is gone", () => {
+  const one = { id: "rich:2060-02-01", kind: "rich", on: "2060-02-01", about: "colony-2", name: "Home 2", other: { id: "colony-1", name: "Home 1" }, find: "platinum" };
+  assert.equal(choicesOf(world({ choices: { open: [one] } })).open.length, 1);
+  assert.equal(choicesOf(world({ choices: { open: [{ ...one, other: { id: "colony-gone", name: "Gone" } }] } })).open.length, 0);
+  assert.equal(choicesOf(world({ choices: { open: [{ ...one, about: "colony-gone" }] } })).open.length, 0);
+});

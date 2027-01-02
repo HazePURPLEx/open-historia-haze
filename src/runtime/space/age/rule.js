@@ -20,7 +20,7 @@
 //
 // How a voice leans is never kept: it is the sum of its reasons on the day, each shown to him with its number. What moves by itself moves once a year from the first year
 // of all (o-young-year), by dice that are the same each time, so a year in one skip and in 365 is the same. Nothing is told to the AI. Pure.
-import { sameDice } from "./galaxyShape.js";
+import { throwOf } from "./throws.js";
 import { monthsOn, otherBy, withOther } from "./others.js";
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({}), list = (value) => (Array.isArray(value) ? value : NONE);
@@ -45,7 +45,7 @@ export const leanOf = (all) => { const reasons = all.filter(({ worth }) => worth
 export const yearDay = (from, n) => monthsOn(from, 12 * n);
 export const yearsBy = (met, date) => { let n = Math.max(0, Number(date.slice(0, 4)) - Number(met.slice(0, 4)) + 1); while (n > 0 && yearDay(met, n) > date) n -= 1; return n; };
 /** 0 to 1, always the same for the same words. */
-export const throwOf = (...words) => { let seed = 2166136261; for (const sign of words.join("|")) seed = Math.imul(seed ^ sign.charCodeAt(0), 16777619); return sameDice(seed)(); };
+export { throwOf };
 
 // --- A council ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** How a vote stands: `voices` as [{ …, lean }]. { voices: [{ …, yes }], yes, takes, passes }. */
