@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/links, runtime/takeover.js
+  {
+    id: "2027-01-works-together",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "What you build works together",
+      items: [
+        "Your colonies, your superweapons, and your standing in space count when you demand a country.",
+        "When life in your country is bad, more people want to move to your colonies, and it costs you less to take them.",
+        "Your YouTube channels, live streams, social media accounts and podcasts can speak for your movements and religions. Some of those who follow them join.",
+        "They can also speak up in a vote once a month, and not only once.",
+        "Rostra has posts about what really happened in your game, on Earth and in space, also when you play without the AI.",
+        "You can change every number of this on the Rules & AI page.",
+      ],
+    }],
+  },
   // Game/AI/lifeWords.js
   {
     id: "2027-01-one-life",

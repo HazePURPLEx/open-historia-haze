@@ -243,6 +243,8 @@ export const LINKS = Object.freeze([
   part("l-unhappy", 40, "A life is bad in the country your rockets fly from while its support or its stability is under {n}. Deleted, it never is."),
   part("l-leave", 50, "From such a country {n}% more people want to live in your colonies.", { high: 1000 }),
   part("l-fare", 10, "And taking people up costs you {n}% less."),
+  { id: "l-monthly", usual: 1, only: true, text: "A YouTube channel, live stream, social media account or podcast of yours can speak up in a vote once a month, and not only once." },
+  part("l-listeners", 100, "When such a channel speaks for a movement or a religion of yours, once a month, 1 in {n} of those who follow it joins. Deleted, nobody does.", { ...never, high: 99999999 }),
   part("l-posts", 2, "The game itself writes {n} posts a month on Rostra at most, about big moments of yours on the Earth and in space. Deleted, it writes none."),
 ]);
 // What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.

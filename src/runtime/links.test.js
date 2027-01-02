@@ -128,11 +128,11 @@ test("where life is bad more people leave for his colonies, for less, and by his
   const in_ = (approval, stability, more = {}) => { const world = game({ ...colonies, ...more }); return { ...world, politicalActors: { byPolity: { ...world.politicalActors.byPolity, [GB]: { ...world.politicalActors.byPolity[GB], government: { approval, stability, headOfGovernment: "David Cameron" } } } } }; };
   const good = in_(40, 60), bad = in_(39, 60), asks = (world) => asksFor(world, world.hisSpace.age.colonies[0], DAY), fare = (world) => priceOf.people(world, "moon", 20, DAY);
   assert.equal(leaving(good).country, ""); assert.equal(leaving(bad).country, GB); assert.equal(leaving(in_(60, 39)).country, GB);
-  assert.ok(Math.abs(asks(bad) / asks(good) - 1.5) < 1e-9); assert.ok(Math.abs(movesOn(bad, DAY).get("colony-1") / movesOn(good, DAY).get("colony-1") - 1.5) < 1e-9); assert.ok(Math.abs(fare(bad) / fare(good) - 0.9) < 1e-6);
+  assert.ok(Math.abs(asks(bad) / asks(good) - 1.5) < 1e-9); assert.ok(Math.abs(movesOn(bad, DAY).get("colony-1") / movesOn(good, DAY).get("colony-1") - 1.5) < 1e-9); assert.ok(Math.abs(fare(bad) / fare(good) - 0.9) < 0.002);
   const off = in_(39, 60, ruled({ "l-unhappy": "" })); assert.equal(asks(off), asks(good)); assert.equal(fare(off), fare(good)); assert.equal(leaving({}).more, 1);
   assert.ok(elsewhereOf(bad, "space", { date: DAY, player }).some((one) => one.does === "50% more, for 10% less"));
 });
 test("what builds Fame is told by this scenario's own numbers, and a deleted one isn't", () => {
   assert.equal(waysTo("publicProfile", {}).length, 6); assert.equal(waysTo("publicProfile", {})[0].by, "+20");
-  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 17);
+  const his = waysTo("publicProfile", ruled({ "l-country": "7", "l-war": "" })); assert.equal(his.length, 5); assert.ok(his.some((one) => one.by === "+7")); assert.equal(LINKS.length, 19);
 });

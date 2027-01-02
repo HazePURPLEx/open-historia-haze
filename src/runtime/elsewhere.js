@@ -6,12 +6,13 @@ import { PART_NAMES } from "./countryTold.js";
 import { knownNext } from "./growing.js";
 import { customersOf, followersOfHis } from "./growingLife.js";
 import { gripOf } from "./grip.js";
-import { paceOf } from "./movements.js";
+import { movementsOf, paceOf } from "./movements.js";
 import { religionsOf } from "./religions/kept.js";
 import { hisCountries } from "./religions/religions.js";
 import { provincesOf } from "./regions/provinces.js";
 import { behindHim } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
+import { channelsFor } from "./links/channels.js";
 import { leaving } from "./links/leaving.js";
 import { cityGround } from "./turf/ground.js";
 import { landOf } from "./ventureAbroad.js";
@@ -44,7 +45,8 @@ const PARTS = {
         ...(grip?.got ? [{ name: `Your grip on ${withThe(country)}`, does: points(grip.got), to: on(country) }] : []),
         ...(need?.got ? [{ name: `If you demand ${withThe(country)}`, does: `${points(need.got)} behind you`, to: on(country) }] : []),
       ];
-    }), ...known(world, customersOf(world), "known:customers", "l-customers", "customers")];
+    }), ...firms.flatMap((one) => { const at = landOf(one, home), causes = [...movementsOf(world).map((each) => ({ movement: each.name })), ...religionsOf(world).founded.map((each) => ({ religion: each.id }))], brings = Math.max(0, ...causes.flatMap((cause) => channelsFor(world, cause, at, about.date)).filter((each) => each.id === one.id).map((each) => each.brings)); return brings ? [{ name: one.name, does: `${brings.toLocaleString("en-GB")} more people each month it speaks for a movement or religion of yours`, to: on(at, "country") }] : []; }),
+    ...known(world, customersOf(world), "known:customers", "l-customers", "customers")];
   },
   streets: (world, about) => [...new Set(CITIES.map((city) => city.country))].flatMap((country) => {
     const mine = CITIES.filter((city) => city.country === country).flatMap((city) => cityGround(world, city)).filter((one) => one.his); if (!mine.length) return [];
