@@ -60,7 +60,7 @@ import { normalizeWeb, webMoved } from "./theWeb.js";
 // A day as it is read on the record of changes.
 const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards", "nature"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards", "nature", "spaceOwners", "spaceShared"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -93,7 +93,7 @@ const NORMALIZE = {
   // Who has drunk, smoked or taken something today (taking.js).
   taken: takenKept,
   lifeThreads: value => ({ dropped: droppedThreads(value) }),
-  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace, net: normalizeNet,
+  votes: normalizeVotes, countrySums: normalizeSums, regions: (value) => normalizeRegions(value) || {}, warOrders: normalizeWarOrders, hisUnits: normalizeUnits, hisFormations: normalizeFormations, hisSpace: normalizeSpace, spaceOwners: (value) => value || null, spaceShared: (value) => value || null, net: normalizeNet,
   domesticEligibility: value => list(value),
   domesticPolitics: value => value && typeof value === "object" && !Array.isArray(value) ? value : {},
   paths: value => value || { orders: [], access: [] }, advisorOrders: value => value || {}, household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights, sceneDrive: value => value || {},
@@ -689,7 +689,7 @@ const NOTES_OF = {
   web: webMoved,
   house: houseMoved,
   taken: takenMoved, ownMarkers: markersMoved, lifeCards: cardsMoved,
-  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, spaceOwners: () => ["What others have in space changed"], spaceShared: () => [], net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
     const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));

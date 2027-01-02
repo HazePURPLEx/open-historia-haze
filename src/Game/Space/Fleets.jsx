@@ -32,6 +32,8 @@ import { LastBattles } from "./Battles.jsx";
 import { ORDER_PICTURES } from "./orderPictures.js";
 import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
+import { flownShip } from "../../runtime/space/age/pilot.js";
+import { SendIt } from "./send/ShipsPanel.jsx";
 import "./fleets.css";
 import { canSteer, seatsOf, WhichShip } from "./near/TakeControl.jsx";
 
@@ -69,7 +71,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
       <FromResearch of={["trade", "shipKeep"]} />
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
-    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} /></OnePerson>
+    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} />{flownShip(world) && <SendIt {...{ world, player, when }} ship={flownShip(world).id} />}</OnePerson>
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
     {fleets.some((one) => one.ships.flagship) && <OnePerson {...{ world, player }}><GoYourself to="flagship" world={world} when={when} said={said} /></OnePerson>}
     {wants === null && yard}
@@ -146,6 +148,7 @@ export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, o
     </div>
     {!near && !form && canSteer(world, fleet.id, date) && (picks ? <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(fleet.id, kind); }} /> : <button type="button" className="oh-space-go" onClick={() => { const seats = seatsOf(fleet); if (map.steers === fleet.id || seats.length < 2) map.steer(fleet.id, seats[0]); else setPicks(true); }}>{map.steers === fleet.id ? "Back to your ship" : "Take control"}</button>)}
     <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => { setForm(null); setMore(!more); }}>Its name, colour, leader and ships</button>
+    <SendIt {...{ world, player, when }} ship={fleet.id} />
   </div>;
 }
 function Order({ fleet, world, player, when, said, form, setForm, map }) {

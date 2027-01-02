@@ -1079,7 +1079,9 @@ export const incomeFor = (character, from, to) => {
 export const yearlyPay = (character, date = "") => payIn(normalizeCharacter(character), date);
 // Whether what runs from one day until another (either may be unknown) runs on `date`; with no `date` asked for, always.
 const runsOn = (date, from, until = "") => !isGameDate(date) || !((isGameDate(from) && diffGameDays(date, from) > 0) || (isGameDate(until) && diffGameDays(date, until) <= 0));
-const payIn = (c, date = "") => cents(c.jobs.filter((job) => job.status === "working" && runsOn(date, job.started)).reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
+// A job of his that is begun by that day, and pays.
+export const jobBegun = (job, date = "") => job?.status === "working" && runsOn(date, job.started);
+const payIn = (c, date = "") => cents(c.jobs.filter((job) => jobBegun(job, date)).reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
 export const wagesFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0, jobs: [] };
   const span = Math.max(0, diffGameDays(from, to));

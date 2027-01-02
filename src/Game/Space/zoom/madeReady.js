@@ -14,6 +14,24 @@ const unpacked = async ({ image, flipY, premultiplyAlpha }) => {
   if (typeof HTMLImageElement === "undefined" || !(image instanceof HTMLImageElement) || image.naturalWidth * image.naturalHeight < 1 << 18 || typeof createImageBitmap === "undefined") return null;
   try { const answer = await fetch(image.currentSrc || image.src); return answer.ok ? await createImageBitmap(await answer.blob(), { imageOrientation: flipY ? "flipY" : "none", premultiplyAlpha: premultiplyAlpha ? "premultiply" : "none", colorSpaceConversion: "none" }) : null; } catch { return null; }
 };
+/** Settles once the graphics card has done what it was given so far, or after `most` milliseconds. Whoever sends it a great deal asks for this between one piece and the next: else all of it lies there at once, and nothing else that is drawn meanwhile, by a worker too, has its turn before all of it is through. */
+export const cardDone = async (renderer, most = 120) => {
+  const gl = renderer.getContext?.(); if (!gl?.fenceSync) { await nextTask(); return; } const sign = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!sign) { await nextTask(); return; } const until = performance.now() + most;
+  do await new Promise((go) => { setTimeout(go, 1); }); while (performance.now() < until && [gl.UNSIGNALED, undefined].includes(gl.getSyncParameter(sign, gl.SYNC_STATUS))); gl.deleteSync(sign);
+};
+// (A pile of pictures, each as large as the others: some hundred megabytes at once would stop the page and everything else that draws. So it goes over a few at a time, and is made smaller for far off once, at the end.
+// That is asked of the graphics card itself: with `mipmapsAutoUpdate` changed between two pieces three.js would begin a new, empty pile, and what went over before were lost.)
+const MOST = 6 << 20;
+export const inLayers = async (renderer, picture, gone = () => false) => {
+  const { data, depth } = picture.image, each = data.byteLength / depth, some = Math.max(1, Math.floor(MOST / each)), auto = picture.mipmapsAutoUpdate; if (depth <= some) { renderer.initTexture(picture); return; }
+  for (let at = 0; at < depth; at += some) {
+    if (gone()) { /* (Half of it is there: whoever draws it all the same gets it whole.) */ picture.clearLayerUpdates(); picture.needsUpdate = true; break; }
+    for (let n = at; n < Math.min(depth, at + some); n += 1) picture.addLayerUpdate(n); picture.mipmapsAutoUpdate = false; if (at) picture.needsUpdate = true; renderer.initTexture(picture);
+    if (auto && picture.generateMipmaps && at + some >= depth) { const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(picture).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+    await cardDone(renderer);
+  }
+  picture.mipmapsAutoUpdate = auto;
+};
 /** Settles once the pictures `list` is drawn with are in the graphics card: they go there one at a time, with a breath between, and not all of them the first time it is drawn. Asked once `madeReady` has settled, as only then is it known which are wanted. */
 export const picturesReady = async (renderer, list, gone = () => false) => {
   const all = new Set(), there = (one) => renderer.properties.get(one).__version === one.version, take = (value) => { if (value?.isTexture && !value.isRenderTargetTexture && value.image && !there(value)) all.add(value); else if (Array.isArray(value)) value.forEach(take); };
@@ -21,8 +39,8 @@ export const picturesReady = async (renderer, list, gone = () => false) => {
   const rows = [...all]; let soon = rows.length ? unpacked(rows[0]) : null;
   for (const [n, picture] of rows.entries()) {
     const made = await soon; if (gone()) { made?.close(); return; } soon = n + 1 < rows.length ? unpacked(rows[n + 1]) : null; if (there(picture)) { made?.close(); continue; }
-    if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else renderer.initTexture(picture);
-    await new Promise((done) => { setTimeout(done, 0); });
+    if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else if (picture.isDataArrayTexture && picture.image.data) await inLayers(renderer, picture, gone); else renderer.initTexture(picture);
+    await cardDone(renderer);
   }
 };
 // Whatever throws a shadow is drawn once more, as its light sees it, with a material three.js only picks as it draws that: the same ones here (WebGLShadowMap.js getDepthMaterial), so that they are ready by then too.
@@ -59,8 +77,8 @@ const waiting = new WeakMap(), turns = new WeakMap(), inTurn = (scene, work) => 
 export const sceneReady = async (renderer, scene, camera, { more = [], gone = () => false } = {}) => {
   await turns.get(scene); for (let again = 0; again < 2 && !gone(); again += 1) { const list = [...more, ...meshesOf(scene)]; await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); }
 };
-/** The same for `things` that come into `scene` later, and stand in it unseen until then. */
-export const joinsReady = (renderer, scene, camera, things, { gone = () => false } = {}) => inTurn(scene, async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); });
+/** The same for `things` that come into `scene` later, and stand in it unseen until then. `turn`: one after the other; not needed where the lamps of `scene` stay as they are, and then all of them are made at the same time. `screen`: it is drawn straight on to the screen. */
+export const joinsReady = (renderer, scene, camera, things, { gone = () => false, turn = true, screen = false } = {}) => { const work = async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone, { screen }); if (!gone()) await picturesReady(renderer, list, gone); }; return turn ? inTurn(scene, work) : work(); };
 /** Settles once all of `scene`, a small one that is drawn straight on to the screen, can be drawn without a stop. `pictures`: its pictures are in the graphics card by then too. */
 export const screenReady = (renderer, scene, camera, { pictures = false, gone = () => false } = {}) => inTurn(scene, async () => { const list = meshesOf(scene); await drawnWith(renderer, list, scene, camera, gone, { screen: true }); if (pictures && !gone()) await picturesReady(renderer, list, gone); });
 /** Lamps of `scene` that are to shine, or to go out (`on`). Everything there is drawn with something made for so many lamps and no other number, so they wait until that is ready: all that were asked for by then together. */
