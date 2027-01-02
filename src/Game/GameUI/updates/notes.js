@@ -55,6 +55,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/powerSpace.js, Game/Space/fly/battle/powers.js, Game/Space/made/powers
+  {
+    id: "2027-01-powers-in-battle",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your powers in space battles",
+      items: [
+        "Three kinds of power now work in a battle you fly yourself. In Rise to Power they are Shield, Lightning and Slow Time.",
+        "Press Z and nothing can hurt your ship for 10 seconds.",
+        "Press G and lightning leaps through up to 5 enemy ships in front of you.",
+        "Press B and everything but you goes 5 times slower for 10 seconds.",
+        "Any power can do one of these: pick it on the power's own page, under what it does in space.",
+        "Every number of them is on the Rules & AI page, where you can change or delete it.",
+      ],
+    }],
+  },
   // runtime/links/firmsBuild.js, runtime/links/land.js
   {
     id: "2027-01-built-by-yours",
