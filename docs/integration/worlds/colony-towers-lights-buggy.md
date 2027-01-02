@@ -2,6 +2,8 @@
 
 **2 January 2027 · Claude, "Add colony roads and buildings" · `claude/project-thread-gttijh`.** Rows 3.3 and 3.4 of `SATURDAY.md`, on top of [roads and buildings](colony-roads-and-buildings.md).
 
+> **Changed the same evening:** jj found the large towns too much like the Earth, wanted them cleaned up and joined by roads. The towers, houses and where they stand are new since then: [cities of a red world](colony-mars-cities.md). Where the two differ, that page holds.
+
 ## For the owner
 
 In the trial town you can walk up to the parked buggy, press E, and drive it about. Large colonies now have four shapes of towers, 90 to 420 metres high, with gardens on their steps and roofs. Without air the gardens and neighbourhoods lie under glass, with air the town is open streets with trees. At night a colony of any size shows from space: 5,000 people as a point of light, 20 million as a web. The buggy is in the trial one walks in; the large towns and the lights are pictures so far. None of it is in the game yet.
